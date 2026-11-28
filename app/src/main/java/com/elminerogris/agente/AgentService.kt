@@ -528,7 +528,7 @@ class AgentService : Service() {
                 val ahora = System.currentTimeMillis() / 1000L
                 if (ahora - ultimoEscaneoAuto > 180L) {
                     ultimoEscaneoAuto = ahora
-                    val encontradas = escanearRed(subnet, asicsConfirmados.toList())
+                    val encontradas = escanearRed(subnet, asicsConfirmados.toList().ifEmpty { ipsBase })
                     for (enc in encontradas) {
                         if (!ipsConocidas.contains(enc)) ipsConocidas.add(enc)
                     }
@@ -537,121 +537,139 @@ class AgentService : Service() {
                     if (!ipsConocidas.contains(ipAsic)) ipsConocidas.add(ipAsic)
                 }
 
-                val resultados = coroutineScope {
-                    ipsConocidas.map { ip ->
-                        async(Dispatchers.IO) {
-                            netSemaphore.withPermit {
-                                extraerTodo(ip, subnet)
-                            }
-                        }
-                    }.awaitAll().filterNotNull()
-                }
+                recolectarYEnviar(apiKey, agentId, subnet, ipsBase, prefs, fmtHora, ejecutarOrdenes = true)
+            } catch (_: Exception) {
+            }
+            delay(25_000L)
+        }
+    }
 
-                for (r in resultados) {
-                    val rIp = r.optString("ip")
-                    if (rIp.isNotEmpty() && r.optBoolean("es_asic", true)) {
-                        asicsConfirmados.add(rIp)
+    private suspend fun recolectarYEnviar(
+        apiKey: String,
+        agentId: String,
+        subnet: String,
+        ipsBase: List<String>,
+        prefs: SharedPreferences,
+        fmtHora: SimpleDateFormat,
+        ejecutarOrdenes: Boolean = true
+    ) {
+        val resultados = coroutineScope {
+            ipsConocidas.map { ip ->
+                async(Dispatchers.IO) {
+                    netSemaphore.withPermit {
+                        extraerTodo(ip, subnet)
                     }
                 }
+            }.awaitAll().filterNotNull()
+        }
 
-                val arrMineros = JSONArray()
-                for (r in resultados) arrMineros.put(r)
+        for (r in resultados) {
+            val rIp = r.optString("ip")
+            if (rIp.isNotEmpty() && r.optBoolean("es_asic", true)) {
+                asicsConfirmados.add(rIp)
+            }
+        }
 
-                val minerosIps = resultados.map { it.optString("ip") }.toSet()
-                for (ip in ipsConocidas) {
-                    if (ip !in minerosIps) {
-                        val esAsic = asicsConfirmados.contains(ip)
-                        if (esAsic) {
-                            // Es un ASIC conocido que tardó en responder este ciclo (ej: puerto 4028 ocupado o web abierta).
-                            // Se reporta como ASIC para que el servidor nunca lo borre ni lo trate como celular/PC
-                            val est = cacheInfoEstatica[ip]
-                            val mod = est?.get("modelo")?.toString() ?: "Antminer"
-                            val mar = est?.get("marca")?.toString() ?: "Antminer"
-                            arrMineros.put(
-                                JSONObject()
-                                    .put("ip", ip)
-                                    .put("modelo", mod)
-                                    .put("marca", mar)
-                                    .put("es_asic", true)
-                                    .put("tipo", "asic")
-                                    .put("hashrate", 0.0)
-                                    .put("temp", 0)
-                            )
-                        } else {
-                            val isGw = ip.endsWith(".1") || ip.endsWith(".254")
-                            arrMineros.put(
-                                JSONObject()
-                                    .put("ip", ip)
-                                    .put("modelo", if (isGw) "Router / Gateway" else "Dispositivo en Red Local")
-                                    .put("marca", if (isGw) "Router / Gateway" else "Equipo de Red")
-                                    .put("es_asic", false)
-                                    .put("tipo", "no_asic")
-                                    .put("hashrate", 0.0)
-                                    .put("temp", 0)
-                            )
-                        }
+        val arrMineros = JSONArray()
+        for (r in resultados) arrMineros.put(r)
+
+        val minerosIps = resultados.map { it.optString("ip") }.toSet()
+        for (ip in ipsConocidas) {
+            if (ip !in minerosIps) {
+                val esAsic = asicsConfirmados.contains(ip)
+                if (esAsic) {
+                    // Es un ASIC conocido que tardó en responder este ciclo (ej: puerto 4028 ocupado o web abierta).
+                    // Se reporta como ASIC para que el servidor nunca lo borre ni lo trate como celular/PC
+                    val est = cacheInfoEstatica[ip]
+                    val mod = est?.get("modelo")?.toString() ?: "Antminer"
+                    val mar = est?.get("marca")?.toString() ?: "Antminer"
+                    arrMineros.put(
+                        JSONObject()
+                            .put("ip", ip)
+                            .put("modelo", mod)
+                            .put("marca", mar)
+                            .put("es_asic", true)
+                            .put("tipo", "asic")
+                            .put("hashrate", 0.0)
+                            .put("temp", 0)
+                    )
+                } else {
+                    val isGw = ip.endsWith(".1") || ip.endsWith(".254")
+                    arrMineros.put(
+                        JSONObject()
+                            .put("ip", ip)
+                            .put("modelo", if (isGw) "Router / Gateway" else "Dispositivo en Red Local")
+                            .put("marca", if (isGw) "Router / Gateway" else "Equipo de Red")
+                            .put("es_asic", false)
+                            .put("tipo", "no_asic")
+                            .put("hashrate", 0.0)
+                            .put("temp", 0)
+                    )
+                }
+            }
+        }
+
+        val telemetriaDev = obtenerTelemetriaCelular()
+        val routerMac = obtenerBssidWifi()
+        val gwWifi = obtenerGatewayWifi()
+        val appVer = obtenerVersionApp()
+
+        val payload = JSONObject()
+            .put("api_key", apiKey)
+            .put("agent_id", agentId)
+            .put("mineros", arrMineros)
+            .put("device", telemetriaDev)
+            .put("phone", telemetriaDev)
+
+        if (appVer.isNotEmpty()) payload.put("app_version", appVer)
+        if (routerMac.isNotEmpty()) payload.put("router_mac", routerMac)
+        if (gwWifi.isNotEmpty()) payload.put("gateway", gwWifi)
+
+        if (gpsLat != null && gpsLon != null) {
+            payload.put("lat", gpsLat)
+            payload.put("lon", gpsLon)
+            payload.put("geo_source", "GPS APK")
+        }
+
+        val resp = postJsonNube(urlNube, payload)
+        if (resp != null) {
+            val mUser = resp.optString("miner_user", "").trim()
+            val mPass = resp.optString("miner_pass", "").trim()
+            if (mUser.isNotEmpty() && mPass.isNotEmpty()) {
+                actualizarCredencialesHttp(mUser, mPass)
+                prefs.edit()
+                    .putString("miner_user", mUser)
+                    .putString("miner_pass", mPass)
+                    .apply()
+            }
+
+            // Sincronizar IPs de mineros registrados en la nube para nunca perder ninguno
+            val srvIps = resp.optJSONArray("mineros_ips")
+            if (srvIps != null) {
+                for (idx in 0 until srvIps.length()) {
+                    val sIp = srvIps.optString(idx).trim()
+                    if (sIp.isNotEmpty()) {
+                        if (!ipsConocidas.contains(sIp)) ipsConocidas.add(sIp)
+                        asicsConfirmados.add(sIp)
                     }
                 }
+            }
 
-                val telemetriaDev = obtenerTelemetriaCelular()
-                val routerMac = obtenerBssidWifi()
-                val gwWifi = obtenerGatewayWifi()
-                val appVer = obtenerVersionApp()
-
-                val payload = JSONObject()
-                    .put("api_key", apiKey)
-                    .put("agent_id", agentId)
-                    .put("mineros", arrMineros)
-                    .put("device", telemetriaDev)
-                    .put("phone", telemetriaDev)
-
-                if (appVer.isNotEmpty()) payload.put("app_version", appVer)
-                if (routerMac.isNotEmpty()) payload.put("router_mac", routerMac)
-                if (gwWifi.isNotEmpty()) payload.put("gateway", gwWifi)
-
-                if (gpsLat != null && gpsLon != null) {
-                    payload.put("lat", gpsLat)
-                    payload.put("lon", gpsLon)
-                    payload.put("geo_source", "GPS APK")
+            val horaStr = fmtHora.format(Date())
+            val tunelOk = tunnelManager?.estaConectado() == true
+            prefs.edit()
+                .putInt("miners_count", resultados.size)
+                .putString("last_sync", horaStr)
+                .putBoolean("tunnel_connected", tunelOk)
+                .apply()
+            actualizarNotificacion("En línea: ${resultados.size} minero(s) | Sede $agentId")
+            if (ejecutarOrdenes) {
+                val ordenes = resp.optJSONArray("ordenes")
+                if (ordenes != null && ordenes.length() > 0) {
+                    procesarComandos(ordenes, apiKey, subnet, ipsBase)
                 }
-
-                val resp = postJsonNube(urlNube, payload)
-                if (resp != null) {
-                    val mUser = resp.optString("miner_user", "").trim()
-                    val mPass = resp.optString("miner_pass", "").trim()
-                    if (mUser.isNotEmpty() && mPass.isNotEmpty()) {
-                        actualizarCredencialesHttp(mUser, mPass)
-                        prefs.edit()
-                            .putString("miner_user", mUser)
-                            .putString("miner_pass", mPass)
-                            .apply()
-                    }
-
-                    // Sincronizar IPs de mineros registrados en la nube para nunca perder ninguno
-                    val srvIps = resp.optJSONArray("mineros_ips")
-                    if (srvIps != null) {
-                        for (idx in 0 until srvIps.length()) {
-                            val sIp = srvIps.optString(idx).trim()
-                            if (sIp.isNotEmpty()) {
-                                if (!ipsConocidas.contains(sIp)) ipsConocidas.add(sIp)
-                                asicsConfirmados.add(sIp)
-                            }
-                        }
-                    }
-
-                    val horaStr = fmtHora.format(Date())
-                    val tunelOk = tunnelManager?.estaConectado() == true
-                    prefs.edit()
-                        .putInt("miners_count", resultados.size)
-                        .putString("last_sync", horaStr)
-                        .putBoolean("tunnel_connected", tunelOk)
-                        .apply()
-                    actualizarNotificacion("En línea: ${resultados.size} minero(s) | Sede $agentId")
-                    val ordenes = resp.optJSONArray("ordenes")
-                    if (ordenes != null && ordenes.length() > 0) {
-                        procesarComandos(ordenes, apiKey, subnet, ipsBase)
-                    }
-                }
+            }
+        }
             } catch (_: Exception) {
             }
             delay(25_000L)
@@ -1652,7 +1670,11 @@ class AgentService : Service() {
 
     // ==================== ESCANEO DE RED CON SEMÁFORO Y MUTEX ====================
     private suspend fun escanearRed(subnet: String, ipsBase: List<String>): List<String> = scanMutex.withLock {
-        // Enviar datagramas UDP ligeros a toda la subred para forzar al kernel a resolver ARP para iPhones, celulares y PCs
+        val encontradas = mutableSetOf<String>()
+        encontradas.addAll(ipsBase)
+        encontradas.addAll(asicsConfirmados)
+
+        // 1. Enviar datagramas UDP ligeros a toda la subred para forzar al kernel a resolver ARP para todos los dispositivos
         try {
             withContext(Dispatchers.IO) {
                 DatagramSocket().use { ds ->
@@ -1666,17 +1688,34 @@ class AgentService : Service() {
             }
         } catch (_: Exception) {}
 
+        // Breve pausa para que los paquetes ARP sean procesados por el kernel
+        delay(60L)
+
+        // 2. Leer tabla ARP del kernel (encuentra teléfonos, PCs, TVs, routers y mineros al instante)
+        try {
+            val fArp = File("/proc/net/arp")
+            if (fArp.exists()) {
+                fArp.forEachLine { line ->
+                    val parts = line.split("\\s+".toRegex())
+                    if (parts.size >= 4 && parts[0].startsWith("$subnet.") && parts[3] !in listOf("00:00:00:00:00:00", "incomplete")) {
+                        encontradas.add(parts[0])
+                    }
+                }
+            }
+        } catch (_: Exception) {}
+
+        // 3. Sondeo TCP ultrarrápido con semáforo de 40 permisos (puertos 4028 para ASIC y 80 para web)
+        val ipsRestantes = (1..254).map { "$subnet.$it" }
         coroutineScope {
-            val encontradas = ipsBase.toMutableList()
-            val probadas = (2..254).map { i ->
+            val scanSem = Semaphore(40)
+            val probadas = ipsRestantes.map { ip ->
                 async(Dispatchers.IO) {
-                    netSemaphore.withPermit {
-                        val ip = "$subnet.$i"
+                    scanSem.withPermit {
                         try {
                             var found = false
-                            for (port in listOf(4028, 80, 443, 554, 8080, 8008, 62078)) {
+                            for (port in listOf(4028, 80)) {
                                 try {
-                                    Socket().use { s -> s.connect(InetSocketAddress(ip, port), 400) }
+                                    Socket().use { s -> s.connect(InetSocketAddress(ip, port), 250) }
                                     found = true
                                     break
                                 } catch (e: Exception) {
@@ -1693,26 +1732,10 @@ class AgentService : Service() {
                 }
             }.awaitAll().filterNotNull()
 
-            for (ip in probadas) {
-                if (!encontradas.contains(ip)) encontradas.add(ip)
-            }
-
-            // Leer tabla ARP del kernel
-            try {
-                val fArp = File("/proc/net/arp")
-                if (fArp.exists()) {
-                    fArp.forEachLine { line ->
-                        val parts = line.split("\\s+".toRegex())
-                        if (parts.size >= 4 && parts[0].startsWith("$subnet.") && parts[3] !in listOf("00:00:00:00:00:00", "incomplete")) {
-                            val ipArp = parts[0]
-                            if (!encontradas.contains(ipArp)) encontradas.add(ipArp)
-                        }
-                    }
-                }
-            } catch (_: Exception) {}
-
-            encontradas
+            encontradas.addAll(probadas)
         }
+
+        encontradas.toList()
     }
 
     // ==================== COMANDOS REMOTOS COMPLETOS ====================
@@ -1746,10 +1769,22 @@ class AgentService : Service() {
                     val destinoLog = ipDest.ifEmpty { "AGENTE-RED" }
                     postJsonNube(urlLogs, JSONObject().put("api_key", apiKey).put("ip", destinoLog).put("log", reporte))
                 }
-                accion == "scan" -> {
-                    val enc = escanearRed(subnet, ipsBase)
-                    ipsConocidas.clear()
-                    ipsConocidas.addAll(enc)
+                accion == "scan" || accion == "scan_now" -> {
+                    val enc = escanearRed(subnet, asicsConfirmados.toList().ifEmpty { ipsBase })
+                    for (ip in enc) {
+                        if (!ipsConocidas.contains(ip)) ipsConocidas.add(ip)
+                    }
+                    for (ipAsic in asicsConfirmados) {
+                        if (!ipsConocidas.contains(ipAsic)) ipsConocidas.add(ipAsic)
+                    }
+                    scope.launch(Dispatchers.IO) {
+                        try {
+                            val p = getSharedPreferences("emg_prefs", Context.MODE_PRIVATE)
+                            val agId = obtenerOCrearAgentId(p)
+                            val fHora = SimpleDateFormat("HH:mm:ss", Locale.getDefault())
+                            recolectarYEnviar(apiKey, agId, subnet, ipsBase, p, fHora, ejecutarOrdenes = false)
+                        } catch (_: Exception) {}
+                    }
                 }
                 accion == "restart" -> {
                     if (esWm) {
