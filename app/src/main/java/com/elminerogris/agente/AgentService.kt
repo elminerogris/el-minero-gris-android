@@ -79,6 +79,7 @@ class AgentService : Service() {
     )
 
     private val ipsConocidas = CopyOnWriteArrayList<String>()
+    private val asicsConfirmados = ConcurrentHashMap.newKeySet<String>()
     private val cacheInfoEstatica = ConcurrentHashMap<String, MutableMap<String, Any>>()
     private var ultimoEscaneoAuto = 0L
     private var ultimoCheckUpdate = 0L
@@ -500,9 +501,10 @@ class AgentService : Service() {
         val savedPass = prefs.getString("miner_pass", "") ?: ""
         actualizarCredencialesHttp(savedUser, savedPass)
 
-        val ipsBase = (11..15).map { "$subnet.$it" }
-        ipsConocidas.clear()
-        ipsConocidas.addAll(ipsBase)
+        val ipsBase = (1..30).map { "$subnet.$it" }
+        for (ipB in ipsBase) {
+            if (!ipsConocidas.contains(ipB)) ipsConocidas.add(ipB)
+        }
 
         tunnelManager?.detener()
         tunnelManager = TunnelManager(
@@ -524,14 +526,15 @@ class AgentService : Service() {
                 actualizarGpsSiCorresponde(prefs)
 
                 val ahora = System.currentTimeMillis() / 1000L
-                if (ahora - ultimoEscaneoAuto > 600L) {
+                if (ahora - ultimoEscaneoAuto > 180L) {
                     ultimoEscaneoAuto = ahora
-                    val encontradas = escanearRed(subnet, ipsBase)
-                    ipsConocidas.clear()
-                    ipsConocidas.addAll(encontradas)
+                    val encontradas = escanearRed(subnet, asicsConfirmados.toList())
+                    for (enc in encontradas) {
+                        if (!ipsConocidas.contains(enc)) ipsConocidas.add(enc)
+                    }
                 }
-                for (ipB in ipsBase) {
-                    if (!ipsConocidas.contains(ipB)) ipsConocidas.add(ipB)
+                for (ipAsic in asicsConfirmados) {
+                    if (!ipsConocidas.contains(ipAsic)) ipsConocidas.add(ipAsic)
                 }
 
                 val resultados = coroutineScope {
@@ -544,23 +547,49 @@ class AgentService : Service() {
                     }.awaitAll().filterNotNull()
                 }
 
+                for (r in resultados) {
+                    val rIp = r.optString("ip")
+                    if (rIp.isNotEmpty() && r.optBoolean("es_asic", true)) {
+                        asicsConfirmados.add(rIp)
+                    }
+                }
+
                 val arrMineros = JSONArray()
                 for (r in resultados) arrMineros.put(r)
 
                 val minerosIps = resultados.map { it.optString("ip") }.toSet()
                 for (ip in ipsConocidas) {
                     if (ip !in minerosIps) {
-                        val isGw = ip.endsWith(".1") || ip.endsWith(".254")
-                        arrMineros.put(
-                            JSONObject()
-                                .put("ip", ip)
-                                .put("modelo", if (isGw) "Router / Gateway" else "Dispositivo en Red Local")
-                                .put("marca", if (isGw) "Router / Gateway" else "Equipo de Red")
-                                .put("es_asic", false)
-                                .put("tipo", "no_asic")
-                                .put("hashrate", 0.0)
-                                .put("temp", 0)
-                        )
+                        val esAsic = asicsConfirmados.contains(ip)
+                        if (esAsic) {
+                            // Es un ASIC conocido que tardó en responder este ciclo (ej: puerto 4028 ocupado o web abierta).
+                            // Se reporta como ASIC para que el servidor nunca lo borre ni lo trate como celular/PC
+                            val est = cacheInfoEstatica[ip]
+                            val mod = est?.get("modelo")?.toString() ?: "Antminer"
+                            val mar = est?.get("marca")?.toString() ?: "Antminer"
+                            arrMineros.put(
+                                JSONObject()
+                                    .put("ip", ip)
+                                    .put("modelo", mod)
+                                    .put("marca", mar)
+                                    .put("es_asic", true)
+                                    .put("tipo", "asic")
+                                    .put("hashrate", 0.0)
+                                    .put("temp", 0)
+                            )
+                        } else {
+                            val isGw = ip.endsWith(".1") || ip.endsWith(".254")
+                            arrMineros.put(
+                                JSONObject()
+                                    .put("ip", ip)
+                                    .put("modelo", if (isGw) "Router / Gateway" else "Dispositivo en Red Local")
+                                    .put("marca", if (isGw) "Router / Gateway" else "Equipo de Red")
+                                    .put("es_asic", false)
+                                    .put("tipo", "no_asic")
+                                    .put("hashrate", 0.0)
+                                    .put("temp", 0)
+                            )
+                        }
                     }
                 }
 
@@ -598,6 +627,18 @@ class AgentService : Service() {
                             .apply()
                     }
 
+                    // Sincronizar IPs de mineros registrados en la nube para nunca perder ninguno
+                    val srvIps = resp.optJSONArray("mineros_ips")
+                    if (srvIps != null) {
+                        for (idx in 0 until srvIps.length()) {
+                            val sIp = srvIps.optString(idx).trim()
+                            if (sIp.isNotEmpty()) {
+                                if (!ipsConocidas.contains(sIp)) ipsConocidas.add(sIp)
+                                asicsConfirmados.add(sIp)
+                            }
+                        }
+                    }
+
                     val horaStr = fmtHora.format(Date())
                     val tunelOk = tunnelManager?.estaConectado() == true
                     prefs.edit()
@@ -619,34 +660,37 @@ class AgentService : Service() {
 
     // ==================== COMUNICACIÓN PUERTO 4028 ====================
     private fun peticion4028(ip: String, comando: String, parametro: String = ""): JSONObject? {
-        return try {
-            Socket().use { s ->
-                s.connect(InetSocketAddress(ip, 4028), 3000)
-                s.soTimeout = 2500
-                val cmdObj = JSONObject().put("command", comando)
-                if (parametro.isNotEmpty()) cmdObj.put("parameter", parametro)
-                s.getOutputStream().write(cmdObj.toString().toByteArray(Charsets.UTF_8))
-                s.getOutputStream().flush()
+        for (intento in 0..1) {
+            try {
+                Socket().use { s ->
+                    s.connect(InetSocketAddress(ip, 4028), 3500)
+                    s.soTimeout = 3500
+                    val cmdObj = JSONObject().put("command", comando)
+                    if (parametro.isNotEmpty()) cmdObj.put("parameter", parametro)
+                    s.getOutputStream().write(cmdObj.toString().toByteArray(Charsets.UTF_8))
+                    s.getOutputStream().flush()
 
-                val sb = StringBuilder()
-                val buf = ByteArray(8192)
-                val inp = s.getInputStream()
-                while (true) {
-                    val n = try { inp.read(buf) } catch (_: Exception) { -1 }
-                    if (n <= 0) break
-                    sb.append(String(buf, 0, n, Charsets.UTF_8))
+                    val sb = StringBuilder()
+                    val buf = ByteArray(8192)
+                    val inp = s.getInputStream()
+                    while (true) {
+                        val n = try { inp.read(buf) } catch (_: Exception) { -1 }
+                        if (n <= 0) break
+                        sb.append(String(buf, 0, n, Charsets.UTF_8))
+                    }
+                    val txt = sb.toString().replace("\u0000", "").trim()
+                    if (txt.isEmpty()) return null
+                    if (txt.contains("}{")) {
+                        try { return JSONObject(txt.replace("}{", ",")) } catch (_: Exception) {}
+                        try { return JSONObject(txt.substringBefore("}{") + "}") } catch (_: Exception) {}
+                    }
+                    return JSONObject(txt)
                 }
-                val txt = sb.toString().replace("\u0000", "").trim()
-                if (txt.isEmpty()) return null
-                if (txt.contains("}{")) {
-                    try { return JSONObject(txt.replace("}{", ",")) } catch (_: Exception) {}
-                    try { return JSONObject(txt.substringBefore("}{") + "}") } catch (_: Exception) {}
-                }
-                JSONObject(txt)
+            } catch (_: Exception) {
+                if (intento == 0) Thread.sleep(70)
             }
-        } catch (_: Exception) {
-            null
         }
+        return null
     }
 
     // ==================== HTTP CON DIGEST AUTH NATIVO ====================
@@ -1632,7 +1676,7 @@ class AgentService : Service() {
                             var found = false
                             for (port in listOf(4028, 80, 443, 554, 8080, 8008, 62078)) {
                                 try {
-                                    Socket().use { s -> s.connect(InetSocketAddress(ip, port), 280) }
+                                    Socket().use { s -> s.connect(InetSocketAddress(ip, port), 400) }
                                     found = true
                                     break
                                 } catch (e: Exception) {
