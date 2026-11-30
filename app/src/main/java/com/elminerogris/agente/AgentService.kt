@@ -36,10 +36,7 @@ import org.json.JSONObject
 import java.io.File
 import java.io.FileOutputStream
 import java.io.OutputStreamWriter
-import java.net.DatagramPacket
-import java.net.DatagramSocket
 import java.net.HttpURLConnection
-import java.net.InetAddress
 import java.net.Inet4Address
 import java.net.InetSocketAddress
 import java.net.NetworkInterface
@@ -63,7 +60,7 @@ class AgentService : Service() {
     private val urlLogs = "https://elminerogris.com/api/recibir_logs"
     private val urlVersion = "https://elminerogris.com/api/agente/apk_version"
 
-    private val netSemaphore = Semaphore(15)
+    private val netSemaphore = Semaphore(20)
     private val scanMutex = Mutex()
 
     private var wakeLock: PowerManager.WakeLock? = null
@@ -80,6 +77,7 @@ class AgentService : Service() {
 
     private val ipsConocidas = CopyOnWriteArrayList<String>()
     private val asicsConfirmados = ConcurrentHashMap.newKeySet<String>()
+    private val fallosPorIp = ConcurrentHashMap<String, Int>()
     private val cacheInfoEstatica = ConcurrentHashMap<String, MutableMap<String, Any>>()
     private var ultimoEscaneoAuto = 0L
     private var ultimoCheckUpdate = 0L
@@ -107,7 +105,7 @@ class AgentService : Service() {
             .apply()
         adquirirLocks()
         registrarObservadorRed()
-        startForeground(1, crearNotificacion("Monitoreando granja ASIC 24/7..."))
+        startForeground(1, crearNotificacion("Monitoreando flota ASIC 24/7..."))
         scope.coroutineContext.cancelChildren()
         scope.launch { buclePrincipal() }
         return START_STICKY
@@ -262,7 +260,6 @@ class AgentService : Service() {
         }
     }
 
-    // ==================== TELEMETRÍA DEL DISPOSITIVO (CELULAR / TV BOX / BATERÍA / IP LOCAL) ====================
     private fun obtenerTelemetriaCelular(): JSONObject {
         val info = JSONObject()
         try {
@@ -314,7 +311,6 @@ class AgentService : Service() {
         return info
     }
 
-    // ==================== DIAGNÓSTICO DE LATENCIA A POOLS ====================
     private fun diagnosticoRedPools(): String {
         val destinos = listOf(
             Triple("ViaBTC (BTC)", "btc.viabtc.io", 3333),
@@ -379,7 +375,6 @@ class AgentService : Service() {
         nm?.notify(1, crearNotificacion(texto))
     }
 
-    // ==================== GPS OPCIONAL (SOLO SI EL CLIENTE LO ACTIVA) ====================
     private fun actualizarGpsSiCorresponde(prefs: SharedPreferences) {
         if (!prefs.getBoolean("gps_enabled", false)) {
             gpsLat = null
@@ -411,7 +406,6 @@ class AgentService : Service() {
         } catch (_: Exception) {}
     }
 
-    // ==================== AUTO-ACTUALIZACIÓN EN SEGUNDO PLANO ====================
     private fun verificarYDescargarUpdate(forzar: Boolean = false) {
         val ahora = System.currentTimeMillis() / 1000L
         if (!forzar && (ahora - ultimoCheckUpdate) < 21600L) return
@@ -501,7 +495,7 @@ class AgentService : Service() {
         val savedPass = prefs.getString("miner_pass", "") ?: ""
         actualizarCredencialesHttp(savedUser, savedPass)
 
-        val ipsBase = (1..30).map { "$subnet.$it" }
+        val ipsBase = (1..254).map { "$subnet.$it" }
         for (ipB in ipsBase) {
             if (!ipsConocidas.contains(ipB)) ipsConocidas.add(ipB)
         }
@@ -528,18 +522,15 @@ class AgentService : Service() {
                 val ahora = System.currentTimeMillis() / 1000L
                 if (ahora - ultimoEscaneoAuto > 180L) {
                     ultimoEscaneoAuto = ahora
-                    val encontradas = escanearRed(subnet, asicsConfirmados.toList().ifEmpty { ipsBase })
+                    val encontradas = escanearRed(subnet)
                     for (enc in encontradas) {
+                        asicsConfirmados.add(enc)
                         if (!ipsConocidas.contains(enc)) ipsConocidas.add(enc)
                     }
                 }
-                for (ipAsic in asicsConfirmados) {
-                    if (!ipsConocidas.contains(ipAsic)) ipsConocidas.add(ipAsic)
-                }
 
                 recolectarYEnviar(apiKey, agentId, subnet, ipsBase, prefs, fmtHora, ejecutarOrdenes = true)
-            } catch (_: Exception) {
-            }
+            } catch (_: Exception) {}
             delay(25_000L)
         }
     }
@@ -553,59 +544,54 @@ class AgentService : Service() {
         fmtHora: SimpleDateFormat,
         ejecutarOrdenes: Boolean = true
     ) {
+        // Consultar únicamente las IPs objetivo (base y confirmadas)
+        val objetivosConsulta = ipsConocidas.toList()
+
         val resultados = coroutineScope {
-            ipsConocidas.map { ip ->
+            objetivosConsulta.map { ip ->
                 async(Dispatchers.IO) {
                     netSemaphore.withPermit {
-                        extraerTodo(ip, subnet)
+                        val res = extraerTodo(ip, subnet)
+                        if (res != null) {
+                            fallosPorIp[ip] = 0
+                            asicsConfirmados.add(ip)
+                        } else {
+                            val f = (fallosPorIp[ip] ?: 0) + 1
+                            fallosPorIp[ip] = f
+                            if (f >= 10 && !ipsBase.contains(ip)) {
+                                asicsConfirmados.remove(ip)
+                                ipsConocidas.remove(ip)
+                                cacheInfoEstatica.remove(ip)
+                            }
+                        }
+                        res
                     }
                 }
             }.awaitAll().filterNotNull()
         }
 
+        val arrMineros = JSONArray()
         for (r in resultados) {
-            val rIp = r.optString("ip")
-            if (rIp.isNotEmpty() && r.optBoolean("es_asic", true)) {
-                asicsConfirmados.add(rIp)
-            }
+            arrMineros.put(r)
         }
 
-        val arrMineros = JSONArray()
-        for (r in resultados) arrMineros.put(r)
-
-        val minerosIps = resultados.map { it.optString("ip") }.toSet()
-        for (ip in ipsConocidas) {
-            if (ip !in minerosIps) {
-                val esAsic = asicsConfirmados.contains(ip)
-                if (esAsic) {
-                    // Es un ASIC conocido que tardó en responder este ciclo (ej: puerto 4028 ocupado o web abierta).
-                    // Se reporta como ASIC para que el servidor nunca lo borre ni lo trate como celular/PC
-                    val est = cacheInfoEstatica[ip]
-                    val mod = est?.get("modelo")?.toString() ?: "Antminer"
-                    val mar = est?.get("marca")?.toString() ?: "Antminer"
-                    arrMineros.put(
-                        JSONObject()
-                            .put("ip", ip)
-                            .put("modelo", mod)
-                            .put("marca", mar)
-                            .put("es_asic", true)
-                            .put("tipo", "asic")
-                            .put("hashrate", 0.0)
-                            .put("temp", 0)
-                    )
-                } else {
-                    val isGw = ip.endsWith(".1") || ip.endsWith(".254")
-                    arrMineros.put(
-                        JSONObject()
-                            .put("ip", ip)
-                            .put("modelo", if (isGw) "Router / Gateway" else "Dispositivo en Red Local")
-                            .put("marca", if (isGw) "Router / Gateway" else "Equipo de Red")
-                            .put("es_asic", false)
-                            .put("tipo", "no_asic")
-                            .put("hashrate", 0.0)
-                            .put("temp", 0)
-                    )
-                }
+        // Si algún ASIC confirmado falló en este ciclo puntual, mantenerlo como ASIC online/0 HR para evitar que caiga
+        val ipsRespondieron = resultados.map { it.optString("ip") }.toSet()
+        for (ipConfirmada in asicsConfirmados) {
+            if (ipConfirmada !in ipsRespondieron) {
+                val est = cacheInfoEstatica[ipConfirmada]
+                val mod = est?.get("modelo")?.toString() ?: "Antminer"
+                val mar = est?.get("marca")?.toString() ?: "Antminer"
+                arrMineros.put(
+                    JSONObject()
+                        .put("ip", ipConfirmada)
+                        .put("modelo", mod)
+                        .put("marca", mar)
+                        .put("es_asic", true)
+                        .put("tipo", "asic")
+                        .put("hashrate", 0.0)
+                        .put("temp", 0)
+                )
             }
         }
 
@@ -643,7 +629,6 @@ class AgentService : Service() {
                     .apply()
             }
 
-            // Sincronizar IPs de mineros registrados en la nube para nunca perder ninguno
             val srvIps = resp.optJSONArray("mineros_ips")
             if (srvIps != null) {
                 for (idx in 0 until srvIps.length()) {
@@ -658,21 +643,17 @@ class AgentService : Service() {
             val horaStr = fmtHora.format(Date())
             val tunelOk = tunnelManager?.estaConectado() == true
             prefs.edit()
-                .putInt("miners_count", resultados.size)
+                .putInt("miners_count", arrMineros.length())
                 .putString("last_sync", horaStr)
                 .putBoolean("tunnel_connected", tunelOk)
                 .apply()
-            actualizarNotificacion("En línea: ${resultados.size} minero(s) | Sede $agentId")
+            actualizarNotificacion("En línea: ${arrMineros.length()} ASIC(s) | Sede $agentId")
             if (ejecutarOrdenes) {
                 val ordenes = resp.optJSONArray("ordenes")
                 if (ordenes != null && ordenes.length() > 0) {
                     procesarComandos(ordenes, apiKey, subnet, ipsBase)
                 }
             }
-        }
-            } catch (_: Exception) {
-            }
-            delay(25_000L)
         }
     }
 
@@ -681,8 +662,8 @@ class AgentService : Service() {
         for (intento in 0..1) {
             try {
                 Socket().use { s ->
-                    s.connect(InetSocketAddress(ip, 4028), 3500)
-                    s.soTimeout = 3500
+                    s.connect(InetSocketAddress(ip, 4028), 3000)
+                    s.soTimeout = 3000
                     val cmdObj = JSONObject().put("command", comando)
                     if (parametro.isNotEmpty()) cmdObj.put("parameter", parametro)
                     s.getOutputStream().write(cmdObj.toString().toByteArray(Charsets.UTF_8))
@@ -734,7 +715,7 @@ class AgentService : Service() {
         metodo: String = "GET",
         payloadJson: JSONObject? = null,
         payloadForm: Map<String, String>? = null,
-        timeoutMs: Int = 5000
+        timeoutMs: Int = 4500
     ): String? {
         val uriPath = "/cgi-bin/$endpoint"
         val urlStr = "http://$ip$uriPath"
@@ -1668,65 +1649,37 @@ class AgentService : Service() {
             .put("cred_defecto", "root / root")
     }
 
-    // ==================== ESCANEO DE RED CON SEMÁFORO Y MUTEX ====================
-    private suspend fun escanearRed(subnet: String, ipsBase: List<String>): List<String> = scanMutex.withLock {
+    // ==================== ESCANEO EXCLUSIVO DE ASICs ====================
+    private suspend fun escanearRed(subnet: String): List<String> = scanMutex.withLock {
         val encontradas = mutableSetOf<String>()
-        encontradas.addAll(ipsBase)
         encontradas.addAll(asicsConfirmados)
 
-        // 1. Enviar datagramas UDP ligeros a toda la subred para forzar al kernel a resolver ARP para todos los dispositivos
-        try {
-            withContext(Dispatchers.IO) {
-                DatagramSocket().use { ds ->
-                    val buf = ByteArray(1)
-                    for (i in 1..254) {
-                        try {
-                            ds.send(DatagramPacket(buf, 1, InetAddress.getByName("$subnet.$i"), 9))
-                        } catch (_: Exception) {}
-                    }
-                }
-            }
-        } catch (_: Exception) {}
-
-        // Breve pausa para que los paquetes ARP sean procesados por el kernel
-        delay(60L)
-
-        // 2. Leer tabla ARP del kernel (encuentra teléfonos, PCs, TVs, routers y mineros al instante)
-        try {
-            val fArp = File("/proc/net/arp")
-            if (fArp.exists()) {
-                fArp.forEachLine { line ->
-                    val parts = line.split("\\s+".toRegex())
-                    if (parts.size >= 4 && parts[0].startsWith("$subnet.") && parts[3] !in listOf("00:00:00:00:00:00", "incomplete")) {
-                        encontradas.add(parts[0])
-                    }
-                }
-            }
-        } catch (_: Exception) {}
-
-        // 3. Sondeo TCP ultrarrápido con semáforo de 40 permisos (puertos 4028 para ASIC y 80 para web)
+        // Sondeo TCP enfocado únicamente en firmas de minería (puerto 4028 o interfaz web stats.cgi)
         val ipsRestantes = (1..254).map { "$subnet.$it" }
         coroutineScope {
-            val scanSem = Semaphore(40)
+            val scanSem = Semaphore(25)
             val probadas = ipsRestantes.map { ip ->
                 async(Dispatchers.IO) {
                     scanSem.withPermit {
                         try {
-                            var found = false
-                            for (port in listOf(4028, 80)) {
-                                try {
-                                    Socket().use { s -> s.connect(InetSocketAddress(ip, port), 250) }
-                                    found = true
-                                    break
-                                } catch (e: Exception) {
-                                    val err = (e.message ?: "").lowercase()
-                                    if ("refused" in err || "rechazada" in err || "econnrefused" in err || "reset" in err) {
-                                        found = true
-                                        break
-                                    }
+                            var esAsic = false
+                            // 1. Probar puerto 4028 (API de minero universal)
+                            try {
+                                Socket().use { s ->
+                                    s.connect(InetSocketAddress(ip, 4028), 350)
+                                    esAsic = true
+                                }
+                            } catch (_: Exception) {}
+
+                            // 2. Si 4028 no responde, probar si responde en stats.cgi de Antminer/WhatsMiner
+                            if (!esAsic) {
+                                val cgi = peticionHttp(ip, "stats.cgi", timeoutMs = 1500)
+                                if (!cgi.isNullOrEmpty() && (cgi.contains("STATS") || cgi.contains("minertype") || cgi.contains("antminer") || cgi.contains("Antminer"))) {
+                                    esAsic = true
                                 }
                             }
-                            if (found) ip else null
+
+                            if (esAsic) ip else null
                         } catch (_: Exception) { null }
                     }
                 }
@@ -1770,12 +1723,10 @@ class AgentService : Service() {
                     postJsonNube(urlLogs, JSONObject().put("api_key", apiKey).put("ip", destinoLog).put("log", reporte))
                 }
                 accion == "scan" || accion == "scan_now" -> {
-                    val enc = escanearRed(subnet, asicsConfirmados.toList().ifEmpty { ipsBase })
+                    val enc = escanearRed(subnet)
                     for (ip in enc) {
+                        asicsConfirmados.add(ip)
                         if (!ipsConocidas.contains(ip)) ipsConocidas.add(ip)
-                    }
-                    for (ipAsic in asicsConfirmados) {
-                        if (!ipsConocidas.contains(ipAsic)) ipsConocidas.add(ipAsic)
                     }
                     scope.launch(Dispatchers.IO) {
                         try {
@@ -1899,8 +1850,8 @@ class AgentService : Service() {
         return try {
             val conn = (URL(urlStr).openConnection() as HttpURLConnection).apply {
                 requestMethod = "POST"
-                connectTimeout = 10000
-                readTimeout = 15000
+                connectTimeout = 15000
+                readTimeout = 35000 // 35 segundos para flotas grandes de 20-30 ASICs sin cortes
                 doOutput = true
                 setRequestProperty("Content-Type", "application/json")
             }
