@@ -30,20 +30,16 @@ import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
-import androidx.core.content.FileProvider
 import kotlinx.coroutines.*
-import okhttp3.OkHttpClient
-import okhttp3.Request
+import kotlinx.coroutines.sync.Semaphore
+import kotlinx.coroutines.sync.withPermit
 import org.json.JSONObject
-import java.io.File
-import java.io.FileOutputStream
 import java.io.OutputStreamWriter
 import java.net.HttpURLConnection
 import java.net.InetSocketAddress
 import java.net.Socket
 import java.net.URL
 import java.util.UUID
-import java.util.concurrent.TimeUnit
 
 class MainActivity : AppCompatActivity() {
     private val scope = CoroutineScope(Dispatchers.Main + SupervisorJob())
@@ -942,16 +938,18 @@ class MainActivity : AppCompatActivity() {
                 sb.append("• Agente 24/7: ${if (running) "✅ Activo" else "⏸ Detenido"}\n")
                 sb.append("• Túnel Remoto: ${if (tunelOk) "⚡ Conectado" else "⏳ Reconectando"}\n")
 
-                val activos4028 = mutableListOf<String>()
-                (2..254).map { oct ->
+                val diagSem = Semaphore(20)
+                val activos4028 = (2..254).map { oct ->
                     async(Dispatchers.IO) {
-                        val ip = "$sub.$oct"
-                        try {
-                            Socket().use { s -> s.connect(InetSocketAddress(ip, 4028), 350) }
-                            ip
-                        } catch (_: Exception) { null }
+                        diagSem.withPermit {
+                            val ip = "$sub.$oct"
+                            try {
+                                Socket().use { s -> s.connect(InetSocketAddress(ip, 4028), 350) }
+                                ip
+                            } catch (_: Exception) { null }
+                        }
                     }
-                }.awaitAll().filterNotNull().forEach { activos4028.add(it) }
+                }.awaitAll().filterNotNull()
 
                 sb.append("• ASICs (puerto 4028): ${activos4028.size} detectado(s)")
                 if (activos4028.isNotEmpty()) {
