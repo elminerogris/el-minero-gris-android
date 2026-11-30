@@ -7,12 +7,10 @@ import okhttp3.MediaType.Companion.toMediaTypeOrNull
 import okhttp3.RequestBody.Companion.toRequestBody
 import org.json.JSONArray
 import org.json.JSONObject
-import java.io.File
-import java.net.DatagramPacket
-import java.net.DatagramSocket
-import java.net.InetAddress
+import java.net.HttpURLConnection
 import java.net.InetSocketAddress
 import java.net.Socket
+import java.net.URL
 import java.net.URLEncoder
 import java.security.MessageDigest
 import java.security.SecureRandom
@@ -118,21 +116,19 @@ class TunnelManager(
             }
 
             override fun onMessage(ws: WebSocket, text: String) {
+                if (text.isBlank()) return
                 scope.launch {
                     try {
                         val msg = JSONObject(text)
-                        if (msg.optString("tipo") == "http_req") {
-                            launch(Dispatchers.IO) {
-                                manejarPeticionProxy(ws, msg)
+                        when (msg.optString("tipo")) {
+                            "http_req" -> {
+                                launch(Dispatchers.IO) { manejarPeticionProxy(ws, msg) }
+                                return@launch
                             }
-                            return@launch
-                        }
-
-                        if (msg.optString("tipo") == "check_lan_ip") {
-                            launch(Dispatchers.IO) {
-                                manejarCheckLanIp(ws, msg)
+                            "check_lan_ip" -> {
+                                launch(Dispatchers.IO) { manejarCheckLanIp(ws, msg) }
+                                return@launch
                             }
-                            return@launch
                         }
 
                         val ordenes = when {
@@ -355,81 +351,24 @@ class TunnelManager(
         }
 
         var ocupada = false
-        var tipoDisp = "lan_device"
-        var nomDisp = "Dispositivo en Red Local"
-
-        // 1. Probar puertos clave en la red local
-        val puertos = listOf(
-            Pair(4028, "Minero ASIC"),
-            Pair(80, "Dispositivo Web / Router"),
-            Pair(443, "Dispositivo Seguro HTTPS"),
-            Pair(554, "Cámara de Seguridad (RTSP)"),
-            Pair(8000, "Cámara IP / Hikvision"),
-            Pair(37777, "Cámara CCTV / Dahua"),
-            Pair(8008, "Smart TV / Google Cast"),
-            Pair(8060, "Roku TV"),
-            Pair(3000, "Smart TV LG"),
-            Pair(7000, "Apple AirPlay"),
-            Pair(9080, "Samsung Smart TV"),
-            Pair(62078, "iPhone / Apple Sync"),
-            Pair(22, "Equipo Linux / SSH"),
-            Pair(445, "Computadora Windows (SMB)")
-        )
-
-        for ((port, label) in puertos) {
-            try {
-                Socket().use { s ->
-                    s.connect(InetSocketAddress(ip, port), 250)
-                    ocupada = true
-                    nomDisp = label
-                    tipoDisp = when {
-                        port == 4028 -> "minero"
-                        port in listOf(554, 8000, 37777) -> "camara"
-                        port in listOf(8008, 8060, 3000, 7000, 9080) -> "smart_tv"
-                        else -> "lan_device"
-                    }
-                }
-                if (ocupada) break
-            } catch (e: Exception) {
-                val err = (e.message ?: "").lowercase()
-                if ("refused" in err || "rechazada" in err || "econnrefused" in err || "reset" in err) {
-                    ocupada = true
-                    nomDisp = "Dispositivo en Red Local"
-                    tipoDisp = "lan_device"
-                    break
-                }
+        try {
+            Socket().use { s ->
+                s.connect(InetSocketAddress(ip, 4028), 350)
+                ocupada = true
             }
-        }
+        } catch (_: Exception) {}
 
-        // 2. Probar ping ICMP / Reachable
         if (!ocupada) {
             try {
-                val inet = InetAddress.getByName(ip)
-                if (inet.isReachable(350)) {
-                    ocupada = true
-                    nomDisp = "Dispositivo en Red Local"
-                    tipoDisp = "lan_device"
+                val conn = (URL("http://$ip/cgi-bin/stats.cgi").openConnection() as HttpURLConnection).apply {
+                    requestMethod = "GET"
+                    connectTimeout = 1200
+                    readTimeout = 1200
                 }
-            } catch (_: Exception) {}
-        }
-
-        // 3. Forzar resolución ARP mediante datagrama UDP y verificar /proc/net/arp
-        if (!ocupada) {
-            try {
-                DatagramSocket().use { ds ->
-                    val buf = ByteArray(1)
-                    ds.send(DatagramPacket(buf, 1, InetAddress.getByName(ip), 9))
-                }
-                Thread.sleep(100)
-                val fArp = File("/proc/net/arp")
-                if (fArp.exists()) {
-                    fArp.forEachLine { line ->
-                        val parts = line.split("\\s+".toRegex())
-                        if (parts.size >= 4 && parts[0] == ip && parts[3] !in listOf("00:00:00:00:00:00", "incomplete")) {
-                            ocupada = true
-                            nomDisp = "Dispositivo en Red Local"
-                            tipoDisp = "lan_device"
-                        }
+                if (conn.responseCode == 200) {
+                    val txt = conn.inputStream.bufferedReader().readText()
+                    if (txt.contains("STATS") || txt.contains("minertype") || txt.contains("antminer") || txt.contains("Antminer")) {
+                        ocupada = true
                     }
                 }
             } catch (_: Exception) {}
@@ -439,8 +378,8 @@ class TunnelManager(
             .put("tipo", "check_lan_ip_resp")
             .put("req_id", reqId)
             .put("ocupada", ocupada)
-            .put("tipo_disp", tipoDisp)
-            .put("nom_disp", nomDisp)
+            .put("tipo_disp", if (ocupada) "minero" else "libre")
+            .put("nom_disp", if (ocupada) "Minero ASIC" else "IP Libre")
 
         try { ws.send(resp.toString()) } catch (_: Exception) {}
     }
