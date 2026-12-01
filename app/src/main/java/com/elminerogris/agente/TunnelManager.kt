@@ -35,7 +35,7 @@ class TunnelManager(
         .build()
 
     private val proxyClient: OkHttpClient by lazy { crearProxyClient() }
-    private val proxySemaphore = Semaphore(6)
+    private val proxySemaphore = Semaphore(10)
 
     private val credencialesDigest = listOf(
         "root" to "root",
@@ -201,20 +201,20 @@ class TunnelManager(
         sslContext.init(null, trustAll, SecureRandom())
 
         val proxyDispatcher = Dispatcher().apply {
-            maxRequests = 8
-            maxRequestsPerHost = 6
+            maxRequests = 12
+            maxRequestsPerHost = 10
         }
 
         return OkHttpClient.Builder()
             .dispatcher(proxyDispatcher)
-            .connectionPool(ConnectionPool(6, 30, TimeUnit.SECONDS))
+            .connectionPool(ConnectionPool(8, 30, TimeUnit.SECONDS))
             .sslSocketFactory(sslContext.socketFactory, trustAll[0] as X509TrustManager)
             .hostnameVerifier { _, _ -> true }
             .followRedirects(false)
             .followSslRedirects(false)
             .connectTimeout(5, TimeUnit.SECONDS)
-            .readTimeout(12, TimeUnit.SECONDS)
-            .writeTimeout(12, TimeUnit.SECONDS)
+            .readTimeout(16, TimeUnit.SECONDS)
+            .writeTimeout(16, TimeUnit.SECONDS)
             .build()
     }
 
@@ -250,11 +250,18 @@ class TunnelManager(
                 }
             }
 
+            val gwIp = try { getGatewayIp?.invoke()?.trim() ?: "" } catch (_: Exception) { "" }
+            val esRouter = (gwIp.isNotEmpty() && ip == gwIp) || ip.endsWith(".1") || ip.endsWith(".254")
+
             fun construirRequest(authHeader: String? = null): Request {
+                val refTarget = headersIn?.optString("Referer", "")?.takeIf { it.isNotBlank() } ?: "$scheme://$ip/"
                 val rb = Request.Builder()
                     .url(url)
                     .header("Origin", "$scheme://$ip")
-                    .header("Referer", "$scheme://$ip/")
+                    .header("Referer", refTarget)
+                if (esRouter) {
+                    rb.header("Connection", "close")
+                }
 
                 if (headersIn != null) {
                     val keys = headersIn.keys()
@@ -276,9 +283,6 @@ class TunnelManager(
             }
 
             var response = proxyClient.newCall(construirRequest()).execute()
-
-            val gwIp = try { getGatewayIp?.invoke()?.trim() ?: "" } catch (_: Exception) { "" }
-            val esRouter = (gwIp.isNotEmpty() && ip == gwIp) || ip.endsWith(".1") || ip.endsWith(".254")
 
             if (response.code == 401 && !hasAuth && !esRouter) {
                 val wwwAuth = response.header("WWW-Authenticate") ?: ""
