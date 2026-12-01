@@ -15,6 +15,7 @@ import java.net.URLEncoder
 import java.security.MessageDigest
 import java.security.SecureRandom
 import java.security.cert.X509Certificate
+import java.util.concurrent.Semaphore
 import java.util.concurrent.TimeUnit
 import javax.net.ssl.SSLContext
 import javax.net.ssl.TrustManager
@@ -24,7 +25,8 @@ import kotlin.math.min
 class TunnelManager(
     private val scope: CoroutineScope,
     private val onOrdenRecibida: suspend (JSONArray) -> Unit,
-    private val onEstadoCambio: ((Boolean) -> Unit)? = null
+    private val onEstadoCambio: ((Boolean) -> Unit)? = null,
+    private val getGatewayIp: (() -> String)? = null
 ) {
     private val client = OkHttpClient.Builder()
         .pingInterval(25, TimeUnit.SECONDS)
@@ -33,6 +35,7 @@ class TunnelManager(
         .build()
 
     private val proxyClient: OkHttpClient by lazy { crearProxyClient() }
+    private val proxySemaphore = Semaphore(6)
 
     private val credencialesDigest = listOf(
         "root" to "root",
@@ -46,7 +49,9 @@ class TunnelManager(
         "content-length",
         "accept-encoding",
         "upgrade",
-        "sec-websocket-key"
+        "sec-websocket-key",
+        "origin",
+        "referer"
     )
 
     private var webSocket: WebSocket? = null
@@ -195,14 +200,21 @@ class TunnelManager(
         val sslContext = SSLContext.getInstance("TLS")
         sslContext.init(null, trustAll, SecureRandom())
 
+        val proxyDispatcher = Dispatcher().apply {
+            maxRequests = 8
+            maxRequestsPerHost = 6
+        }
+
         return OkHttpClient.Builder()
+            .dispatcher(proxyDispatcher)
+            .connectionPool(ConnectionPool(6, 30, TimeUnit.SECONDS))
             .sslSocketFactory(sslContext.socketFactory, trustAll[0] as X509TrustManager)
             .hostnameVerifier { _, _ -> true }
             .followRedirects(false)
             .followSslRedirects(false)
-            .connectTimeout(6, TimeUnit.SECONDS)
-            .readTimeout(15, TimeUnit.SECONDS)
-            .writeTimeout(15, TimeUnit.SECONDS)
+            .connectTimeout(5, TimeUnit.SECONDS)
+            .readTimeout(12, TimeUnit.SECONDS)
+            .writeTimeout(12, TimeUnit.SECONDS)
             .build()
     }
 
@@ -220,13 +232,30 @@ class TunnelManager(
             return
         }
 
+        proxySemaphore.acquire()
         try {
             val url = "$scheme://$ip$path"
             val bodyBytes = if (bodyB64.isNotEmpty()) Base64.decode(bodyB64, Base64.DEFAULT) else ByteArray(0)
             val contentType = headersIn?.optString("Content-Type", "")?.takeIf { it.isNotBlank() }
 
+            var hasAuth = false
+            if (headersIn != null) {
+                val keysCheck = headersIn.keys()
+                while (keysCheck.hasNext()) {
+                    val k = keysCheck.next()
+                    if (k.equals("authorization", ignoreCase = true) && headersIn.optString(k, "").isNotBlank()) {
+                        hasAuth = true
+                        break
+                    }
+                }
+            }
+
             fun construirRequest(authHeader: String? = null): Request {
-                val rb = Request.Builder().url(url)
+                val rb = Request.Builder()
+                    .url(url)
+                    .header("Origin", "$scheme://$ip")
+                    .header("Referer", "$scheme://$ip/")
+
                 if (headersIn != null) {
                     val keys = headersIn.keys()
                     while (keys.hasNext()) {
@@ -248,7 +277,10 @@ class TunnelManager(
 
             var response = proxyClient.newCall(construirRequest()).execute()
 
-            if (response.code == 401 && headersIn?.optString("Authorization", "").isNullOrEmpty()) {
+            val gwIp = try { getGatewayIp?.invoke()?.trim() ?: "" } catch (_: Exception) { "" }
+            val esRouter = (gwIp.isNotEmpty() && ip == gwIp) || ip.endsWith(".1") || ip.endsWith(".254")
+
+            if (response.code == 401 && !hasAuth && !esRouter) {
                 val wwwAuth = response.header("WWW-Authenticate") ?: ""
                 if (wwwAuth.startsWith("Digest", ignoreCase = true)) {
                     for ((usr, pwd) in credencialesDigest) {
@@ -291,6 +323,8 @@ class TunnelManager(
             }
         } catch (e: Exception) {
             enviarErrorProxy(ws, reqId, "No se pudo conectar a $scheme://$ip ($path): ${e.message}")
+        } finally {
+            proxySemaphore.release()
         }
     }
 
