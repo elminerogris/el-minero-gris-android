@@ -77,6 +77,7 @@ class AgentService : Service() {
 
     private val ipsConocidas = CopyOnWriteArrayList<String>()
     private val asicsConfirmados = ConcurrentHashMap.newKeySet<String>()
+    private val servidorAsics = ConcurrentHashMap.newKeySet<String>()
     private val fallosPorIp = ConcurrentHashMap<String, Int>()
     private val cacheInfoEstatica = ConcurrentHashMap<String, MutableMap<String, Any>>()
     private var ultimoEscaneoAuto = 0L
@@ -495,10 +496,7 @@ class AgentService : Service() {
         val savedPass = prefs.getString("miner_pass", "") ?: ""
         actualizarCredencialesHttp(savedUser, savedPass)
 
-        val ipsBase = (1..254).map { "$subnet.$it" }
-        for (ipB in ipsBase) {
-            if (!ipsConocidas.contains(ipB)) ipsConocidas.add(ipB)
-        }
+        val ipsBase = emptyList<String>()
 
         tunnelManager?.detener()
         tunnelManager = TunnelManager(
@@ -558,7 +556,7 @@ class AgentService : Service() {
                         } else {
                             val f = (fallosPorIp[ip] ?: 0) + 1
                             fallosPorIp[ip] = f
-                            if (f >= 10 && !ipsBase.contains(ip)) {
+                            if (f >= 12 && !servidorAsics.contains(ip)) {
                                 asicsConfirmados.remove(ip)
                                 ipsConocidas.remove(ip)
                                 cacheInfoEstatica.remove(ip)
@@ -636,6 +634,7 @@ class AgentService : Service() {
                     if (sIp.isNotEmpty()) {
                         if (!ipsConocidas.contains(sIp)) ipsConocidas.add(sIp)
                         asicsConfirmados.add(sIp)
+                        servidorAsics.add(sIp)
                     }
                 }
             }
@@ -662,8 +661,8 @@ class AgentService : Service() {
         for (intento in 0..1) {
             try {
                 Socket().use { s ->
-                    s.connect(InetSocketAddress(ip, 4028), 3000)
-                    s.soTimeout = 3000
+                    s.connect(InetSocketAddress(ip, 4028), 1200)
+                    s.soTimeout = 2500
                     val cmdObj = JSONObject().put("command", comando)
                     if (parametro.isNotEmpty()) cmdObj.put("parameter", parametro)
                     s.getOutputStream().write(cmdObj.toString().toByteArray(Charsets.UTF_8))
@@ -742,7 +741,7 @@ class AgentService : Service() {
             try {
                 val conn1 = (URL(urlStr).openConnection() as HttpURLConnection).apply {
                     requestMethod = httpMethod
-                    connectTimeout = timeoutMs
+                    connectTimeout = minOf(timeoutMs, 1500)
                     readTimeout = timeoutMs
                     setRequestProperty("User-Agent", "Mozilla/5.0")
                     setRequestProperty("Referer", "http://$ip/")
@@ -1327,7 +1326,7 @@ class AgentService : Service() {
             return extraerAvalon(ip, stSum, subnet)
         }
 
-        val stats = peticion4028(ip, "stats")
+        val stats = if (summary != null) peticion4028(ip, "stats") else null
         val st = JSONObject()
         val statsArr = stats?.optJSONArray("STATS")
         if (statsArr != null) {
