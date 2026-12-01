@@ -98,6 +98,64 @@ class AgentService : Service() {
         credencialesHttp.add(0, par)
     }
 
+    private fun macEsValida(mac: String?): Boolean {
+        val hex = (mac ?: "").replace(Regex("[^0-9A-Fa-f]"), "").uppercase()
+        return hex.length == 12 && hex !in setOf("000000000000", "FFFFFFFFFFFF", "020000000000")
+    }
+
+    private fun formatearMacLimpia(raw: String?): String {
+        val hex = (raw ?: "").replace(Regex("[^0-9A-Fa-f]"), "").uppercase()
+        if (hex.length != 12 || hex in setOf("000000000000", "FFFFFFFFFFFF", "020000000000")) return ""
+        return hex.chunked(2).joinToString(":")
+    }
+
+    private fun obtenerMacArpIp(ip: String): String {
+        val ipT = ip.trim()
+        if (ipT.isEmpty()) return ""
+        try {
+            val f = File("/proc/net/arp")
+            if (f.exists() && f.canRead()) {
+                f.readLines().drop(1).forEach { line ->
+                    val parts = line.trim().split(Regex("\\s+"))
+                    if (parts.size >= 4 && parts[0] == ipT) {
+                        val m = formatearMacLimpia(parts[3])
+                        if (m.isNotEmpty()) return m
+                    }
+                }
+            }
+        } catch (_: Exception) {}
+        try {
+            val proc = ProcessBuilder("ip", "neigh", "show", ipT).redirectErrorStream(true).start()
+            val out = proc.inputStream.bufferedReader().readText()
+            proc.waitFor()
+            val rx = Regex("\\b([0-9A-Fa-f]{1,2}[:-]){5}[0-9A-Fa-f]{1,2}\\b")
+            val match = rx.find(out)
+            if (match != null) {
+                val m = formatearMacLimpia(match.value.split(':', '-').joinToString("") { it.padStart(2, '0') })
+                if (m.isNotEmpty()) return m
+            }
+        } catch (_: Exception) {}
+        return ""
+    }
+
+    private fun necesitaRefrescoEstatica(est: MutableMap<String, Any>?, ahora: Long): Boolean {
+        if (est == null) return true
+        val edad = ahora - ((est["ts"] as? Long) ?: 0L)
+        if (edad > 600L) return true
+        if (!macEsValida(est["mac"]?.toString()) && edad > 15L) return true
+        return false
+    }
+
+    private fun limpiarIpObsoleta(ip: String) {
+        val ipC = ip.trim()
+        if (ipC.isEmpty()) return
+        asicsConfirmados.remove(ipC)
+        servidorAsics.remove(ipC)
+        ipsConocidas.remove(ipC)
+        fallosPorIp.remove(ipC)
+        cacheInfoEstatica.remove(ipC)
+    }
+
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         val prefs = getSharedPreferences("emg_prefs", Context.MODE_PRIVATE)
         prefs.edit()
@@ -573,26 +631,6 @@ class AgentService : Service() {
             arrMineros.put(r)
         }
 
-        // Si algún ASIC confirmado falló en este ciclo puntual, mantenerlo como ASIC online/0 HR para evitar que caiga
-        val ipsRespondieron = resultados.map { it.optString("ip") }.toSet()
-        for (ipConfirmada in asicsConfirmados) {
-            if (ipConfirmada !in ipsRespondieron) {
-                val est = cacheInfoEstatica[ipConfirmada]
-                val mod = est?.get("modelo")?.toString() ?: "Antminer"
-                val mar = est?.get("marca")?.toString() ?: "Antminer"
-                arrMineros.put(
-                    JSONObject()
-                        .put("ip", ipConfirmada)
-                        .put("modelo", mod)
-                        .put("marca", mar)
-                        .put("es_asic", true)
-                        .put("tipo", "asic")
-                        .put("hashrate", 0.0)
-                        .put("temp", 0)
-                )
-            }
-        }
-
         val telemetriaDev = obtenerTelemetriaCelular()
         val routerMac = obtenerBssidWifi()
         val gwWifi = obtenerGatewayWifi()
@@ -629,13 +667,20 @@ class AgentService : Service() {
 
             val srvIps = resp.optJSONArray("mineros_ips")
             if (srvIps != null) {
+                val srvSet = mutableSetOf<String>()
                 for (idx in 0 until srvIps.length()) {
                     val sIp = srvIps.optString(idx).trim()
                     if (sIp.isNotEmpty()) {
+                        srvSet.add(sIp)
                         if (!ipsConocidas.contains(sIp)) ipsConocidas.add(sIp)
                         asicsConfirmados.add(sIp)
                         servidorAsics.add(sIp)
+                        fallosPorIp[sIp] = 0
                     }
+                }
+                val obsoletas = servidorAsics.filter { it !in srvSet }
+                for (ipObs in obsoletas) {
+                    limpiarIpObsoleta(ipObs)
                 }
             }
 
@@ -968,7 +1013,7 @@ class AgentService : Service() {
     private fun extraerWhatsminer(ip: String, stSum: JSONObject, subnet: String): JSONObject {
         val ahora = System.currentTimeMillis() / 1000L
         var est = cacheInfoEstatica[ip]
-        if (est == null || (ahora - ((est["ts"] as? Long) ?: 0L) > 600L)) {
+        if (necesitaRefrescoEstatica(est, ahora)) {
             val infoWm = peticion4028(ip, "get_miner_info")?.optJSONObject("Msg")
             val verWm = peticion4028(ip, "get_version")?.optJSONObject("Msg")
             val devdet = peticion4028(ip, "devdetails")?.optJSONArray("DEVDETAILS")
@@ -978,7 +1023,8 @@ class AgentService : Service() {
             if (!modeloStr.lowercase().contains("whatsminer")) modeloStr = "WhatsMiner $modeloStr".trim()
 
             val fw = buscarLlave(verWm, listOf("fw_ver", "api_ver"), buscarLlave(stSum, listOf("Firmware Version"), "BTMiner")).toString().trim()
-            val mac = buscarLlave(infoWm, listOf("mac"), est?.get("mac") ?: "-").toString().trim()
+            var mac = buscarLlave(infoWm, listOf("mac"), est?.get("mac") ?: "-").toString().trim()
+            if (!macEsValida(mac)) mac = obtenerMacArpIp(ip).ifEmpty { "-" }
             val serial = buscarLlave(infoWm, listOf("minersn", "sn"), "WM-${ip.replace(".", "")}").toString().trim()
             val hostname = buscarLlave(infoWm, listOf("hostname"), "WhatsMiner${ip.substringAfterLast(".")}").toString().trim()
             val protoRaw = buscarLlave(infoWm, listOf("proto"), "Static").toString().lowercase()
@@ -1107,14 +1153,15 @@ class AgentService : Service() {
             minerStr = vObj?.optString("Miner", "") ?: ""
         }
 
-        if (est == null || (ahora - ((est["ts"] as? Long) ?: 0L) > 600L)) {
+        if (necesitaRefrescoEstatica(est, ahora)) {
             var modCand = minerStr.ifEmpty { buscarLlave(stSum, listOf("Type", "Model", "Miner"), buscarLlave(stAva, listOf("Ver", "Type", "Model"), "Avalon Q90")).toString() }.trim()
             if (modCand.isEmpty() || modCand.lowercase() in listOf("canaan", "miner")) modCand = "Avalon Q90"
             if (!modCand.lowercase().contains("avalon")) modCand = "Avalon $modCand".trim()
 
             val dna = buscarLlave(stAva, listOf("DNA", "dna", "SN", "sn"), "AVA-${ip.replace(".", "")}").toString().trim()
             val fw = verStr.ifEmpty { buscarLlave(stAva, listOf("Ver", "Firmware Version", "CGMiner"), "Canaan Avalon Firmware").toString() }.trim()
-            val mac = buscarLlave(stAva, listOf("MAC", "mac"), est?.get("mac") ?: "-").toString().trim()
+            var mac = buscarLlave(stAva, listOf("MAC", "mac"), est?.get("mac") ?: "-").toString().trim()
+            if (!macEsValida(mac)) mac = obtenerMacArpIp(ip).ifEmpty { "-" }
             val hostname = buscarLlave(stAva, listOf("hostname"), "Avalon${ip.substringAfterLast(".")}").toString().trim()
 
             est = mutableMapOf(
@@ -1244,11 +1291,12 @@ class AgentService : Service() {
             else -> "ASIC Universal"
         }
 
-        if (est == null || (ahora - ((est["ts"] as? Long) ?: 0L) > 600L)) {
+        if (necesitaRefrescoEstatica(est, ahora)) {
             val modDet = minerStr.ifEmpty { buscarLlave(st, listOf("Type", "Model", "Miner"), buscarLlave(stSum, listOf("Type", "Model"), "$marca ASIC")).toString() }.trim()
             val serial = buscarLlave(st, listOf("Serial", "sn", "DNA"), "${marca.take(3).uppercase()}-${ip.replace(".", "")}").toString().trim()
             val fw = verStr.ifEmpty { buscarLlave(st, listOf("Firmware Version", "CGMiner"), "$marca Firmware").toString() }.trim()
-            val mac = buscarLlave(st, listOf("mac", "MAC"), est?.get("mac") ?: "-").toString().trim()
+            var mac = buscarLlave(st, listOf("mac", "MAC"), est?.get("mac") ?: "-").toString().trim()
+            if (!macEsValida(mac)) mac = obtenerMacArpIp(ip).ifEmpty { "-" }
             val hostname = buscarLlave(st, listOf("hostname"), "$marca${ip.substringAfterLast(".")}").toString().trim()
 
             est = mutableMapOf(
@@ -1381,7 +1429,7 @@ class AgentService : Service() {
 
         val ahora = System.currentTimeMillis() / 1000L
         var est = cacheInfoEstatica[ip]
-        if (est == null || (ahora - ((est["ts"] as? Long) ?: 0L) > 600L)) {
+        if (necesitaRefrescoEstatica(est, ahora)) {
             var mac = est?.get("mac")?.toString() ?: "-"
             var fw = est?.get("fw")?.toString() ?: "Desconocido"
             var hostname = est?.get("hostname")?.toString() ?: "Antminer${ip.substringAfterLast(".")}"
@@ -1415,6 +1463,11 @@ class AgentService : Service() {
                     gateway = buscarLlave(jNet, listOf("gateway", "conf_gateway", "ipGateway"), gateway).toString().trim()
                     dns = buscarLlave(jNet, listOf("dnsservers", "conf_dnsservers", "ipDns"), dns).toString().trim()
                 } catch (_: Exception) {}
+            }
+
+            if (!macEsValida(mac)) {
+                val macArp = obtenerMacArpIp(ip)
+                if (macArp.isNotEmpty()) mac = macArp
             }
 
             est = mutableMapOf(
@@ -1765,6 +1818,13 @@ class AgentService : Service() {
                     peticion4028(ipDest, "removepool", "2")
                     delay(3000)
                     peticionHttp(ipDest, "reboot.cgi", "GET", timeoutMs = 8000)
+                    limpiarIpObsoleta(ipDest)
+                    scope.launch {
+                        delay(35000L)
+                        escanearRed(subnet)
+                        delay(25000L)
+                        escanearRed(subnet)
+                    }
                 }
                 accion == "sleep" -> {
                     if (esWm) peticion4028(ipDest, "power_off")
@@ -1812,7 +1872,20 @@ class AgentService : Service() {
                         )
                         peticionHttp(ipDest, "set_network_conf.cgi", "POST", payloadJson = jNet, timeoutMs = 12000)
                         peticionHttp(ipDest, "set_network_conf.cgi", "POST_FORM", payloadForm = fNet, timeoutMs = 12000)
-                        if (p[3].isNotEmpty() && !ipsConocidas.contains(p[3])) ipsConocidas.add(p[3])
+                        val esDhcp = (p[2] == "1" || p[2].equals("dhcp", ignoreCase = true))
+                        if (!esDhcp && p[3].isNotEmpty() && p[3] != ipDest) {
+                            limpiarIpObsoleta(ipDest)
+                            if (!ipsConocidas.contains(p[3])) ipsConocidas.add(p[3])
+                            asicsConfirmados.add(p[3])
+                        } else if (esDhcp) {
+                            limpiarIpObsoleta(ipDest)
+                            scope.launch {
+                                delay(18000L)
+                                escanearRed(subnet)
+                                delay(25000L)
+                                escanearRed(subnet)
+                            }
+                        }
                     }
                 }
                 accion.startsWith("guardar_pools|") && !esWm -> {
