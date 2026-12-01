@@ -35,7 +35,7 @@ class TunnelManager(
         .build()
 
     private val proxyClient: OkHttpClient by lazy { crearProxyClient() }
-    private val proxySemaphore = Semaphore(10)
+    private val proxySemaphore = Semaphore(12)
 
     private val credencialesDigest = listOf(
         "root" to "root",
@@ -201,8 +201,8 @@ class TunnelManager(
         sslContext.init(null, trustAll, SecureRandom())
 
         val proxyDispatcher = Dispatcher().apply {
-            maxRequests = 12
-            maxRequestsPerHost = 10
+            maxRequests = 16
+            maxRequestsPerHost = 12
         }
 
         return OkHttpClient.Builder()
@@ -251,7 +251,7 @@ class TunnelManager(
             }
 
             val gwIp = try { getGatewayIp?.invoke()?.trim() ?: "" } catch (_: Exception) { "" }
-            val esRouter = (gwIp.isNotEmpty() && ip == gwIp) || ip.endsWith(".1") || ip.endsWith(".254")
+            val esRouter = reqJson.optBoolean("is_router", false) || (gwIp.isNotEmpty() && ip == gwIp) || ip.endsWith(".1") || ip.endsWith(".254")
 
             fun construirRequest(authHeader: String? = null): Request {
                 val refTarget = headersIn?.optString("Referer", "")?.takeIf { it.isNotBlank() } ?: "$scheme://$ip/"
