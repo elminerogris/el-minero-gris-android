@@ -15,6 +15,7 @@ import java.net.URLEncoder
 import java.security.MessageDigest
 import java.security.SecureRandom
 import java.security.cert.X509Certificate
+import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.Semaphore
 import java.util.concurrent.TimeUnit
 import javax.net.ssl.SSLContext
@@ -37,11 +38,23 @@ class TunnelManager(
     private val proxyClient: OkHttpClient by lazy { crearProxyClient() }
     private val proxySemaphore = Semaphore(12)
 
-    private val credencialesDigest = listOf(
-        "root" to "root",
-        "admin" to "admin",
-        "root" to "admin"
+    private val credencialesDigest = CopyOnWriteArrayList(
+        listOf(
+            "root" to "root",
+            "admin" to "admin",
+            "root" to "admin"
+        )
     )
+
+    fun actualizarCredenciales(usr: String, pwd: String) {
+        val u = usr.trim()
+        val p = pwd.trim()
+        if (u.isEmpty() || p.isEmpty()) return
+        val par = u to p
+        if (credencialesDigest.firstOrNull() == par) return
+        credencialesDigest.remove(par)
+        credencialesDigest.add(0, par)
+    }
 
     private val headersBloqueados = setOf(
         "host",

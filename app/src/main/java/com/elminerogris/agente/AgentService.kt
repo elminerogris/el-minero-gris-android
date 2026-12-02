@@ -92,6 +92,7 @@ class AgentService : Service() {
         val u = usr.trim()
         val p = pwd.trim()
         if (u.isEmpty() || p.isEmpty()) return
+        tunnelManager?.actualizarCredenciales(u, p)
         val par = Pair(u, p)
         if (credencialesHttp.firstOrNull() == par) return
         credencialesHttp.remove(par)
@@ -566,6 +567,7 @@ class AgentService : Service() {
                 prefs.edit().putBoolean("tunnel_connected", conectado).apply()
             }
         )
+        tunnelManager?.actualizarCredenciales(savedUser, savedPass)
         tunnelManager?.iniciar(apiKey, agentId)
 
         val fmtHora = SimpleDateFormat("HH:mm:ss", Locale.getDefault())
