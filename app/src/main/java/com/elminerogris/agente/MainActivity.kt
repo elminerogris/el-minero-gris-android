@@ -93,7 +93,6 @@ class MainActivity : AppCompatActivity() {
         }
         cb.onReceiveValue(uris)
     }
-    private var tabActual: Int = 0
 
     private lateinit var cardBanner: LinearLayout
     private lateinit var txtBadgeEstado: TextView
@@ -1051,9 +1050,22 @@ class MainActivity : AppCompatActivity() {
         }
 
         solicitarPermisoNotificaciones()
-        asegurarGuardiaSiCorresponde()
+        asegurarActivoAlAbrir()
         actualizarTodoUI()
         verificarActualizacion(manual = false)
+    }
+
+    /** Activa automáticamente el agente cada vez que el usuario abre la app con una cuenta vinculada. */
+    private fun asegurarActivoAlAbrir() {
+        val prefs = getSharedPreferences("emg_prefs", Context.MODE_PRIVATE)
+        val tieneKey = !prefs.getString("api_key", "").isNullOrEmpty()
+        if (!tieneKey) return
+        prefs.edit().putBoolean("service_running", true).apply()
+        AgentKeepAlive.marcarUsuarioQuiereActivo(this, true)
+        AgentKeepAlive.activarGuardia247(this)
+        if (!AgentKeepAlive.esServicioSaludable(this)) {
+            iniciarServicio()
+        }
     }
 
     private fun asegurarGuardiaSiCorresponde() {
@@ -1399,12 +1411,15 @@ class MainActivity : AppCompatActivity() {
                                     .putString("username", u)
                                     .putString("api_key", k)
                                     .putString("subnet", sub)
+                                    .putBoolean("service_running", true)
                                 if (mUser.isNotEmpty()) ed.putString("miner_user", mUser)
                                 if (mPass.isNotEmpty()) ed.putString("miner_pass", mPass)
                                 ed.apply()
 
                                 withContext(Dispatchers.Main) {
                                     mostrandoFormularioLogin = false
+                                    AgentKeepAlive.marcarUsuarioQuiereActivo(this@MainActivity, true)
+                                    iniciarServicio()
                                     actualizarTodoUI()
                                     webView.evaluateJavascript("window.actualizarEstadoAgenteAndroid && window.actualizarEstadoAgenteAndroid();", null)
                                 }
