@@ -29,6 +29,7 @@ import androidx.activity.OnBackPressedCallback
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.app.ActivityCompat
+import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
 import kotlinx.coroutines.*
 import kotlinx.coroutines.sync.Semaphore
@@ -76,10 +77,17 @@ class MainActivity : AppCompatActivity() {
 
     private lateinit var txtCheckWifi: TextView
 
-    // Modo 24/7 (Batería sin restricciones con interruptor visual)
+    // Modo 24/7 (Batería sin restricciones + Notificaciones + Fabricante OEM)
     private lateinit var cardModo247: LinearLayout
     private lateinit var switchModo247: Switch
     private lateinit var txtEstadoModo247: TextView
+    private lateinit var txtEstadoNotif247: TextView
+    private lateinit var btnActivarNotif247: Button
+    private lateinit var boxOem247: LinearLayout
+    private lateinit var txtOemTitulo: TextView
+    private lateinit var txtOemPasos: TextView
+    private lateinit var btnAbrirOem: Button
+    private lateinit var btnConfirmarOem: Button
 
     // Clima / GPS opcional
     private lateinit var switchClima: Switch
@@ -406,7 +414,7 @@ class MainActivity : AppCompatActivity() {
         cardWifi.addView(txtCheckWifi)
         root.addView(cardWifi)
 
-        // ==================== 7. TARJETA CON INTERRUPTOR: MODO 24/7 ====================
+        // ==================== 7. TARJETA DE BLINDAJE 24/7 (ANTI-CORTES) ====================
         cardModo247 = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             background = fondo("#111624", 12, "#232B42")
@@ -427,7 +435,7 @@ class MainActivity : AppCompatActivity() {
         }
 
         val titulo247 = TextView(this).apply {
-            text = "🔋  Modo 24/7 (Sin cortes)"
+            text = "🛡️  Blindaje 24/7 (Anti-cortes)"
             textSize = 13.8f
             setTypeface(null, Typeface.BOLD)
             setTextColor(Color.WHITE)
@@ -440,7 +448,7 @@ class MainActivity : AppCompatActivity() {
         fila247Header.addView(switchModo247)
 
         val desc247 = TextView(this).apply {
-            text = "Evita que Android cierre la app al apagar la pantalla. Actívalo y toca \"Permitir\" para monitorear sin interrupciones."
+            text = "1) Batería sin restricciones (Android Doze): evita que el sistema suspenda el agente al apagar la pantalla."
             textSize = 11.8f
             setTextColor(Color.parseColor("#94A3B8"))
             setPadding(0, 6.dp(), 0, 5.dp())
@@ -449,12 +457,96 @@ class MainActivity : AppCompatActivity() {
         txtEstadoModo247 = TextView(this).apply {
             textSize = 11.8f
             setTypeface(null, Typeface.BOLD)
-            setPadding(0, 2.dp(), 0, 0)
+            setPadding(0, 2.dp(), 0, 8.dp())
         }
+
+        txtEstadoNotif247 = TextView(this).apply {
+            textSize = 11.8f
+            setTypeface(null, Typeface.BOLD)
+            setPadding(0, 4.dp(), 0, 4.dp())
+        }
+
+        btnActivarNotif247 = Button(this).apply {
+            text = "🔔  Activar notificación permanente"
+            isAllCaps = false
+            textSize = 12.2f
+            setTypeface(null, Typeface.BOLD)
+            setTextColor(Color.WHITE)
+            background = fondo("#92400E", 8, "#F59E0B")
+            setPadding(12.dp(), 6.dp(), 12.dp(), 6.dp())
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            ).apply { bottomMargin = 8.dp() }
+            visibility = View.GONE
+        }
+
+        boxOem247 = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            background = fondo("#0B101D", 10, "#1E293B")
+            setPadding(12.dp(), 10.dp(), 12.dp(), 10.dp())
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            ).apply { topMargin = 4.dp() }
+        }
+
+        txtOemTitulo = TextView(this).apply {
+            textSize = 12.3f
+            setTypeface(null, Typeface.BOLD)
+            setTextColor(Color.parseColor("#E2E8F0"))
+        }
+
+        txtOemPasos = TextView(this).apply {
+            textSize = 11.4f
+            setTextColor(Color.parseColor("#94A3B8"))
+            setPadding(0, 5.dp(), 0, 8.dp())
+        }
+
+        val filaOemBtns = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            )
+        }
+
+        btnAbrirOem = Button(this).apply {
+            text = "⚙️ Ajustes de marca"
+            isAllCaps = false
+            textSize = 11.8f
+            setTypeface(null, Typeface.BOLD)
+            setTextColor(Color.parseColor("#93C5FD"))
+            background = fondo("#111A2E", 8, "#2563EB")
+            setPadding(8.dp(), 6.dp(), 8.dp(), 6.dp())
+            layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply {
+                rightMargin = 6.dp()
+            }
+        }
+
+        btnConfirmarOem = Button(this).apply {
+            text = "✓ Listo"
+            isAllCaps = false
+            textSize = 11.8f
+            setTypeface(null, Typeface.BOLD)
+            setTextColor(Color.parseColor("#CBD5E1"))
+            background = fondo("#161B29", 8, "#334155")
+            setPadding(8.dp(), 6.dp(), 8.dp(), 6.dp())
+            layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
+        }
+
+        filaOemBtns.addView(btnAbrirOem)
+        filaOemBtns.addView(btnConfirmarOem)
+        boxOem247.addView(txtOemTitulo)
+        boxOem247.addView(txtOemPasos)
+        boxOem247.addView(filaOemBtns)
 
         cardModo247.addView(fila247Header)
         cardModo247.addView(desc247)
         cardModo247.addView(txtEstadoModo247)
+        cardModo247.addView(txtEstadoNotif247)
+        cardModo247.addView(btnActivarNotif247)
+        cardModo247.addView(boxOem247)
         root.addView(cardModo247)
 
         // ==================== 8. TARJETA OPCIONAL: CLIMA EXACTO ====================
@@ -770,6 +862,20 @@ class MainActivity : AppCompatActivity() {
             }
         }
 
+        btnActivarNotif247.setOnClickListener {
+            OemPowerHelper.abrirAjustesNotificacionesApp(this)
+        }
+
+        btnAbrirOem.setOnClickListener {
+            OemPowerHelper.abrirAjustesFabricante(this)
+        }
+
+        btnConfirmarOem.setOnClickListener {
+            val ya = prefs.getBoolean(OemPowerHelper.KEY_OEM_ACK, false)
+            prefs.edit().putBoolean(OemPowerHelper.KEY_OEM_ACK, !ya).apply()
+            actualizarTodoUI()
+        }
+
         switchClima.setOnCheckedChangeListener { _, isChecked ->
             if (actualizandoSwitchInterno) return@setOnCheckedChangeListener
             if (isChecked) {
@@ -820,6 +926,7 @@ class MainActivity : AppCompatActivity() {
                     }
                     ed.apply()
                     mostrandoFormularioLogin = false
+                    AgentKeepAlive.marcarUsuarioQuiereActivo(this@MainActivity, true)
                     iniciarServicio()
                     actualizarTodoUI()
                 } else {
@@ -834,11 +941,14 @@ class MainActivity : AppCompatActivity() {
             val ed = prefs.edit().putBoolean("service_running", true)
             if (subWifi != null) ed.putString("subnet", subWifi)
             ed.apply()
+            AgentKeepAlive.marcarUsuarioQuiereActivo(this, true)
             iniciarServicio()
             actualizarTodoUI()
         }
 
         btnDetener.setOnClickListener {
+            AgentKeepAlive.marcarUsuarioQuiereActivo(this, false)
+            AgentKeepAlive.desactivarGuardia247(this)
             stopService(Intent(this, AgentService::class.java))
             prefs.edit()
                 .putBoolean("service_running", false)
@@ -874,8 +984,18 @@ class MainActivity : AppCompatActivity() {
         }
 
         solicitarPermisoNotificaciones()
+        asegurarGuardiaSiCorresponde()
         actualizarTodoUI()
         verificarActualizacion(manual = false)
+    }
+
+    private fun asegurarGuardiaSiCorresponde() {
+        if (AgentKeepAlive.debeEstarActivo(this)) {
+            AgentKeepAlive.activarGuardia247(this)
+            if (!AgentKeepAlive.esServicioSaludable(this)) {
+                iniciarServicio()
+            }
+        }
     }
 
     override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
@@ -893,6 +1013,7 @@ class MainActivity : AppCompatActivity() {
 
     override fun onResume() {
         super.onResume()
+        asegurarGuardiaSiCorresponde()
         actualizarTodoUI()
         iniciarRefrescoEnVivo()
     }
@@ -1072,14 +1193,43 @@ class MainActivity : AppCompatActivity() {
         switchClima.isChecked = gpsActivo
         actualizandoSwitchInterno = false
 
+        val notifOk = NotificationManagerCompat.from(this).areNotificationsEnabled()
+        val perfilOem = OemPowerHelper.obtenerPerfil(this)
+        val oemAck = prefs.getBoolean(OemPowerHelper.KEY_OEM_ACK, false) || !perfilOem.requierePasoExtra
+        val todoBlindado = batOk && notifOk && oemAck
+
         if (batOk) {
-            cardModo247.background = fondoBanner("#111624", "#10B981")
-            txtEstadoModo247.text = "✅ Protegido — Funcionando 24/7 sin cortes"
+            txtEstadoModo247.text = "✅ 1) Batería sin restricciones (Android): Activo"
             txtEstadoModo247.setTextColor(Color.parseColor("#34D399"))
         } else {
-            cardModo247.background = fondoBanner("#1C160C", "#F59E0B")
-            txtEstadoModo247.text = "⚠️ Desactivado — Toca el interruptor para permitir 24/7"
+            txtEstadoModo247.text = "⚠️ 1) Batería sin restricciones: Desactivado — Toca el interruptor"
             txtEstadoModo247.setTextColor(Color.parseColor("#FBBF24"))
+        }
+
+        if (notifOk) {
+            txtEstadoNotif247.text = "✅ 2) Notificación permanente: Activa (evita cierres)"
+            txtEstadoNotif247.setTextColor(Color.parseColor("#34D399"))
+            btnActivarNotif247.visibility = View.GONE
+        } else {
+            txtEstadoNotif247.text = "⚠️ 2) Notificación permanente bloqueada — Android cerrará la app"
+            txtEstadoNotif247.setTextColor(Color.parseColor("#F87171"))
+            btnActivarNotif247.visibility = View.VISIBLE
+        }
+
+        txtOemTitulo.text = if (oemAck) {
+            "✅ 3) Reglas ${perfilOem.marcaDisplay}: Configuradas"
+        } else {
+            "🛡️ 3) Reglas ${perfilOem.marcaDisplay} (Importante)"
+        }
+        txtOemTitulo.setTextColor(if (oemAck) Color.parseColor("#34D399") else Color.parseColor("#FBBF24"))
+        txtOemPasos.text = perfilOem.resumenPasos
+        btnAbrirOem.text = "⚙️ Ajustes ${perfilOem.marcaDisplay.substringBefore(" ")}"
+        btnConfirmarOem.text = if (oemAck) "✅ Configurado" else "✓ Ya lo configuré"
+
+        if (todoBlindado) {
+            cardModo247.background = fondoBanner("#111624", "#10B981")
+        } else {
+            cardModo247.background = fondoBanner("#1C160C", "#F59E0B")
         }
 
         if (gpsActivo) {
@@ -1279,14 +1429,14 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun iniciarServicio() {
-        val svc = Intent(this, AgentService::class.java)
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) startForegroundService(svc)
-        else startService(svc)
+        AgentKeepAlive.activarGuardia247(this)
+        AgentKeepAlive.iniciarServicioSeguro(this)
     }
 
     private fun hacerLogin(u: String, p: String): JSONObject? {
+        var conn: HttpURLConnection? = null
         return try {
-            val conn = (URL(urlLogin).openConnection() as HttpURLConnection).apply {
+            conn = (URL(urlLogin).openConnection() as HttpURLConnection).apply {
                 requestMethod = "POST"
                 connectTimeout = 8000
                 readTimeout = 8000
@@ -1297,7 +1447,11 @@ class MainActivity : AppCompatActivity() {
             OutputStreamWriter(conn.outputStream).use { it.write(body) }
             val stream = if (conn.responseCode in 200..299) conn.inputStream else conn.errorStream
             JSONObject(stream.bufferedReader().readText())
-        } catch (_: Exception) { null }
+        } catch (_: Exception) {
+            null
+        } finally {
+            try { conn?.disconnect() } catch (_: Exception) {}
+        }
     }
 
     override fun onDestroy() {

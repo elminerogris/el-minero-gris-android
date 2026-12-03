@@ -71,6 +71,7 @@ class TunnelManager(
     private var activo = false
     private var conectadoWs = false
     private var reconectarJob: Job? = null
+    private var heartbeatJob: Job? = null
     private var ultimaApiKey = ""
     private var ultimoAgentId = ""
 
@@ -100,6 +101,7 @@ class TunnelManager(
 
     fun forzarReconexion() {
         if (!activo || ultimaApiKey.isEmpty()) return
+        heartbeatJob?.cancel()
         reconectarJob?.cancel()
         try { webSocket?.cancel() } catch (_: Exception) {}
         webSocket = null
@@ -114,13 +116,35 @@ class TunnelManager(
     fun detener() {
         activo = false
         actualizarEstado(false)
+        heartbeatJob?.cancel()
         reconectarJob?.cancel()
         try { webSocket?.close(1000, "Agente detenido") } catch (_: Exception) {}
         webSocket = null
     }
 
+    private fun iniciarHeartbeat(ws: WebSocket) {
+        heartbeatJob?.cancel()
+        heartbeatJob = scope.launch {
+            while (activo && conectadoWs && webSocket === ws) {
+                delay(35_000L)
+                if (!activo || !conectadoWs || webSocket !== ws) break
+                val enviado = try {
+                    ws.send(JSONObject().put("tipo", "ping").put("ts", System.currentTimeMillis()).toString())
+                } catch (_: Exception) {
+                    false
+                }
+                if (!enviado) {
+                    forzarReconexion()
+                    break
+                }
+            }
+        }
+    }
+
     private fun conectar(apiKey: String, agentId: String) {
         if (!activo) return
+        heartbeatJob?.cancel()
+        try { webSocket?.cancel() } catch (_: Exception) {}
         val kEnc = URLEncoder.encode(apiKey, "UTF-8")
         val aEnc = URLEncoder.encode(agentId, "UTF-8")
         val urlWs = "wss://elminerogris.com/ws/agente?api_key=$kEnc&agent_id=$aEnc"
@@ -131,6 +155,7 @@ class TunnelManager(
                 conectadoDesdeMs = System.currentTimeMillis()
                 actualizarEstado(true)
                 ws.send(JSONObject().put("tipo", "hello").put("agent_id", agentId).toString())
+                iniciarHeartbeat(ws)
             }
 
             override fun onMessage(ws: WebSocket, text: String) {
@@ -163,11 +188,13 @@ class TunnelManager(
             }
 
             override fun onFailure(ws: WebSocket, t: Throwable, response: Response?) {
+                if (webSocket === ws) heartbeatJob?.cancel()
                 actualizarEstado(false)
                 programarReconexion(apiKey, agentId)
             }
 
             override fun onClosed(ws: WebSocket, code: Int, reason: String) {
+                if (webSocket === ws) heartbeatJob?.cancel()
                 actualizarEstado(false)
                 programarReconexion(apiKey, agentId)
             }
@@ -410,8 +437,9 @@ class TunnelManager(
         } catch (_: Exception) {}
 
         if (!ocupada) {
+            var conn: HttpURLConnection? = null
             try {
-                val conn = (URL("http://$ip/cgi-bin/stats.cgi").openConnection() as HttpURLConnection).apply {
+                conn = (URL("http://$ip/cgi-bin/stats.cgi").openConnection() as HttpURLConnection).apply {
                     requestMethod = "GET"
                     connectTimeout = 1200
                     readTimeout = 1200
@@ -422,7 +450,10 @@ class TunnelManager(
                         ocupada = true
                     }
                 }
-            } catch (_: Exception) {}
+            } catch (_: Exception) {
+            } finally {
+                try { conn?.disconnect() } catch (_: Exception) {}
+            }
         }
 
         val resp = JSONObject()

@@ -82,6 +82,7 @@ class AgentService : Service() {
     private val cacheInfoEstatica = ConcurrentHashMap<String, MutableMap<String, Any>>()
     private var ultimoEscaneoAuto = 0L
     private var ultimoCheckUpdate = 0L
+    private var ultimoIntentoReconexionRed = 0L
     private var tunnelManager: TunnelManager? = null
 
     private var ultimaLecturaGps = 0L
@@ -160,9 +161,12 @@ class AgentService : Service() {
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         val prefs = getSharedPreferences("emg_prefs", Context.MODE_PRIVATE)
         prefs.edit()
-            .putBoolean("service_running", true)
+            .putBoolean(AgentKeepAlive.KEY_SERVICE_RUNNING, true)
+            .putBoolean(AgentKeepAlive.KEY_USER_WANTS_RUNNING, true)
             .putBoolean("tunnel_connected", false)
             .apply()
+        AgentKeepAlive.registrarLatido(this)
+        AgentKeepAlive.activarGuardia247(this)
         adquirirLocks()
         registrarObservadorRed()
         startForeground(1, crearNotificacion("Monitoreando flota ASIC 24/7..."))
@@ -173,17 +177,51 @@ class AgentService : Service() {
 
     override fun onBind(intent: Intent?): IBinder? = null
 
+    override fun onTaskRemoved(rootIntent: Intent?) {
+        if (AgentKeepAlive.debeEstarActivo(this)) {
+            AgentKeepAlive.programarResurreccionInmediata(this, 2_000L)
+        }
+        super.onTaskRemoved(rootIntent)
+    }
+
+    override fun onTimeout(startId: Int) {
+        if (AgentKeepAlive.debeEstarActivo(this)) {
+            AgentKeepAlive.programarResurreccionInmediata(this, 2_000L)
+        }
+        stopSelf(startId)
+        super.onTimeout(startId)
+    }
+
     override fun onDestroy() {
         getSharedPreferences("emg_prefs", Context.MODE_PRIVATE)
             .edit()
-            .putBoolean("service_running", false)
+            .putBoolean(AgentKeepAlive.KEY_SERVICE_RUNNING, false)
             .putBoolean("tunnel_connected", false)
             .apply()
         desregistrarObservadorRed()
         tunnelManager?.detener()
         scope.cancel()
         liberarLocks()
+        if (AgentKeepAlive.debeEstarActivo(this)) {
+            AgentKeepAlive.programarResurreccionInmediata(this, 3_000L)
+        }
         super.onDestroy()
+    }
+
+    private fun redInternetDisponible(): Boolean {
+        return try {
+            val cm = getSystemService(Context.CONNECTIVITY_SERVICE) as? ConnectivityManager ?: return false
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+                val net = cm.activeNetwork ?: return false
+                val caps = cm.getNetworkCapabilities(net) ?: return false
+                caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
+            } else {
+                @Suppress("DEPRECATION")
+                cm.activeNetworkInfo?.isConnected == true
+            }
+        } catch (_: Exception) {
+            false
+        }
     }
 
     private fun registrarObservadorRed() {
@@ -197,7 +235,24 @@ class AgentService : Service() {
                 override fun onAvailable(network: Network) {
                     scope.launch {
                         delay(1200L)
+                        ultimoIntentoReconexionRed = System.currentTimeMillis()
                         tunnelManager?.forzarReconexion()
+                    }
+                }
+
+                override fun onCapabilitiesChanged(network: Network, caps: NetworkCapabilities) {
+                    val validada = caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED)
+                    if (validada && tunnelManager?.estaConectado() == false) {
+                        val ahoraMs = System.currentTimeMillis()
+                        if (ahoraMs - ultimoIntentoReconexionRed > 15_000L) {
+                            ultimoIntentoReconexionRed = ahoraMs
+                            scope.launch {
+                                delay(800L)
+                                if (tunnelManager?.estaConectado() == false) {
+                                    tunnelManager?.forzarReconexion()
+                                }
+                            }
+                        }
                     }
                 }
 
@@ -471,8 +526,10 @@ class AgentService : Service() {
         if (!forzar && (ahora - ultimoCheckUpdate) < 21600L) return
         ultimoCheckUpdate = ahora
 
+        var conn: HttpURLConnection? = null
+        var dlConn: HttpURLConnection? = null
         try {
-            val conn = (URL(urlVersion).openConnection() as HttpURLConnection).apply {
+            conn = (URL(urlVersion).openConnection() as HttpURLConnection).apply {
                 requestMethod = "GET"
                 connectTimeout = 6000
                 readTimeout = 6000
@@ -493,7 +550,7 @@ class AgentService : Service() {
             }
             if (nubeCode <= localCode) return
 
-            val dlConn = (URL(apkUrl).openConnection() as HttpURLConnection).apply {
+            dlConn = (URL(apkUrl).openConnection() as HttpURLConnection).apply {
                 connectTimeout = 15000
                 readTimeout = 30000
             }
@@ -503,7 +560,11 @@ class AgentService : Service() {
                 FileOutputStream(outFile).use { output -> input.copyTo(output) }
             }
             mostrarNotificacionUpdate(outFile, nubeName)
-        } catch (_: Exception) {}
+        } catch (_: Exception) {
+        } finally {
+            try { conn?.disconnect() } catch (_: Exception) {}
+            try { dlConn?.disconnect() } catch (_: Exception) {}
+        }
     }
 
     private fun mostrarNotificacionUpdate(file: File, versionName: String) {
@@ -565,7 +626,8 @@ class AgentService : Service() {
             },
             onEstadoCambio = { conectado ->
                 prefs.edit().putBoolean("tunnel_connected", conectado).apply()
-            }
+            },
+            getGatewayIp = { obtenerGatewayWifi() }
         )
         tunnelManager?.actualizarCredenciales(savedUser, savedPass)
         tunnelManager?.iniciar(apiKey, agentId)
@@ -574,6 +636,18 @@ class AgentService : Service() {
 
         while (currentCoroutineContext().isActive) {
             try {
+                AgentKeepAlive.registrarLatido(this@AgentService)
+                if (wakeLock?.isHeld != true || wifiLock?.isHeld != true) {
+                    adquirirLocks()
+                }
+                if (tunnelManager?.estaConectado() == false && redInternetDisponible()) {
+                    val ahoraMs = System.currentTimeMillis()
+                    if (ahoraMs - ultimoIntentoReconexionRed > 45_000L) {
+                        ultimoIntentoReconexionRed = ahoraMs
+                        tunnelManager?.forzarReconexion()
+                    }
+                }
+
                 verificarYDescargarUpdate(forzar = false)
                 actualizarGpsSiCorresponde(prefs)
 
@@ -657,6 +731,7 @@ class AgentService : Service() {
 
         val resp = postJsonNube(urlNube, payload)
         if (resp != null) {
+            AgentKeepAlive.registrarSyncExitoso(this)
             val mUser = resp.optString("miner_user", "").trim()
             val mPass = resp.optString("miner_pass", "").trim()
             if (mUser.isNotEmpty() && mPass.isNotEmpty()) {
@@ -785,8 +860,10 @@ class AgentService : Service() {
         }
 
         for ((usr, pwd) in credencialesHttp) {
+            var conn1: HttpURLConnection? = null
+            var conn2: HttpURLConnection? = null
             try {
-                val conn1 = (URL(urlStr).openConnection() as HttpURLConnection).apply {
+                conn1 = (URL(urlStr).openConnection() as HttpURLConnection).apply {
                     requestMethod = httpMethod
                     connectTimeout = minOf(timeoutMs, 1500)
                     readTimeout = timeoutMs
@@ -828,7 +905,7 @@ class AgentService : Service() {
                 if (qop.isNotEmpty()) authHeader.append(""", qop=auth, nc=$nc, cnonce="$cnonce"""")
                 if (!opaque.isNullOrEmpty()) authHeader.append(""", opaque="$opaque"""")
 
-                val conn2 = (URL(urlStr).openConnection() as HttpURLConnection).apply {
+                conn2 = (URL(urlStr).openConnection() as HttpURLConnection).apply {
                     requestMethod = httpMethod
                     connectTimeout = timeoutMs
                     readTimeout = timeoutMs
@@ -848,6 +925,9 @@ class AgentService : Service() {
                 if (code2 != 401) break
             } catch (_: Exception) {
                 break
+            } finally {
+                try { conn1?.disconnect() } catch (_: Exception) {}
+                try { conn2?.disconnect() } catch (_: Exception) {}
             }
         }
         return null
@@ -1921,8 +2001,9 @@ class AgentService : Service() {
     }
 
     private fun postJsonNube(urlStr: String, body: JSONObject): JSONObject? {
+        var conn: HttpURLConnection? = null
         return try {
-            val conn = (URL(urlStr).openConnection() as HttpURLConnection).apply {
+            conn = (URL(urlStr).openConnection() as HttpURLConnection).apply {
                 requestMethod = "POST"
                 connectTimeout = 15000
                 readTimeout = 35000 // 35 segundos para flotas grandes de 20-30 ASICs sin cortes
@@ -1936,6 +2017,8 @@ class AgentService : Service() {
             } else null
         } catch (_: Exception) {
             null
+        } finally {
+            try { conn?.disconnect() } catch (_: Exception) {}
         }
     }
 }
