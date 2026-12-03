@@ -1095,7 +1095,7 @@ class AgentService : Service() {
     private fun extraerWhatsminer(ip: String, stSum: JSONObject, subnet: String): JSONObject {
         val ahora = System.currentTimeMillis() / 1000L
         var est = cacheInfoEstatica[ip]
-        if (necesitaRefrescoEstatica(est, ahora)) {
+        if (est == null || necesitaRefrescoEstatica(est, ahora)) {
             val infoWm = peticion4028(ip, "get_miner_info")?.optJSONObject("Msg")
             val verWm = peticion4028(ip, "get_version")?.optJSONObject("Msg")
             val devdet = peticion4028(ip, "devdetails")?.optJSONArray("DEVDETAILS")
@@ -1235,7 +1235,7 @@ class AgentService : Service() {
             minerStr = vObj?.optString("Miner", "") ?: ""
         }
 
-        if (necesitaRefrescoEstatica(est, ahora)) {
+        if (est == null || necesitaRefrescoEstatica(est, ahora)) {
             var modCand = minerStr.ifEmpty { buscarLlave(stSum, listOf("Type", "Model", "Miner"), buscarLlave(stAva, listOf("Ver", "Type", "Model"), "Avalon Q90")).toString() }.trim()
             if (modCand.isEmpty() || modCand.lowercase() in listOf("canaan", "miner")) modCand = "Avalon Q90"
             if (!modCand.lowercase().contains("avalon")) modCand = "Avalon $modCand".trim()
@@ -1373,7 +1373,7 @@ class AgentService : Service() {
             else -> "ASIC Universal"
         }
 
-        if (necesitaRefrescoEstatica(est, ahora)) {
+        if (est == null || necesitaRefrescoEstatica(est, ahora)) {
             val modDet = minerStr.ifEmpty { buscarLlave(st, listOf("Type", "Model", "Miner"), buscarLlave(stSum, listOf("Type", "Model"), "$marca ASIC")).toString() }.trim()
             val serial = buscarLlave(st, listOf("Serial", "sn", "DNA"), "${marca.take(3).uppercase()}-${ip.replace(".", "")}").toString().trim()
             val fw = verStr.ifEmpty { buscarLlave(st, listOf("Firmware Version", "CGMiner"), "$marca Firmware").toString() }.trim()
@@ -1511,7 +1511,7 @@ class AgentService : Service() {
 
         val ahora = System.currentTimeMillis() / 1000L
         var est = cacheInfoEstatica[ip]
-        if (necesitaRefrescoEstatica(est, ahora)) {
+        if (est == null || necesitaRefrescoEstatica(est, ahora)) {
             var mac = est?.get("mac")?.toString() ?: "-"
             var fw = est?.get("fw")?.toString() ?: "Desconocido"
             var hostname = est?.get("hostname")?.toString() ?: "Antminer${ip.substringAfterLast(".")}"
