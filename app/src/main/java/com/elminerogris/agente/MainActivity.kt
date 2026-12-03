@@ -23,6 +23,7 @@ import android.text.InputType
 import android.view.Gravity
 import android.view.View
 import android.webkit.CookieManager
+import android.webkit.JavascriptInterface
 import android.webkit.URLUtil
 import android.webkit.ValueCallback
 import android.webkit.WebChromeClient
@@ -64,7 +65,7 @@ class MainActivity : AppCompatActivity() {
     private var mostrandoFormularioLogin = false
     private var actualizandoSwitchInterno = false
 
-    // Componentes del Panel Web y Navegación
+    // Componentes del Panel Web y Navegación Unificada
     private lateinit var webView: WebView
     private lateinit var webProgressBar: ProgressBar
     private lateinit var panelLayout: FrameLayout
@@ -72,11 +73,7 @@ class MainActivity : AppCompatActivity() {
     private var webErrorMainFrame = false
     private var fileUploadCallback: ValueCallback<Array<Uri>>? = null
     private lateinit var scrollAgente: ScrollView
-    private lateinit var tabBtnPanel: LinearLayout
-    private lateinit var tabBtnAgente: LinearLayout
-    private lateinit var txtTabPanel: TextView
-    private lateinit var txtTabAgente: TextView
-    private lateinit var dotAgente: View
+    private var mostrandoAgente: Boolean = false
 
     private val fileChooserLauncher = registerForActivityResult(
         ActivityResultContracts.StartActivityForResult()
@@ -192,55 +189,59 @@ class MainActivity : AppCompatActivity() {
             setPadding(18.dp(), 22.dp(), 18.dp(), 28.dp())
         }
 
-        // ==================== 1. CABECERA CON LOGO ====================
-        val header = LinearLayout(this).apply {
+        // ==================== 1. BARRA SUPERIOR DE REGRESO AL PANEL ====================
+        val topNavAgente = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
-            layoutParams = LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT,
-                LinearLayout.LayoutParams.WRAP_CONTENT
-            ).apply { bottomMargin = 16.dp() }
+            setPadding(0, 0, 0, 14.dp())
         }
 
-        val imgLogo = ImageView(this).apply {
-            setImageResource(R.mipmap.ic_launcher)
-            scaleType = ImageView.ScaleType.CENTER_CROP
-            background = fondo("#151926", 14, "#2B3553")
-            clipToOutline = true
-            setPadding(2.dp(), 2.dp(), 2.dp(), 2.dp())
-            layoutParams = LinearLayout.LayoutParams(52.dp(), 52.dp()).apply {
-                rightMargin = 12.dp()
-            }
+        val btnVolverPanel = Button(this).apply {
+            text = "←  Volver al Panel"
+            isAllCaps = false
+            textSize = 13f
+            setTypeface(null, Typeface.BOLD)
+            setTextColor(Color.parseColor("#93C5FD"))
+            background = fondo("#111A2E", 10, "#1D4ED8")
+            setPadding(14.dp(), 6.dp(), 14.dp(), 6.dp())
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.WRAP_CONTENT,
+                38.dp()
+            ).apply { rightMargin = 12.dp() }
         }
+        btnVolverPanel.setOnClickListener { cambiarVistaAgente(false) }
 
         val pInfo = packageManager.getPackageInfo(packageName, 0)
         val versionLocalName = pInfo.versionName ?: "1.0"
 
-        val headerTxt = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        val headerTxt = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
+        }
         headerTxt.addView(TextView(this).apply {
-            text = "El Minero Gris"
-            textSize = 20f
+            text = "Agente Local"
+            textSize = 18.5f
             setTypeface(null, Typeface.BOLD)
             setTextColor(Color.WHITE)
         })
         headerTxt.addView(TextView(this).apply {
-            text = "Puente Local de Granja 24/7  •  v$versionLocalName"
-            textSize = 12f
+            text = "Este teléfono  •  v$versionLocalName"
+            textSize = 11.8f
             setTextColor(Color.parseColor("#94A3B8"))
         })
 
-        header.addView(imgLogo)
-        header.addView(headerTxt)
-        root.addView(header)
+        topNavAgente.addView(btnVolverPanel)
+        topNavAgente.addView(headerTxt)
+        root.addView(topNavAgente)
 
-        // ==================== 2. BANNER PRINCIPAL DE ESTADO ====================
+        // ==================== 2. TARJETA PRINCIPAL DE ESTADO ====================
         cardBanner = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(16.dp(), 14.dp(), 16.dp(), 14.dp())
+            setPadding(16.dp(), 15.dp(), 16.dp(), 15.dp())
             layoutParams = LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT,
                 LinearLayout.LayoutParams.WRAP_CONTENT
-            ).apply { bottomMargin = 14.dp() }
+            ).apply { bottomMargin = 12.dp() }
         }
 
         txtBadgeEstado = TextView(this).apply {
@@ -248,7 +249,7 @@ class MainActivity : AppCompatActivity() {
             setTypeface(null, Typeface.BOLD)
         }
         txtDescEstado = TextView(this).apply {
-            textSize = 12.5f
+            textSize = 12.8f
             setTextColor(Color.parseColor("#CBD5E1"))
             setPadding(0, 5.dp(), 0, 0)
         }
@@ -256,47 +257,14 @@ class MainActivity : AppCompatActivity() {
             textSize = 12f
             typeface = Typeface.MONOSPACE
             setTypeface(typeface, Typeface.BOLD)
-            setPadding(0, 7.dp(), 0, 0)
+            setPadding(0, 8.dp(), 0, 0)
         }
         cardBanner.addView(txtBadgeEstado)
         cardBanner.addView(txtDescEstado)
         cardBanner.addView(txtEstadoTunel)
         root.addView(cardBanner)
 
-        // ==================== 3. MÉTRICAS EN VIVO (2x2) ====================
-        val row1 = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            layoutParams = LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT,
-                LinearLayout.LayoutParams.WRAP_CONTENT
-            ).apply { bottomMargin = 8.dp() }
-        }
-        val (boxAsics, vAsics) = crearCajaMetrica("ASICs DETECTADOS")
-        val (boxSync, vSync) = crearCajaMetrica("ÚLTIMO ENVÍO")
-        valAsics = vAsics
-        valSync = vSync
-        (boxAsics.layoutParams as LinearLayout.LayoutParams).rightMargin = 8.dp()
-        row1.addView(boxAsics)
-        row1.addView(boxSync)
-        root.addView(row1)
-
-        val row2 = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            layoutParams = LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT,
-                LinearLayout.LayoutParams.WRAP_CONTENT
-            ).apply { bottomMargin = 14.dp() }
-        }
-        val (boxSede, vSede) = crearCajaMetrica("ID DE SEDE")
-        val (boxSubred, vSubred) = crearCajaMetrica("RED LOCAL (WI-FI / LAN)")
-        valSede = vSede
-        valSubred = vSubred
-        (boxSede.layoutParams as LinearLayout.LayoutParams).rightMargin = 8.dp()
-        row2.addView(boxSede)
-        row2.addView(boxSubred)
-        root.addView(row2)
-
-        // ==================== 4. CONTROL PRINCIPAL ====================
+        // ==================== 3. CONTROL PRINCIPAL (INICIAR / PAUSAR) ====================
         cardAccionRapida = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             background = fondo("#111624", 12, "#232B42")
@@ -304,7 +272,7 @@ class MainActivity : AppCompatActivity() {
             layoutParams = LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT,
                 LinearLayout.LayoutParams.WRAP_CONTENT
-            ).apply { bottomMargin = 14.dp() }
+            ).apply { bottomMargin = 12.dp() }
         }
 
         txtCuentaGuardada = TextView(this).apply {
@@ -327,7 +295,7 @@ class MainActivity : AppCompatActivity() {
         }
 
         btnDetener = Button(this).apply {
-            text = "⏹   DETENER AGENTE"
+            text = "⏹   PAUSAR AGENTE"
             isAllCaps = false
             textSize = 14.5f
             setTypeface(null, Typeface.BOLD)
@@ -340,7 +308,7 @@ class MainActivity : AppCompatActivity() {
         }
 
         btnCambiarCuenta = TextView(this).apply {
-            text = "Cambiar cuenta o contraseña"
+            text = "Cambiar cuenta vinculada"
             textSize = 12.5f
             setTextColor(Color.parseColor("#60A5FA"))
             gravity = Gravity.CENTER
@@ -352,6 +320,39 @@ class MainActivity : AppCompatActivity() {
         cardAccionRapida.addView(btnDetener)
         cardAccionRapida.addView(btnCambiarCuenta)
         root.addView(cardAccionRapida)
+
+        // ==================== 4. MÉTRICAS EN VIVO (2x2) ====================
+        val row1 = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            ).apply { bottomMargin = 8.dp() }
+        }
+        val (boxAsics, vAsics) = crearCajaMetrica("MINEROS EN RED")
+        val (boxSync, vSync) = crearCajaMetrica("ÚLTIMO ENVÍO")
+        valAsics = vAsics
+        valSync = vSync
+        (boxAsics.layoutParams as LinearLayout.LayoutParams).rightMargin = 8.dp()
+        row1.addView(boxAsics)
+        row1.addView(boxSync)
+        root.addView(row1)
+
+        val row2 = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            ).apply { bottomMargin = 14.dp() }
+        }
+        val (boxSede, vSede) = crearCajaMetrica("ID DEL TELÉFONO")
+        val (boxSubred, vSubred) = crearCajaMetrica("RED DE LA GRANJA")
+        valSede = vSede
+        valSubred = vSubred
+        (boxSede.layoutParams as LinearLayout.LayoutParams).rightMargin = 8.dp()
+        row2.addView(boxSede)
+        row2.addView(boxSubred)
+        root.addView(row2)
 
         // ==================== 5. FORMULARIO DE INICIO DE SESIÓN ====================
         cardLoginForm = LinearLayout(this).apply {
@@ -635,22 +636,17 @@ class MainActivity : AppCompatActivity() {
         cardClima.addView(txtEstadoClima)
         root.addView(cardClima)
 
-        // ==================== 9. ACCESOS RÁPIDOS Y DIAGNÓSTICO ====================
-        val btnAbrirWeb = Button(this).apply {
-            text = "📊   Ver Panel Web en la App"
-            isAllCaps = false
-            textSize = 14f
+        // ==================== 9. HERRAMIENTAS DE SOPORTE ====================
+        root.addView(TextView(this).apply {
+            text = "HERRAMIENTAS Y DIAGNÓSTICO"
+            textSize = 11f
             setTypeface(null, Typeface.BOLD)
-            setTextColor(Color.parseColor("#93C5FD"))
-            background = fondo("#111A2E", 10, "#1D4ED8")
-            layoutParams = LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT,
-                46.dp()
-            ).apply { bottomMargin = 10.dp() }
-        }
+            setTextColor(Color.parseColor("#64748B"))
+            setPadding(2.dp(), 4.dp(), 0, 8.dp())
+        })
 
         btnDiagnostico = Button(this).apply {
-            text = "🩺   Diagnóstico rápido de red y ASICs"
+            text = "🩺   Probar conexión con mis mineros"
             isAllCaps = false
             textSize = 13.5f
             setTextColor(Color.parseColor("#7DD3FC"))
@@ -686,7 +682,6 @@ class MainActivity : AppCompatActivity() {
         }
         btnVerLog.setOnClickListener { mostrarHistorialLogDialog() }
 
-        root.addView(btnAbrirWeb)
         root.addView(btnDiagnostico)
         root.addView(btnActualizar)
         root.addView(btnVerLog)
@@ -741,6 +736,7 @@ class MainActivity : AppCompatActivity() {
             }
             CookieManager.getInstance().setAcceptCookie(true)
             CookieManager.getInstance().setAcceptThirdPartyCookies(wv, true)
+            addJavascriptInterface(EmgAndroidBridge(), "EmgAndroid")
             webViewClient = object : WebViewClient() {
                 override fun shouldOverrideUrlLoading(view: WebView?, request: WebResourceRequest?): Boolean {
                     val uri = request?.url ?: return false
@@ -854,11 +850,25 @@ class MainActivity : AppCompatActivity() {
                 setTextColor(Color.WHITE)
                 background = fondo("#2563EB", 10)
                 setPadding(26.dp(), 10.dp(), 26.dp(), 10.dp())
+                layoutParams = LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.WRAP_CONTENT,
+                    LinearLayout.LayoutParams.WRAP_CONTENT
+                ).apply { bottomMargin = 10.dp() }
                 setOnClickListener {
                     webErrorMainFrame = false
                     panelOfflineView.visibility = View.GONE
                     webView.reload()
                 }
+            })
+            addView(Button(this@MainActivity).apply {
+                text = "📱  Abrir Agente Local y Diagnóstico"
+                isAllCaps = false
+                textSize = 13.5f
+                setTypeface(null, Typeface.BOLD)
+                setTextColor(Color.parseColor("#93C5FD"))
+                background = fondo("#111A2E", 10, "#1D4ED8")
+                setPadding(20.dp(), 10.dp(), 20.dp(), 10.dp())
+                setOnClickListener { cambiarVistaAgente(true) }
             })
         }
 
@@ -869,100 +879,26 @@ class MainActivity : AppCompatActivity() {
         val contentFrame = FrameLayout(this).apply {
             layoutParams = LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT,
-                0,
-                1f
+                LinearLayout.LayoutParams.MATCH_PARENT
             )
             addView(panelLayout)
             addView(scrollAgente)
-        }
-
-        // ==================== BARRA DE NAVEGACIÓN INFERIOR ====================
-        val bottomNav = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            setBackgroundColor(Color.parseColor("#0D111A"))
-            val borderTop = GradientDrawable().apply {
-                setColor(Color.parseColor("#0D111A"))
-                setStroke(1.dp(), Color.parseColor("#1E293B"))
-            }
-            background = borderTop
-            layoutParams = LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT,
-                58.dp()
-            )
-        }
-
-        tabBtnPanel = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            gravity = Gravity.CENTER
-            layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 1f)
-            isClickable = true
-            isFocusable = true
-        }
-
-        txtTabPanel = TextView(this).apply {
-            text = "📊  Panel Web"
-            textSize = 13.5f
-            setTextColor(Color.parseColor("#3B82F6"))
-            setTypeface(null, Typeface.BOLD)
-            gravity = Gravity.CENTER
-        }
-        tabBtnPanel.addView(txtTabPanel)
-
-        tabBtnAgente = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            gravity = Gravity.CENTER
-            layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 1f)
-            isClickable = true
-            isFocusable = true
-        }
-
-        val agenteRow = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER
-        }
-
-        dotAgente = View(this).apply {
-            layoutParams = LinearLayout.LayoutParams(8.dp(), 8.dp()).apply {
-                rightMargin = 6.dp()
-            }
-            background = fondo("#64748B", 999)
-        }
-
-        txtTabAgente = TextView(this).apply {
-            text = "📡  Agente Wi-Fi"
-            textSize = 13.5f
-            setTextColor(Color.parseColor("#94A3B8"))
-            gravity = Gravity.CENTER
-        }
-
-        agenteRow.addView(dotAgente)
-        agenteRow.addView(txtTabAgente)
-        tabBtnAgente.addView(agenteRow)
-
-        bottomNav.addView(tabBtnPanel)
-        bottomNav.addView(tabBtnAgente)
-
-        tabBtnPanel.setOnClickListener { cambiarTab(0) }
-        tabBtnAgente.setOnClickListener {
-            sincronizarSesionDesdeWeb()
-            cambiarTab(1)
         }
 
         val mainLayout = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setBackgroundColor(Color.parseColor("#0A0C12"))
             addView(contentFrame)
-            addView(bottomNav)
         }
 
         setContentView(mainLayout)
 
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
             override fun handleOnBackPressed() {
-                if (tabActual == 0 && webView.canGoBack()) {
+                if (mostrandoAgente) {
+                    cambiarVistaAgente(false)
+                } else if (webView.canGoBack()) {
                     webView.goBack()
-                } else if (tabActual == 1) {
-                    cambiarTab(0)
                 } else {
                     isEnabled = false
                     onBackPressedDispatcher.onBackPressed()
@@ -972,7 +908,7 @@ class MainActivity : AppCompatActivity() {
         })
 
         webView.loadUrl(urlPanel)
-        cambiarTab(0)
+        cambiarVistaAgente(false)
 
         // ==================== EVENTOS ====================
         switchModo247.setOnCheckedChangeListener { _, isChecked ->
@@ -1099,10 +1035,6 @@ class MainActivity : AppCompatActivity() {
 
         cardWifi.setOnClickListener {
             startActivity(Intent(Settings.ACTION_WIFI_SETTINGS))
-        }
-
-        btnAbrirWeb.setOnClickListener {
-            cambiarTab(0)
         }
 
         btnDiagnostico.setOnClickListener {
@@ -1267,33 +1199,33 @@ class MainActivity : AppCompatActivity() {
                 cardBanner.background = fondoBanner("#092418", "#10B981")
                 txtBadgeEstado.text = "●  AGENTE ACTIVO 24/7"
                 txtBadgeEstado.setTextColor(Color.parseColor("#34D399"))
-                txtDescEstado.text = "Conectado como $user. Enviando datos a elminerogris.com en segundo plano. Puedes minimizar esta app o apagar la pantalla."
+                txtDescEstado.text = "Este teléfono ($user) está enviando los datos de tus mineros a la nube. Puedes minimizar la app o apagar la pantalla."
             }
             apiKey.isNotEmpty() -> {
                 cardBanner.background = fondoBanner("#241B0A", "#F59E0B")
-                txtBadgeEstado.text = "●  AGENTE DETENIDO"
+                txtBadgeEstado.text = "●  AGENTE EN PAUSA"
                 txtBadgeEstado.setTextColor(Color.parseColor("#FBBF24"))
-                txtDescEstado.text = "Tu cuenta ($user) está lista, pero el monitoreo está pausado. Pulsa Iniciar para comenzar."
+                txtDescEstado.text = "Cuenta lista ($user). Pulsa \"Iniciar Monitoreo 24/7\" abajo si este teléfono estará conectado a la red de tus mineros."
             }
             else -> {
                 cardBanner.background = fondoBanner("#151B2E", "#3B82F6")
-                txtBadgeEstado.text = "●  LISTO PARA CONFIGURAR"
+                txtBadgeEstado.text = "●  PASO 1: VINCULA TU CUENTA"
                 txtBadgeEstado.setTextColor(Color.parseColor("#60A5FA"))
-                txtDescEstado.text = "Esta app conecta los ASICs de tu red Wi-Fi local con tu panel en elminerogris.com."
+                txtDescEstado.text = "Inicia sesión abajo (o primero en el Panel Web) para convertir este teléfono en puente local de tus mineros."
             }
         }
 
         when {
             !running || apiKey.isEmpty() -> {
-                txtEstadoTunel.text = "○ Túnel remoto: Detenido"
+                txtEstadoTunel.text = "○ Acceso remoto: En pausa"
                 txtEstadoTunel.setTextColor(Color.parseColor("#94A3B8"))
             }
             tunelOk -> {
-                txtEstadoTunel.text = "⚡ Túnel remoto: Conectado (Router y ASICs listos)"
+                txtEstadoTunel.text = "⚡ Acceso remoto: Listo (control y web proxy activos)"
                 txtEstadoTunel.setTextColor(Color.parseColor("#38BDF8"))
             }
             else -> {
-                txtEstadoTunel.text = "⏳ Túnel remoto: Reconectando..."
+                txtEstadoTunel.text = "⏳ Acceso remoto: Conectando..."
                 txtEstadoTunel.setTextColor(Color.parseColor("#FBBF24"))
             }
         }
@@ -1382,38 +1314,55 @@ class MainActivity : AppCompatActivity() {
             txtEstadoClima.text = "○ Desactivado — Usando clima aproximado por ciudad"
             txtEstadoClima.setTextColor(Color.parseColor("#64748B"))
         }
+    }
 
-        if (::dotAgente.isInitialized) {
-            dotAgente.background = if (running) {
-                GradientDrawable().apply {
-                    setColor(Color.parseColor("#10B981"))
-                    cornerRadius = 999f
-                }
-            } else {
-                GradientDrawable().apply {
-                    setColor(Color.parseColor("#64748B"))
-                    cornerRadius = 999f
-                }
-            }
+    private fun cambiarVistaAgente(abrir: Boolean) {
+        mostrandoAgente = abrir
+        if (abrir) {
+            panelLayout.visibility = View.GONE
+            scrollAgente.visibility = View.VISIBLE
+            scrollAgente.scrollTo(0, 0)
+            actualizarTodoUI()
+        } else {
+            scrollAgente.visibility = View.GONE
+            panelLayout.visibility = View.VISIBLE
+            webView.evaluateJavascript("window.actualizarEstadoAgenteAndroid && window.actualizarEstadoAgenteAndroid();", null)
         }
     }
 
-    private fun cambiarTab(nuevoTab: Int) {
-        tabActual = nuevoTab
-        if (nuevoTab == 0) {
-            panelLayout.visibility = View.VISIBLE
-            scrollAgente.visibility = View.GONE
-            txtTabPanel.setTextColor(Color.parseColor("#3B82F6"))
-            txtTabPanel.setTypeface(null, Typeface.BOLD)
-            txtTabAgente.setTextColor(Color.parseColor("#94A3B8"))
-            txtTabAgente.setTypeface(null, Typeface.NORMAL)
-        } else {
-            panelLayout.visibility = View.GONE
-            scrollAgente.visibility = View.VISIBLE
-            txtTabPanel.setTextColor(Color.parseColor("#94A3B8"))
-            txtTabPanel.setTypeface(null, Typeface.NORMAL)
-            txtTabAgente.setTextColor(Color.parseColor("#3B82F6"))
-            txtTabAgente.setTypeface(null, Typeface.BOLD)
+    inner class EmgAndroidBridge {
+        @JavascriptInterface
+        fun abrirAgente() {
+            runOnUiThread {
+                sincronizarSesionDesdeWeb()
+                cambiarVistaAgente(true)
+            }
+        }
+
+        @JavascriptInterface
+        fun volverAlPanel() {
+            runOnUiThread {
+                cambiarVistaAgente(false)
+            }
+        }
+
+        @JavascriptInterface
+        fun getEstadoJson(): String {
+            val prefs = getSharedPreferences("emg_prefs", Context.MODE_PRIVATE)
+            val running = prefs.getBoolean("service_running", false)
+            val tunel = prefs.getBoolean("tunnel_connected", false)
+            val count = prefs.getInt("miners_count", 0)
+            val batOk = estaBateriaSinRestricciones()
+            val notifOk = NotificationManagerCompat.from(this@MainActivity).areNotificationsEnabled()
+            val perfilOem = OemPowerHelper.obtenerPerfil(this@MainActivity)
+            val oemAck = prefs.getBoolean(OemPowerHelper.KEY_OEM_ACK, false) || !perfilOem.requierePasoExtra
+            return JSONObject()
+                .put("running", running)
+                .put("tunnel", tunel)
+                .put("miners", count)
+                .put("blindado", batOk && notifOk && oemAck)
+                .put("agent_id", obtenerOCrearAgentId(prefs))
+                .toString()
         }
     }
 
@@ -1457,6 +1406,7 @@ class MainActivity : AppCompatActivity() {
                                 withContext(Dispatchers.Main) {
                                     mostrandoFormularioLogin = false
                                     actualizarTodoUI()
+                                    webView.evaluateJavascript("window.actualizarEstadoAgenteAndroid && window.actualizarEstadoAgenteAndroid();", null)
                                 }
                             }
                         }
