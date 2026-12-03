@@ -17,6 +17,7 @@ class ServiceWatchdogReceiver : BroadcastReceiver() {
         if (!AgentKeepAlive.debeEstarActivo(context)) return
 
         if (!AgentKeepAlive.esServicioSaludable(context)) {
+            AgentLog.log(context, "Watchdog", "Alarma detectó servicio caído/sin latido -> reiniciando")
             AgentKeepAlive.iniciarServicioSeguro(context)
         }
         AgentKeepAlive.programarAlarmaPeriodica(context)

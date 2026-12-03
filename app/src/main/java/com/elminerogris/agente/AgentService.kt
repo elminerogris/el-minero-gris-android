@@ -37,9 +37,7 @@ import java.io.File
 import java.io.FileOutputStream
 import java.io.OutputStreamWriter
 import java.net.HttpURLConnection
-import java.net.Inet4Address
 import java.net.InetSocketAddress
-import java.net.NetworkInterface
 import java.net.Socket
 import java.net.URL
 import java.net.URLEncoder
@@ -83,6 +81,7 @@ class AgentService : Service() {
     private var ultimoEscaneoAuto = 0L
     private var ultimoCheckUpdate = 0L
     private var ultimoIntentoReconexionRed = 0L
+    private var nubeConFallo = false
     private var tunnelManager: TunnelManager? = null
 
     private var ultimaLecturaGps = 0L
@@ -159,12 +158,14 @@ class AgentService : Service() {
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        AgentLog.init(this)
         val prefs = getSharedPreferences("emg_prefs", Context.MODE_PRIVATE)
         prefs.edit()
             .putBoolean(AgentKeepAlive.KEY_SERVICE_RUNNING, true)
             .putBoolean(AgentKeepAlive.KEY_USER_WANTS_RUNNING, true)
             .putBoolean("tunnel_connected", false)
             .apply()
+        AgentLog.log(this, "Service", "onStartCommand activo (startId=$startId)")
         AgentKeepAlive.registrarLatido(this)
         AgentKeepAlive.activarGuardia247(this)
         adquirirLocks()
@@ -179,6 +180,7 @@ class AgentService : Service() {
 
     override fun onTaskRemoved(rootIntent: Intent?) {
         if (AgentKeepAlive.debeEstarActivo(this)) {
+            AgentLog.log(this, "Service", "App cerrada en Recientes -> programando resurrección 2s")
             AgentKeepAlive.programarResurreccionInmediata(this, 2_000L)
         }
         super.onTaskRemoved(rootIntent)
@@ -186,6 +188,7 @@ class AgentService : Service() {
 
     override fun onTimeout(startId: Int) {
         if (AgentKeepAlive.debeEstarActivo(this)) {
+            AgentLog.log(this, "Service", "onTimeout OS -> programando resurrección 2s")
             AgentKeepAlive.programarResurreccionInmediata(this, 2_000L)
         }
         stopSelf(startId)
@@ -203,26 +206,15 @@ class AgentService : Service() {
         scope.cancel()
         liberarLocks()
         if (AgentKeepAlive.debeEstarActivo(this)) {
+            AgentLog.log(this, "Service", "onDestroy inesperado -> resurrección en 3s")
             AgentKeepAlive.programarResurreccionInmediata(this, 3_000L)
+        } else {
+            AgentLog.log(this, "Service", "Servicio detenido por el usuario")
         }
         super.onDestroy()
     }
 
-    private fun redInternetDisponible(): Boolean {
-        return try {
-            val cm = getSystemService(Context.CONNECTIVITY_SERVICE) as? ConnectivityManager ?: return false
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
-                val net = cm.activeNetwork ?: return false
-                val caps = cm.getNetworkCapabilities(net) ?: return false
-                caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
-            } else {
-                @Suppress("DEPRECATION")
-                cm.activeNetworkInfo?.isConnected == true
-            }
-        } catch (_: Exception) {
-            false
-        }
-    }
+    private fun redInternetDisponible(): Boolean = NetworkHelper.redInternetDisponible(this)
 
     private fun registrarObservadorRed() {
         if (networkCallback != null) return
@@ -233,6 +225,7 @@ class AgentService : Service() {
                 .build()
             val cb = object : ConnectivityManager.NetworkCallback() {
                 override fun onAvailable(network: Network) {
+                    AgentLog.log(this@AgentService, "Red", "Red disponible -> reconectando túnel")
                     scope.launch {
                         delay(1200L)
                         ultimoIntentoReconexionRed = System.currentTimeMillis()
@@ -257,6 +250,7 @@ class AgentService : Service() {
                 }
 
                 override fun onLost(network: Network) {
+                    AgentLog.log(this@AgentService, "Red", "Red perdida")
                     getSharedPreferences("emg_prefs", Context.MODE_PRIVATE)
                         .edit().putBoolean("tunnel_connected", false).apply()
                 }
@@ -323,30 +317,7 @@ class AgentService : Service() {
         try { if (wifiLock?.isHeld == true) wifiLock?.release() } catch (_: Exception) {}
     }
 
-    private fun obtenerIpLocalDispositivo(): String {
-        try {
-            val ifaces = NetworkInterface.getNetworkInterfaces() ?: return ""
-            var fallback = ""
-            while (ifaces.hasMoreElements()) {
-                val iface = ifaces.nextElement()
-                if (!iface.isUp || iface.isLoopback) continue
-                val addrs = iface.inetAddresses
-                while (addrs.hasMoreElements()) {
-                    val addr = addrs.nextElement()
-                    if (addr is Inet4Address && !addr.isLoopbackAddress) {
-                        val ip = addr.hostAddress ?: continue
-                        if (ip.startsWith("192.168.") || ip.startsWith("10.") || ip.startsWith("172.")) {
-                            return ip
-                        }
-                        if (fallback.isEmpty()) fallback = ip
-                    }
-                }
-            }
-            return fallback
-        } catch (_: Exception) {
-            return ""
-        }
-    }
+    private fun obtenerIpLocalDispositivo(): String = NetworkHelper.obtenerInfoLan(this).ipLocal
 
     private fun obtenerBssidWifi(): String {
         return try {
@@ -359,21 +330,7 @@ class AgentService : Service() {
         }
     }
 
-    private fun obtenerGatewayWifi(): String {
-        return try {
-            val wm = applicationContext.getSystemService(Context.WIFI_SERVICE) as? WifiManager ?: return ""
-            @Suppress("DEPRECATION")
-            val gwInt = wm.dhcpInfo?.gateway ?: 0
-            if (gwInt == 0) return ""
-            val b1 = gwInt and 0xff
-            val b2 = (gwInt shr 8) and 0xff
-            val b3 = (gwInt shr 16) and 0xff
-            val b4 = (gwInt shr 24) and 0xff
-            "$b1.$b2.$b3.$b4"
-        } catch (_: Exception) {
-            ""
-        }
-    }
+    private fun obtenerGatewayWifi(): String = NetworkHelper.obtenerInfoLan(this).gateway
 
     private fun obtenerTelemetriaCelular(): JSONObject {
         val info = JSONObject()
@@ -627,7 +584,8 @@ class AgentService : Service() {
             onEstadoCambio = { conectado ->
                 prefs.edit().putBoolean("tunnel_connected", conectado).apply()
             },
-            getGatewayIp = { obtenerGatewayWifi() }
+            getGatewayIp = { obtenerGatewayWifi() },
+            logContext = applicationContext
         )
         tunnelManager?.actualizarCredenciales(savedUser, savedPass)
         tunnelManager?.iniciar(apiKey, agentId)
@@ -2011,11 +1969,26 @@ class AgentService : Service() {
                 setRequestProperty("Content-Type", "application/json")
             }
             OutputStreamWriter(conn.outputStream).use { it.write(body.toString()) }
-            if (conn.responseCode in 200..299) {
+            val code = conn.responseCode
+            if (code in 200..299) {
+                if (nubeConFallo) {
+                    nubeConFallo = false
+                    AgentLog.log(this, "Sync", "Conexión HTTP con la nube restablecida")
+                }
                 val txt = conn.inputStream.bufferedReader().readText()
                 try { JSONObject(txt) } catch (_: Exception) { JSONObject() }
-            } else null
-        } catch (_: Exception) {
+            } else {
+                if (!nubeConFallo) {
+                    nubeConFallo = true
+                    AgentLog.log(this, "Sync", "Error HTTP $code enviando datos")
+                }
+                null
+            }
+        } catch (e: Exception) {
+            if (!nubeConFallo) {
+                nubeConFallo = true
+                AgentLog.log(this, "Sync", "Fallo red nube: ${e.javaClass.simpleName}: ${e.message ?: ""}")
+            }
             null
         } finally {
             try { conn?.disconnect() } catch (_: Exception) {}

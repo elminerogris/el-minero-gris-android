@@ -1,5 +1,6 @@
 package com.elminerogris.agente
 
+import android.content.Context
 import android.util.Base64
 import kotlinx.coroutines.*
 import okhttp3.*
@@ -27,7 +28,8 @@ class TunnelManager(
     private val scope: CoroutineScope,
     private val onOrdenRecibida: suspend (JSONArray) -> Unit,
     private val onEstadoCambio: ((Boolean) -> Unit)? = null,
-    private val getGatewayIp: (() -> String)? = null
+    private val getGatewayIp: (() -> String)? = null,
+    private val logContext: Context? = null
 ) {
     private val client = OkHttpClient.Builder()
         .pingInterval(20, TimeUnit.SECONDS)
@@ -154,6 +156,7 @@ class TunnelManager(
             override fun onOpen(ws: WebSocket, response: Response) {
                 conectadoDesdeMs = System.currentTimeMillis()
                 actualizarEstado(true)
+                AgentLog.log(logContext, "WS", "Túnel conectado ($agentId)")
                 ws.send(JSONObject().put("tipo", "hello").put("agent_id", agentId).toString())
                 iniciarHeartbeat(ws)
             }
@@ -190,12 +193,14 @@ class TunnelManager(
             override fun onFailure(ws: WebSocket, t: Throwable, response: Response?) {
                 if (webSocket === ws) heartbeatJob?.cancel()
                 actualizarEstado(false)
+                AgentLog.log(logContext, "WS", "Fallo túnel: ${t.javaClass.simpleName}: ${t.message ?: "sin detalle"}")
                 programarReconexion(apiKey, agentId)
             }
 
             override fun onClosed(ws: WebSocket, code: Int, reason: String) {
                 if (webSocket === ws) heartbeatJob?.cancel()
                 actualizarEstado(false)
+                AgentLog.log(logContext, "WS", "Túnel cerrado ($code ${reason.take(40)})")
                 programarReconexion(apiKey, agentId)
             }
         })
@@ -218,19 +223,6 @@ class TunnelManager(
         }
     }
 
-    private fun esIpLocalPrivada(ip: String): Boolean {
-        val partes = ip.trim().split(".")
-        if (partes.size != 4) return false
-        val nums = partes.map { it.toIntOrNull() ?: return false }
-        if (nums.any { it !in 0..255 }) return false
-        return when {
-            nums[0] == 10 -> true
-            nums[0] == 192 && nums[1] == 168 -> true
-            nums[0] == 172 && nums[1] in 16..31 -> true
-            else -> false
-        }
-    }
-
     private fun crearProxyClient(): OkHttpClient {
         val trustAll = arrayOf<TrustManager>(object : X509TrustManager {
             override fun checkClientTrusted(chain: Array<X509Certificate>, authType: String) {}
@@ -249,7 +241,7 @@ class TunnelManager(
             .dispatcher(proxyDispatcher)
             .connectionPool(ConnectionPool(8, 30, TimeUnit.SECONDS))
             .sslSocketFactory(sslContext.socketFactory, trustAll[0] as X509TrustManager)
-            .hostnameVerifier { _, _ -> true }
+            .hostnameVerifier { hostname, _ -> NetworkHelper.esIpPrivada(hostname) }
             .followRedirects(false)
             .followSslRedirects(false)
             .connectTimeout(5, TimeUnit.SECONDS)
@@ -267,7 +259,7 @@ class TunnelManager(
         val headersIn = reqJson.optJSONObject("headers")
         val bodyB64 = reqJson.optString("body_b64", "")
 
-        if (!esIpLocalPrivada(ip)) {
+        if (!NetworkHelper.esIpPrivada(ip)) {
             enviarErrorProxy(ws, reqId, "IP local no permitida: $ip")
             return
         }
@@ -421,7 +413,7 @@ class TunnelManager(
     private fun manejarCheckLanIp(ws: WebSocket, msg: JSONObject) {
         val reqId = msg.optString("req_id")
         val ip = msg.optString("ip").trim()
-        if (!esIpLocalPrivada(ip)) {
+        if (!NetworkHelper.esIpPrivada(ip)) {
             try {
                 ws.send(JSONObject().put("tipo", "check_lan_ip_resp").put("req_id", reqId).put("ocupada", false).toString())
             } catch (_: Exception) {}

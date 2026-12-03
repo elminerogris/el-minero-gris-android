@@ -1,6 +1,9 @@
 package com.elminerogris.agente
 
 import android.Manifest
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.content.ContentValues
 import android.content.Context
 import android.content.Intent
 import android.content.SharedPreferences
@@ -10,31 +13,39 @@ import android.graphics.Color
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import android.net.Uri
-import android.net.wifi.WifiManager
 import android.os.Build
 import android.os.Bundle
+import android.os.Environment
 import android.os.PowerManager
+import android.provider.MediaStore
 import android.provider.Settings
 import android.text.InputType
 import android.view.Gravity
 import android.view.View
 import android.webkit.CookieManager
+import android.webkit.URLUtil
+import android.webkit.ValueCallback
 import android.webkit.WebChromeClient
+import android.webkit.WebResourceError
 import android.webkit.WebResourceRequest
 import android.webkit.WebSettings
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import android.widget.*
 import androidx.activity.OnBackPressedCallback
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.app.ActivityCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
+import androidx.core.content.FileProvider
 import kotlinx.coroutines.*
 import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withPermit
 import org.json.JSONObject
+import java.io.File
+import java.io.FileOutputStream
 import java.io.OutputStreamWriter
 import java.net.HttpURLConnection
 import java.net.InetSocketAddress
@@ -57,12 +68,34 @@ class MainActivity : AppCompatActivity() {
     private lateinit var webView: WebView
     private lateinit var webProgressBar: ProgressBar
     private lateinit var panelLayout: FrameLayout
+    private lateinit var panelOfflineView: LinearLayout
+    private var webErrorMainFrame = false
+    private var fileUploadCallback: ValueCallback<Array<Uri>>? = null
     private lateinit var scrollAgente: ScrollView
     private lateinit var tabBtnPanel: LinearLayout
     private lateinit var tabBtnAgente: LinearLayout
     private lateinit var txtTabPanel: TextView
     private lateinit var txtTabAgente: TextView
     private lateinit var dotAgente: View
+
+    private val fileChooserLauncher = registerForActivityResult(
+        ActivityResultContracts.StartActivityForResult()
+    ) { res ->
+        val cb = fileUploadCallback
+        fileUploadCallback = null
+        if (cb == null) return@registerForActivityResult
+        var uris: Array<Uri>? = null
+        if (res.resultCode == RESULT_OK && res.data != null) {
+            val data = res.data
+            val clip = data?.clipData
+            if (clip != null && clip.itemCount > 0) {
+                uris = Array(clip.itemCount) { i -> clip.getItemAt(i).uri }
+            } else if (data?.data != null) {
+                uris = arrayOf(data.data!!)
+            }
+        }
+        cb.onReceiveValue(uris)
+    }
     private var tabActual: Int = 0
 
     private lateinit var cardBanner: LinearLayout
@@ -255,7 +288,7 @@ class MainActivity : AppCompatActivity() {
             ).apply { bottomMargin = 14.dp() }
         }
         val (boxSede, vSede) = crearCajaMetrica("ID DE SEDE")
-        val (boxSubred, vSubred) = crearCajaMetrica("RED LOCAL (WI-FI)")
+        val (boxSubred, vSubred) = crearCajaMetrica("RED LOCAL (WI-FI / LAN)")
         valSede = vSede
         valSubred = vSubred
         (boxSede.layoutParams as LinearLayout.LayoutParams).rightMargin = 8.dp()
@@ -637,12 +670,26 @@ class MainActivity : AppCompatActivity() {
             layoutParams = LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT,
                 44.dp()
+            ).apply { bottomMargin = 10.dp() }
+        }
+
+        val btnVerLog = Button(this).apply {
+            text = "📋   Historial técnico y eventos del agente"
+            isAllCaps = false
+            textSize = 13.2f
+            setTextColor(Color.parseColor("#CBD5E1"))
+            background = fondo("#111624", 10, "#334155")
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                42.dp()
             )
         }
+        btnVerLog.setOnClickListener { mostrarHistorialLogDialog() }
 
         root.addView(btnAbrirWeb)
         root.addView(btnDiagnostico)
         root.addView(btnActualizar)
+        root.addView(btnVerLog)
 
         scroll.addView(root)
         scrollAgente = scroll
@@ -696,23 +743,40 @@ class MainActivity : AppCompatActivity() {
             CookieManager.getInstance().setAcceptThirdPartyCookies(wv, true)
             webViewClient = object : WebViewClient() {
                 override fun shouldOverrideUrlLoading(view: WebView?, request: WebResourceRequest?): Boolean {
-                    val url = request?.url?.toString() ?: return false
-                    if (url.startsWith("https://elminerogris.com") || url.startsWith("http://elminerogris.com")) {
+                    val uri = request?.url ?: return false
+                    val host = uri.host?.lowercase() ?: ""
+                    if (host == "elminerogris.com" || host.endsWith(".elminerogris.com")) {
                         return false
                     }
                     try {
-                        startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
+                        startActivity(Intent(Intent.ACTION_VIEW, uri))
                     } catch (_: Exception) {}
                     return true
                 }
 
                 override fun onPageStarted(view: WebView?, url: String?, favicon: Bitmap?) {
+                    webErrorMainFrame = false
+                    panelOfflineView.visibility = View.GONE
                     webProgressBar.progress = 15
                     webProgressBar.visibility = View.VISIBLE
                 }
 
+                override fun onReceivedError(
+                    view: WebView?,
+                    request: WebResourceRequest?,
+                    error: WebResourceError?
+                ) {
+                    if (request?.isForMainFrame == true) {
+                        webErrorMainFrame = true
+                        panelOfflineView.visibility = View.VISIBLE
+                    }
+                }
+
                 override fun onPageFinished(view: WebView?, url: String?) {
                     webProgressBar.visibility = View.GONE
+                    if (!webErrorMainFrame) {
+                        panelOfflineView.visibility = View.GONE
+                    }
                     sincronizarSesionDesdeWeb()
                 }
             }
@@ -725,10 +789,81 @@ class MainActivity : AppCompatActivity() {
                         webProgressBar.visibility = View.VISIBLE
                     }
                 }
+
+                override fun onShowFileChooser(
+                    webView: WebView?,
+                    filePathCallback: ValueCallback<Array<Uri>>?,
+                    fileChooserParams: FileChooserParams?
+                ): Boolean {
+                    fileUploadCallback?.onReceiveValue(null)
+                    fileUploadCallback = filePathCallback
+                    return try {
+                        val intent = fileChooserParams?.createIntent() ?: Intent(Intent.ACTION_GET_CONTENT).apply {
+                            addCategory(Intent.CATEGORY_OPENABLE)
+                            type = "*/*"
+                        }
+                        fileChooserLauncher.launch(intent)
+                        true
+                    } catch (_: Exception) {
+                        fileUploadCallback = null
+                        false
+                    }
+                }
+            }
+            setDownloadListener { url, _, contentDisposition, mimeType, _ ->
+                descargarArchivoDesdeWebView(url, contentDisposition, mimeType)
             }
         }
 
+        panelOfflineView = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER
+            setBackgroundColor(Color.parseColor("#0A0C12"))
+            setPadding(28.dp(), 28.dp(), 28.dp(), 28.dp())
+            visibility = View.GONE
+            layoutParams = FrameLayout.LayoutParams(
+                FrameLayout.LayoutParams.MATCH_PARENT,
+                FrameLayout.LayoutParams.MATCH_PARENT
+            )
+
+            addView(TextView(this@MainActivity).apply {
+                text = "📡"
+                textSize = 42f
+                gravity = Gravity.CENTER
+            })
+            addView(TextView(this@MainActivity).apply {
+                text = "Sin conexión con el servidor"
+                textSize = 18f
+                setTypeface(null, Typeface.BOLD)
+                setTextColor(Color.WHITE)
+                gravity = Gravity.CENTER
+                setPadding(0, 12.dp(), 0, 6.dp())
+            })
+            addView(TextView(this@MainActivity).apply {
+                text = "Revisa tu Wi-Fi o cable de red. Tu agente en segundo plano seguirá reconectando automáticamente."
+                textSize = 13f
+                setTextColor(Color.parseColor("#94A3B8"))
+                gravity = Gravity.CENTER
+                setPadding(0, 0, 0, 18.dp())
+            })
+            addView(Button(this@MainActivity).apply {
+                text = "🔄  Reintentar"
+                isAllCaps = false
+                textSize = 14.5f
+                setTypeface(null, Typeface.BOLD)
+                setTextColor(Color.WHITE)
+                background = fondo("#2563EB", 10)
+                setPadding(26.dp(), 10.dp(), 26.dp(), 10.dp())
+                setOnClickListener {
+                    webErrorMainFrame = false
+                    panelOfflineView.visibility = View.GONE
+                    webView.reload()
+                }
+            })
+        }
+
         panelLayout.addView(webView)
+        panelLayout.addView(panelOfflineView)
         panelLayout.addView(webProgressBar)
 
         val contentFrame = FrameLayout(this).apply {
@@ -1042,18 +1177,24 @@ class MainActivity : AppCompatActivity() {
         val running = prefs.getBoolean("service_running", false)
 
         scope.launch {
+            val lanInfo = withContext(Dispatchers.IO) { NetworkHelper.obtenerInfoLan(this@MainActivity) }
             val reporte = withContext(Dispatchers.IO) {
                 val sb = StringBuilder()
-                sb.append("• Wi-Fi Local: ${if (detectarSubredWifi() != null) "✅ Conectado ($sub.x)" else "⚠️ Sin Wi-Fi ($sub.x)"}\n")
+                sb.append("• Red Local: ${if (lanInfo.conectada) "✅ ${lanInfo.transporte} (${lanInfo.ipLocal} / $sub.x)" else "⚠️ Sin Wi-Fi/Ethernet ($sub.x)"}\n")
 
+                var conn: HttpURLConnection? = null
                 val nubeOk = try {
-                    val conn = (URL(urlVersion).openConnection() as HttpURLConnection).apply {
+                    conn = (URL(urlVersion).openConnection() as HttpURLConnection).apply {
                         requestMethod = "GET"
                         connectTimeout = 5000
                         readTimeout = 5000
                     }
                     conn.responseCode == 200
-                } catch (_: Exception) { false }
+                } catch (_: Exception) {
+                    false
+                } finally {
+                    try { conn?.disconnect() } catch (_: Exception) {}
+                }
 
                 sb.append("• Servidor Web: ${if (nubeOk) "✅ elminerogris.com responde" else "❌ Sin conexión a la nube"}\n")
                 sb.append("• Agente 24/7: ${if (running) "✅ Activo" else "⏸ Detenido"}\n")
@@ -1085,6 +1226,7 @@ class MainActivity : AppCompatActivity() {
             AlertDialog.Builder(this@MainActivity)
                 .setTitle("🩺 Diagnóstico del Puente Local")
                 .setMessage(reporte)
+                .setNeutralButton("📋 Ver Log") { _, _ -> mostrarHistorialLogDialog() }
                 .setPositiveButton("Aceptar", null)
                 .show()
         }
@@ -1102,7 +1244,8 @@ class MainActivity : AppCompatActivity() {
         val apiKey = prefs.getString("api_key", "") ?: ""
         val agentId = obtenerOCrearAgentId(prefs)
         val subnetGuardada = prefs.getString("subnet", "192.168.0") ?: "192.168.0"
-        val subnetWifi = detectarSubredWifi()
+        val lanInfo = NetworkHelper.obtenerInfoLan(this)
+        val subnetWifi = lanInfo.subred24
         val running = prefs.getBoolean("service_running", false)
         val tunelOk = prefs.getBoolean("tunnel_connected", false)
         val count = prefs.getInt("miners_count", 0)
@@ -1180,11 +1323,11 @@ class MainActivity : AppCompatActivity() {
             cardAccionRapida.visibility = View.GONE
         }
 
-        if (subnetWifi != null) {
-            txtCheckWifi.text = "✅  Wi-Fi local conectado ($subnetWifi.x)"
+        if (lanInfo.conectada && subnetWifi != null) {
+            txtCheckWifi.text = "✅  ${lanInfo.transporte} local conectado ($subnetWifi.x)"
             txtCheckWifi.setTextColor(Color.parseColor("#6EE7B7"))
         } else {
-            txtCheckWifi.text = "⚠️  Sin Wi-Fi — Toca aquí para conectar al router de tu granja"
+            txtCheckWifi.text = "⚠️  Sin red LAN (Wi-Fi/Ethernet) — Toca para conectar al router"
             txtCheckWifi.setTextColor(Color.parseColor("#FCD34D"))
         }
 
@@ -1360,18 +1503,97 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    private fun detectarSubredWifi(): String? {
-        return try {
-            val wm = applicationContext.getSystemService(Context.WIFI_SERVICE) as? WifiManager
-            @Suppress("DEPRECATION")
-            val ipInt = wm?.connectionInfo?.ipAddress ?: 0
-            if (ipInt == 0) return null
-            val b1 = ipInt and 0xff
-            val b2 = (ipInt shr 8) and 0xff
-            val b3 = (ipInt shr 16) and 0xff
-            "$b1.$b2.$b3"
-        } catch (_: Exception) {
-            null
+    private fun detectarSubredWifi(): String? = NetworkHelper.obtenerInfoLan(this).subred24
+
+    private fun mostrarHistorialLogDialog() {
+        val logTxt = AgentLog.obtenerReciente(this, 120)
+        val tv = TextView(this).apply {
+            text = logTxt
+            textSize = 11f
+            typeface = Typeface.MONOSPACE
+            setTextColor(Color.parseColor("#E2E8F0"))
+            setPadding(36, 24, 36, 16)
+            setTextIsSelectable(true)
+        }
+        val sv = ScrollView(this).apply {
+            setBackgroundColor(Color.parseColor("#0A0C12"))
+            addView(tv)
+        }
+        AlertDialog.Builder(this)
+            .setTitle("📋 Historial técnico (últimos eventos)")
+            .setView(sv)
+            .setNeutralButton("Limpiar") { _, _ ->
+                AgentLog.limpiar(this)
+                Toast.makeText(this, "Historial limpiado", Toast.LENGTH_SHORT).show()
+            }
+            .setNegativeButton("Copiar") { _, _ ->
+                val cm = getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
+                cm?.setPrimaryClip(ClipData.newPlainText("ElMineroGris Log", logTxt))
+                Toast.makeText(this, "Log copiado al portapapeles", Toast.LENGTH_SHORT).show()
+            }
+            .setPositiveButton("Cerrar", null)
+            .show()
+    }
+
+    private fun descargarArchivoDesdeWebView(url: String, contentDisposition: String?, mimeType: String?) {
+        val nombre = URLUtil.guessFileName(url, contentDisposition, mimeType)
+            .ifBlank { "archivo_elminerogris.bin" }
+        val cookie = CookieManager.getInstance().getCookie(url) ?: ""
+        val ua = webView.settings.userAgentString
+        Toast.makeText(this, "Descargando $nombre...", Toast.LENGTH_SHORT).show()
+
+        scope.launch {
+            val resultado = withContext(Dispatchers.IO) {
+                var conn: HttpURLConnection? = null
+                try {
+                    conn = (URL(url).openConnection() as HttpURLConnection).apply {
+                        requestMethod = "GET"
+                        connectTimeout = 15000
+                        readTimeout = 30000
+                        if (cookie.isNotEmpty()) setRequestProperty("Cookie", cookie)
+                        setRequestProperty("User-Agent", ua)
+                    }
+                    if (conn.responseCode !in 200..299) {
+                        return@withContext "Error HTTP ${conn.responseCode}"
+                    }
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                        val cv = ContentValues().apply {
+                            put(MediaStore.Downloads.DISPLAY_NAME, nombre)
+                            put(MediaStore.Downloads.MIME_TYPE, mimeType ?: "application/octet-stream")
+                            put(MediaStore.Downloads.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS)
+                        }
+                        val destUri = contentResolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, cv)
+                            ?: return@withContext "No se pudo crear archivo en Descargas"
+                        contentResolver.openOutputStream(destUri)?.use { out ->
+                            conn.inputStream.use { inp -> inp.copyTo(out) }
+                        }
+                        "OK:$nombre"
+                    } else {
+                        val f = File(cacheDir, nombre)
+                        conn.inputStream.use { inp ->
+                            FileOutputStream(f).use { out -> inp.copyTo(out) }
+                        }
+                        val uri = FileProvider.getUriForFile(this@MainActivity, "$packageName.fileprovider", f)
+                        withContext(Dispatchers.Main) {
+                            val viewIntent = Intent(Intent.ACTION_VIEW).apply {
+                                setDataAndType(uri, mimeType ?: "*/*")
+                                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                            }
+                            try { startActivity(Intent.createChooser(viewIntent, "Abrir $nombre")) } catch (_: Exception) {}
+                        }
+                        "OK:$nombre"
+                    }
+                } catch (e: Exception) {
+                    "Error: ${e.message ?: "fallo de descarga"}"
+                } finally {
+                    try { conn?.disconnect() } catch (_: Exception) {}
+                }
+            }
+            if (resultado.startsWith("OK:")) {
+                Toast.makeText(this@MainActivity, "✅ Guardado en Descargas: ${resultado.removePrefix("OK:")}", Toast.LENGTH_LONG).show()
+            } else {
+                Toast.makeText(this@MainActivity, "❌ $resultado", Toast.LENGTH_LONG).show()
+            }
         }
     }
 
@@ -1418,14 +1640,19 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun obtenerVersionNube(): JSONObject? {
+        var conn: HttpURLConnection? = null
         return try {
-            val conn = (URL(urlVersion).openConnection() as HttpURLConnection).apply {
+            conn = (URL(urlVersion).openConnection() as HttpURLConnection).apply {
                 requestMethod = "GET"
                 connectTimeout = 6000
                 readTimeout = 6000
             }
             if (conn.responseCode == 200) JSONObject(conn.inputStream.bufferedReader().readText()) else null
-        } catch (_: Exception) { null }
+        } catch (_: Exception) {
+            null
+        } finally {
+            try { conn?.disconnect() } catch (_: Exception) {}
+        }
     }
 
     private fun iniciarServicio() {

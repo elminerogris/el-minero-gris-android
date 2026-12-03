@@ -20,6 +20,7 @@ class AgentWatchdogWorker(
         }
 
         if (!AgentKeepAlive.esServicioSaludable(ctx)) {
+            AgentLog.log(ctx, "WorkMgr", "Watchdog 15m reactivó servicio detenido")
             AgentKeepAlive.iniciarServicioSeguro(ctx)
         }
         AgentKeepAlive.programarAlarmaPeriodica(ctx)

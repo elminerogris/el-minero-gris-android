@@ -14,6 +14,7 @@ class BootReceiver : BroadcastReceiver() {
             action == "com.htc.intent.action.QUICKBOOT_POWERON"
         ) {
             if (AgentKeepAlive.debeEstarActivo(context)) {
+                AgentLog.log(context, "Boot", "Evento $action: relanzando agente 24/7")
                 AgentKeepAlive.iniciarServicioSeguro(context)
                 AgentKeepAlive.activarGuardia247(context)
             }
