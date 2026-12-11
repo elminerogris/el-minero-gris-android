@@ -33,7 +33,6 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.sync.withPermit
 import org.json.JSONArray
 import org.json.JSONObject
-import java.io.ByteArrayOutputStream
 import java.io.File
 import java.io.FileOutputStream
 import java.io.OutputStreamWriter
@@ -49,7 +48,6 @@ import java.util.Locale
 import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.CopyOnWriteArrayList
-import java.util.concurrent.atomic.AtomicInteger
 import kotlin.math.abs
 import kotlin.math.max
 import kotlin.math.roundToInt
@@ -65,9 +63,8 @@ class AgentService : Service() {
     private val urlLogs = "https://elminerogris.com/api/recibir_logs"
     private val urlVersion = "https://elminerogris.com/api/agente/apk_version"
 
-    private val netSemaphore = Semaphore(45)
+    private val netSemaphore = Semaphore(25)
     private val scanMutex = Mutex()
-    private val collectMutex = Mutex()
 
     private var wakeLock: PowerManager.WakeLock? = null
     private var wifiLock: WifiManager.WifiLock? = null
@@ -80,7 +77,6 @@ class AgentService : Service() {
             Pair("root", "admin")
         )
     )
-    private val credencialesPorIp = ConcurrentHashMap<String, Pair<String, String>>()
 
     private val ipsConocidas = CopyOnWriteArrayList<String>()
     private val asicsConfirmados = ConcurrentHashMap.newKeySet<String>()
@@ -106,29 +102,6 @@ class AgentService : Service() {
         if (credencialesHttp.firstOrNull() == par) return
         credencialesHttp.remove(par)
         credencialesHttp.add(0, par)
-    }
-
-    private fun actualizarCredencialesPorIp(minerCreds: JSONObject?) {
-        if (minerCreds == null) return
-        val ks = minerCreds.keys()
-        while (ks.hasNext()) {
-            val ipK = ks.next().trim()
-            val obj = minerCreds.optJSONObject(ipK) ?: continue
-            val cu = obj.optString("user", "root").trim().ifEmpty { "root" }
-            val cp = obj.optString("pass", "").trim()
-            if (ipK.isNotEmpty() && cp.isNotEmpty()) {
-                credencialesPorIp[ipK] = Pair(cu, cp)
-            }
-        }
-    }
-
-    private fun credencialesParaIp(ip: String): List<Pair<String, String>> {
-        val lista = mutableListOf<Pair<String, String>>()
-        credencialesPorIp[ip.trim()]?.let { lista.add(it) }
-        for (c in credencialesHttp) {
-            if (c !in lista) lista.add(c)
-        }
-        return lista
     }
 
     private fun macEsValida(mac: String?): Boolean {
@@ -175,7 +148,7 @@ class AgentService : Service() {
         if (est == null) return true
         val edad = ahora - ((est["ts"] as? Long) ?: 0L)
         if (edad > 600L) return true
-        if (!macEsValida(est["mac"]?.toString()) && edad > 120L) return true
+        if (!macEsValida(est["mac"]?.toString()) && edad > 15L) return true
         return false
     }
 
@@ -659,10 +632,8 @@ class AgentService : Service() {
 
         while (currentCoroutineContext().isActive) {
             try {
-                val lanActual = NetworkHelper.obtenerInfoLan(this@AgentService)
-                val subActual = lanActual.subred24
+                val subActual = NetworkHelper.obtenerInfoLan(this@AgentService).subred24
                     ?: (prefs.getString("subnet", subnet) ?: subnet)
-                val extraSubs = lanActual.subredesEscaneo
                 val uActual = prefs.getString("miner_user", "") ?: ""
                 val pActual = prefs.getString("miner_pass", "") ?: ""
                 if (uActual.isNotEmpty() || pActual.isNotEmpty()) {
@@ -687,12 +658,11 @@ class AgentService : Service() {
                 val ahora = System.currentTimeMillis() / 1000L
                 if (ahora - ultimoEscaneoAuto > 180L) {
                     ultimoEscaneoAuto = ahora
-                    val encontradas = escanearRed(subActual, extraSubs)
+                    val encontradas = escanearRed(subActual)
                     for (enc in encontradas) {
                         asicsConfirmados.add(enc)
                         if (!ipsConocidas.contains(enc)) ipsConocidas.add(enc)
                     }
-                    AgentKeepAlive.registrarLatido(this@AgentService)
                 }
 
                 recolectarYEnviar(apiKey, agentId, subActual, ipsBase, prefs, fmtHora, ejecutarOrdenes = true)
@@ -710,13 +680,10 @@ class AgentService : Service() {
         fmtHora: SimpleDateFormat,
         ejecutarOrdenes: Boolean = true
     ) {
-        collectMutex.withLock {
         // Consultar únicamente las IPs objetivo (base y confirmadas)
         val objetivosConsulta = ipsConocidas.toList()
-        AgentKeepAlive.registrarLatido(this@AgentService)
 
         val resultados = coroutineScope {
-            val completados = AtomicInteger(0)
             objetivosConsulta.map { ip ->
                 async(Dispatchers.IO) {
                     netSemaphore.withPermit {
@@ -733,15 +700,11 @@ class AgentService : Service() {
                                 cacheInfoEstatica.remove(ip)
                             }
                         }
-                        if (completados.incrementAndGet() % 25 == 0) {
-                            AgentKeepAlive.registrarLatido(this@AgentService)
-                        }
                         res
                     }
                 }
             }.awaitAll().filterNotNull()
         }
-        AgentKeepAlive.registrarLatido(this@AgentService)
 
         val arrMineros = JSONArray()
         for (r in resultados) {
@@ -773,7 +736,6 @@ class AgentService : Service() {
         val resp = postJsonNube(urlNube, payload)
         if (resp != null) {
             AgentKeepAlive.registrarSyncExitoso(this)
-            actualizarCredencialesPorIp(resp.optJSONObject("miner_creds"))
             val mUser = resp.optString("miner_user", "").trim()
             val mPass = resp.optString("miner_pass", "").trim()
             if (mUser.isNotEmpty() && mPass.isNotEmpty()) {
@@ -818,58 +780,33 @@ class AgentService : Service() {
                 }
             }
         }
-        }
     }
 
     // ==================== COMUNICACIÓN PUERTO 4028 ====================
-    private fun limpiarJson4028(raw: String): String {
-        return raw
-            .replace(Regex(",\\s*([}\\]])"), "$1")
-            .replace(Regex(":\\s*(?:nan|NaN|inf|Inf|-inf|-Inf)\\b"), ":0")
-    }
-
     private fun peticion4028(ip: String, comando: String, parametro: String = ""): JSONObject? {
         for (intento in 0..1) {
             try {
                 Socket().use { s ->
-                    s.connect(InetSocketAddress(ip, 4028), 1500)
+                    s.connect(InetSocketAddress(ip, 4028), 1200)
                     s.soTimeout = 2500
                     val cmdObj = JSONObject().put("command", comando)
                     if (parametro.isNotEmpty()) cmdObj.put("parameter", parametro)
                     s.getOutputStream().write(cmdObj.toString().toByteArray(Charsets.UTF_8))
                     s.getOutputStream().flush()
 
-                    val baos = ByteArrayOutputStream()
+                    val sb = StringBuilder()
                     val buf = ByteArray(8192)
                     val inp = s.getInputStream()
                     while (true) {
                         val n = try { inp.read(buf) } catch (_: Exception) { -1 }
                         if (n <= 0) break
-                        var nulIdx = -1
-                        for (i in 0 until n) {
-                            if (buf[i].toInt() == 0) {
-                                nulIdx = i
-                                break
-                            }
-                        }
-                        if (nulIdx >= 0) {
-                            if (nulIdx > 0) baos.write(buf, 0, nulIdx)
-                            break
-                        }
-                        baos.write(buf, 0, n)
-                        if (baos.size() > 1_048_576) break
+                        sb.append(String(buf, 0, n, Charsets.UTF_8))
                     }
-                    val txt = limpiarJson4028(String(baos.toByteArray(), Charsets.UTF_8).replace("\u0000", "").trim())
-                    if (txt.isEmpty()) {
-                        if (intento == 0) {
-                            Thread.sleep(70)
-                            continue
-                        }
-                        return null
-                    }
-                    if (Regex("\\}\\s*\\{").containsMatchIn(txt)) {
-                        try { return JSONObject(txt.replace(Regex("\\}\\s*\\{"), ",")) } catch (_: Exception) {}
-                        try { return JSONObject(txt.split(Regex("\\}\\s*\\{"), limit = 2)[0] + "}") } catch (_: Exception) {}
+                    val txt = sb.toString().replace("\u0000", "").trim()
+                    if (txt.isEmpty()) return null
+                    if (txt.contains("}{")) {
+                        try { return JSONObject(txt.replace("}{", ",")) } catch (_: Exception) {}
+                        try { return JSONObject(txt.substringBefore("}{") + "}") } catch (_: Exception) {}
                     }
                     return JSONObject(txt)
                 }
@@ -880,7 +817,7 @@ class AgentService : Service() {
         return null
     }
 
-    // ==================== HTTP CON DIGEST / BASIC / HTTPS ====================
+    // ==================== HTTP CON DIGEST AUTH NATIVO ====================
     private fun md5Hex(s: String): String {
         val md = MessageDigest.getInstance("MD5")
         return md.digest(s.toByteArray(Charsets.UTF_8)).joinToString("") { "%02x".format(it) }
@@ -890,7 +827,7 @@ class AgentService : Service() {
         val map = mutableMapOf<String, String>()
         val regex = Regex("""(\w+)=(?:"([^"]*)"|([^,\s]*))""")
         for (m in regex.findAll(header)) {
-            val k = m.groupValues[1].lowercase()
+            val k = m.groupValues[1]
             val v = if (m.groupValues[2].isNotEmpty()) m.groupValues[2] else m.groupValues[3]
             map[k] = v
         }
@@ -905,8 +842,7 @@ class AgentService : Service() {
         payloadForm: Map<String, String>? = null,
         timeoutMs: Int = 4500
     ): String? {
-        val ep = endpoint.trimStart('/')
-        val uriPath = if (ep.startsWith("api/") || ep.startsWith("cgi-bin/")) "/$ep" else "/cgi-bin/$ep"
+        val uriPath = "/cgi-bin/$endpoint"
         val urlStr = "http://$ip$uriPath"
         val httpMethod = if (metodo == "GET") "GET" else "POST"
 
@@ -927,8 +863,7 @@ class AgentService : Service() {
             else -> null
         }
 
-        val creds = credencialesParaIp(ip)
-        for ((usr, pwd) in creds) {
+        for ((usr, pwd) in credencialesHttp) {
             var conn1: HttpURLConnection? = null
             var conn2: HttpURLConnection? = null
             try {
@@ -950,45 +885,37 @@ class AgentService : Service() {
                 }
                 if (code1 != 401) break
 
-                val wwwAuth = (conn1.getHeaderField("WWW-Authenticate") ?: "").trim()
-                val wwwLower = wwwAuth.lowercase()
-                val authStr = when {
-                    wwwLower.startsWith("digest") -> {
-                        val d = parseDigestHeader(wwwAuth)
-                        val realm = d["realm"] ?: ""
-                        val nonce = d["nonce"] ?: ""
-                        val qop = d["qop"] ?: ""
-                        val opaque = d["opaque"]
-                        val nc = "00000001"
-                        val cnonce = md5Hex(System.nanoTime().toString()).substring(0, 16)
-                        val ha1 = md5Hex("$usr:$realm:$pwd")
-                        val ha2 = md5Hex("$httpMethod:$uriPath")
-                        val responseHash = if (qop.isNotEmpty()) {
-                            md5Hex("$ha1:$nonce:$nc:$cnonce:auth:$ha2")
-                        } else {
-                            md5Hex("$ha1:$nonce:$ha2")
-                        }
-                        val sb = StringBuilder()
-                            .append("""Digest username="$usr", realm="$realm", nonce="$nonce", uri="$uriPath", response="$responseHash"""")
-                        if (qop.isNotEmpty()) sb.append(""", qop=auth, nc=$nc, cnonce="$cnonce"""")
-                        if (!opaque.isNullOrEmpty()) sb.append(""", opaque="$opaque"""")
-                        sb.toString()
-                    }
-                    wwwLower.startsWith("basic") || wwwLower.isEmpty() -> {
-                        val rawCred = "$usr:$pwd".toByteArray(Charsets.UTF_8)
-                        "Basic " + android.util.Base64.encodeToString(rawCred, android.util.Base64.NO_WRAP)
-                    }
-                    else -> ""
+                val wwwAuth = conn1.getHeaderField("WWW-Authenticate") ?: break
+                if (!wwwAuth.lowercase().startsWith("digest")) break
+
+                val d = parseDigestHeader(wwwAuth)
+                val realm = d["realm"] ?: ""
+                val nonce = d["nonce"] ?: ""
+                val qop = d["qop"] ?: ""
+                val opaque = d["opaque"]
+                val nc = "00000001"
+                val cnonce = md5Hex(System.nanoTime().toString()).substring(0, 16)
+
+                val ha1 = md5Hex("$usr:$realm:$pwd")
+                val ha2 = md5Hex("$httpMethod:$uriPath")
+                val responseHash = if (qop.isNotEmpty()) {
+                    md5Hex("$ha1:$nonce:$nc:$cnonce:auth:$ha2")
+                } else {
+                    md5Hex("$ha1:$nonce:$ha2")
                 }
-                if (authStr.isEmpty()) continue
+
+                val authHeader = StringBuilder()
+                    .append("""Digest username="$usr", realm="$realm", nonce="$nonce", uri="$uriPath", response="$responseHash"""")
+                if (qop.isNotEmpty()) authHeader.append(""", qop=auth, nc=$nc, cnonce="$cnonce"""")
+                if (!opaque.isNullOrEmpty()) authHeader.append(""", opaque="$opaque"""")
 
                 conn2 = (URL(urlStr).openConnection() as HttpURLConnection).apply {
                     requestMethod = httpMethod
-                    connectTimeout = minOf(timeoutMs, 2000)
+                    connectTimeout = timeoutMs
                     readTimeout = timeoutMs
                     setRequestProperty("User-Agent", "Mozilla/5.0")
                     setRequestProperty("Referer", "http://$ip/")
-                    setRequestProperty("Authorization", authStr)
+                    setRequestProperty("Authorization", authHeader.toString())
                     if (httpMethod == "POST") {
                         doOutput = true
                         if (contentType != null) setRequestProperty("Content-Type", contentType)
@@ -1000,12 +927,8 @@ class AgentService : Service() {
                     return conn2.inputStream.bufferedReader().readText()
                 }
                 if (code2 != 401) break
-            } catch (_: java.net.ConnectException) {
-                break
-            } catch (_: java.net.SocketTimeoutException) {
-                break
             } catch (_: Exception) {
-                continue
+                break
             } finally {
                 try { conn1?.disconnect() } catch (_: Exception) {}
                 try { conn2?.disconnect() } catch (_: Exception) {}
@@ -1561,48 +1484,25 @@ class AgentService : Service() {
             return extraerFluminerOGenerico(ip, st, stSum, subnet)
         }
 
-        if (st.length() == 0) {
+        if (st.length() == 0 && stSum.length() == 0) {
             val rawSt = peticionHttp(ip, "stats.cgi", timeoutMs = 4500)
             if (!rawSt.isNullOrEmpty()) {
                 try {
                     val jSt = JSONObject(rawSt)
                     val arr = jSt.optJSONArray("STATS")
-                    if (arr != null && arr.length() > 0) {
-                        for (i in 0 until arr.length()) {
-                            val item = arr.optJSONObject(i) ?: continue
-                            val ks = item.keys()
-                            while (ks.hasNext()) { val k = ks.next(); st.put(k, item.opt(k)) }
-                        }
-                    } else {
-                        val ks = jSt.keys()
-                        while (ks.hasNext()) { val k = ks.next(); st.put(k, jSt.opt(k)) }
-                    }
+                    val src = if (arr != null && arr.length() > 0) arr.optJSONObject(0) ?: jSt else jSt
+                    val ks = src.keys(); while (ks.hasNext()) { val k = ks.next(); st.put(k, src.opt(k)) }
                 } catch (_: Exception) {}
             }
-        }
-        if (stSum.length() == 0) {
-            val rawSum = peticionHttp(ip, "summary.cgi", timeoutMs = 4500)
-            if (!rawSum.isNullOrEmpty()) {
-                try {
-                    val jSum = JSONObject(rawSum)
-                    val arr = jSum.optJSONArray("SUMMARY")
-                    stSum = if (arr != null && arr.length() > 0) arr.optJSONObject(0) ?: jSum else jSum
-                } catch (_: Exception) {}
-            }
-        }
-        if (st.length() == 0 && stSum.length() == 0) {
-            val rawVn = peticionHttp(ip, "api/v1/summary", timeoutMs = 3500)
-            if (!rawVn.isNullOrEmpty()) {
-                try {
-                    val jVn = JSONObject(rawVn)
-                    val minerVn = jVn.optJSONObject("miner") ?: jVn
-                    val ks = minerVn.keys()
-                    while (ks.hasNext()) {
-                        val k = ks.next()
-                        st.put(k, minerVn.opt(k))
-                        stSum.put(k, minerVn.opt(k))
-                    }
-                } catch (_: Exception) {}
+            if (st.length() == 0) {
+                val rawSum = peticionHttp(ip, "summary.cgi", timeoutMs = 4500)
+                if (!rawSum.isNullOrEmpty()) {
+                    try {
+                        val jSum = JSONObject(rawSum)
+                        val arr = jSum.optJSONArray("SUMMARY")
+                        stSum = if (arr != null && arr.length() > 0) arr.optJSONObject(0) ?: jSum else jSum
+                    } catch (_: Exception) {}
+                }
             }
         }
 
@@ -1888,73 +1788,35 @@ class AgentService : Service() {
     }
 
     // ==================== ESCANEO EXCLUSIVO DE ASICs ====================
-    private fun puertoTcpAbierto(ip: String, puerto: Int, timeoutMs: Int): Boolean {
-        return try {
-            Socket().use { s ->
-                s.connect(InetSocketAddress(ip, puerto), timeoutMs)
-                true
-            }
-        } catch (_: Exception) {
-            false
-        }
-    }
-
-    private suspend fun escanearRed(subnet: String, extraSubnets: List<String> = emptyList()): List<String> = scanMutex.withLock {
+    private suspend fun escanearRed(subnet: String): List<String> = scanMutex.withLock {
         val encontradas = mutableSetOf<String>()
         encontradas.addAll(asicsConfirmados)
 
-        val bloques = (listOf(subnet) + extraSubnets).distinct().take(8)
-        val ipsRestantes = bloques.flatMap { sub -> (1..254).map { "$sub.$it" } }
-        AgentKeepAlive.registrarLatido(this@AgentService)
+        // Sondeo TCP enfocado únicamente en firmas de minería (puerto 4028 o interfaz web stats.cgi)
+        val ipsRestantes = (1..254).map { "$subnet.$it" }
         coroutineScope {
-            val scanSem = Semaphore(40)
-            val probadasCount = AtomicInteger(0)
+            val scanSem = Semaphore(25)
             val probadas = ipsRestantes.map { ip ->
                 async(Dispatchers.IO) {
                     scanSem.withPermit {
                         try {
-                            var esAsic = puertoTcpAbierto(ip, 4028, 750)
-
-                            if (!esAsic && puertoTcpAbierto(ip, 80, 550)) {
-                                var cProbe: HttpURLConnection? = null
-                                try {
-                                    cProbe = (URL("http://$ip/cgi-bin/stats.cgi").openConnection() as HttpURLConnection).apply {
-                                        requestMethod = "GET"
-                                        connectTimeout = 900
-                                        readTimeout = 1500
-                                        setRequestProperty("User-Agent", "Mozilla/5.0")
-                                    }
-                                    val codeP = cProbe.responseCode
-                                    val wwwL = (cProbe.getHeaderField("WWW-Authenticate") ?: "").lowercase()
-                                    if (listOf("antminer", "bitmain", "whatsminer", "avalon", "vnish", "braiins", "luxos", "cgminer", "bmminer").any { wwwL.contains(it) }) {
-                                        esAsic = true
-                                    } else if (codeP == 200) {
-                                        val txtL = cProbe.inputStream.bufferedReader().readText().take(1024).lowercase()
-                                        if (listOf("stats", "minertype", "miner_count", "antminer", "cgminer", "bmminer", "whatsminer", "btminer").any { txtL.contains(it) }) {
-                                            esAsic = true
-                                        }
-                                    }
-                                } catch (_: Exception) {
-                                } finally {
-                                    try { cProbe?.disconnect() } catch (_: Exception) {}
+                            var esAsic = false
+                            // 1. Probar puerto 4028 (API de minero universal)
+                            try {
+                                Socket().use { s ->
+                                    s.connect(InetSocketAddress(ip, 4028), 350)
+                                    esAsic = true
                                 }
-                                if (!esAsic) {
-                                    for (epW in listOf("stats.cgi", "summary.cgi", "get_system_info.cgi", "api/v1/info")) {
-                                        val cgi = peticionHttp(ip, epW, timeoutMs = 1600)
-                                        if (!cgi.isNullOrEmpty()) {
-                                            val cl = cgi.lowercase()
-                                            if (listOf("stats", "summary", "minertype", "miner_count", "antminer", "cgminer", "bmminer", "whatsminer", "btminer", "hr_realtime", "hashrate").any { cl.contains(it) }) {
-                                                esAsic = true
-                                                break
-                                            }
-                                        }
-                                    }
+                            } catch (_: Exception) {}
+
+                            // 2. Si 4028 no responde, probar si responde en stats.cgi de Antminer/WhatsMiner
+                            if (!esAsic) {
+                                val cgi = peticionHttp(ip, "stats.cgi", timeoutMs = 1500)
+                                if (!cgi.isNullOrEmpty() && (cgi.contains("STATS") || cgi.contains("minertype") || cgi.contains("antminer") || cgi.contains("Antminer"))) {
+                                    esAsic = true
                                 }
                             }
 
-                            if (probadasCount.incrementAndGet() % 60 == 0) {
-                                AgentKeepAlive.registrarLatido(this@AgentService)
-                            }
                             if (esAsic) ip else null
                         } catch (_: Exception) { null }
                     }
@@ -1963,7 +1825,6 @@ class AgentService : Service() {
 
             encontradas.addAll(probadas)
         }
-        AgentKeepAlive.registrarLatido(this@AgentService)
 
         encontradas.toList()
     }
@@ -2000,8 +1861,7 @@ class AgentService : Service() {
                     postJsonNube(urlLogs, JSONObject().put("api_key", apiKey).put("ip", destinoLog).put("log", reporte))
                 }
                 accion == "scan" || accion == "scan_now" -> {
-                    val lanScan = NetworkHelper.obtenerInfoLan(this@AgentService)
-                    val enc = escanearRed(lanScan.subred24 ?: subnet, lanScan.subredesEscaneo)
+                    val enc = escanearRed(subnet)
                     for (ip in enc) {
                         asicsConfirmados.add(ip)
                         if (!ipsConocidas.contains(ip)) ipsConocidas.add(ip)
