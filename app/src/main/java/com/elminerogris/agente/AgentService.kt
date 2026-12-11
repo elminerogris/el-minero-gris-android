@@ -53,12 +53,17 @@ import kotlin.math.max
 import kotlin.math.roundToInt
 
 class AgentService : Service() {
+    companion object {
+        const val ACTION_REFRESH_CONFIG = "com.elminerogris.agente.ACTION_REFRESH_CONFIG"
+        const val ACTION_LOGOUT_STOP = "com.elminerogris.agente.ACTION_LOGOUT_STOP"
+    }
+
     private val scope = CoroutineScope(Dispatchers.IO + SupervisorJob())
     private val urlNube = "https://elminerogris.com/api/recibir_datos"
     private val urlLogs = "https://elminerogris.com/api/recibir_logs"
     private val urlVersion = "https://elminerogris.com/api/agente/apk_version"
 
-    private val netSemaphore = Semaphore(20)
+    private val netSemaphore = Semaphore(25)
     private val scanMutex = Mutex()
 
     private var wakeLock: PowerManager.WakeLock? = null
@@ -160,6 +165,39 @@ class AgentService : Service() {
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         AgentLog.init(this)
         val prefs = getSharedPreferences("emg_prefs", Context.MODE_PRIVATE)
+        if (intent?.action == ACTION_LOGOUT_STOP) {
+            AgentKeepAlive.marcarUsuarioQuiereActivo(this, false)
+            AgentKeepAlive.desactivarGuardia247(this)
+            ipsConocidas.clear()
+            asicsConfirmados.clear()
+            servidorAsics.clear()
+            cacheInfoEstatica.clear()
+            tunnelManager?.detener()
+            stopForeground(true)
+            stopSelf()
+            return START_NOT_STICKY
+        }
+        if (intent?.action == ACTION_REFRESH_CONFIG) {
+            val savedUser = prefs.getString("miner_user", "") ?: ""
+            val savedPass = prefs.getString("miner_pass", "") ?: ""
+            if (savedUser.isNotEmpty() || savedPass.isNotEmpty()) {
+                actualizarCredencialesHttp(savedUser, savedPass)
+            }
+            val apiKey = prefs.getString("api_key", "") ?: ""
+            if (apiKey.isNotEmpty() && prefs.getBoolean(AgentKeepAlive.KEY_SERVICE_RUNNING, false)) {
+                AgentLog.log(this, "Sync", "Configuración actualizada desde el panel web")
+                scope.launch {
+                    try {
+                        val sub = NetworkHelper.obtenerInfoLan(this@AgentService).subred24
+                            ?: (prefs.getString("subnet", "192.168.0") ?: "192.168.0")
+                        val agId = obtenerOCrearAgentId(prefs)
+                        val fmtHora = SimpleDateFormat("HH:mm:ss", Locale.getDefault())
+                        recolectarYEnviar(apiKey, agId, sub, emptyList(), prefs, fmtHora, ejecutarOrdenes = true)
+                    } catch (_: Exception) {}
+                }
+                return START_STICKY
+            }
+        }
         prefs.edit()
             .putBoolean(AgentKeepAlive.KEY_SERVICE_RUNNING, true)
             .putBoolean(AgentKeepAlive.KEY_USER_WANTS_RUNNING, true)
@@ -594,6 +632,14 @@ class AgentService : Service() {
 
         while (currentCoroutineContext().isActive) {
             try {
+                val subActual = NetworkHelper.obtenerInfoLan(this@AgentService).subred24
+                    ?: (prefs.getString("subnet", subnet) ?: subnet)
+                val uActual = prefs.getString("miner_user", "") ?: ""
+                val pActual = prefs.getString("miner_pass", "") ?: ""
+                if (uActual.isNotEmpty() || pActual.isNotEmpty()) {
+                    actualizarCredencialesHttp(uActual, pActual)
+                }
+
                 AgentKeepAlive.registrarLatido(this@AgentService)
                 if (wakeLock?.isHeld != true || wifiLock?.isHeld != true) {
                     adquirirLocks()
@@ -612,14 +658,14 @@ class AgentService : Service() {
                 val ahora = System.currentTimeMillis() / 1000L
                 if (ahora - ultimoEscaneoAuto > 180L) {
                     ultimoEscaneoAuto = ahora
-                    val encontradas = escanearRed(subnet)
+                    val encontradas = escanearRed(subActual)
                     for (enc in encontradas) {
                         asicsConfirmados.add(enc)
                         if (!ipsConocidas.contains(enc)) ipsConocidas.add(enc)
                     }
                 }
 
-                recolectarYEnviar(apiKey, agentId, subnet, ipsBase, prefs, fmtHora, ejecutarOrdenes = true)
+                recolectarYEnviar(apiKey, agentId, subActual, ipsBase, prefs, fmtHora, ejecutarOrdenes = true)
             } catch (_: Exception) {}
             delay(25_000L)
         }
@@ -1964,7 +2010,7 @@ class AgentService : Service() {
             conn = (URL(urlStr).openConnection() as HttpURLConnection).apply {
                 requestMethod = "POST"
                 connectTimeout = 15000
-                readTimeout = 35000 // 35 segundos para flotas grandes de 20-30 ASICs sin cortes
+                readTimeout = 60000 // 60 segundos para flotas grandes de 100-500+ ASICs sin cortes
                 doOutput = true
                 setRequestProperty("Content-Type", "application/json")
             }

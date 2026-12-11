@@ -41,6 +41,7 @@ import androidx.core.app.ActivityCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
 import androidx.core.content.FileProvider
+import androidx.core.view.WindowInsetsControllerCompat
 import kotlinx.coroutines.*
 import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withPermit
@@ -64,6 +65,8 @@ class MainActivity : AppCompatActivity() {
     private var apkUpdateUrl = ""
     private var mostrandoFormularioLogin = false
     private var actualizandoSwitchInterno = false
+    private var esTemaClaro = false
+    private var blindajeExpandidoManual: Boolean? = null
 
     // Componentes del Panel Web y Navegación Unificada
     private lateinit var webView: WebView
@@ -74,6 +77,22 @@ class MainActivity : AppCompatActivity() {
     private var fileUploadCallback: ValueCallback<Array<Uri>>? = null
     private lateinit var scrollAgente: ScrollView
     private var mostrandoAgente: Boolean = false
+
+    // Contenedores temáticos
+    private lateinit var mainLayout: LinearLayout
+    private lateinit var topNavAgente: LinearLayout
+    private lateinit var btnVolverPanel: Button
+    private lateinit var txtTopTitulo: TextView
+    private lateinit var txtTopSub: TextView
+    private lateinit var txtTopPill: TextView
+    private lateinit var txtHerramientasLabel: TextView
+    private lateinit var txtOfflineTitulo: TextView
+    private lateinit var txtOfflineDesc: TextView
+    private lateinit var btnOfflineReintentar: Button
+    private lateinit var btnOfflineAgente: Button
+
+    private val metricBoxes = mutableListOf<Triple<LinearLayout, TextView, TextView>>()
+    private lateinit var boxSubredCard: LinearLayout
 
     private val fileChooserLauncher = registerForActivityResult(
         ActivityResultContracts.StartActivityForResult()
@@ -108,6 +127,10 @@ class MainActivity : AppCompatActivity() {
 
     // Modo 24/7 (Batería sin restricciones + Notificaciones + Fabricante OEM)
     private lateinit var cardModo247: LinearLayout
+    private lateinit var boxBlindajeDetalle: LinearLayout
+    private lateinit var txtTitulo247: TextView
+    private lateinit var txtToggle247Hint: TextView
+    private lateinit var txtDesc247: TextView
     private lateinit var switchModo247: Switch
     private lateinit var txtEstadoModo247: TextView
     private lateinit var txtEstadoNotif247: TextView
@@ -119,10 +142,15 @@ class MainActivity : AppCompatActivity() {
     private lateinit var btnConfirmarOem: Button
 
     // Clima / GPS opcional
+    private lateinit var cardClima: LinearLayout
+    private lateinit var txtTituloClima: TextView
+    private lateinit var txtDescClima: TextView
     private lateinit var switchClima: Switch
     private lateinit var txtEstadoClima: TextView
 
     private lateinit var cardLoginForm: LinearLayout
+    private lateinit var txtLoginTitulo: TextView
+    private lateinit var txtLoginSub: TextView
     private lateinit var cardAccionRapida: LinearLayout
     private lateinit var txtCuentaGuardada: TextView
     private lateinit var inpUser: EditText
@@ -134,12 +162,14 @@ class MainActivity : AppCompatActivity() {
     private lateinit var btnCambiarCuenta: TextView
     private lateinit var btnDiagnostico: Button
     private lateinit var btnActualizar: Button
+    private lateinit var btnVerLog: Button
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
         val prefs = getSharedPreferences("emg_prefs", Context.MODE_PRIVATE)
         obtenerOCrearAgentId(prefs)
+        esTemaClaro = (prefs.getString("emg_theme", "dark") == "light")
 
         val dp = resources.displayMetrics.density
         fun Int.dp(): Int = (this * dp).toInt()
@@ -155,19 +185,19 @@ class MainActivity : AppCompatActivity() {
         fun crearCajaMetrica(etiqueta: String): Pair<LinearLayout, TextView> {
             val box = LinearLayout(this).apply {
                 orientation = LinearLayout.VERTICAL
-                background = fondo("#111624", 10, "#232B42")
-                setPadding(12.dp(), 10.dp(), 12.dp(), 10.dp())
+                background = fondo("#161926", 12, "#25283A")
+                setPadding(12.dp(), 11.dp(), 12.dp(), 11.dp())
                 layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
             }
             val lbl = TextView(this).apply {
                 text = etiqueta
-                textSize = 11f
-                setTextColor(Color.parseColor("#94A3B8"))
+                textSize = 10.5f
+                setTextColor(Color.parseColor("#9499B0"))
                 setTypeface(null, Typeface.BOLD)
             }
             val valor = TextView(this).apply {
                 text = "-"
-                textSize = 16f
+                textSize = 15.5f
                 setTextColor(Color.WHITE)
                 typeface = Typeface.MONOSPACE
                 setTypeface(typeface, Typeface.BOLD)
@@ -175,38 +205,44 @@ class MainActivity : AppCompatActivity() {
             }
             box.addView(lbl)
             box.addView(valor)
+            metricBoxes.add(Triple(box, lbl, valor))
             return Pair(box, valor)
         }
 
         val scroll = ScrollView(this).apply {
-            setBackgroundColor(Color.parseColor("#0A0C12"))
+            setBackgroundColor(Color.parseColor("#0D0F17"))
             isFillViewport = true
         }
 
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(18.dp(), 22.dp(), 18.dp(), 28.dp())
+            setPadding(16.dp(), 14.dp(), 16.dp(), 28.dp())
         }
 
-        // ==================== 1. BARRA SUPERIOR DE REGRESO AL PANEL ====================
-        val topNavAgente = LinearLayout(this).apply {
+        // ==================== 1. CABECERA SUPERIOR UNIFICADA CON EL PANEL ====================
+        topNavAgente = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
-            setPadding(0, 0, 0, 14.dp())
+            background = fondo("#12141F", 12, "#25283A")
+            setPadding(10.dp(), 10.dp(), 12.dp(), 10.dp())
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            ).apply { bottomMargin = 12.dp() }
         }
 
-        val btnVolverPanel = Button(this).apply {
-            text = "←  Volver al Panel"
+        btnVolverPanel = Button(this).apply {
+            text = "← Panel"
             isAllCaps = false
-            textSize = 13f
+            textSize = 12.8f
             setTypeface(null, Typeface.BOLD)
-            setTextColor(Color.parseColor("#93C5FD"))
-            background = fondo("#111A2E", 10, "#1D4ED8")
-            setPadding(14.dp(), 6.dp(), 14.dp(), 6.dp())
+            setTextColor(Color.parseColor("#60A5FA"))
+            background = fondo("#161926", 8, "#25283A")
+            setPadding(12.dp(), 5.dp(), 12.dp(), 5.dp())
             layoutParams = LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.WRAP_CONTENT,
-                38.dp()
-            ).apply { rightMargin = 12.dp() }
+                36.dp()
+            ).apply { rightMargin = 10.dp() }
         }
         btnVolverPanel.setOnClickListener { cambiarVistaAgente(false) }
 
@@ -217,20 +253,30 @@ class MainActivity : AppCompatActivity() {
             orientation = LinearLayout.VERTICAL
             layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
         }
-        headerTxt.addView(TextView(this).apply {
+        txtTopTitulo = TextView(this).apply {
             text = "Agente Local"
-            textSize = 18.5f
+            textSize = 16.5f
             setTypeface(null, Typeface.BOLD)
             setTextColor(Color.WHITE)
-        })
-        headerTxt.addView(TextView(this).apply {
-            text = "Este teléfono  •  v$versionLocalName"
-            textSize = 11.8f
-            setTextColor(Color.parseColor("#94A3B8"))
-        })
+        }
+        txtTopSub = TextView(this).apply {
+            text = "Puente de red · v$versionLocalName"
+            textSize = 11.2f
+            setTextColor(Color.parseColor("#9499B0"))
+        }
+        headerTxt.addView(txtTopTitulo)
+        headerTxt.addView(txtTopSub)
+
+        txtTopPill = TextView(this).apply {
+            text = "● ACTIVO"
+            textSize = 10.8f
+            setTypeface(null, Typeface.BOLD)
+            setPadding(10.dp(), 5.dp(), 10.dp(), 5.dp())
+        }
 
         topNavAgente.addView(btnVolverPanel)
         topNavAgente.addView(headerTxt)
+        topNavAgente.addView(txtTopPill)
         root.addView(topNavAgente)
 
         // ==================== 2. TARJETA PRINCIPAL DE ESTADO ====================
@@ -244,16 +290,16 @@ class MainActivity : AppCompatActivity() {
         }
 
         txtBadgeEstado = TextView(this).apply {
-            textSize = 15.5f
+            textSize = 15f
             setTypeface(null, Typeface.BOLD)
         }
         txtDescEstado = TextView(this).apply {
-            textSize = 12.8f
+            textSize = 12.6f
             setTextColor(Color.parseColor("#CBD5E1"))
             setPadding(0, 5.dp(), 0, 0)
         }
         txtEstadoTunel = TextView(this).apply {
-            textSize = 12f
+            textSize = 11.8f
             typeface = Typeface.MONOSPACE
             setTypeface(typeface, Typeface.BOLD)
             setPadding(0, 8.dp(), 0, 0)
@@ -263,10 +309,10 @@ class MainActivity : AppCompatActivity() {
         cardBanner.addView(txtEstadoTunel)
         root.addView(cardBanner)
 
-        // ==================== 3. CONTROL PRINCIPAL (INICIAR / PAUSAR) ====================
+        // ==================== 3. CONTROL PRINCIPAL (ACTIVAR / PAUSAR) ====================
         cardAccionRapida = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            background = fondo("#111624", 12, "#232B42")
+            background = fondo("#161926", 12, "#25283A")
             setPadding(16.dp(), 14.dp(), 16.dp(), 14.dp())
             layoutParams = LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT,
@@ -275,43 +321,43 @@ class MainActivity : AppCompatActivity() {
         }
 
         txtCuentaGuardada = TextView(this).apply {
-            textSize = 13f
+            textSize = 12.8f
             setTextColor(Color.parseColor("#CBD5E1"))
             setPadding(0, 0, 0, 10.dp())
         }
 
         btnIniciarRapido = Button(this).apply {
-            text = "▶   INICIAR MONITOREO 24/7"
+            text = "▶   Activar Monitoreo 24/7"
             isAllCaps = false
-            textSize = 15f
+            textSize = 14.8f
             setTypeface(null, Typeface.BOLD)
             setTextColor(Color.WHITE)
-            background = fondo("#2563EB", 10)
-            layoutParams = LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT,
-                50.dp()
-            )
-        }
-
-        btnDetener = Button(this).apply {
-            text = "⏹   PAUSAR AGENTE"
-            isAllCaps = false
-            textSize = 14.5f
-            setTypeface(null, Typeface.BOLD)
-            setTextColor(Color.parseColor("#FECACA"))
-            background = fondo("#3B1219", 10, "#EF4444")
+            background = fondo("#3366FF", 10)
             layoutParams = LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT,
                 48.dp()
             )
         }
 
+        btnDetener = Button(this).apply {
+            text = "⏸   Pausar Agente Temporalmente"
+            isAllCaps = false
+            textSize = 14f
+            setTypeface(null, Typeface.BOLD)
+            setTextColor(Color.parseColor("#FECACA"))
+            background = fondo("#2C1219", 10, "#FF5252")
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                46.dp()
+            )
+        }
+
         btnCambiarCuenta = TextView(this).apply {
             text = "Cambiar cuenta vinculada"
-            textSize = 12.5f
+            textSize = 12.2f
             setTextColor(Color.parseColor("#60A5FA"))
             gravity = Gravity.CENTER
-            setPadding(0, 12.dp(), 0, 2.dp())
+            setPadding(0, 10.dp(), 0, 2.dp())
         }
 
         cardAccionRapida.addView(txtCuentaGuardada)
@@ -320,7 +366,7 @@ class MainActivity : AppCompatActivity() {
         cardAccionRapida.addView(btnCambiarCuenta)
         root.addView(cardAccionRapida)
 
-        // ==================== 4. MÉTRICAS EN VIVO (2x2) ====================
+        // ==================== 4. MÉTRICAS EN VIVO Y RED LAN UNIFICADAS (2x2) ====================
         val row1 = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             layoutParams = LinearLayout.LayoutParams(
@@ -342,12 +388,21 @@ class MainActivity : AppCompatActivity() {
             layoutParams = LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT,
                 LinearLayout.LayoutParams.WRAP_CONTENT
-            ).apply { bottomMargin = 14.dp() }
+            ).apply { bottomMargin = 12.dp() }
         }
         val (boxSede, vSede) = crearCajaMetrica("ID DEL TELÉFONO")
-        val (boxSubred, vSubred) = crearCajaMetrica("RED DE LA GRANJA")
+        val (boxSubred, vSubred) = crearCajaMetrica("RED LAN (WI-FI / CABLE)")
+        boxSubredCard = boxSubred
         valSede = vSede
         valSubred = vSubred
+
+        txtCheckWifi = TextView(this).apply {
+            textSize = 10.8f
+            setTypeface(null, Typeface.BOLD)
+            setPadding(0, 4.dp(), 0, 0)
+        }
+        boxSubred.addView(txtCheckWifi)
+
         (boxSede.layoutParams as LinearLayout.LayoutParams).rightMargin = 8.dp()
         row2.addView(boxSede)
         row2.addView(boxSubred)
@@ -356,33 +411,35 @@ class MainActivity : AppCompatActivity() {
         // ==================== 5. FORMULARIO DE INICIO DE SESIÓN ====================
         cardLoginForm = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            background = fondo("#111624", 12, "#232B42")
+            background = fondo("#161926", 12, "#25283A")
             setPadding(16.dp(), 16.dp(), 16.dp(), 16.dp())
             layoutParams = LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT,
                 LinearLayout.LayoutParams.WRAP_CONTENT
-            ).apply { bottomMargin = 14.dp() }
+            ).apply { bottomMargin = 12.dp() }
         }
 
-        cardLoginForm.addView(TextView(this).apply {
+        txtLoginTitulo = TextView(this).apply {
             text = "Vincular tu cuenta"
             textSize = 15f
             setTypeface(null, Typeface.BOLD)
             setTextColor(Color.WHITE)
-        })
-        cardLoginForm.addView(TextView(this).apply {
-            text = "Usa el mismo usuario y contraseña con los que entras a elminerogris.com"
+        }
+        txtLoginSub = TextView(this).apply {
+            text = "Usa el mismo usuario y contraseña con los que entras al Panel Web."
             textSize = 12f
-            setTextColor(Color.parseColor("#94A3B8"))
+            setTextColor(Color.parseColor("#9499B0"))
             setPadding(0, 3.dp(), 0, 12.dp())
-        })
+        }
+        cardLoginForm.addView(txtLoginTitulo)
+        cardLoginForm.addView(txtLoginSub)
 
         inpUser = EditText(this).apply {
             hint = "Usuario o correo"
             setText(prefs.getString("username", ""))
             setTextColor(Color.WHITE)
-            setHintTextColor(Color.parseColor("#64748B"))
-            background = fondo("#0A0C12", 8, "#29324D")
+            setHintTextColor(Color.parseColor("#747991"))
+            background = fondo("#0A0C12", 8, "#25283A")
             setPadding(12.dp(), 12.dp(), 12.dp(), 12.dp())
             layoutParams = LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT,
@@ -394,8 +451,8 @@ class MainActivity : AppCompatActivity() {
             hint = "Contraseña"
             inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD
             setTextColor(Color.WHITE)
-            setHintTextColor(Color.parseColor("#64748B"))
-            background = fondo("#0A0C12", 8, "#29324D")
+            setHintTextColor(Color.parseColor("#747991"))
+            background = fondo("#0A0C12", 8, "#25283A")
             setPadding(12.dp(), 12.dp(), 12.dp(), 12.dp())
             layoutParams = LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT,
@@ -405,7 +462,7 @@ class MainActivity : AppCompatActivity() {
 
         txtErrorLogin = TextView(this).apply {
             textSize = 12.5f
-            setTextColor(Color.parseColor("#F87171"))
+            setTextColor(Color.parseColor("#FF5252"))
             setPadding(0, 0, 0, 10.dp())
             visibility = View.GONE
         }
@@ -413,13 +470,13 @@ class MainActivity : AppCompatActivity() {
         btnConectarLogin = Button(this).apply {
             text = "🔐   Conectar e Iniciar Agente"
             isAllCaps = false
-            textSize = 15f
+            textSize = 14.8f
             setTypeface(null, Typeface.BOLD)
             setTextColor(Color.WHITE)
-            background = fondo("#2563EB", 10)
+            background = fondo("#3366FF", 10)
             layoutParams = LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT,
-                50.dp()
+                48.dp()
             )
         }
 
@@ -429,28 +486,10 @@ class MainActivity : AppCompatActivity() {
         cardLoginForm.addView(btnConectarLogin)
         root.addView(cardLoginForm)
 
-        // ==================== 6. ESTADO DE RED WI-FI ====================
-        val cardWifi = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            background = fondo("#111624", 12, "#232B42")
-            setPadding(16.dp(), 13.dp(), 16.dp(), 13.dp())
-            layoutParams = LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT,
-                LinearLayout.LayoutParams.WRAP_CONTENT
-            ).apply { bottomMargin = 12.dp() }
-        }
-
-        txtCheckWifi = TextView(this).apply {
-            textSize = 13f
-            setTypeface(null, Typeface.BOLD)
-        }
-        cardWifi.addView(txtCheckWifi)
-        root.addView(cardWifi)
-
-        // ==================== 7. TARJETA DE BLINDAJE 24/7 (ANTI-CORTES) ====================
+        // ==================== 6. TARJETA DE BLINDAJE 24/7 (COLAPSABLE SI YA ESTÁ COMPLETO) ====================
         cardModo247 = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            background = fondo("#111624", 12, "#232B42")
+            background = fondo("#161926", 12, "#25283A")
             setPadding(16.dp(), 14.dp(), 16.dp(), 14.dp())
             layoutParams = LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT,
@@ -467,30 +506,55 @@ class MainActivity : AppCompatActivity() {
             )
         }
 
-        val titulo247 = TextView(this).apply {
+        val tituloCol247 = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
+        }
+
+        txtTitulo247 = TextView(this).apply {
             text = "🛡️  Blindaje 24/7 (Anti-cortes)"
             textSize = 13.8f
             setTypeface(null, Typeface.BOLD)
             setTextColor(Color.WHITE)
-            layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
         }
+        txtToggle247Hint = TextView(this).apply {
+            text = "Toca para ver detalles ▾"
+            textSize = 11.2f
+            setTextColor(Color.parseColor("#9499B0"))
+            setPadding(0, 2.dp(), 0, 0)
+        }
+        tituloCol247.addView(txtTitulo247)
+        tituloCol247.addView(txtToggle247Hint)
 
         switchModo247 = Switch(this)
 
-        fila247Header.addView(titulo247)
+        fila247Header.addView(tituloCol247)
         fila247Header.addView(switchModo247)
+        tituloCol247.setOnClickListener {
+            val abiertoActual = (boxBlindajeDetalle.visibility == View.VISIBLE)
+            blindajeExpandidoManual = !abiertoActual
+            actualizarTodoUI()
+        }
 
-        val desc247 = TextView(this).apply {
+        boxBlindajeDetalle = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            )
+        }
+
+        txtDesc247 = TextView(this).apply {
             text = "1) Batería sin restricciones (Android Doze): evita que el sistema suspenda el agente al apagar la pantalla."
-            textSize = 11.8f
-            setTextColor(Color.parseColor("#94A3B8"))
-            setPadding(0, 6.dp(), 0, 5.dp())
+            textSize = 11.6f
+            setTextColor(Color.parseColor("#9499B0"))
+            setPadding(0, 8.dp(), 0, 5.dp())
         }
 
         txtEstadoModo247 = TextView(this).apply {
             textSize = 11.8f
             setTypeface(null, Typeface.BOLD)
-            setPadding(0, 2.dp(), 0, 8.dp())
+            setPadding(0, 2.dp(), 0, 6.dp())
         }
 
         txtEstadoNotif247 = TextView(this).apply {
@@ -516,7 +580,7 @@ class MainActivity : AppCompatActivity() {
 
         boxOem247 = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            background = fondo("#0B101D", 10, "#1E293B")
+            background = fondo("#0A0C12", 10, "#25283A")
             setPadding(12.dp(), 10.dp(), 12.dp(), 10.dp())
             layoutParams = LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT,
@@ -532,7 +596,7 @@ class MainActivity : AppCompatActivity() {
 
         txtOemPasos = TextView(this).apply {
             textSize = 11.4f
-            setTextColor(Color.parseColor("#94A3B8"))
+            setTextColor(Color.parseColor("#9499B0"))
             setPadding(0, 5.dp(), 0, 8.dp())
         }
 
@@ -549,8 +613,8 @@ class MainActivity : AppCompatActivity() {
             isAllCaps = false
             textSize = 11.8f
             setTypeface(null, Typeface.BOLD)
-            setTextColor(Color.parseColor("#93C5FD"))
-            background = fondo("#111A2E", 8, "#2563EB")
+            setTextColor(Color.parseColor("#60A5FA"))
+            background = fondo("#121A2E", 8, "#3366FF")
             setPadding(8.dp(), 6.dp(), 8.dp(), 6.dp())
             layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply {
                 rightMargin = 6.dp()
@@ -563,7 +627,7 @@ class MainActivity : AppCompatActivity() {
             textSize = 11.8f
             setTypeface(null, Typeface.BOLD)
             setTextColor(Color.parseColor("#CBD5E1"))
-            background = fondo("#161B29", 8, "#334155")
+            background = fondo("#161926", 8, "#25283A")
             setPadding(8.dp(), 6.dp(), 8.dp(), 6.dp())
             layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
         }
@@ -574,18 +638,20 @@ class MainActivity : AppCompatActivity() {
         boxOem247.addView(txtOemPasos)
         boxOem247.addView(filaOemBtns)
 
+        boxBlindajeDetalle.addView(txtDesc247)
+        boxBlindajeDetalle.addView(txtEstadoModo247)
+        boxBlindajeDetalle.addView(txtEstadoNotif247)
+        boxBlindajeDetalle.addView(btnActivarNotif247)
+        boxBlindajeDetalle.addView(boxOem247)
+
         cardModo247.addView(fila247Header)
-        cardModo247.addView(desc247)
-        cardModo247.addView(txtEstadoModo247)
-        cardModo247.addView(txtEstadoNotif247)
-        cardModo247.addView(btnActivarNotif247)
-        cardModo247.addView(boxOem247)
+        cardModo247.addView(boxBlindajeDetalle)
         root.addView(cardModo247)
 
-        // ==================== 8. TARJETA OPCIONAL: CLIMA EXACTO ====================
-        val cardClima = LinearLayout(this).apply {
+        // ==================== 7. TARJETA OPCIONAL: CLIMA EXACTO ====================
+        cardClima = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            background = fondo("#111624", 12, "#232B42")
+            background = fondo("#161926", 12, "#25283A")
             setPadding(16.dp(), 14.dp(), 16.dp(), 14.dp())
             layoutParams = LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT,
@@ -602,7 +668,7 @@ class MainActivity : AppCompatActivity() {
             )
         }
 
-        val tituloClima = TextView(this).apply {
+        txtTituloClima = TextView(this).apply {
             text = "🌤️  Clima exacto de tus ASICs"
             textSize = 13.8f
             setTypeface(null, Typeface.BOLD)
@@ -614,13 +680,13 @@ class MainActivity : AppCompatActivity() {
             isChecked = prefs.getBoolean("gps_enabled", false)
         }
 
-        filaClimaHeader.addView(tituloClima)
+        filaClimaHeader.addView(txtTituloClima)
         filaClimaHeader.addView(switchClima)
 
-        val descClima = TextView(this).apply {
+        txtDescClima = TextView(this).apply {
             text = "Opcional: activa el GPS para medir la temperatura exterior exacta de tu granja y mejorar la protección térmica automática."
-            textSize = 11.8f
-            setTextColor(Color.parseColor("#94A3B8"))
+            textSize = 11.6f
+            setTextColor(Color.parseColor("#9499B0"))
             setPadding(0, 6.dp(), 0, 4.dp())
         }
 
@@ -631,25 +697,27 @@ class MainActivity : AppCompatActivity() {
         }
 
         cardClima.addView(filaClimaHeader)
-        cardClima.addView(descClima)
+        cardClima.addView(txtDescClima)
         cardClima.addView(txtEstadoClima)
         root.addView(cardClima)
 
-        // ==================== 9. HERRAMIENTAS DE SOPORTE ====================
-        root.addView(TextView(this).apply {
+        // ==================== 8. HERRAMIENTAS DE SOPORTE ====================
+        txtHerramientasLabel = TextView(this).apply {
             text = "HERRAMIENTAS Y DIAGNÓSTICO"
             textSize = 11f
             setTypeface(null, Typeface.BOLD)
-            setTextColor(Color.parseColor("#64748B"))
+            setTextColor(Color.parseColor("#747991"))
             setPadding(2.dp(), 4.dp(), 0, 8.dp())
-        })
+        }
+        root.addView(txtHerramientasLabel)
 
         btnDiagnostico = Button(this).apply {
             text = "🩺   Probar conexión con mis mineros"
             isAllCaps = false
             textSize = 13.5f
-            setTextColor(Color.parseColor("#7DD3FC"))
-            background = fondo("#0D1D2C", 10, "#0284C7")
+            setTypeface(null, Typeface.BOLD)
+            setTextColor(Color.parseColor("#38BDF8"))
+            background = fondo("#102235", 10, "#0284C7")
             layoutParams = LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT,
                 44.dp()
@@ -660,20 +728,21 @@ class MainActivity : AppCompatActivity() {
             text = "🔄   Buscar actualizaciones de la app"
             isAllCaps = false
             textSize = 13.5f
-            setTextColor(Color.parseColor("#6EE7B7"))
-            background = fondo("#0E221B", 10, "#059669")
+            setTypeface(null, Typeface.BOLD)
+            setTextColor(Color.parseColor("#34D399"))
+            background = fondo("#0D231C", 10, "#059669")
             layoutParams = LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT,
                 44.dp()
             ).apply { bottomMargin = 10.dp() }
         }
 
-        val btnVerLog = Button(this).apply {
+        btnVerLog = Button(this).apply {
             text = "📋   Historial técnico y eventos del agente"
             isAllCaps = false
             textSize = 13.2f
             setTextColor(Color.parseColor("#CBD5E1"))
-            background = fondo("#111624", 10, "#334155")
+            background = fondo("#161926", 10, "#25283A")
             layoutParams = LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT,
                 42.dp()
@@ -813,7 +882,7 @@ class MainActivity : AppCompatActivity() {
         panelOfflineView = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER
-            setBackgroundColor(Color.parseColor("#0A0C12"))
+            setBackgroundColor(Color.parseColor("#0D0F17"))
             setPadding(28.dp(), 28.dp(), 28.dp(), 28.dp())
             visibility = View.GONE
             layoutParams = FrameLayout.LayoutParams(
@@ -826,28 +895,28 @@ class MainActivity : AppCompatActivity() {
                 textSize = 42f
                 gravity = Gravity.CENTER
             })
-            addView(TextView(this@MainActivity).apply {
+            txtOfflineTitulo = TextView(this@MainActivity).apply {
                 text = "Sin conexión con el servidor"
                 textSize = 18f
                 setTypeface(null, Typeface.BOLD)
                 setTextColor(Color.WHITE)
                 gravity = Gravity.CENTER
                 setPadding(0, 12.dp(), 0, 6.dp())
-            })
-            addView(TextView(this@MainActivity).apply {
+            }
+            txtOfflineDesc = TextView(this@MainActivity).apply {
                 text = "Revisa tu Wi-Fi o cable de red. Tu agente en segundo plano seguirá reconectando automáticamente."
                 textSize = 13f
-                setTextColor(Color.parseColor("#94A3B8"))
+                setTextColor(Color.parseColor("#9499B0"))
                 gravity = Gravity.CENTER
                 setPadding(0, 0, 0, 18.dp())
-            })
-            addView(Button(this@MainActivity).apply {
+            }
+            btnOfflineReintentar = Button(this@MainActivity).apply {
                 text = "🔄  Reintentar"
                 isAllCaps = false
                 textSize = 14.5f
                 setTypeface(null, Typeface.BOLD)
                 setTextColor(Color.WHITE)
-                background = fondo("#2563EB", 10)
+                background = fondo("#3366FF", 10)
                 setPadding(26.dp(), 10.dp(), 26.dp(), 10.dp())
                 layoutParams = LinearLayout.LayoutParams(
                     LinearLayout.LayoutParams.WRAP_CONTENT,
@@ -858,17 +927,21 @@ class MainActivity : AppCompatActivity() {
                     panelOfflineView.visibility = View.GONE
                     webView.reload()
                 }
-            })
-            addView(Button(this@MainActivity).apply {
+            }
+            btnOfflineAgente = Button(this@MainActivity).apply {
                 text = "📱  Abrir Agente Local y Diagnóstico"
                 isAllCaps = false
                 textSize = 13.5f
                 setTypeface(null, Typeface.BOLD)
-                setTextColor(Color.parseColor("#93C5FD"))
-                background = fondo("#111A2E", 10, "#1D4ED8")
+                setTextColor(Color.parseColor("#60A5FA"))
+                background = fondo("#161926", 10, "#25283A")
                 setPadding(20.dp(), 10.dp(), 20.dp(), 10.dp())
                 setOnClickListener { cambiarVistaAgente(true) }
-            })
+            }
+            addView(txtOfflineTitulo)
+            addView(txtOfflineDesc)
+            addView(btnOfflineReintentar)
+            addView(btnOfflineAgente)
         }
 
         panelLayout.addView(webView)
@@ -884,9 +957,9 @@ class MainActivity : AppCompatActivity() {
             addView(scrollAgente)
         }
 
-        val mainLayout = LinearLayout(this).apply {
+        mainLayout = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setBackgroundColor(Color.parseColor("#0A0C12"))
+            setBackgroundColor(Color.parseColor("#0D0F17"))
             addView(contentFrame)
         }
 
@@ -1032,7 +1105,7 @@ class MainActivity : AppCompatActivity() {
             actualizarTodoUI()
         }
 
-        cardWifi.setOnClickListener {
+        boxSubredCard.setOnClickListener {
             startActivity(Intent(Settings.ACTION_WIFI_SETTINGS))
         }
 
@@ -1165,7 +1238,7 @@ class MainActivity : AppCompatActivity() {
             }
 
             btnDiagnostico.isEnabled = true
-            btnDiagnostico.text = "🩺   Diagnóstico rápido de red y ASICs"
+            btnDiagnostico.text = "🩺   Probar conexión con mis mineros"
 
             AlertDialog.Builder(this@MainActivity)
                 .setTitle("🩺 Diagnóstico del Puente Local")
@@ -1182,8 +1255,108 @@ class MainActivity : AppCompatActivity() {
         return pm?.isIgnoringBatteryOptimizations(packageName) == true
     }
 
+    private fun aplicarTemaNativo() {
+        val dp = resources.displayMetrics.density
+        fun fondo(bg: String, radioDp: Int = 12, borde: String? = null, grosor: Float = 1f): GradientDrawable {
+            return GradientDrawable().apply {
+                setColor(Color.parseColor(bg))
+                cornerRadius = radioDp * dp
+                if (borde != null) setStroke((grosor * dp).toInt().coerceAtLeast(1), Color.parseColor(borde))
+            }
+        }
+
+        val bgBody = if (esTemaClaro) "#F1F5F9" else "#0D0F17"
+        val bgTop = if (esTemaClaro) "#FFFFFF" else "#12141F"
+        val bgCard = if (esTemaClaro) "#FFFFFF" else "#161926"
+        val bgWell = if (esTemaClaro) "#F8FAFC" else "#0A0C12"
+        val border = if (esTemaClaro) "#CBD5E1" else "#25283A"
+        val txtMain = if (esTemaClaro) "#0F172A" else "#FFFFFF"
+        val txtSec = if (esTemaClaro) "#334155" else "#CBD5E1"
+        val txtMuted = if (esTemaClaro) "#64748B" else "#9499B0"
+        val blueAccent = if (esTemaClaro) "#2563EB" else "#60A5FA"
+        val cyanAccent = if (esTemaClaro) "#0284C7" else "#38BDF8"
+        val greenAccent = if (esTemaClaro) "#059669" else "#34D399"
+
+        try {
+            window.statusBarColor = Color.parseColor(bgBody)
+            window.navigationBarColor = Color.parseColor(bgBody)
+            WindowInsetsControllerCompat(window, window.decorView).apply {
+                isAppearanceLightStatusBars = esTemaClaro
+                isAppearanceLightNavigationBars = esTemaClaro
+            }
+        } catch (_: Exception) {}
+
+        mainLayout.setBackgroundColor(Color.parseColor(bgBody))
+        scrollAgente.setBackgroundColor(Color.parseColor(bgBody))
+        panelLayout.setBackgroundColor(Color.parseColor(bgBody))
+        webView.setBackgroundColor(Color.parseColor(bgBody))
+        panelOfflineView.setBackgroundColor(Color.parseColor(bgBody))
+
+        txtOfflineTitulo.setTextColor(Color.parseColor(txtMain))
+        txtOfflineDesc.setTextColor(Color.parseColor(txtMuted))
+        btnOfflineReintentar.background = fondo(if (esTemaClaro) "#2563EB" else "#3366FF", 10)
+        btnOfflineAgente.background = fondo(bgCard, 10, border)
+        btnOfflineAgente.setTextColor(Color.parseColor(blueAccent))
+
+        topNavAgente.background = fondo(bgTop, 12, border)
+        btnVolverPanel.background = fondo(bgWell, 8, border)
+        btnVolverPanel.setTextColor(Color.parseColor(blueAccent))
+        txtTopTitulo.setTextColor(Color.parseColor(txtMain))
+        txtTopSub.setTextColor(Color.parseColor(txtMuted))
+
+        cardAccionRapida.background = fondo(bgCard, 12, border)
+        txtCuentaGuardada.setTextColor(Color.parseColor(txtSec))
+        btnIniciarRapido.background = fondo(if (esTemaClaro) "#2563EB" else "#3366FF", 10)
+        btnDetener.background = fondo(if (esTemaClaro) "#FEE2E2" else "#2C1219", 10, if (esTemaClaro) "#DC2626" else "#FF5252")
+        btnDetener.setTextColor(Color.parseColor(if (esTemaClaro) "#B91C1C" else "#FECACA"))
+        btnCambiarCuenta.setTextColor(Color.parseColor(blueAccent))
+
+        metricBoxes.forEach { (box, lbl, valTv) ->
+            box.background = fondo(bgCard, 12, border)
+            lbl.setTextColor(Color.parseColor(txtMuted))
+            if (valTv !== valAsics) valTv.setTextColor(Color.parseColor(txtMain))
+        }
+
+        cardLoginForm.background = fondo(bgCard, 12, border)
+        txtLoginTitulo.setTextColor(Color.parseColor(txtMain))
+        txtLoginSub.setTextColor(Color.parseColor(txtMuted))
+        inpUser.background = fondo(bgWell, 8, border)
+        inpUser.setTextColor(Color.parseColor(txtMain))
+        inpUser.setHintTextColor(Color.parseColor(txtMuted))
+        inpPass.background = fondo(bgWell, 8, border)
+        inpPass.setTextColor(Color.parseColor(txtMain))
+        inpPass.setHintTextColor(Color.parseColor(txtMuted))
+        btnConectarLogin.background = fondo(if (esTemaClaro) "#2563EB" else "#3366FF", 10)
+
+        txtTitulo247.setTextColor(Color.parseColor(txtMain))
+        txtToggle247Hint.setTextColor(Color.parseColor(txtMuted))
+        txtDesc247.setTextColor(Color.parseColor(txtMuted))
+        boxOem247.background = fondo(bgWell, 10, border)
+        txtOemTitulo.setTextColor(Color.parseColor(txtMain))
+        txtOemPasos.setTextColor(Color.parseColor(txtMuted))
+        btnAbrirOem.background = fondo(if (esTemaClaro) "#EFF6FF" else "#121A2E", 8, if (esTemaClaro) "#2563EB" else "#3366FF")
+        btnAbrirOem.setTextColor(Color.parseColor(blueAccent))
+        btnConfirmarOem.background = fondo(bgCard, 8, border)
+        btnConfirmarOem.setTextColor(Color.parseColor(txtSec))
+
+        cardClima.background = fondo(bgCard, 12, border)
+        txtTituloClima.setTextColor(Color.parseColor(txtMain))
+        txtDescClima.setTextColor(Color.parseColor(txtMuted))
+
+        txtHerramientasLabel.setTextColor(Color.parseColor(txtMuted))
+        btnDiagnostico.background = fondo(if (esTemaClaro) "#E0F2FE" else "#102235", 10, "#0284C7")
+        btnDiagnostico.setTextColor(Color.parseColor(cyanAccent))
+        btnActualizar.background = fondo(if (esTemaClaro) "#ECFDF5" else "#0D231C", 10, "#059669")
+        btnActualizar.setTextColor(Color.parseColor(greenAccent))
+        btnVerLog.background = fondo(bgCard, 10, border)
+        btnVerLog.setTextColor(Color.parseColor(txtSec))
+    }
+
     private fun actualizarTodoUI() {
         val prefs = getSharedPreferences("emg_prefs", Context.MODE_PRIVATE)
+        esTemaClaro = (prefs.getString("emg_theme", "dark") == "light")
+        aplicarTemaNativo()
+
         val user = prefs.getString("username", "") ?: ""
         val apiKey = prefs.getString("api_key", "") ?: ""
         val agentId = obtenerOCrearAgentId(prefs)
@@ -1205,45 +1378,70 @@ class MainActivity : AppCompatActivity() {
                 setStroke((1.5f * dp).toInt(), Color.parseColor(border))
             }
         }
+        fun fondoPill(bg: String, border: String): GradientDrawable {
+            return GradientDrawable().apply {
+                setColor(Color.parseColor(bg))
+                cornerRadius = 99 * dp
+                setStroke((1f * dp).toInt().coerceAtLeast(1), Color.parseColor(border))
+            }
+        }
+
+        val greenColor = if (esTemaClaro) "#059669" else "#34D399"
+        val amberColor = if (esTemaClaro) "#B45309" else "#FBBF24"
+        val blueColor = if (esTemaClaro) "#2563EB" else "#60A5FA"
+        val redColor = if (esTemaClaro) "#DC2626" else "#F87171"
+        val mutedColor = if (esTemaClaro) "#64748B" else "#9499B0"
+        val secColor = if (esTemaClaro) "#334155" else "#CBD5E1"
+        val mainColor = if (esTemaClaro) "#0F172A" else "#FFFFFF"
 
         when {
             running && apiKey.isNotEmpty() -> {
-                cardBanner.background = fondoBanner("#092418", "#10B981")
+                cardBanner.background = fondoBanner(if (esTemaClaro) "#ECFDF5" else "#092418", "#10B981")
                 txtBadgeEstado.text = "●  AGENTE ACTIVO 24/7"
-                txtBadgeEstado.setTextColor(Color.parseColor("#34D399"))
+                txtBadgeEstado.setTextColor(Color.parseColor(greenColor))
                 txtDescEstado.text = "Este teléfono ($user) está enviando los datos de tus mineros a la nube. Puedes minimizar la app o apagar la pantalla."
+                txtTopPill.text = "● ACTIVO"
+                txtTopPill.setTextColor(Color.parseColor(greenColor))
+                txtTopPill.background = fondoPill(if (esTemaClaro) "#D1FAE5" else "#092418", "#10B981")
             }
             apiKey.isNotEmpty() -> {
-                cardBanner.background = fondoBanner("#241B0A", "#F59E0B")
+                cardBanner.background = fondoBanner(if (esTemaClaro) "#FFFBEB" else "#241B0A", "#F59E0B")
                 txtBadgeEstado.text = "●  AGENTE EN PAUSA"
-                txtBadgeEstado.setTextColor(Color.parseColor("#FBBF24"))
-                txtDescEstado.text = "Cuenta lista ($user). Pulsa \"Iniciar Monitoreo 24/7\" abajo si este teléfono estará conectado a la red de tus mineros."
+                txtBadgeEstado.setTextColor(Color.parseColor(amberColor))
+                txtDescEstado.text = "Cuenta lista ($user). Activa el monitoreo si este teléfono está conectado a la red de tus mineros."
+                txtTopPill.text = "⏸ PAUSADO"
+                txtTopPill.setTextColor(Color.parseColor(amberColor))
+                txtTopPill.background = fondoPill(if (esTemaClaro) "#FEF3C7" else "#241B0A", "#F59E0B")
             }
             else -> {
-                cardBanner.background = fondoBanner("#151B2E", "#3B82F6")
+                cardBanner.background = fondoBanner(if (esTemaClaro) "#EFF6FF" else "#151B2E", "#3B82F6")
                 txtBadgeEstado.text = "●  PASO 1: VINCULA TU CUENTA"
-                txtBadgeEstado.setTextColor(Color.parseColor("#60A5FA"))
+                txtBadgeEstado.setTextColor(Color.parseColor(blueColor))
                 txtDescEstado.text = "Inicia sesión abajo (o primero en el Panel Web) para convertir este teléfono en puente local de tus mineros."
+                txtTopPill.text = "SIN VINCULAR"
+                txtTopPill.setTextColor(Color.parseColor(blueColor))
+                txtTopPill.background = fondoPill(if (esTemaClaro) "#DBEAFE" else "#151B2E", "#3B82F6")
             }
         }
+        txtDescEstado.setTextColor(Color.parseColor(secColor))
 
         when {
             !running || apiKey.isEmpty() -> {
                 txtEstadoTunel.text = "○ Acceso remoto: En pausa"
-                txtEstadoTunel.setTextColor(Color.parseColor("#94A3B8"))
+                txtEstadoTunel.setTextColor(Color.parseColor(mutedColor))
             }
             tunelOk -> {
-                txtEstadoTunel.text = "⚡ Acceso remoto: Listo (control y web proxy activos)"
-                txtEstadoTunel.setTextColor(Color.parseColor("#38BDF8"))
+                txtEstadoTunel.text = "⚡ Acceso remoto: Conectado (tiempo real)"
+                txtEstadoTunel.setTextColor(Color.parseColor(if (esTemaClaro) "#0284C7" else "#38BDF8"))
             }
             else -> {
                 txtEstadoTunel.text = "⏳ Acceso remoto: Conectando..."
-                txtEstadoTunel.setTextColor(Color.parseColor("#FBBF24"))
+                txtEstadoTunel.setTextColor(Color.parseColor(amberColor))
             }
         }
 
         valAsics.text = "$count"
-        valAsics.setTextColor(if (count > 0 && running) Color.parseColor("#34D399") else Color.WHITE)
+        valAsics.setTextColor(Color.parseColor(if (count > 0 && running) greenColor else mainColor))
         valSync.text = if (running) lastSync else "Pausado"
         valSede.text = agentId
         valSubred.text = "${subnetWifi ?: subnetGuardada}.x"
@@ -1268,11 +1466,11 @@ class MainActivity : AppCompatActivity() {
         }
 
         if (lanInfo.conectada && subnetWifi != null) {
-            txtCheckWifi.text = "✅  ${lanInfo.transporte} local conectado ($subnetWifi.x)"
-            txtCheckWifi.setTextColor(Color.parseColor("#6EE7B7"))
+            txtCheckWifi.text = "● ${lanInfo.transporte} OK (tocar para red)"
+            txtCheckWifi.setTextColor(Color.parseColor(greenColor))
         } else {
-            txtCheckWifi.text = "⚠️  Sin red LAN (Wi-Fi/Ethernet) — Toca para conectar al router"
-            txtCheckWifi.setTextColor(Color.parseColor("#FCD34D"))
+            txtCheckWifi.text = "⚠️ Sin LAN — Toca para Wi-Fi"
+            txtCheckWifi.setTextColor(Color.parseColor(amberColor))
         }
 
         actualizandoSwitchInterno = true
@@ -1287,19 +1485,19 @@ class MainActivity : AppCompatActivity() {
 
         if (batOk) {
             txtEstadoModo247.text = "✅ 1) Batería sin restricciones (Android): Activo"
-            txtEstadoModo247.setTextColor(Color.parseColor("#34D399"))
+            txtEstadoModo247.setTextColor(Color.parseColor(greenColor))
         } else {
             txtEstadoModo247.text = "⚠️ 1) Batería sin restricciones: Desactivado — Toca el interruptor"
-            txtEstadoModo247.setTextColor(Color.parseColor("#FBBF24"))
+            txtEstadoModo247.setTextColor(Color.parseColor(amberColor))
         }
 
         if (notifOk) {
             txtEstadoNotif247.text = "✅ 2) Notificación permanente: Activa (evita cierres)"
-            txtEstadoNotif247.setTextColor(Color.parseColor("#34D399"))
+            txtEstadoNotif247.setTextColor(Color.parseColor(greenColor))
             btnActivarNotif247.visibility = View.GONE
         } else {
             txtEstadoNotif247.text = "⚠️ 2) Notificación permanente bloqueada — Android cerrará la app"
-            txtEstadoNotif247.setTextColor(Color.parseColor("#F87171"))
+            txtEstadoNotif247.setTextColor(Color.parseColor(redColor))
             btnActivarNotif247.visibility = View.VISIBLE
         }
 
@@ -1308,23 +1506,30 @@ class MainActivity : AppCompatActivity() {
         } else {
             "🛡️ 3) Reglas ${perfilOem.marcaDisplay} (Importante)"
         }
-        txtOemTitulo.setTextColor(if (oemAck) Color.parseColor("#34D399") else Color.parseColor("#FBBF24"))
+        txtOemTitulo.setTextColor(Color.parseColor(if (oemAck) greenColor else amberColor))
         txtOemPasos.text = perfilOem.resumenPasos
         btnAbrirOem.text = "⚙️ Ajustes ${perfilOem.marcaDisplay.substringBefore(" ")}"
         btnConfirmarOem.text = if (oemAck) "✅ Configurado" else "✓ Ya lo configuré"
 
+        val mostrarDetalle247 = blindajeExpandidoManual ?: !todoBlindado
+        boxBlindajeDetalle.visibility = if (mostrarDetalle247) View.VISIBLE else View.GONE
+
         if (todoBlindado) {
-            cardModo247.background = fondoBanner("#111624", "#10B981")
+            cardModo247.background = fondoBanner(if (esTemaClaro) "#FFFFFF" else "#161926", "#10B981")
+            txtTitulo247.text = "🛡️  Blindaje 24/7: Completo ✓"
+            txtToggle247Hint.text = if (mostrarDetalle247) "Todo protegido · Ocultar reglas ▴" else "Todo protegido · Ver reglas ▾"
         } else {
-            cardModo247.background = fondoBanner("#1C160C", "#F59E0B")
+            cardModo247.background = fondoBanner(if (esTemaClaro) "#FFFBEB" else "#1C160C", "#F59E0B")
+            txtTitulo247.text = "🛡️  Blindaje 24/7 (Requiere ajustes)"
+            txtToggle247Hint.text = if (mostrarDetalle247) "Ocultar pasos ▴" else "Toca para completar ▾"
         }
 
         if (gpsActivo) {
             txtEstadoClima.text = "● Activo — Usando ubicación precisa para el clima exterior"
-            txtEstadoClima.setTextColor(Color.parseColor("#34D399"))
+            txtEstadoClima.setTextColor(Color.parseColor(greenColor))
         } else {
             txtEstadoClima.text = "○ Desactivado — Usando clima aproximado por ciudad"
-            txtEstadoClima.setTextColor(Color.parseColor("#64748B"))
+            txtEstadoClima.setTextColor(Color.parseColor(mutedColor))
         }
     }
 
@@ -1376,22 +1581,84 @@ class MainActivity : AppCompatActivity() {
                 .put("agent_id", obtenerOCrearAgentId(prefs))
                 .toString()
         }
+
+        @JavascriptInterface
+        fun setTema(tema: String) {
+            val clean = if (tema == "light") "light" else "dark"
+            getSharedPreferences("emg_prefs", Context.MODE_PRIVATE)
+                .edit().putString("emg_theme", clean).apply()
+            runOnUiThread {
+                esTemaClaro = (clean == "light")
+                aplicarTemaNativo()
+            }
+        }
+
+        @JavascriptInterface
+        fun notificarCambioWeb(tipo: String) {
+            runOnUiThread {
+                sincronizarSesionDesdeWeb(forzarCreds = true)
+            }
+        }
+
+        @JavascriptInterface
+        fun cerrarSesionDesdeWeb() {
+            runOnUiThread {
+                limpiarSesionYDetenerAgente()
+            }
+        }
     }
 
-    private fun sincronizarSesionDesdeWeb() {
+    private fun limpiarSesionYDetenerAgente() {
+        val prefs = getSharedPreferences("emg_prefs", Context.MODE_PRIVATE)
+        prefs.edit()
+            .remove("username")
+            .remove("api_key")
+            .remove("miner_user")
+            .remove("miner_pass")
+            .putBoolean("service_running", false)
+            .putBoolean("tunnel_connected", false)
+            .putInt("miners_count", 0)
+            .apply()
+        AgentKeepAlive.marcarUsuarioQuiereActivo(this, false)
+        AgentKeepAlive.desactivarGuardia247(this)
+        try {
+            val intentStop = Intent(this, AgentService::class.java).apply {
+                action = AgentService.ACTION_LOGOUT_STOP
+            }
+            startService(intentStop)
+        } catch (_: Exception) {
+            try { stopService(Intent(this, AgentService::class.java)) } catch (_: Exception) {}
+        }
+        mostrandoFormularioLogin = false
+        actualizarTodoUI()
+        webView.evaluateJavascript("window.actualizarEstadoAgenteAndroid && window.actualizarEstadoAgenteAndroid();", null)
+    }
+
+    private fun sincronizarSesionDesdeWeb(forzarCreds: Boolean = false) {
         val cookies = CookieManager.getInstance().getCookie("https://elminerogris.com") ?: ""
         if (!cookies.contains("session=")) return
 
         scope.launch(Dispatchers.IO) {
+            var conn: HttpURLConnection? = null
             try {
-                val conn = (URL("https://elminerogris.com/api/agente/mi_sesion").openConnection() as HttpURLConnection).apply {
+                conn = (URL("https://elminerogris.com/api/agente/mi_sesion").openConnection() as HttpURLConnection).apply {
                     requestMethod = "GET"
                     connectTimeout = 5000
                     readTimeout = 5000
                     setRequestProperty("Cookie", cookies)
                     setRequestProperty("User-Agent", "ElMineroGris-AndroidApp/1.0")
                 }
-                if (conn.responseCode == 200) {
+                val code = conn.responseCode
+                if (code == 401) {
+                    val prefs = getSharedPreferences("emg_prefs", Context.MODE_PRIVATE)
+                    if (!prefs.getString("api_key", "").isNullOrEmpty()) {
+                        withContext(Dispatchers.Main) {
+                            limpiarSesionYDetenerAgente()
+                        }
+                    }
+                    return@launch
+                }
+                if (code == 200) {
                     val jsonStr = conn.inputStream.bufferedReader().readText()
                     val resp = JSONObject(jsonStr)
                     if (resp.optBoolean("ok", false)) {
@@ -1405,29 +1672,66 @@ class MainActivity : AppCompatActivity() {
                             val prefs = getSharedPreferences("emg_prefs", Context.MODE_PRIVATE)
                             val uGuardado = prefs.getString("username", "") ?: ""
                             val kGuardada = prefs.getString("api_key", "") ?: ""
+                            val subGuardada = prefs.getString("subnet", "") ?: ""
+                            val mUserGuardado = prefs.getString("miner_user", "") ?: ""
+                            val mPassGuardado = prefs.getString("miner_pass", "") ?: ""
 
-                            if (u != uGuardado || k != kGuardada) {
+                            val cambioCuenta = (u != uGuardado || k != kGuardada)
+                            val cambioConfig = (sub != subGuardada || mUser != mUserGuardado || mPass != mPassGuardado)
+
+                            if (cambioCuenta || cambioConfig) {
                                 val ed = prefs.edit()
                                     .putString("username", u)
                                     .putString("api_key", k)
                                     .putString("subnet", sub)
-                                    .putBoolean("service_running", true)
-                                if (mUser.isNotEmpty()) ed.putString("miner_user", mUser)
-                                if (mPass.isNotEmpty()) ed.putString("miner_pass", mPass)
+                                    .putString("miner_user", mUser)
+                                    .putString("miner_pass", mPass)
+                                if (cambioCuenta) {
+                                    ed.putBoolean("service_running", true)
+                                }
                                 ed.apply()
 
                                 withContext(Dispatchers.Main) {
                                     mostrandoFormularioLogin = false
-                                    AgentKeepAlive.marcarUsuarioQuiereActivo(this@MainActivity, true)
-                                    iniciarServicio()
+                                    if (cambioCuenta) {
+                                        AgentKeepAlive.marcarUsuarioQuiereActivo(this@MainActivity, true)
+                                        iniciarServicio()
+                                    } else if (AgentKeepAlive.debeEstarActivo(this@MainActivity)) {
+                                        try {
+                                            val refreshIntent = Intent(this@MainActivity, AgentService::class.java).apply {
+                                                action = AgentService.ACTION_REFRESH_CONFIG
+                                            }
+                                            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                                                ContextCompat.startForegroundService(this@MainActivity, refreshIntent)
+                                            } else {
+                                                startService(refreshIntent)
+                                            }
+                                        } catch (_: Exception) {}
+                                    }
                                     actualizarTodoUI()
                                     webView.evaluateJavascript("window.actualizarEstadoAgenteAndroid && window.actualizarEstadoAgenteAndroid();", null)
+                                }
+                            } else if (forzarCreds && AgentKeepAlive.debeEstarActivo(this@MainActivity)) {
+                                withContext(Dispatchers.Main) {
+                                    try {
+                                        val refreshIntent = Intent(this@MainActivity, AgentService::class.java).apply {
+                                            action = AgentService.ACTION_REFRESH_CONFIG
+                                        }
+                                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                                            ContextCompat.startForegroundService(this@MainActivity, refreshIntent)
+                                        } else {
+                                            startService(refreshIntent)
+                                        }
+                                    } catch (_: Exception) {}
                                 }
                             }
                         }
                     }
                 }
-            } catch (_: Exception) {}
+            } catch (_: Exception) {
+            } finally {
+                try { conn?.disconnect() } catch (_: Exception) {}
+            }
         }
     }
 
@@ -1513,6 +1817,7 @@ class MainActivity : AppCompatActivity() {
                 try {
                     conn = (URL(url).openConnection() as HttpURLConnection).apply {
                         requestMethod = "GET"
+                        instanceFollowRedirects = true
                         connectTimeout = 15000
                         readTimeout = 30000
                         if (cookie.isNotEmpty()) setRequestProperty("Cookie", cookie)
