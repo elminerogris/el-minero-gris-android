@@ -1217,46 +1217,54 @@ class MainActivity : AppCompatActivity() {
                 sb.append("• Agente 24/7: ${if (running) "✅ Activo" else "⏸ Detenido"}\n")
                 sb.append("• Túnel Remoto: ${if (tunelOk) "⚡ Conectado" else "⏳ Reconectando"}\n")
 
-                val diagSem = Semaphore(32)
+                val esAntiguo = NetworkHelper.esHardwareAntiguo(this@MainActivity)
+                val diagSem = Semaphore(if (esAntiguo) 10 else 16)
                 val subsDiag = lanInfo.subredesEscaneo.ifEmpty { listOf(sub) }
                 val ipsDiag = subsDiag.flatMap { sBlk -> (2..254).map { "$sBlk.$it" } }
-                val activosDiag = ipsDiag.map { ip ->
-                    async(Dispatchers.IO) {
-                        diagSem.withPermit {
-                            var detectado = false
-                            try {
-                                Socket().use { s -> s.connect(InetSocketAddress(ip, 4028), 700) }
-                                detectado = true
-                            } catch (_: Exception) {}
-                            if (!detectado) {
-                                var abierto80 = false
-                                try {
-                                    Socket().use { s -> s.connect(InetSocketAddress(ip, 80), 450) }
-                                    abierto80 = true
-                                } catch (_: Exception) {}
-                                if (abierto80) {
-                                    var cSt: HttpURLConnection? = null
+                val activosDiag = mutableListOf<String>()
+                for (lote in ipsDiag.chunked(48)) {
+                    val encLote = coroutineScope {
+                        lote.map { ip ->
+                            async(Dispatchers.IO) {
+                                diagSem.withPermit {
+                                    var detectado = false
                                     try {
-                                        cSt = (URL("http://$ip/cgi-bin/stats.cgi").openConnection() as HttpURLConnection).apply {
-                                            requestMethod = "GET"; connectTimeout = 900; readTimeout = 1200
+                                        Socket().use { s -> s.connect(InetSocketAddress(ip, 4028), 650) }
+                                        detectado = true
+                                    } catch (_: Exception) {}
+                                    if (!detectado) {
+                                        var abierto80 = false
+                                        try {
+                                            Socket().use { s -> s.connect(InetSocketAddress(ip, 80), 450) }
+                                            abierto80 = true
+                                        } catch (_: Exception) {}
+                                        if (abierto80) {
+                                            var cSt: HttpURLConnection? = null
+                                            try {
+                                                cSt = (URL("http://$ip/cgi-bin/stats.cgi").openConnection() as HttpURLConnection).apply {
+                                                    requestMethod = "GET"; connectTimeout = 900; readTimeout = 1200
+                                                }
+                                                val wwwL = (cSt.getHeaderField("WWW-Authenticate") ?: "").lowercase()
+                                                if (listOf("antminer", "bitmain", "whatsminer", "vnish", "braiins", "cgminer", "bmminer").any { wwwL.contains(it) }) {
+                                                    detectado = true
+                                                } else if (cSt.responseCode == 200) {
+                                                    val bodyL = cSt.inputStream.bufferedReader().readText().take(512).lowercase()
+                                                    if (listOf("stats", "minertype", "antminer", "cgminer", "bmminer").any { bodyL.contains(it) }) detectado = true
+                                                }
+                                            } catch (_: Exception) {
+                                            } finally {
+                                                try { cSt?.disconnect() } catch (_: Exception) {}
+                                            }
                                         }
-                                        val wwwL = (cSt.getHeaderField("WWW-Authenticate") ?: "").lowercase()
-                                        if (listOf("antminer", "bitmain", "whatsminer", "vnish", "braiins", "cgminer", "bmminer").any { wwwL.contains(it) }) {
-                                            detectado = true
-                                        } else if (cSt.responseCode == 200) {
-                                            val bodyL = cSt.inputStream.bufferedReader().readText().take(512).lowercase()
-                                            if (listOf("stats", "minertype", "antminer", "cgminer", "bmminer").any { bodyL.contains(it) }) detectado = true
-                                        }
-                                    } catch (_: Exception) {
-                                    } finally {
-                                        try { cSt?.disconnect() } catch (_: Exception) {}
                                     }
+                                    if (detectado) ip else null
                                 }
                             }
-                            if (detectado) ip else null
-                        }
+                        }.awaitAll().filterNotNull()
                     }
-                }.awaitAll().filterNotNull()
+                    activosDiag.addAll(encLote)
+                    delay(20L)
+                }
 
                 sb.append("• ASICs detectados (4028/Web): ${activosDiag.size}")
                 if (activosDiag.isNotEmpty()) {

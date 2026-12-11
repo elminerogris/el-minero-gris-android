@@ -183,5 +183,19 @@ object NetworkHelper {
         return ""
     }
 
+    fun esHardwareAntiguo(context: Context): Boolean {
+        return try {
+            val am = context.getSystemService(Context.ACTIVITY_SERVICE) as? android.app.ActivityManager
+            val mi = android.app.ActivityManager.MemoryInfo()
+            am?.getMemoryInfo(mi)
+            val lowRam = am?.isLowRamDevice == true
+            val ramBajo = mi.totalMem > 0L && mi.totalMem <= 2_400_000_000L
+            val cores = Runtime.getRuntime().availableProcessors()
+            lowRam || ramBajo || cores <= 4 || Build.VERSION.SDK_INT <= Build.VERSION_CODES.O_MR1
+        } catch (_: Exception) {
+            false
+        }
+    }
+
     fun ahoraCorto(): String = SimpleDateFormat("HH:mm:ss", Locale.getDefault()).format(Date())
 }

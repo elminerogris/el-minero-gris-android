@@ -65,9 +65,10 @@ class AgentService : Service() {
     private val urlLogs = "https://elminerogris.com/api/recibir_logs"
     private val urlVersion = "https://elminerogris.com/api/agente/apk_version"
 
-    private val netSemaphore = Semaphore(45)
     private val scanMutex = Mutex()
     private val collectMutex = Mutex()
+    private var indiceBloqueAuto = 0
+    private val cacheNoAsic = ConcurrentHashMap<String, Long>()
 
     private var wakeLock: PowerManager.WakeLock? = null
     private var wifiLock: WifiManager.WifiLock? = null
@@ -685,9 +686,17 @@ class AgentService : Service() {
                 actualizarGpsSiCorresponde(prefs)
 
                 val ahora = System.currentTimeMillis() / 1000L
-                if (ahora - ultimoEscaneoAuto > 180L) {
+                val hayFallos = fallosPorIp.values.any { it >= 2 }
+                val intervaloAuto = if (ipsConocidas.isEmpty() || hayFallos) 180L else 600L
+                if (ahora - ultimoEscaneoAuto > intervaloAuto) {
                     ultimoEscaneoAuto = ahora
-                    val encontradas = escanearRed(subActual, extraSubs)
+                    val extras = extraSubs.filter { it != subActual }
+                    val rotada = if (extras.isNotEmpty()) {
+                        listOf(extras[indiceBloqueAuto++ % extras.size])
+                    } else {
+                        emptyList()
+                    }
+                    val encontradas = escanearRed(subActual, rotada, forzarTodos = false)
                     for (enc in encontradas) {
                         asicsConfirmados.add(enc)
                         if (!ipsConocidas.contains(enc)) ipsConocidas.add(enc)
@@ -711,35 +720,52 @@ class AgentService : Service() {
         ejecutarOrdenes: Boolean = true
     ) {
         collectMutex.withLock {
-        // Consultar únicamente las IPs objetivo (base y confirmadas)
+        // Consultar únicamente las IPs objetivo (base y confirmadas) con concurrencia adaptativa
         val objetivosConsulta = ipsConocidas.toList()
         AgentKeepAlive.registrarLatido(this@AgentService)
 
-        val resultados = coroutineScope {
-            val completados = AtomicInteger(0)
-            objetivosConsulta.map { ip ->
-                async(Dispatchers.IO) {
-                    netSemaphore.withPermit {
-                        val res = extraerTodo(ip, subnet)
-                        if (res != null) {
-                            fallosPorIp[ip] = 0
-                            asicsConfirmados.add(ip)
-                        } else {
-                            val f = (fallosPorIp[ip] ?: 0) + 1
-                            fallosPorIp[ip] = f
-                            if (f >= 12 && !servidorAsics.contains(ip)) {
-                                asicsConfirmados.remove(ip)
-                                ipsConocidas.remove(ip)
-                                cacheInfoEstatica.remove(ip)
+        val esAntiguo = NetworkHelper.esHardwareAntiguo(this@AgentService)
+        val nObj = objetivosConsulta.size
+        val maxConcurrent = if (esAntiguo) {
+            if (nObj <= 25) 10 else 16
+        } else {
+            when {
+                nObj <= 20 -> 14
+                nObj <= 80 -> 24
+                else -> 32
+            }
+        }
+        val pollSem = Semaphore(maxConcurrent)
+        val resultados = mutableListOf<JSONObject>()
+        val completados = AtomicInteger(0)
+        for (lote in objetivosConsulta.chunked(60)) {
+            val parciales = coroutineScope {
+                lote.map { ip ->
+                    async(Dispatchers.IO) {
+                        pollSem.withPermit {
+                            val res = extraerTodo(ip, subnet)
+                            if (res != null) {
+                                fallosPorIp[ip] = 0
+                                asicsConfirmados.add(ip)
+                            } else {
+                                val f = (fallosPorIp[ip] ?: 0) + 1
+                                fallosPorIp[ip] = f
+                                if (f >= 12 && !servidorAsics.contains(ip)) {
+                                    asicsConfirmados.remove(ip)
+                                    ipsConocidas.remove(ip)
+                                    cacheInfoEstatica.remove(ip)
+                                }
                             }
+                            if (completados.incrementAndGet() % 25 == 0) {
+                                AgentKeepAlive.registrarLatido(this@AgentService)
+                            }
+                            res
                         }
-                        if (completados.incrementAndGet() % 25 == 0) {
-                            AgentKeepAlive.registrarLatido(this@AgentService)
-                        }
-                        res
                     }
-                }
-            }.awaitAll().filterNotNull()
+                }.awaitAll().filterNotNull()
+            }
+            resultados.addAll(parciales)
+            if (nObj > 60) delay(15L)
         }
         AgentKeepAlive.registrarLatido(this@AgentService)
 
@@ -870,6 +896,8 @@ class AgentService : Service() {
                     }
                     return JSONObject(txt)
                 }
+            } catch (_: java.net.ConnectException) {
+                return null
             } catch (_: Exception) {
                 if (intento == 0) Thread.sleep(70)
             }
@@ -1896,69 +1924,99 @@ class AgentService : Service() {
         }
     }
 
-    private suspend fun escanearRed(subnet: String, extraSubnets: List<String> = emptyList()): List<String> = scanMutex.withLock {
+    private suspend fun escanearRed(
+        subnet: String,
+        extraSubnets: List<String> = emptyList(),
+        forzarTodos: Boolean = false
+    ): List<String> = scanMutex.withLock {
         val encontradas = mutableSetOf<String>()
         encontradas.addAll(asicsConfirmados)
 
-        val bloques = (listOf(subnet) + extraSubnets).distinct().take(8)
-        val ipsRestantes = bloques.flatMap { sub -> (1..254).map { "$sub.$it" } }
-        AgentKeepAlive.registrarLatido(this@AgentService)
-        coroutineScope {
-            val scanSem = Semaphore(40)
-            val probadasCount = AtomicInteger(0)
-            val probadas = ipsRestantes.map { ip ->
-                async(Dispatchers.IO) {
-                    scanSem.withPermit {
-                        try {
-                            var esAsic = puertoTcpAbierto(ip, 4028, 750)
+        val ahoraMs = System.currentTimeMillis()
+        if (forzarTodos) cacheNoAsic.clear()
 
-                            if (!esAsic && puertoTcpAbierto(ip, 80, 550)) {
-                                var cProbe: HttpURLConnection? = null
-                                try {
-                                    cProbe = (URL("http://$ip/cgi-bin/stats.cgi").openConnection() as HttpURLConnection).apply {
-                                        requestMethod = "GET"
-                                        connectTimeout = 900
-                                        readTimeout = 1500
-                                        setRequestProperty("User-Agent", "Mozilla/5.0")
-                                    }
-                                    val codeP = cProbe.responseCode
-                                    val wwwL = (cProbe.getHeaderField("WWW-Authenticate") ?: "").lowercase()
-                                    if (listOf("antminer", "bitmain", "whatsminer", "avalon", "vnish", "braiins", "luxos", "cgminer", "bmminer").any { wwwL.contains(it) }) {
-                                        esAsic = true
-                                    } else if (codeP == 200) {
-                                        val txtL = cProbe.inputStream.bufferedReader().readText().take(1024).lowercase()
-                                        if (listOf("stats", "minertype", "miner_count", "antminer", "cgminer", "bmminer", "whatsminer", "btminer").any { txtL.contains(it) }) {
-                                            esAsic = true
+        val bloques = (listOf(subnet) + extraSubnets).distinct().take(8)
+        val ipsRestantes = bloques.flatMap { sub -> (1..254).map { "$sub.$it" } }.filter { ip ->
+            if (asicsConfirmados.contains(ip)) return@filter false
+            if (!forzarTodos) {
+                val tsNo = cacheNoAsic[ip]
+                if (tsNo != null && (ahoraMs - tsNo) < 1_200_000L) return@filter false
+            }
+            true
+        }
+        val esAntiguo = NetworkHelper.esHardwareAntiguo(this@AgentService)
+        val scanSem = Semaphore(if (esAntiguo) 10 else 16)
+        val probadasCount = AtomicInteger(0)
+        AgentKeepAlive.registrarLatido(this@AgentService)
+
+        for (lote in ipsRestantes.chunked(48)) {
+            val probadas = coroutineScope {
+                lote.map { ip ->
+                    async(Dispatchers.IO) {
+                        scanSem.withPermit {
+                            try {
+                                var esAsic = puertoTcpAbierto(ip, 4028, 700)
+
+                                if (!esAsic && puertoTcpAbierto(ip, 80, 500)) {
+                                    var cProbe: HttpURLConnection? = null
+                                    var codeP = -1
+                                    var esHtmlNoAsic = false
+                                    try {
+                                        cProbe = (URL("http://$ip/cgi-bin/stats.cgi").openConnection() as HttpURLConnection).apply {
+                                            requestMethod = "GET"
+                                            connectTimeout = 900
+                                            readTimeout = 1400
+                                            setRequestProperty("User-Agent", "Mozilla/5.0")
                                         }
-                                    }
-                                } catch (_: Exception) {
-                                } finally {
-                                    try { cProbe?.disconnect() } catch (_: Exception) {}
-                                }
-                                if (!esAsic) {
-                                    for (epW in listOf("stats.cgi", "summary.cgi", "get_system_info.cgi", "api/v1/info")) {
-                                        val cgi = peticionHttp(ip, epW, timeoutMs = 1600)
-                                        if (!cgi.isNullOrEmpty()) {
-                                            val cl = cgi.lowercase()
-                                            if (listOf("stats", "summary", "minertype", "miner_count", "antminer", "cgminer", "bmminer", "whatsminer", "btminer", "hr_realtime", "hashrate").any { cl.contains(it) }) {
+                                        codeP = cProbe.responseCode
+                                        val wwwL = (cProbe.getHeaderField("WWW-Authenticate") ?: "").lowercase()
+                                        if (listOf("antminer", "bitmain", "whatsminer", "avalon", "vnish", "braiins", "luxos", "cgminer", "bmminer").any { wwwL.contains(it) }) {
+                                            esAsic = true
+                                        } else if (codeP == 200) {
+                                            val txtL = cProbe.inputStream.bufferedReader().readText().take(1024).lowercase()
+                                            if (listOf("stats", "minertype", "miner_count", "antminer", "cgminer", "bmminer", "whatsminer", "btminer").any { txtL.contains(it) }) {
                                                 esAsic = true
-                                                break
+                                            } else if (txtL.contains("<html") || txtL.contains("<!doctype")) {
+                                                esHtmlNoAsic = true
+                                            }
+                                        }
+                                    } catch (_: Exception) {
+                                    } finally {
+                                        try { cProbe?.disconnect() } catch (_: Exception) {}
+                                    }
+                                    if (!esAsic && !esHtmlNoAsic) {
+                                        val epsExtra = if (codeP == 401) {
+                                            listOf("stats.cgi", "summary.cgi", "get_system_info.cgi", "api/v1/info")
+                                        } else {
+                                            listOf("summary.cgi", "get_system_info.cgi", "api/v1/info")
+                                        }
+                                        for (epW in epsExtra) {
+                                            val cgi = peticionHttp(ip, epW, timeoutMs = 1500)
+                                            if (!cgi.isNullOrEmpty()) {
+                                                val cl = cgi.lowercase()
+                                                if (listOf("stats", "summary", "minertype", "miner_count", "antminer", "cgminer", "bmminer", "whatsminer", "btminer", "hr_realtime", "hashrate").any { cl.contains(it) }) {
+                                                    esAsic = true
+                                                    break
+                                                }
                                             }
                                         }
                                     }
+                                    if (!esAsic) {
+                                        cacheNoAsic[ip] = System.currentTimeMillis()
+                                    }
                                 }
-                            }
 
-                            if (probadasCount.incrementAndGet() % 60 == 0) {
-                                AgentKeepAlive.registrarLatido(this@AgentService)
-                            }
-                            if (esAsic) ip else null
-                        } catch (_: Exception) { null }
+                                if (probadasCount.incrementAndGet() % 48 == 0) {
+                                    AgentKeepAlive.registrarLatido(this@AgentService)
+                                }
+                                if (esAsic) ip else null
+                            } catch (_: Exception) { null }
+                        }
                     }
-                }
-            }.awaitAll().filterNotNull()
-
+                }.awaitAll().filterNotNull()
+            }
             encontradas.addAll(probadas)
+            delay(25L)
         }
         AgentKeepAlive.registrarLatido(this@AgentService)
 
@@ -1998,7 +2056,7 @@ class AgentService : Service() {
                 }
                 accion == "scan" || accion == "scan_now" -> {
                     val lanScan = NetworkHelper.obtenerInfoLan(this@AgentService)
-                    val enc = escanearRed(lanScan.subred24 ?: subnet, lanScan.subredesEscaneo)
+                    val enc = escanearRed(lanScan.subred24 ?: subnet, lanScan.subredesEscaneo, forzarTodos = true)
                     for (ip in enc) {
                         asicsConfirmados.add(ip)
                         if (!ipsConocidas.contains(ip)) ipsConocidas.add(ip)
