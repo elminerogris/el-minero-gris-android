@@ -99,7 +99,7 @@ object NetworkHelper {
                 transporte = "LAN",
                 ipLocal = ipFallback,
                 subred24 = sub24,
-                gateway = "",
+                gateway = if (sub24 != null) "$sub24.1" else "",
                 subredesEscaneo = if (sub24 != null) listOf(sub24) else emptyList()
             )
         }

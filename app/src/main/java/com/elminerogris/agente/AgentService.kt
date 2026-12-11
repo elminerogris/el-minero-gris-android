@@ -91,6 +91,11 @@ class AgentService : Service() {
     private var ultimoEscaneoAuto = 0L
     private var ultimoCheckUpdate = 0L
     private var ultimoIntentoReconexionRed = 0L
+    private var ultimaRedClave = ""
+    private var ultimaRouterMacPref = ""
+    private var cacheRouterMacKey = ""
+    private var cacheRouterMacVal = ""
+    private var cacheRouterMacTs = 0L
     private var nubeConFallo = false
     private var tunnelManager: TunnelManager? = null
 
@@ -385,18 +390,73 @@ class AgentService : Service() {
 
     private fun obtenerIpLocalDispositivo(): String = NetworkHelper.obtenerInfoLan(this).ipLocal
 
-    private fun obtenerBssidWifi(): String {
-        return try {
-            val wm = applicationContext.getSystemService(Context.WIFI_SERVICE) as? WifiManager ?: return ""
-            @Suppress("DEPRECATION")
-            val bssid = wm.connectionInfo?.bssid?.trim()?.uppercase() ?: ""
-            if (bssid.length == 17 && bssid != "02:00:00:00:00:00" && bssid != "00:00:00:00:00:00") bssid else ""
-        } catch (_: Exception) {
-            ""
+    private fun obtenerBssidWifi(gwHint: String = "", subHint: String = ""): String {
+        var bssid = ""
+        try {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                val cm = applicationContext.getSystemService(Context.CONNECTIVITY_SERVICE) as? ConnectivityManager
+                val net = cm?.activeNetwork
+                val caps = if (net != null) cm.getNetworkCapabilities(net) else null
+                val ti = caps?.transportInfo
+                if (ti is android.net.wifi.WifiInfo) {
+                    val f = formatearMacLimpia(ti.bssid)
+                    if (f.isNotEmpty()) bssid = f
+                }
+            }
+        } catch (_: Exception) {}
+
+        if (bssid.isEmpty()) {
+            try {
+                val wm = applicationContext.getSystemService(Context.WIFI_SERVICE) as? WifiManager
+                @Suppress("DEPRECATION")
+                val f = formatearMacLimpia(wm?.connectionInfo?.bssid)
+                if (f.isNotEmpty()) bssid = f
+            } catch (_: Exception) {}
         }
+        if (bssid.isNotEmpty()) {
+            cacheRouterMacVal = bssid
+            cacheRouterMacTs = System.currentTimeMillis()
+            return bssid
+        }
+
+        // Fallback por ARP del gateway (útil en Ethernet, TV Box o Android con Ubicación desactivada)
+        val lan = NetworkHelper.obtenerInfoLan(this)
+        val gw = gwHint.ifEmpty { lan.gateway }.ifEmpty {
+            val sub = subHint.ifEmpty { lan.subred24 ?: "" }
+            if (sub.isNotEmpty()) "$sub.1" else ""
+        }
+        if (gw.isEmpty()) return ""
+
+        val keyActual = "${lan.subred24 ?: subHint}|$gw"
+        val ahoraMs = System.currentTimeMillis()
+        if (cacheRouterMacKey == keyActual && cacheRouterMacVal.isNotEmpty() && (ahoraMs - cacheRouterMacTs) < 300_000L) {
+            return cacheRouterMacVal
+        }
+
+        var arpMac = obtenerMacArpIp(gw)
+        if (arpMac.isEmpty()) {
+            try {
+                Socket().use { s -> s.connect(InetSocketAddress(gw, 80), 180) }
+            } catch (_: Exception) {}
+            if (obtenerMacArpIp(gw).isEmpty()) {
+                try { java.net.InetAddress.getByName(gw).isReachable(180) } catch (_: Exception) {}
+            }
+            arpMac = obtenerMacArpIp(gw)
+        }
+        if (arpMac.isNotEmpty()) {
+            cacheRouterMacKey = keyActual
+            cacheRouterMacVal = arpMac
+            cacheRouterMacTs = ahoraMs
+        }
+        return arpMac
     }
 
-    private fun obtenerGatewayWifi(): String = NetworkHelper.obtenerInfoLan(this).gateway
+    private fun obtenerGatewayWifi(): String {
+        val lan = NetworkHelper.obtenerInfoLan(this)
+        if (lan.gateway.isNotEmpty()) return lan.gateway
+        val sub = lan.subred24 ?: ""
+        return if (sub.isNotEmpty()) "$sub.1" else ""
+    }
 
     private fun obtenerTelemetriaCelular(): JSONObject {
         val info = JSONObject()
@@ -436,8 +496,9 @@ class AgentService : Service() {
             info.put("brand", marca)
             info.put("model", modelo)
             info.put("local_ip", obtenerIpLocalDispositivo())
-            info.put("router_mac", obtenerBssidWifi())
-            info.put("gateway", obtenerGatewayWifi())
+            val gwCel = obtenerGatewayWifi()
+            info.put("router_mac", obtenerBssidWifi(gwCel))
+            info.put("gateway", gwCel)
             info.put("has_battery", battPresent && pct >= 0 && !esTvBox)
             info.put("battery_pct", pct)
             info.put("charging", cargando)
@@ -663,6 +724,29 @@ class AgentService : Service() {
                 val lanActual = NetworkHelper.obtenerInfoLan(this@AgentService)
                 val subActual = lanActual.subred24
                     ?: (prefs.getString("subnet", subnet) ?: subnet)
+                val gwActual = lanActual.gateway.ifEmpty { if (subActual.isNotEmpty()) "$subActual.1" else "" }
+                val rtrMacActual = if (lanActual.conectada) obtenerBssidWifi(gwActual, subActual) else ""
+                val rtrPref = if (rtrMacActual.length >= 14) rtrMacActual.substring(0, 14) else rtrMacActual
+                val redClave = if (lanActual.conectada) "${lanActual.transporte}|$subActual|$gwActual" else ""
+                if (redClave.isNotEmpty()) {
+                    val cambioLan = ultimaRedClave.isNotEmpty() && ultimaRedClave != redClave
+                    val cambioRouterMac = ultimaRouterMacPref.isNotEmpty() && rtrPref.isNotEmpty() && ultimaRouterMacPref != rtrPref
+                    if (cambioLan || cambioRouterMac) {
+                        AgentLog.log(this@AgentService, "Red", "Cambio de router/granja detectado -> reiniciando lista local de ASICs")
+                        ipsConocidas.clear()
+                        asicsConfirmados.clear()
+                        servidorAsics.clear()
+                        fallosPorIp.clear()
+                        cacheInfoEstatica.clear()
+                        cacheNoAsic.clear()
+                        cacheRouterMacKey = ""
+                        cacheRouterMacVal = ""
+                        cacheRouterMacTs = 0L
+                        ultimoEscaneoAuto = 0L
+                    }
+                    ultimaRedClave = redClave
+                    if (rtrPref.isNotEmpty()) ultimaRouterMacPref = rtrPref
+                }
                 val extraSubs = lanActual.subredesEscaneo
                 val uActual = prefs.getString("miner_user", "") ?: ""
                 val pActual = prefs.getString("miner_pass", "") ?: ""
@@ -775,8 +859,8 @@ class AgentService : Service() {
         }
 
         val telemetriaDev = obtenerTelemetriaCelular()
-        val routerMac = obtenerBssidWifi()
         val gwWifi = obtenerGatewayWifi()
+        val routerMac = telemetriaDev.optString("router_mac", "").ifEmpty { obtenerBssidWifi(gwWifi, subnet) }
         val appVer = obtenerVersionApp()
 
         val payload = JSONObject()
