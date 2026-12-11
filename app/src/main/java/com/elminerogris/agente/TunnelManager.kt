@@ -240,13 +240,14 @@ class TunnelManager(
         return OkHttpClient.Builder()
             .dispatcher(proxyDispatcher)
             .connectionPool(ConnectionPool(8, 30, TimeUnit.SECONDS))
+            .connectionSpecs(listOf(ConnectionSpec.MODERN_TLS, ConnectionSpec.COMPATIBLE_TLS, ConnectionSpec.CLEARTEXT))
             .sslSocketFactory(sslContext.socketFactory, trustAll[0] as X509TrustManager)
             .hostnameVerifier { hostname, _ -> NetworkHelper.esIpPrivada(hostname) }
             .followRedirects(false)
             .followSslRedirects(false)
-            .connectTimeout(5, TimeUnit.SECONDS)
-            .readTimeout(16, TimeUnit.SECONDS)
-            .writeTimeout(16, TimeUnit.SECONDS)
+            .connectTimeout(3500, TimeUnit.MILLISECONDS)
+            .readTimeout(10, TimeUnit.SECONDS)
+            .writeTimeout(10, TimeUnit.SECONDS)
             .build()
     }
 

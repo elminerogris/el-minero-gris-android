@@ -435,13 +435,17 @@ class AgentService : Service() {
 
         var arpMac = obtenerMacArpIp(gw)
         if (arpMac.isEmpty()) {
-            try {
-                Socket().use { s -> s.connect(InetSocketAddress(gw, 80), 180) }
-            } catch (_: Exception) {}
-            if (obtenerMacArpIp(gw).isEmpty()) {
-                try { java.net.InetAddress.getByName(gw).isReachable(180) } catch (_: Exception) {}
+            for (pGw in listOf(80, 443)) {
+                try {
+                    Socket().use { s -> s.connect(InetSocketAddress(gw, pGw), 180) }
+                } catch (_: Exception) {}
+                arpMac = obtenerMacArpIp(gw)
+                if (arpMac.isNotEmpty()) break
             }
-            arpMac = obtenerMacArpIp(gw)
+            if (arpMac.isEmpty()) {
+                try { java.net.InetAddress.getByName(gw).isReachable(180) } catch (_: Exception) {}
+                arpMac = obtenerMacArpIp(gw)
+            }
         }
         if (arpMac.isNotEmpty()) {
             cacheRouterMacKey = keyActual
