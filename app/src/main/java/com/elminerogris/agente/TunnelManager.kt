@@ -463,24 +463,4 @@ class TunnelManager(
 
         try { ws.send(resp.toString()) } catch (_: Exception) {}
     }
-
-    companion object {
-        fun crearClienteLan(connectTimeoutMs: Long = 1500L, readTimeoutMs: Long = 4500L): OkHttpClient {
-            val trustAll = arrayOf<TrustManager>(object : X509TrustManager {
-                override fun checkClientTrusted(chain: Array<X509Certificate>, authType: String) {}
-                override fun checkServerTrusted(chain: Array<X509Certificate>, authType: String) {}
-                override fun getAcceptedIssuers(): Array<X509Certificate> = arrayOf()
-            })
-            val sslContext = SSLContext.getInstance("TLS")
-            sslContext.init(null, trustAll, SecureRandom())
-            return OkHttpClient.Builder()
-                .sslSocketFactory(sslContext.socketFactory, trustAll[0] as X509TrustManager)
-                .hostnameVerifier { hostname, _ -> NetworkHelper.esIpPrivada(hostname) }
-                .followRedirects(false)
-                .followSslRedirects(false)
-                .connectTimeout(connectTimeoutMs, TimeUnit.MILLISECONDS)
-                .readTimeout(readTimeoutMs, TimeUnit.MILLISECONDS)
-                .build()
-        }
-    }
 }

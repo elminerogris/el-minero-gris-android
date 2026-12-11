@@ -31,9 +31,6 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.sync.withPermit
-import okhttp3.MediaType.Companion.toMediaTypeOrNull
-import okhttp3.Request
-import okhttp3.RequestBody.Companion.toRequestBody
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.ByteArrayOutputStream
@@ -52,7 +49,7 @@ import java.util.Locale
 import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.CopyOnWriteArrayList
-import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicInteger
 import kotlin.math.abs
 import kotlin.math.max
 import kotlin.math.roundToInt
@@ -84,7 +81,6 @@ class AgentService : Service() {
         )
     )
     private val credencialesPorIp = ConcurrentHashMap<String, Pair<String, String>>()
-    private val lanOkClient by lazy { TunnelManager.crearClienteLan(1500L, 4500L) }
 
     private val ipsConocidas = CopyOnWriteArrayList<String>()
     private val asicsConfirmados = ConcurrentHashMap.newKeySet<String>()
@@ -720,7 +716,7 @@ class AgentService : Service() {
         AgentKeepAlive.registrarLatido(this@AgentService)
 
         val resultados = coroutineScope {
-            var completados = 0
+            val completados = AtomicInteger(0)
             objetivosConsulta.map { ip ->
                 async(Dispatchers.IO) {
                     netSemaphore.withPermit {
@@ -737,8 +733,7 @@ class AgentService : Service() {
                                 cacheInfoEstatica.remove(ip)
                             }
                         }
-                        completados++
-                        if (completados % 25 == 0) {
+                        if (completados.incrementAndGet() % 25 == 0) {
                             AgentKeepAlive.registrarLatido(this@AgentService)
                         }
                         res
@@ -902,40 +897,6 @@ class AgentService : Service() {
         return map
     }
 
-    private fun ejecutarOkHttpLan(
-        urlStr: String,
-        refererUrl: String,
-        httpMethod: String,
-        authHeader: String?,
-        bodyBytes: ByteArray,
-        contentType: String?,
-        timeoutMs: Int
-    ): Triple<Int, String, Map<String, String>> {
-        val cli = if (timeoutMs == 4500) lanOkClient else lanOkClient.newBuilder()
-            .connectTimeout(minOf(timeoutMs, 1500).toLong(), TimeUnit.MILLISECONDS)
-            .readTimeout(timeoutMs.toLong(), TimeUnit.MILLISECONDS)
-            .build()
-        val rb = Request.Builder()
-            .url(urlStr)
-            .header("User-Agent", "Mozilla/5.0")
-            .header("Referer", refererUrl)
-        if (!authHeader.isNullOrEmpty()) rb.header("Authorization", authHeader)
-        if (httpMethod == "POST") {
-            val mt = (contentType ?: "application/json").toMediaTypeOrNull()
-            rb.post(bodyBytes.toRequestBody(mt))
-        } else {
-            rb.get()
-        }
-        cli.newCall(rb.build()).execute().use { resp ->
-            val hdrs = mapOf(
-                "www-authenticate" to (resp.header("WWW-Authenticate") ?: ""),
-                "location" to (resp.header("Location") ?: "")
-            )
-            val txt = if (resp.code == 200) (resp.body?.string() ?: "") else ""
-            return Triple(resp.code, txt, hdrs)
-        }
-    }
-
     private fun peticionHttp(
         ip: String,
         endpoint: String,
@@ -946,6 +907,7 @@ class AgentService : Service() {
     ): String? {
         val ep = endpoint.trimStart('/')
         val uriPath = if (ep.startsWith("api/") || ep.startsWith("cgi-bin/")) "/$ep" else "/cgi-bin/$ep"
+        val urlStr = "http://$ip$uriPath"
         val httpMethod = if (metodo == "GET") "GET" else "POST"
 
         val bodyBytes: ByteArray = when (metodo) {
@@ -966,69 +928,88 @@ class AgentService : Service() {
         }
 
         val creds = credencialesParaIp(ip)
-        for (scheme in listOf("http", "https")) {
-            val urlStr = "$scheme://$ip$uriPath"
-            val refUrl = "$scheme://$ip/"
-            var intentarHttps = false
-            for ((usr, pwd) in creds) {
-                try {
-                    val (code1, body1, hdrs1) = ejecutarOkHttpLan(urlStr, refUrl, httpMethod, null, bodyBytes, contentType, timeoutMs)
-                    if (code1 == 200) return body1
-                    if (code1 in listOf(301, 302, 307, 308)) {
-                        val loc = hdrs1["location"] ?: ""
-                        if (scheme == "http" && loc.lowercase().startsWith("https://")) {
-                            intentarHttps = true
-                            break
-                        }
+        for ((usr, pwd) in creds) {
+            var conn1: HttpURLConnection? = null
+            var conn2: HttpURLConnection? = null
+            try {
+                conn1 = (URL(urlStr).openConnection() as HttpURLConnection).apply {
+                    requestMethod = httpMethod
+                    connectTimeout = minOf(timeoutMs, 1500)
+                    readTimeout = timeoutMs
+                    setRequestProperty("User-Agent", "Mozilla/5.0")
+                    setRequestProperty("Referer", "http://$ip/")
+                    if (httpMethod == "POST") {
+                        doOutput = true
+                        if (contentType != null) setRequestProperty("Content-Type", contentType)
+                        outputStream.use { it.write(bodyBytes) }
                     }
-                    if (code1 != 401) break
-
-                    val wwwAuth = (hdrs1["www-authenticate"] ?: "").trim()
-                    val wwwLower = wwwAuth.lowercase()
-                    val authStr = when {
-                        wwwLower.startsWith("digest") -> {
-                            val d = parseDigestHeader(wwwAuth)
-                            val realm = d["realm"] ?: ""
-                            val nonce = d["nonce"] ?: ""
-                            val qop = d["qop"] ?: ""
-                            val opaque = d["opaque"]
-                            val nc = "00000001"
-                            val cnonce = md5Hex(System.nanoTime().toString()).substring(0, 16)
-                            val ha1 = md5Hex("$usr:$realm:$pwd")
-                            val ha2 = md5Hex("$httpMethod:$uriPath")
-                            val responseHash = if (qop.isNotEmpty()) {
-                                md5Hex("$ha1:$nonce:$nc:$cnonce:auth:$ha2")
-                            } else {
-                                md5Hex("$ha1:$nonce:$ha2")
-                            }
-                            val sb = StringBuilder()
-                                .append("""Digest username="$usr", realm="$realm", nonce="$nonce", uri="$uriPath", response="$responseHash"""")
-                            if (qop.isNotEmpty()) sb.append(""", qop=auth, nc=$nc, cnonce="$cnonce"""")
-                            if (!opaque.isNullOrEmpty()) sb.append(""", opaque="$opaque"""")
-                            sb.toString()
-                        }
-                        wwwLower.startsWith("basic") || wwwLower.isEmpty() -> {
-                            val rawCred = "$usr:$pwd".toByteArray(Charsets.UTF_8)
-                            "Basic " + android.util.Base64.encodeToString(rawCred, android.util.Base64.NO_WRAP)
-                        }
-                        else -> ""
-                    }
-                    if (authStr.isEmpty()) continue
-
-                    val (code2, body2, _) = ejecutarOkHttpLan(urlStr, refUrl, httpMethod, authStr, bodyBytes, contentType, timeoutMs)
-                    if (code2 == 200) return body2
-                    if (code2 != 401) break
-                } catch (_: java.net.ConnectException) {
-                    intentarHttps = true
-                    break
-                } catch (_: java.net.SocketTimeoutException) {
-                    intentarHttps = true
-                    break
-                } catch (_: Exception) {
-                    continue
                 }
+                val code1 = conn1.responseCode
+                if (code1 == 200) {
+                    return conn1.inputStream.bufferedReader().readText()
+                }
+                if (code1 != 401) break
+
+                val wwwAuth = (conn1.getHeaderField("WWW-Authenticate") ?: "").trim()
+                val wwwLower = wwwAuth.lowercase()
+                val authStr = when {
+                    wwwLower.startsWith("digest") -> {
+                        val d = parseDigestHeader(wwwAuth)
+                        val realm = d["realm"] ?: ""
+                        val nonce = d["nonce"] ?: ""
+                        val qop = d["qop"] ?: ""
+                        val opaque = d["opaque"]
+                        val nc = "00000001"
+                        val cnonce = md5Hex(System.nanoTime().toString()).substring(0, 16)
+                        val ha1 = md5Hex("$usr:$realm:$pwd")
+                        val ha2 = md5Hex("$httpMethod:$uriPath")
+                        val responseHash = if (qop.isNotEmpty()) {
+                            md5Hex("$ha1:$nonce:$nc:$cnonce:auth:$ha2")
+                        } else {
+                            md5Hex("$ha1:$nonce:$ha2")
+                        }
+                        val sb = StringBuilder()
+                            .append("""Digest username="$usr", realm="$realm", nonce="$nonce", uri="$uriPath", response="$responseHash"""")
+                        if (qop.isNotEmpty()) sb.append(""", qop=auth, nc=$nc, cnonce="$cnonce"""")
+                        if (!opaque.isNullOrEmpty()) sb.append(""", opaque="$opaque"""")
+                        sb.toString()
+                    }
+                    wwwLower.startsWith("basic") || wwwLower.isEmpty() -> {
+                        val rawCred = "$usr:$pwd".toByteArray(Charsets.UTF_8)
+                        "Basic " + android.util.Base64.encodeToString(rawCred, android.util.Base64.NO_WRAP)
+                    }
+                    else -> ""
+                }
+                if (authStr.isEmpty()) continue
+
+                conn2 = (URL(urlStr).openConnection() as HttpURLConnection).apply {
+                    requestMethod = httpMethod
+                    connectTimeout = minOf(timeoutMs, 2000)
+                    readTimeout = timeoutMs
+                    setRequestProperty("User-Agent", "Mozilla/5.0")
+                    setRequestProperty("Referer", "http://$ip/")
+                    setRequestProperty("Authorization", authStr)
+                    if (httpMethod == "POST") {
+                        doOutput = true
+                        if (contentType != null) setRequestProperty("Content-Type", contentType)
+                        outputStream.use { it.write(bodyBytes) }
+                    }
+                }
+                val code2 = conn2.responseCode
+                if (code2 == 200) {
+                    return conn2.inputStream.bufferedReader().readText()
+                }
+                if (code2 != 401) break
+            } catch (_: java.net.ConnectException) {
+                break
+            } catch (_: java.net.SocketTimeoutException) {
+                break
+            } catch (_: Exception) {
+                continue
+            } finally {
+                try { conn1?.disconnect() } catch (_: Exception) {}
+                try { conn2?.disconnect() } catch (_: Exception) {}
             }
-            if (!intentarHttps) break
         }
         return null
     }
@@ -1927,53 +1908,51 @@ class AgentService : Service() {
         AgentKeepAlive.registrarLatido(this@AgentService)
         coroutineScope {
             val scanSem = Semaphore(40)
-            var probadasCount = 0
+            val probadasCount = AtomicInteger(0)
             val probadas = ipsRestantes.map { ip ->
                 async(Dispatchers.IO) {
                     scanSem.withPermit {
                         try {
                             var esAsic = puertoTcpAbierto(ip, 4028, 750)
 
-                            // Si 4028 no responde, verificar primero si tiene TCP 80/443 abierto antes de lanzar HTTP
-                            if (!esAsic) {
-                                val puertoWeb = when {
-                                    puertoTcpAbierto(ip, 80, 550) -> 80
-                                    puertoTcpAbierto(ip, 443, 550) -> 443
-                                    else -> 0
-                                }
-                                if (puertoWeb != 0) {
-                                    val schemeW = if (puertoWeb == 443) "https" else "http"
-                                    try {
-                                        val (codeP, bodyP, hdrsP) = ejecutarOkHttpLan(
-                                            "$schemeW://$ip/cgi-bin/stats.cgi", "$schemeW://$ip/", "GET", null, ByteArray(0), null, 1500
-                                        )
-                                        val wwwL = (hdrsP["www-authenticate"] ?: "").lowercase()
-                                        if (listOf("antminer", "bitmain", "whatsminer", "avalon", "vnish", "braiins", "luxos", "cgminer", "bmminer").any { wwwL.contains(it) }) {
+                            if (!esAsic && puertoTcpAbierto(ip, 80, 550)) {
+                                var cProbe: HttpURLConnection? = null
+                                try {
+                                    cProbe = (URL("http://$ip/cgi-bin/stats.cgi").openConnection() as HttpURLConnection).apply {
+                                        requestMethod = "GET"
+                                        connectTimeout = 900
+                                        readTimeout = 1500
+                                        setRequestProperty("User-Agent", "Mozilla/5.0")
+                                    }
+                                    val codeP = cProbe.responseCode
+                                    val wwwL = (cProbe.getHeaderField("WWW-Authenticate") ?: "").lowercase()
+                                    if (listOf("antminer", "bitmain", "whatsminer", "avalon", "vnish", "braiins", "luxos", "cgminer", "bmminer").any { wwwL.contains(it) }) {
+                                        esAsic = true
+                                    } else if (codeP == 200) {
+                                        val txtL = cProbe.inputStream.bufferedReader().readText().take(1024).lowercase()
+                                        if (listOf("stats", "minertype", "miner_count", "antminer", "cgminer", "bmminer", "whatsminer", "btminer").any { txtL.contains(it) }) {
                                             esAsic = true
-                                        } else if (codeP == 200) {
-                                            val txtL = bodyP.take(1024).lowercase()
-                                            if (listOf("stats", "minertype", "miner_count", "antminer", "cgminer", "bmminer", "whatsminer", "btminer").any { txtL.contains(it) }) {
-                                                esAsic = true
-                                            }
                                         }
-                                    } catch (_: Exception) {}
-                                    if (!esAsic) {
-                                        for (epW in listOf("stats.cgi", "summary.cgi", "get_system_info.cgi", "api/v1/info")) {
-                                            val cgi = peticionHttp(ip, epW, timeoutMs = 1600)
-                                            if (!cgi.isNullOrEmpty()) {
-                                                val cl = cgi.lowercase()
-                                                if (listOf("stats", "summary", "minertype", "miner_count", "antminer", "cgminer", "bmminer", "whatsminer", "btminer", "hr_realtime", "hashrate").any { cl.contains(it) }) {
-                                                    esAsic = true
-                                                    break
-                                                }
+                                    }
+                                } catch (_: Exception) {
+                                } finally {
+                                    try { cProbe?.disconnect() } catch (_: Exception) {}
+                                }
+                                if (!esAsic) {
+                                    for (epW in listOf("stats.cgi", "summary.cgi", "get_system_info.cgi", "api/v1/info")) {
+                                        val cgi = peticionHttp(ip, epW, timeoutMs = 1600)
+                                        if (!cgi.isNullOrEmpty()) {
+                                            val cl = cgi.lowercase()
+                                            if (listOf("stats", "summary", "minertype", "miner_count", "antminer", "cgminer", "bmminer", "whatsminer", "btminer", "hr_realtime", "hashrate").any { cl.contains(it) }) {
+                                                esAsic = true
+                                                break
                                             }
                                         }
                                     }
                                 }
                             }
 
-                            probadasCount++
-                            if (probadasCount % 60 == 0) {
+                            if (probadasCount.incrementAndGet() % 60 == 0) {
                                 AgentKeepAlive.registrarLatido(this@AgentService)
                             }
                             if (esAsic) ip else null
