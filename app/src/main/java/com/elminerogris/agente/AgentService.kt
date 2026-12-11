@@ -1,11 +1,8 @@
 package com.elminerogris.agente
 
 import android.Manifest
-import android.annotation.SuppressLint
 import android.app.Notification
-import android.annotation.SuppressLint
 import android.app.NotificationChannel
-import android.annotation.SuppressLint
 import android.app.NotificationManager
 import android.app.PendingIntent
 import android.app.Service
@@ -34,6 +31,9 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.sync.withPermit
+import okhttp3.MediaType.Companion.toMediaTypeOrNull
+import okhttp3.Request
+import okhttp3.RequestBody.Companion.toRequestBody
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.ByteArrayOutputStream
@@ -46,18 +46,13 @@ import java.net.Socket
 import java.net.URL
 import java.net.URLEncoder
 import java.security.MessageDigest
-import java.security.cert.X509Certificate
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.CopyOnWriteArrayList
-import javax.net.ssl.HostnameVerifier
-import javax.net.ssl.HttpsURLConnection
-import javax.net.ssl.SSLContext
-import javax.net.ssl.TrustManager
-import javax.net.ssl.X509TrustManager
+import java.util.concurrent.TimeUnit
 import kotlin.math.abs
 import kotlin.math.max
 import kotlin.math.roundToInt
@@ -89,18 +84,7 @@ class AgentService : Service() {
         )
     )
     private val credencialesPorIp = ConcurrentHashMap<String, Pair<String, String>>()
-
-    @SuppressLint("CustomX509TrustManager", "TrustAllX509TrustManager")
-    private val trustAllCerts = arrayOf<TrustManager>(object : X509TrustManager {
-        override fun checkClientTrusted(chain: Array<X509Certificate>, authType: String) {}
-        override fun checkServerTrusted(chain: Array<X509Certificate>, authType: String) {}
-        override fun getAcceptedIssuers(): Array<X509Certificate> = arrayOf()
-    })
-    private val trustAllSslFactory by lazy {
-        SSLContext.getInstance("TLS").apply { init(null, trustAllCerts, java.security.SecureRandom()) }.socketFactory
-    }
-    @SuppressLint("BadHostnameVerifier")
-    private val trustAllHostVerifier = HostnameVerifier { hostname, _ -> NetworkHelper.esIpPrivada(hostname) }
+    private val lanOkClient by lazy { TunnelManager.crearClienteLan(1500L, 4500L) }
 
     private val ipsConocidas = CopyOnWriteArrayList<String>()
     private val asicsConfirmados = ConcurrentHashMap.newKeySet<String>()
@@ -918,16 +902,38 @@ class AgentService : Service() {
         return map
     }
 
-    private fun abrirHttpConn(urlStr: String, timeoutConnect: Int, timeoutRead: Int): HttpURLConnection {
-        val conn = URL(urlStr).openConnection() as HttpURLConnection
-        if (conn is HttpsURLConnection) {
-            conn.sslSocketFactory = trustAllSslFactory
-            conn.hostnameVerifier = trustAllHostVerifier
+    private fun ejecutarOkHttpLan(
+        urlStr: String,
+        refererUrl: String,
+        httpMethod: String,
+        authHeader: String?,
+        bodyBytes: ByteArray,
+        contentType: String?,
+        timeoutMs: Int
+    ): Triple<Int, String, Map<String, String>> {
+        val cli = if (timeoutMs == 4500) lanOkClient else lanOkClient.newBuilder()
+            .connectTimeout(minOf(timeoutMs, 1500).toLong(), TimeUnit.MILLISECONDS)
+            .readTimeout(timeoutMs.toLong(), TimeUnit.MILLISECONDS)
+            .build()
+        val rb = Request.Builder()
+            .url(urlStr)
+            .header("User-Agent", "Mozilla/5.0")
+            .header("Referer", refererUrl)
+        if (!authHeader.isNullOrEmpty()) rb.header("Authorization", authHeader)
+        if (httpMethod == "POST") {
+            val mt = (contentType ?: "application/json").toMediaTypeOrNull()
+            rb.post(bodyBytes.toRequestBody(mt))
+        } else {
+            rb.get()
         }
-        conn.instanceFollowRedirects = false
-        conn.connectTimeout = timeoutConnect
-        conn.readTimeout = timeoutRead
-        return conn
+        cli.newCall(rb.build()).execute().use { resp ->
+            val hdrs = mapOf(
+                "www-authenticate" to (resp.header("WWW-Authenticate") ?: ""),
+                "location" to (resp.header("Location") ?: "")
+            )
+            val txt = if (resp.code == 200) (resp.body?.string() ?: "") else ""
+            return Triple(resp.code, txt, hdrs)
+        }
     }
 
     private fun peticionHttp(
@@ -962,27 +968,14 @@ class AgentService : Service() {
         val creds = credencialesParaIp(ip)
         for (scheme in listOf("http", "https")) {
             val urlStr = "$scheme://$ip$uriPath"
+            val refUrl = "$scheme://$ip/"
             var intentarHttps = false
             for ((usr, pwd) in creds) {
-                var conn1: HttpURLConnection? = null
-                var conn2: HttpURLConnection? = null
                 try {
-                    conn1 = abrirHttpConn(urlStr, minOf(timeoutMs, 1500), timeoutMs).apply {
-                        requestMethod = httpMethod
-                        setRequestProperty("User-Agent", "Mozilla/5.0")
-                        setRequestProperty("Referer", "$scheme://$ip/")
-                        if (httpMethod == "POST") {
-                            doOutput = true
-                            if (contentType != null) setRequestProperty("Content-Type", contentType)
-                            outputStream.use { it.write(bodyBytes) }
-                        }
-                    }
-                    val code1 = conn1.responseCode
-                    if (code1 == 200) {
-                        return conn1.inputStream.bufferedReader().readText()
-                    }
+                    val (code1, body1, hdrs1) = ejecutarOkHttpLan(urlStr, refUrl, httpMethod, null, bodyBytes, contentType, timeoutMs)
+                    if (code1 == 200) return body1
                     if (code1 in listOf(301, 302, 307, 308)) {
-                        val loc = conn1.getHeaderField("Location") ?: ""
+                        val loc = hdrs1["location"] ?: ""
                         if (scheme == "http" && loc.lowercase().startsWith("https://")) {
                             intentarHttps = true
                             break
@@ -990,7 +983,7 @@ class AgentService : Service() {
                     }
                     if (code1 != 401) break
 
-                    val wwwAuth = (conn1.getHeaderField("WWW-Authenticate") ?: "").trim()
+                    val wwwAuth = (hdrs1["www-authenticate"] ?: "").trim()
                     val wwwLower = wwwAuth.lowercase()
                     val authStr = when {
                         wwwLower.startsWith("digest") -> {
@@ -1022,21 +1015,8 @@ class AgentService : Service() {
                     }
                     if (authStr.isEmpty()) continue
 
-                    conn2 = abrirHttpConn(urlStr, minOf(timeoutMs, 2000), timeoutMs).apply {
-                        requestMethod = httpMethod
-                        setRequestProperty("User-Agent", "Mozilla/5.0")
-                        setRequestProperty("Referer", "$scheme://$ip/")
-                        setRequestProperty("Authorization", authStr)
-                        if (httpMethod == "POST") {
-                            doOutput = true
-                            if (contentType != null) setRequestProperty("Content-Type", contentType)
-                            outputStream.use { it.write(bodyBytes) }
-                        }
-                    }
-                    val code2 = conn2.responseCode
-                    if (code2 == 200) {
-                        return conn2.inputStream.bufferedReader().readText()
-                    }
+                    val (code2, body2, _) = ejecutarOkHttpLan(urlStr, refUrl, httpMethod, authStr, bodyBytes, contentType, timeoutMs)
+                    if (code2 == 200) return body2
                     if (code2 != 401) break
                 } catch (_: java.net.ConnectException) {
                     intentarHttps = true
@@ -1046,9 +1026,6 @@ class AgentService : Service() {
                     break
                 } catch (_: Exception) {
                     continue
-                } finally {
-                    try { conn1?.disconnect() } catch (_: Exception) {}
-                    try { conn2?.disconnect() } catch (_: Exception) {}
                 }
             }
             if (!intentarHttps) break
@@ -1966,26 +1943,20 @@ class AgentService : Service() {
                                 }
                                 if (puertoWeb != 0) {
                                     val schemeW = if (puertoWeb == 443) "https" else "http"
-                                    var cProbe: HttpURLConnection? = null
                                     try {
-                                        cProbe = abrirHttpConn("$schemeW://$ip/cgi-bin/stats.cgi", 900, 1500).apply {
-                                            requestMethod = "GET"
-                                            setRequestProperty("User-Agent", "Mozilla/5.0")
-                                        }
-                                        val codeP = cProbe.responseCode
-                                        val wwwL = (cProbe.getHeaderField("WWW-Authenticate") ?: "").lowercase()
+                                        val (codeP, bodyP, hdrsP) = ejecutarOkHttpLan(
+                                            "$schemeW://$ip/cgi-bin/stats.cgi", "$schemeW://$ip/", "GET", null, ByteArray(0), null, 1500
+                                        )
+                                        val wwwL = (hdrsP["www-authenticate"] ?: "").lowercase()
                                         if (listOf("antminer", "bitmain", "whatsminer", "avalon", "vnish", "braiins", "luxos", "cgminer", "bmminer").any { wwwL.contains(it) }) {
                                             esAsic = true
                                         } else if (codeP == 200) {
-                                            val txtL = cProbe.inputStream.bufferedReader().readText().take(1024).lowercase()
+                                            val txtL = bodyP.take(1024).lowercase()
                                             if (listOf("stats", "minertype", "miner_count", "antminer", "cgminer", "bmminer", "whatsminer", "btminer").any { txtL.contains(it) }) {
                                                 esAsic = true
                                             }
                                         }
-                                    } catch (_: Exception) {
-                                    } finally {
-                                        try { cProbe?.disconnect() } catch (_: Exception) {}
-                                    }
+                                    } catch (_: Exception) {}
                                     if (!esAsic) {
                                         for (epW in listOf("stats.cgi", "summary.cgi", "get_system_info.cgi", "api/v1/info")) {
                                             val cgi = peticionHttp(ip, epW, timeoutMs = 1600)
