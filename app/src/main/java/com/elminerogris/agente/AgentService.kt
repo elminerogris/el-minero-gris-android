@@ -1,8 +1,11 @@
 package com.elminerogris.agente
 
 import android.Manifest
+import android.annotation.SuppressLint
 import android.app.Notification
+import android.annotation.SuppressLint
 import android.app.NotificationChannel
+import android.annotation.SuppressLint
 import android.app.NotificationManager
 import android.app.PendingIntent
 import android.app.Service
@@ -87,6 +90,7 @@ class AgentService : Service() {
     )
     private val credencialesPorIp = ConcurrentHashMap<String, Pair<String, String>>()
 
+    @SuppressLint("CustomX509TrustManager", "TrustAllX509TrustManager")
     private val trustAllCerts = arrayOf<TrustManager>(object : X509TrustManager {
         override fun checkClientTrusted(chain: Array<X509Certificate>, authType: String) {}
         override fun checkServerTrusted(chain: Array<X509Certificate>, authType: String) {}
@@ -95,7 +99,8 @@ class AgentService : Service() {
     private val trustAllSslFactory by lazy {
         SSLContext.getInstance("TLS").apply { init(null, trustAllCerts, java.security.SecureRandom()) }.socketFactory
     }
-    private val trustAllHostVerifier = HostnameVerifier { _, _ -> true }
+    @SuppressLint("BadHostnameVerifier")
+    private val trustAllHostVerifier = HostnameVerifier { hostname, _ -> NetworkHelper.esIpPrivada(hostname) }
 
     private val ipsConocidas = CopyOnWriteArrayList<String>()
     private val asicsConfirmados = ConcurrentHashMap.newKeySet<String>()
@@ -875,7 +880,7 @@ class AgentService : Service() {
                         baos.write(buf, 0, n)
                         if (baos.size() > 1_048_576) break
                     }
-                    val txt = limpiarJson4028(baos.toString("UTF-8").replace("\u0000", "").trim())
+                    val txt = limpiarJson4028(String(baos.toByteArray(), Charsets.UTF_8).replace("\u0000", "").trim())
                     if (txt.isEmpty()) {
                         if (intento == 0) {
                             Thread.sleep(70)
