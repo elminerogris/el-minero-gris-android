@@ -724,7 +724,8 @@ class AgentService : Service() {
         prefs: SharedPreferences,
         fmtHora: SimpleDateFormat,
         ejecutarOrdenes: Boolean = true
-    ) = collectMutex.withLock {
+    ) {
+        collectMutex.withLock {
         // Consultar únicamente las IPs objetivo (base y confirmadas)
         val objetivosConsulta = ipsConocidas.toList()
         AgentKeepAlive.registrarLatido(this@AgentService)
@@ -832,6 +833,7 @@ class AgentService : Service() {
                     procesarComandos(ordenes, apiKey, subnet, ipsBase)
                 }
             }
+        }
         }
     }
 

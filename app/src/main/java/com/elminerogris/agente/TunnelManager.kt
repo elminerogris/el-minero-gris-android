@@ -380,7 +380,8 @@ class TunnelManager(
         fun extraer(campo: String): String? {
             val regex = Regex("""$campo=(?:"([^"]*)"|([^,\s]*))""", RegexOption.IGNORE_CASE)
             val m = regex.find(wwwAuth) ?: return null
-            return m.groupValues[1].ifEmpty { m.groupValues[2] }.ifEmpty { null }
+            val v = m.groupValues[1].ifEmpty { m.groupValues[2] }
+            return if (v.isEmpty()) null else v
         }
         val realm = extraer("realm") ?: return null
         val nonce = extraer("nonce") ?: return null
