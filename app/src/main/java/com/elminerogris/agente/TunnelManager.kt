@@ -378,8 +378,9 @@ class TunnelManager(
 
     private fun construirDigestHeader(wwwAuth: String, method: String, uri: String, user: String, pass: String): String? {
         fun extraer(campo: String): String? {
-            val regex = Regex("""$campo="([^"]+)"""")
-            return regex.find(wwwAuth)?.groupValues?.getOrNull(1)
+            val regex = Regex("""$campo=(?:"([^"]*)"|([^,\s]*))""", RegexOption.IGNORE_CASE)
+            val m = regex.find(wwwAuth) ?: return null
+            return m.groupValues[1].ifEmpty { m.groupValues[2] }.ifEmpty { null }
         }
         val realm = extraer("realm") ?: return null
         val nonce = extraer("nonce") ?: return null
@@ -423,7 +424,7 @@ class TunnelManager(
         var ocupada = false
         try {
             Socket().use { s ->
-                s.connect(InetSocketAddress(ip, 4028), 350)
+                s.connect(InetSocketAddress(ip, 4028), 700)
                 ocupada = true
             }
         } catch (_: Exception) {}
@@ -433,12 +434,16 @@ class TunnelManager(
             try {
                 conn = (URL("http://$ip/cgi-bin/stats.cgi").openConnection() as HttpURLConnection).apply {
                     requestMethod = "GET"
-                    connectTimeout = 1200
-                    readTimeout = 1200
+                    connectTimeout = 1400
+                    readTimeout = 1400
                 }
-                if (conn.responseCode == 200) {
-                    val txt = conn.inputStream.bufferedReader().readText()
-                    if (txt.contains("STATS") || txt.contains("minertype") || txt.contains("antminer") || txt.contains("Antminer")) {
+                val code = conn.responseCode
+                val wwwL = (conn.getHeaderField("WWW-Authenticate") ?: "").lowercase()
+                if (listOf("antminer", "bitmain", "whatsminer", "avalon", "vnish", "braiins", "luxos", "cgminer", "bmminer").any { wwwL.contains(it) }) {
+                    ocupada = true
+                } else if (code == 200) {
+                    val txt = conn.inputStream.bufferedReader().readText().lowercase()
+                    if (listOf("stats", "minertype", "antminer", "cgminer", "bmminer").any { txt.contains(it) }) {
                         ocupada = true
                     }
                 }

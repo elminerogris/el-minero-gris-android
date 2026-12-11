@@ -20,7 +20,8 @@ object NetworkHelper {
         val transporte: String, // "Ethernet", "Wi-Fi", "LAN", "Sin red LAN"
         val ipLocal: String,
         val subred24: String?,
-        val gateway: String
+        val gateway: String,
+        val subredesEscaneo: List<String> = emptyList()
     )
 
     @Suppress("DEPRECATION")
@@ -48,12 +49,14 @@ object NetworkHelper {
 
                     val lp = cm.getLinkProperties(net) ?: continue
                     var ipLocal = ""
+                    var prefixLen = 24
                     for (la in lp.linkAddresses) {
                         val addr = la.address
                         if (addr is Inet4Address && !addr.isLoopbackAddress) {
                             val host = addr.hostAddress ?: ""
                             if (esIpPrivada(host)) {
                                 ipLocal = host
+                                prefixLen = la.prefixLength
                                 break
                             }
                         }
@@ -71,6 +74,7 @@ object NetworkHelper {
 
                     val partes = ipLocal.split(".")
                     val sub24 = if (partes.size == 4) "${partes[0]}.${partes[1]}.${partes[2]}" else null
+                    val subredes = calcularSubredes24(ipLocal, prefixLen)
                     val transp = if (caps.hasTransport(NetworkCapabilities.TRANSPORT_ETHERNET)) "Ethernet" else "Wi-Fi"
 
                     return LanInfo(
@@ -78,7 +82,8 @@ object NetworkHelper {
                         transporte = transp,
                         ipLocal = ipLocal,
                         subred24 = sub24,
-                        gateway = gw
+                        gateway = gw,
+                        subredesEscaneo = subredes
                     )
                 }
             } catch (_: Exception) {}
@@ -94,7 +99,8 @@ object NetworkHelper {
                 transporte = "LAN",
                 ipLocal = ipFallback,
                 subred24 = sub24,
-                gateway = ""
+                gateway = "",
+                subredesEscaneo = if (sub24 != null) listOf(sub24) else emptyList()
             )
         }
 
@@ -136,12 +142,34 @@ object NetworkHelper {
         }
     }
 
+    private fun calcularSubredes24(ipLocal: String, prefixLen: Int): List<String> {
+        val partes = ipLocal.split(".").mapNotNull { it.toIntOrNull() }
+        if (partes.size != 4) return emptyList()
+        val propia = "${partes[0]}.${partes[1]}.${partes[2]}"
+        if (prefixLen >= 24 || prefixLen < 21) return listOf(propia)
+        val ipInt = (partes[0] shl 24) or (partes[1] shl 16) or (partes[2] shl 8) or partes[3]
+        val mask = (-1) shl (32 - prefixLen)
+        val netBase = ipInt and mask
+        val totalBloques = 1 shl (24 - prefixLen)
+        val res = mutableListOf(propia)
+        for (i in 0 until minOf(totalBloques, 8)) {
+            val b = netBase + (i shl 8)
+            val sub = "${(b ushr 24) and 0xFF}.${(b ushr 16) and 0xFF}.${(b ushr 8) and 0xFF}"
+            if (sub != propia) res.add(sub)
+        }
+        return res
+    }
+
     private fun obtenerIpPrivadaPorInterfaz(): String {
         try {
             val ifaces = NetworkInterface.getNetworkInterfaces() ?: return ""
             while (ifaces.hasMoreElements()) {
                 val iface = ifaces.nextElement()
                 if (!iface.isUp || iface.isLoopback) continue
+                val n = (iface.name ?: "").lowercase()
+                if (n.startsWith("lo") || n.startsWith("tun") || n.startsWith("tap") ||
+                    n.startsWith("ppp") || n.startsWith("rmnet") || n.startsWith("ccmni") ||
+                    n.startsWith("pdp") || n.startsWith("clat") || n.startsWith("v4-")) continue
                 val addrs = iface.inetAddresses
                 while (addrs.hasMoreElements()) {
                     val addr = addrs.nextElement()
