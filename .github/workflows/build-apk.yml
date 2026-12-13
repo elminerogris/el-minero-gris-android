@@ -36,7 +36,8 @@ jobs:
 
       - name: Decodificar Keystore de firma fija
         run: |
-          echo "${{ secrets.KEYSTORE_BASE64 }}" | base64 -d > app/keystore.jks
+          printf '%s' "${{ secrets.KEYSTORE_BASE64 }}" | tr -d '[:space:]' | base64 -d > app/keystore.jks
+          test -s app/keystore.jks
 
       - name: Compilar APK Directo y Bundle AAB Google Play firmados
         env:
