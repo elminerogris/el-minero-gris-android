@@ -73,8 +73,14 @@ jobs:
 
       - name: Renombrar artefactos de lanzamiento
         run: |
-          cp app/build/outputs/apk/direct/release/app-direct-release.apk MinerGris.apk
-          cp app/build/outputs/bundle/play/release/app-play-release.aab MinerGris-GooglePlay.aab
+          APK_SRC=$(find app/build/outputs/apk -type f -name "*.apk" | head -n 1)
+          AAB_SRC=$(find app/build/outputs/bundle -type f -name "*.aab" | head -n 1)
+          echo "APK encontrado: $APK_SRC"
+          echo "AAB encontrado: $AAB_SRC"
+          test -n "$APK_SRC" && test -f "$APK_SRC"
+          test -n "$AAB_SRC" && test -f "$AAB_SRC"
+          cp "$APK_SRC" MinerGris.apk
+          cp "$AAB_SRC" MinerGris-GooglePlay.aab
           cp MinerGris.apk ElMineroGris.apk
           cp MinerGris.apk ElMineroGris-Agente.apk
           cp MinerGris-GooglePlay.aab ElMineroGris.aab
