@@ -17,11 +17,13 @@ android {
 
     signingConfigs {
         create("release") {
-            val ksFile = file("keystore.jks")
-            if (ksFile.exists()) {
+            val ksFile = listOf("keystore.jks", "grissystems-upload.jks")
+                .map(::file)
+                .firstOrNull { it.exists() }
+            if (ksFile != null) {
                 storeFile = ksFile
                 storePassword = System.getenv("KEYSTORE_PASSWORD") ?: ""
-                keyAlias = System.getenv("KEY_ALIAS") ?: "emgkey"
+                keyAlias = System.getenv("KEY_ALIAS") ?: "elminerogris"
                 keyPassword = System.getenv("KEY_PASSWORD") ?: ""
             }
         }

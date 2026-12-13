@@ -1,0 +1,12 @@
+*.jks
+*.keystore
+.gradle/
+build/
+app/build/
+local.properties
+.idea/
+*.iml
+version.json
+ElMineroGris.apk
+ElMineroGris.aab
+ElMineroGris-Agente.apk
