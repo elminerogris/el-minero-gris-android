@@ -25,7 +25,6 @@ import android.os.Build
 import android.os.IBinder
 import android.os.PowerManager
 import androidx.core.content.ContextCompat
-import androidx.core.content.FileProvider
 import kotlinx.coroutines.*
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.Semaphore
@@ -35,7 +34,6 @@ import org.json.JSONArray
 import org.json.JSONObject
 import java.io.ByteArrayOutputStream
 import java.io.File
-import java.io.FileOutputStream
 import java.io.OutputStreamWriter
 import java.net.HttpURLConnection
 import java.net.InetSocketAddress
@@ -63,7 +61,6 @@ class AgentService : Service() {
     private val scope = CoroutineScope(Dispatchers.IO + SupervisorJob())
     private val urlNube = "https://elminerogris.com/api/recibir_datos"
     private val urlLogs = "https://elminerogris.com/api/recibir_logs"
-    private val urlVersion = "https://elminerogris.com/api/agente/apk_version"
 
     private val scanMutex = Mutex()
     private val collectMutex = Mutex()
@@ -89,7 +86,6 @@ class AgentService : Service() {
     private val fallosPorIp = ConcurrentHashMap<String, Int>()
     private val cacheInfoEstatica = ConcurrentHashMap<String, MutableMap<String, Any>>()
     private var ultimoEscaneoAuto = 0L
-    private var ultimoCheckUpdate = 0L
     private var ultimoIntentoReconexionRed = 0L
     private var ultimaRedClave = ""
     private var ultimaRouterMacPref = ""
@@ -361,7 +357,7 @@ class AgentService : Service() {
         try {
             if (wakeLock == null) {
                 val pm = getSystemService(Context.POWER_SERVICE) as? PowerManager
-                wakeLock = pm?.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "ElMineroGris::AgentWakeLock")
+                wakeLock = pm?.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "MinerGris::AgentWakeLock")
                 wakeLock?.setReferenceCounted(false)
             }
             if (wakeLock?.isHeld == false) wakeLock?.acquire()
@@ -376,7 +372,7 @@ class AgentService : Service() {
                     @Suppress("DEPRECATION")
                     WifiManager.WIFI_MODE_FULL_HIGH_PERF
                 }
-                wifiLock = wm?.createWifiLock(mode, "ElMineroGris::AgentWifiLock")
+                wifiLock = wm?.createWifiLock(mode, "MinerGris::AgentWifiLock")
                 wifiLock?.setReferenceCounted(false)
             }
             if (wifiLock?.isHeld == false) wifiLock?.acquire()
@@ -544,7 +540,7 @@ class AgentService : Service() {
     private fun crearNotificacion(texto: String): Notification {
         val channelId = "emg_agent_channel"
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            val ch = NotificationChannel(channelId, "El Minero Gris Agente", NotificationManager.IMPORTANCE_LOW)
+            val ch = NotificationChannel(channelId, "MinerGris · Agente 24/7", NotificationManager.IMPORTANCE_LOW)
             getSystemService(NotificationManager::class.java).createNotificationChannel(ch)
         }
 
@@ -564,10 +560,13 @@ class AgentService : Service() {
             @Suppress("DEPRECATION")
             Notification.Builder(this)
         }
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
+            builder.setColor(0xFF3366FF.toInt())
+        }
         return builder
-            .setContentTitle("El Minero Gris Agente")
+            .setContentTitle("MinerGris · Agente Local")
             .setContentText(texto)
-            .setSmallIcon(R.mipmap.ic_launcher)
+            .setSmallIcon(R.drawable.ic_stat_minergris)
             .setContentIntent(contentIntent)
             .setOngoing(true)
             .build()
@@ -606,90 +605,6 @@ class AgentService : Service() {
                 gpsLon = (mejor.longitude * 1_000_000.0).roundToInt() / 1_000_000.0
                 ultimaLecturaGps = ahora
             }
-        } catch (_: Exception) {}
-    }
-
-    private fun verificarYDescargarUpdate(forzar: Boolean = false) {
-        val ahora = System.currentTimeMillis() / 1000L
-        if (!forzar && (ahora - ultimoCheckUpdate) < 21600L) return
-        ultimoCheckUpdate = ahora
-
-        var conn: HttpURLConnection? = null
-        var dlConn: HttpURLConnection? = null
-        try {
-            conn = (URL(urlVersion).openConnection() as HttpURLConnection).apply {
-                requestMethod = "GET"
-                connectTimeout = 6000
-                readTimeout = 6000
-            }
-            if (conn.responseCode != 200) return
-            val info = JSONObject(conn.inputStream.bufferedReader().readText())
-            val nubeCode = info.optInt("version_code", 1)
-            val nubeName = info.optString("version_name", "1.0")
-            val apkUrl = info.optString("apk_url", "")
-            if (apkUrl.isEmpty()) return
-
-            val pInfo = packageManager.getPackageInfo(packageName, 0)
-            val localCode = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
-                pInfo.longVersionCode.toInt()
-            } else {
-                @Suppress("DEPRECATION")
-                pInfo.versionCode
-            }
-            if (nubeCode <= localCode) return
-
-            dlConn = (URL(apkUrl).openConnection() as HttpURLConnection).apply {
-                connectTimeout = 15000
-                readTimeout = 30000
-            }
-            if (dlConn.responseCode != 200) return
-            val outFile = File(cacheDir, "ElMineroGris-Update.apk")
-            dlConn.inputStream.use { input ->
-                FileOutputStream(outFile).use { output -> input.copyTo(output) }
-            }
-            mostrarNotificacionUpdate(outFile, nubeName)
-        } catch (_: Exception) {
-        } finally {
-            try { conn?.disconnect() } catch (_: Exception) {}
-            try { dlConn?.disconnect() } catch (_: Exception) {}
-        }
-    }
-
-    private fun mostrarNotificacionUpdate(file: File, versionName: String) {
-        try {
-            val channelId = "emg_update_channel"
-            val nm = getSystemService(NotificationManager::class.java) ?: return
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                val ch = NotificationChannel(channelId, "Actualizaciones El Minero Gris", NotificationManager.IMPORTANCE_HIGH)
-                nm.createNotificationChannel(ch)
-            }
-            val uri = FileProvider.getUriForFile(this, "$packageName.fileprovider", file)
-            val installIntent = Intent(Intent.ACTION_VIEW).apply {
-                setDataAndType(uri, "application/vnd.android.package-archive")
-                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-            }
-            val flags = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
-                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-            } else {
-                PendingIntent.FLAG_UPDATE_CURRENT
-            }
-            val pendingIntent = PendingIntent.getActivity(this, 202, installIntent, flags)
-
-            val builder = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                Notification.Builder(this, channelId)
-            } else {
-                @Suppress("DEPRECATION")
-                Notification.Builder(this)
-            }
-            val notif = builder
-                .setContentTitle("⬆️ Actualización v$versionName lista")
-                .setContentText("Toca aquí para instalar la nueva versión del Agente")
-                .setSmallIcon(R.mipmap.ic_launcher)
-                .setContentIntent(pendingIntent)
-                .setAutoCancel(true)
-                .build()
-            nm.notify(2, notif)
         } catch (_: Exception) {}
     }
 
@@ -770,7 +685,7 @@ class AgentService : Service() {
                     }
                 }
 
-                verificarYDescargarUpdate(forzar = false)
+                UpdateManager.verificarEnSegundoPlano(this@AgentService, forzar = false)
                 actualizarGpsSiCorresponde(prefs)
 
                 val ahora = System.currentTimeMillis() / 1000L
@@ -2135,7 +2050,7 @@ class AgentService : Service() {
 
             when {
                 accion == "update_apk" -> {
-                    verificarYDescargarUpdate(forzar = true)
+                    UpdateManager.verificarEnSegundoPlano(this@AgentService, forzar = true)
                 }
                 accion == "ping_pools" -> {
                     val reporte = diagnosticoRedPools()

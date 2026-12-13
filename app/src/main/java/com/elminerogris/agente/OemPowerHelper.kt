@@ -31,7 +31,7 @@ object OemPowerHelper {
             listOf("xiaomi", "redmi", "poco").any { texto.contains(it) } -> OemProfile(
                 marcaDisplay = "Xiaomi / Redmi / POCO",
                 requierePasoExtra = true,
-                resumenPasos = "1) Activa 'Inicio automático'.\n2) En Ahorro de batería elige 'Sin restricciones'.\n3) Abre Recientes y pon el candado 🔒 en El Minero Gris.",
+                resumenPasos = "1) Activa 'Inicio automático'.\n2) En Ahorro de batería elige 'Sin restricciones'.\n3) Abre Recientes y pon el candado 🔒 en MinerGris.",
                 intentsCandidatos = listOf(
                     compIntent("com.miui.securitycenter", "com.miui.permcenter.autostart.AutoStartManagementActivity"),
                     compIntent("com.miui.securitycenter", "com.miui.powercenter.PowerSettings")
@@ -40,7 +40,7 @@ object OemPowerHelper {
             texto.contains("samsung") -> OemProfile(
                 marcaDisplay = "Samsung OneUI",
                 requierePasoExtra = true,
-                resumenPasos = "1) En Batería de la app elige 'No restringido'.\n2) En Cuidado del dispositivo → Batería → Límites en segundo plano → 'Apps que nunca se suspenden', agrega El Minero Gris.",
+                resumenPasos = "1) En Batería de la app elige 'No restringido'.\n2) En Cuidado del dispositivo → Batería → Límites en segundo plano → 'Apps que nunca se suspenden', agrega MinerGris.",
                 intentsCandidatos = listOf(
                     compIntent("com.samsung.android.lool", "com.samsung.android.sm.battery.ui.BatteryActivity"),
                     compIntent("com.samsung.android.sm_cn", "com.samsung.android.sm.battery.ui.BatteryActivity")
@@ -49,7 +49,7 @@ object OemPowerHelper {
             listOf("huawei", "honor").any { texto.contains(it) } -> OemProfile(
                 marcaDisplay = "Huawei / Honor",
                 requierePasoExtra = true,
-                resumenPasos = "1) Entra a 'Inicio de aplicaciones'.\n2) Desactiva 'Gestionar automáticamente' en El Minero Gris y deja activados los 3 interruptores (Inicio automático, secundario y segundo plano).",
+                resumenPasos = "1) Entra a 'Inicio de aplicaciones'.\n2) Desactiva 'Gestionar automáticamente' en MinerGris y deja activados los 3 interruptores (Inicio automático, secundario y segundo plano).",
                 intentsCandidatos = listOf(
                     compIntent("com.huawei.systemmanager", "com.huawei.systemmanager.startupmgr.ui.StartupNormalAppListActivity"),
                     compIntent("com.huawei.systemmanager", "com.huawei.systemmanager.optimize.process.ProtectActivity"),
@@ -79,7 +79,7 @@ object OemPowerHelper {
             texto.contains("asus") -> OemProfile(
                 marcaDisplay = "ASUS",
                 requierePasoExtra = true,
-                resumenPasos = "Permite El Minero Gris en Administrador de inicio automático (Auto-start Manager) y pon Batería sin restricciones.",
+                resumenPasos = "Permite MinerGris en Administrador de inicio automático (Auto-start Manager) y pon Batería sin restricciones.",
                 intentsCandidatos = listOf(
                     compIntent("com.asus.mobilemanager", "com.asus.mobilemanager.autostart.AutoStartActivity")
                 )

@@ -61,8 +61,7 @@ class MainActivity : AppCompatActivity() {
 
     private val urlPanel = "https://elminerogris.com/login"
     private val urlLogin = "https://elminerogris.com/api/agente/login"
-    private val urlVersion = "https://elminerogris.com/api/agente/apk_version"
-    private var apkUpdateUrl = ""
+    private val urlHealthCheck = "https://elminerogris.com/api/agente/apk_version"
     private var mostrandoFormularioLogin = false
     private var actualizandoSwitchInterno = false
     private var esTemaClaro = false
@@ -73,6 +72,8 @@ class MainActivity : AppCompatActivity() {
     private lateinit var webProgressBar: ProgressBar
     private lateinit var panelLayout: FrameLayout
     private lateinit var panelOfflineView: LinearLayout
+    private var splashOverlay: FrameLayout? = null
+    private var splashOcultado = false
     private var webErrorMainFrame = false
     private var fileUploadCallback: ValueCallback<Array<Uri>>? = null
     private lateinit var scrollAgente: ScrollView
@@ -86,6 +87,7 @@ class MainActivity : AppCompatActivity() {
     private lateinit var txtTopSub: TextView
     private lateinit var txtTopPill: TextView
     private lateinit var txtHerramientasLabel: TextView
+    private lateinit var txtFooterMarca: TextView
     private lateinit var txtOfflineTitulo: TextView
     private lateinit var txtOfflineDesc: TextView
     private lateinit var btnOfflineReintentar: Button
@@ -254,13 +256,13 @@ class MainActivity : AppCompatActivity() {
             layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
         }
         txtTopTitulo = TextView(this).apply {
-            text = "Agente Local"
+            text = "MinerGris · Agente"
             textSize = 16.5f
             setTypeface(null, Typeface.BOLD)
             setTextColor(Color.WHITE)
         }
         txtTopSub = TextView(this).apply {
-            text = "Puente de red · v$versionLocalName"
+            text = "Gris Systems · v$versionLocalName"
             textSize = 11.2f
             setTextColor(Color.parseColor("#9499B0"))
         }
@@ -725,7 +727,7 @@ class MainActivity : AppCompatActivity() {
         }
 
         btnActualizar = Button(this).apply {
-            text = "🔄   Buscar actualizaciones de la app"
+            text = UpdateManager.etiquetaBotonInicial()
             isAllCaps = false
             textSize = 13.5f
             setTypeface(null, Typeface.BOLD)
@@ -750,9 +752,18 @@ class MainActivity : AppCompatActivity() {
         }
         btnVerLog.setOnClickListener { mostrarHistorialLogDialog() }
 
+        txtFooterMarca = TextView(this).apply {
+            text = "MinerGris v$versionLocalName · Gris Systems"
+            textSize = 11.2f
+            gravity = Gravity.CENTER
+            setTextColor(Color.parseColor("#64748B"))
+            setPadding(0, 18.dp(), 0, 4.dp())
+        }
+
         root.addView(btnDiagnostico)
         root.addView(btnActualizar)
         root.addView(btnVerLog)
+        root.addView(txtFooterMarca)
 
         scroll.addView(root)
         scrollAgente = scroll
@@ -800,7 +811,7 @@ class MainActivity : AppCompatActivity() {
                 displayZoomControls = false
                 setSupportZoom(true)
                 cacheMode = WebSettings.LOAD_DEFAULT
-                userAgentString = "$userAgentString ElMineroGris-AndroidApp/1.0"
+                userAgentString = "$userAgentString MinerGris-AndroidApp/1.0 ElMineroGris-AndroidApp/1.0"
             }
             CookieManager.getInstance().setAcceptCookie(true)
             CookieManager.getInstance().setAcceptThirdPartyCookies(wv, true)
@@ -833,6 +844,7 @@ class MainActivity : AppCompatActivity() {
                     if (request?.isForMainFrame == true) {
                         webErrorMainFrame = true
                         panelOfflineView.visibility = View.VISIBLE
+                        ocultarSplashInicial()
                     }
                 }
 
@@ -841,12 +853,16 @@ class MainActivity : AppCompatActivity() {
                     if (!webErrorMainFrame) {
                         panelOfflineView.visibility = View.GONE
                     }
+                    ocultarSplashInicial()
                     sincronizarSesionDesdeWeb()
                 }
             }
             webChromeClient = object : WebChromeClient() {
                 override fun onProgressChanged(view: WebView?, newProgress: Int) {
                     webProgressBar.progress = newProgress
+                    if (newProgress >= 90) {
+                        ocultarSplashInicial()
+                    }
                     if (newProgress >= 100) {
                         webProgressBar.visibility = View.GONE
                     } else {
@@ -948,6 +964,67 @@ class MainActivity : AppCompatActivity() {
         panelLayout.addView(panelOfflineView)
         panelLayout.addView(webProgressBar)
 
+        val splash = FrameLayout(this).apply {
+            setBackgroundColor(Color.parseColor(if (esTemaClaro) "#F1F5F9" else "#0A0C12"))
+            layoutParams = FrameLayout.LayoutParams(
+                FrameLayout.LayoutParams.MATCH_PARENT,
+                FrameLayout.LayoutParams.MATCH_PARENT
+            )
+            isClickable = true
+            isFocusable = true
+
+            val centerCol = LinearLayout(this@MainActivity).apply {
+                orientation = LinearLayout.VERTICAL
+                gravity = Gravity.CENTER_HORIZONTAL
+                layoutParams = FrameLayout.LayoutParams(
+                    FrameLayout.LayoutParams.WRAP_CONTENT,
+                    FrameLayout.LayoutParams.WRAP_CONTENT,
+                    Gravity.CENTER
+                )
+            }
+            centerCol.addView(ImageView(this@MainActivity).apply {
+                setImageResource(R.drawable.logo_minergris)
+                layoutParams = LinearLayout.LayoutParams(92.dp(), 92.dp()).apply {
+                    bottomMargin = 14.dp()
+                }
+            })
+            centerCol.addView(TextView(this@MainActivity).apply {
+                text = "MinerGris"
+                textSize = 23f
+                letterSpacing = 0.04f
+                setTypeface(null, Typeface.BOLD)
+                setTextColor(Color.parseColor(if (esTemaClaro) "#0F172A" else "#FFFFFF"))
+                gravity = Gravity.CENTER
+            })
+            centerCol.addView(TextView(this@MainActivity).apply {
+                text = "ASIC & Farm Monitor"
+                textSize = 12.5f
+                setTextColor(Color.parseColor(if (esTemaClaro) "#64748B" else "#94A3B8"))
+                gravity = Gravity.CENTER
+                setPadding(0, 4.dp(), 0, 20.dp())
+            })
+            centerCol.addView(ProgressBar(this@MainActivity).apply {
+                isIndeterminate = true
+                layoutParams = LinearLayout.LayoutParams(26.dp(), 26.dp())
+            })
+            addView(centerCol)
+
+            addView(TextView(this@MainActivity).apply {
+                text = "GRIS SYSTEMS"
+                textSize = 11f
+                letterSpacing = 0.14f
+                setTypeface(null, Typeface.BOLD)
+                setTextColor(Color.parseColor(if (esTemaClaro) "#64748B" else "#475569"))
+                gravity = Gravity.CENTER
+                layoutParams = FrameLayout.LayoutParams(
+                    FrameLayout.LayoutParams.WRAP_CONTENT,
+                    FrameLayout.LayoutParams.WRAP_CONTENT,
+                    Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL
+                ).apply { bottomMargin = 28.dp() }
+            })
+        }
+        splashOverlay = splash
+
         val contentFrame = FrameLayout(this).apply {
             layoutParams = LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT,
@@ -955,6 +1032,7 @@ class MainActivity : AppCompatActivity() {
             )
             addView(panelLayout)
             addView(scrollAgente)
+            addView(splash)
         }
 
         mainLayout = LinearLayout(this).apply {
@@ -964,6 +1042,10 @@ class MainActivity : AppCompatActivity() {
         }
 
         setContentView(mainLayout)
+        scope.launch {
+            delay(3500L)
+            ocultarSplashInicial()
+        }
 
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
             override fun handleOnBackPressed() {
@@ -1114,18 +1196,13 @@ class MainActivity : AppCompatActivity() {
         }
 
         btnActualizar.setOnClickListener {
-            if (apkUpdateUrl.isNotEmpty()) {
-                iniciarFlujoActualizacion()
-            } else {
-                btnActualizar.text = "⏳ Verificando versión..."
-                verificarActualizacion(manual = true)
-            }
+            UpdateManager.manejarClickActualizar(this, btnActualizar, scope)
         }
 
         solicitarPermisoNotificaciones()
         asegurarActivoAlAbrir()
         actualizarTodoUI()
-        verificarActualizacion(manual = false)
+        UpdateManager.verificarSilenciosoAlIniciar(this, btnActualizar, scope)
     }
 
     /** Activa automáticamente el agente cada vez que el usuario abre la app con una cuenta vinculada. */
@@ -1201,7 +1278,7 @@ class MainActivity : AppCompatActivity() {
 
                 var conn: HttpURLConnection? = null
                 val nubeOk = try {
-                    conn = (URL(urlVersion).openConnection() as HttpURLConnection).apply {
+                    conn = (URL(urlHealthCheck).openConnection() as HttpURLConnection).apply {
                         requestMethod = "GET"
                         connectTimeout = 5000
                         readTimeout = 5000
@@ -1386,6 +1463,7 @@ class MainActivity : AppCompatActivity() {
         btnActualizar.setTextColor(Color.parseColor(greenAccent))
         btnVerLog.background = fondo(bgCard, 10, border)
         btnVerLog.setTextColor(Color.parseColor(txtSec))
+        txtFooterMarca.setTextColor(Color.parseColor(txtMuted))
     }
 
     private fun actualizarTodoUI() {
@@ -1569,7 +1647,21 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
+    private fun ocultarSplashInicial() {
+        val ov = splashOverlay ?: return
+        if (splashOcultado) return
+        splashOcultado = true
+        ov.animate()
+            .alpha(0f)
+            .setDuration(240L)
+            .withEndAction {
+                ov.visibility = View.GONE
+            }
+            .start()
+    }
+
     private fun cambiarVistaAgente(abrir: Boolean) {
+        ocultarSplashInicial()
         mostrandoAgente = abrir
         if (abrir) {
             panelLayout.visibility = View.GONE
@@ -1682,7 +1774,7 @@ class MainActivity : AppCompatActivity() {
                     connectTimeout = 5000
                     readTimeout = 5000
                     setRequestProperty("Cookie", cookies)
-                    setRequestProperty("User-Agent", "ElMineroGris-AndroidApp/1.0")
+                    setRequestProperty("User-Agent", "MinerGris-AndroidApp/1.0 ElMineroGris-AndroidApp/1.0")
                 }
                 val code = conn.responseCode
                 if (code == 401) {
@@ -1833,7 +1925,7 @@ class MainActivity : AppCompatActivity() {
             }
             .setNegativeButton("Copiar") { _, _ ->
                 val cm = getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
-                cm?.setPrimaryClip(ClipData.newPlainText("ElMineroGris Log", logTxt))
+                cm?.setPrimaryClip(ClipData.newPlainText("MinerGris Log", logTxt))
                 Toast.makeText(this, "Log copiado al portapapeles", Toast.LENGTH_SHORT).show()
             }
             .setPositiveButton("Cerrar", null)
@@ -1900,64 +1992,6 @@ class MainActivity : AppCompatActivity() {
             } else {
                 Toast.makeText(this@MainActivity, "❌ $resultado", Toast.LENGTH_LONG).show()
             }
-        }
-    }
-
-    private fun verificarActualizacion(manual: Boolean) {
-        scope.launch {
-            val info = withContext(Dispatchers.IO) { obtenerVersionNube() }
-            if (info == null) {
-                if (manual) btnActualizar.text = "🔄   Buscar actualizaciones de la app"
-                return@launch
-            }
-            val nubeCode = info.optInt("version_code", 1)
-            val nubeName = info.optString("version_name", "1.0")
-            val apkUrl = info.optString("apk_url", "")
-
-            val pInfo = packageManager.getPackageInfo(packageName, 0)
-            val localCode = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
-                pInfo.longVersionCode.toInt()
-            } else {
-                @Suppress("DEPRECATION")
-                pInfo.versionCode
-            }
-
-            if (nubeCode > localCode && apkUrl.isNotEmpty()) {
-                apkUpdateUrl = apkUrl
-                btnActualizar.text = "⬆️   Descargar nueva versión v$nubeName"
-            } else if (manual) {
-                btnActualizar.text = "✅   App actualizada (v$nubeName)"
-                delay(2500)
-                btnActualizar.text = "🔄   Buscar actualizaciones de la app"
-            }
-        }
-    }
-
-    private fun iniciarFlujoActualizacion() {
-        try {
-            val url = if (apkUpdateUrl.isNotEmpty()) apkUpdateUrl else "https://github.com/elminerogris/el-minero-gris-android/releases/latest/download/ElMineroGris.apk"
-            val intent = Intent(Intent.ACTION_VIEW, Uri.parse(url)).apply {
-                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-            }
-            startActivity(intent)
-        } catch (_: Exception) {
-            Toast.makeText(this, "No se pudo abrir el enlace de descarga", Toast.LENGTH_SHORT).show()
-        }
-    }
-
-    private fun obtenerVersionNube(): JSONObject? {
-        var conn: HttpURLConnection? = null
-        return try {
-            conn = (URL(urlVersion).openConnection() as HttpURLConnection).apply {
-                requestMethod = "GET"
-                connectTimeout = 6000
-                readTimeout = 6000
-            }
-            if (conn.responseCode == 200) JSONObject(conn.inputStream.bufferedReader().readText()) else null
-        } catch (_: Exception) {
-            null
-        } finally {
-            try { conn?.disconnect() } catch (_: Exception) {}
         }
     }
 

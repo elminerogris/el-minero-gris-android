@@ -8,11 +8,27 @@ android {
     compileSdk = 34
 
     defaultConfig {
-        applicationId = "com.elminerogris.agente"
+        applicationId = "com.grissystems.minergris"
         minSdk = 24
         targetSdk = 34
         versionCode = System.getenv("AUTO_VERSION_CODE")?.toIntOrNull() ?: 5
         versionName = System.getenv("AUTO_VERSION_NAME") ?: "1.4"
+    }
+
+    buildFeatures {
+        buildConfig = true
+    }
+
+    flavorDimensions += "distribucion"
+    productFlavors {
+        create("play") {
+            dimension = "distribucion"
+            buildConfigField("boolean", "ES_GOOGLE_PLAY", "true")
+        }
+        create("direct") {
+            dimension = "distribucion"
+            buildConfigField("boolean", "ES_GOOGLE_PLAY", "false")
+        }
     }
 
     signingConfigs {

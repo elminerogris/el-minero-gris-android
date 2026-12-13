@@ -1,4 +1,4 @@
-name: Compilar APK El Minero Gris
+name: Compilar MinerGris (APK + AAB Google Play)
 
 on:
   push:
@@ -15,7 +15,7 @@ jobs:
       - uses: actions/checkout@v4
 
       - name: Configurar Java 17
-        uses: actions/setup-java@v4
+        uses: gradle/actions/setup-java@v4
         with:
           distribution: 'temurin'
           java-version: '17'
@@ -38,33 +38,31 @@ jobs:
         run: |
           echo "${{ secrets.KEYSTORE_BASE64 }}" | base64 -d > app/keystore.jks
 
-      - name: Reparar formato PNG del icono
-        run: |
-          sudo apt-get update && sudo apt-get install -y imagemagick
-          rm -f app/src/main/res/mipmap-xxxhdpi/ic_launsdfsscher.png
-          convert app/src/main/res/mipmap-xxxhdpi/ic_launcher.png PNG32:app/src/main/res/mipmap-xxxhdpi/ic_launcher.png
-
-      - name: Compilar APK y Bundle AAB Release firmados
+      - name: Compilar APK Directo y Bundle AAB Google Play firmados
         env:
           AUTO_VERSION_CODE: ${{ steps.ver.outputs.code }}
           AUTO_VERSION_NAME: ${{ steps.ver.outputs.name }}
           KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
           KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
           KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
-        run: gradle assembleRelease bundleRelease --stacktrace
+        run: gradle assembleDirectRelease bundlePlayRelease --stacktrace
 
       - name: Renombrar artefactos de lanzamiento
         run: |
-          cp app/build/outputs/apk/release/app-release.apk ElMineroGris.apk
-          cp app/build/outputs/bundle/release/app-release.aab ElMineroGris.aab
-          cp ElMineroGris.apk ElMineroGris-Agente.apk
+          cp app/build/outputs/apk/direct/release/app-direct-release.apk MinerGris.apk
+          cp app/build/outputs/bundle/play/release/app-play-release.aab MinerGris-GooglePlay.aab
+          cp MinerGris.apk ElMineroGris.apk
+          cp MinerGris.apk ElMineroGris-Agente.apk
+          cp MinerGris-GooglePlay.aab ElMineroGris.aab
 
-      - name: Publicar en GitHub Releases (APK + AAB Google Play + version.json)
+      - name: Publicar en GitHub Releases (MinerGris APK + AAB Google Play + version.json)
         uses: softprops/action-gh-release@v2
         with:
           tag_name: latest
-          name: El Minero Gris - App Android
+          name: MinerGris (Gris Systems) - App Android
           files: |
+            MinerGris.apk
+            MinerGris-GooglePlay.aab
             ElMineroGris.apk
             ElMineroGris.aab
             ElMineroGris-Agente.apk

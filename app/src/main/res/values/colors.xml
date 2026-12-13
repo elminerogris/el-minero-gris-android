@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="mg_obsidian">#0A0C12</color>
+    <color name="mg_surface">#12141F</color>
+    <color name="mg_accent_blue">#3366FF</color>
+    <color name="mg_accent_cyan">#38BDF8</color>
+</resources>
