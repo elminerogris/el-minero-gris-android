@@ -37,15 +37,21 @@ jobs:
       - name: Decodificar Keystore de firma fija
         env:
           KS_B64: ${{ secrets.KEYSTORE_BASE64 }}
+          KS_PASS: ${{ secrets.KEYSTORE_PASSWORD }}
+          KS_ALIAS: ${{ secrets.KEY_ALIAS }}
         run: |
           CLEAN_B64=$(printf '%s' "$KS_B64" | tr -d '[:space:]')
           echo "Longitud KEYSTORE_BASE64 limpio: ${#CLEAN_B64} caracteres (esperado: 3720)"
           if [ -z "$CLEAN_B64" ]; then
-            echo "ERROR: KEYSTORE_BASE64 está vacío en Settings -> Secrets -> Actions"
+            echo "::error::KEYSTORE_BASE64 esta vacio en GitHub Secrets"
             exit 1
           fi
           printf '%s' "$CLEAN_B64" | base64 -d > app/keystore.jks
           test -s app/keystore.jks
+          if ! keytool -list -keystore app/keystore.jks -storepass "$KS_PASS" -alias "$KS_ALIAS" >/dev/null 2>&1; then
+            echo "::error::KEYSTORE_PASSWORD o KEY_ALIAS no coincide con app/keystore.jks"
+            exit 1
+          fi
 
       - name: Compilar APK Directo y Bundle AAB Google Play firmados
         env:
@@ -54,7 +60,16 @@ jobs:
           KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
           KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
           KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
-        run: gradle assembleDirectRelease bundlePlayRelease --stacktrace
+        run: |
+          set -o pipefail
+          if ! gradle assembleDirectRelease bundlePlayRelease --stacktrace 2>&1 | tee gradle_build.log; then
+            ERR_MSG=$(grep -E -A 6 "What went wrong:|FAILURE:|e: file://|Execution failed" gradle_build.log | head -n 30 | tr '\n' ' ')
+            if [ -z "$ERR_MSG" ]; then
+              ERR_MSG=$(tail -n 25 gradle_build.log | tr '\n' ' ')
+            fi
+            echo "::error::$ERR_MSG"
+            exit 1
+          fi
 
       - name: Renombrar artefactos de lanzamiento
         run: |
