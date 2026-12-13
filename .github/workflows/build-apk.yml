@@ -35,8 +35,16 @@ jobs:
           echo "{\"version_code\": $CODE, \"version_name\": \"$NAME\"}" > version.json
 
       - name: Decodificar Keystore de firma fija
+        env:
+          KS_B64: ${{ secrets.KEYSTORE_BASE64 }}
         run: |
-          printf '%s' "${{ secrets.KEYSTORE_BASE64 }}" | tr -d '[:space:]' | base64 -d > app/keystore.jks
+          CLEAN_B64=$(printf '%s' "$KS_B64" | tr -d '[:space:]')
+          echo "Longitud KEYSTORE_BASE64 limpio: ${#CLEAN_B64} caracteres (esperado: 3720)"
+          if [ -z "$CLEAN_B64" ]; then
+            echo "ERROR: KEYSTORE_BASE64 está vacío en Settings -> Secrets -> Actions"
+            exit 1
+          fi
+          printf '%s' "$CLEAN_B64" | base64 -d > app/keystore.jks
           test -s app/keystore.jks
 
       - name: Compilar APK Directo y Bundle AAB Google Play firmados
