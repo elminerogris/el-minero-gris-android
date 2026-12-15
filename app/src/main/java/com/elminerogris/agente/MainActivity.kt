@@ -37,6 +37,9 @@ import androidx.activity.OnBackPressedCallback
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.platform.ComposeView
+import androidx.compose.ui.platform.ViewCompositionStrategy
 import androidx.core.app.ActivityCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
@@ -81,6 +84,19 @@ class MainActivity : AppCompatActivity() {
     private var fileUploadCallback: ValueCallback<Array<Uri>>? = null
     private lateinit var scrollAgente: ScrollView
     private var mostrandoAgente: Boolean = false
+    private var mostrandoWebOverlay: Boolean = false
+    private lateinit var composeView: ComposeView
+    private lateinit var webHeaderBar: LinearLayout
+    private lateinit var btnCerrarWebOverlay: Button
+    private lateinit var txtWebOverlayTitle: TextView
+
+    // Estado reactivo 100% nativo para Compose UI
+    private val nativeUserState = mutableStateOf("")
+    private val nativeApiKeyState = mutableStateOf("")
+    private val nativeLightThemeState = mutableStateOf(false)
+    private val nativeAgentSnapshotState = mutableStateOf(AgentLocalSnapshot())
+    private val nativeTabState = mutableStateOf(AppTab.RESUMEN)
+    private val nativeSelectedMinerState = mutableStateOf<MineroItem?>(null)
 
     // Contenedores temáticos
     private lateinit var mainLayout: LinearLayout
@@ -963,9 +979,92 @@ class MainActivity : AppCompatActivity() {
             addView(btnOfflineAgente)
         }
 
-        panelLayout.addView(webView)
-        panelLayout.addView(panelOfflineView)
-        panelLayout.addView(webProgressBar)
+        webHeaderBar = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setBackgroundColor(Color.parseColor("#12141F"))
+            setPadding(12.dp(), 8.dp(), 12.dp(), 8.dp())
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            )
+
+            btnCerrarWebOverlay = Button(this@MainActivity).apply {
+                text = "← Volver a la app"
+                isAllCaps = false
+                textSize = 12.5f
+                setTypeface(null, Typeface.BOLD)
+                setTextColor(Color.parseColor("#60A5FA"))
+                background = fondo("#0A0C12", 8, "#25283A")
+                setPadding(12.dp(), 6.dp(), 12.dp(), 6.dp())
+                minimumHeight = 34.dp()
+                minHeight = 34.dp()
+                setOnClickListener { cerrarWebOverlay() }
+            }
+            txtWebOverlayTitle = TextView(this@MainActivity).apply {
+                text = "Herramientas Web"
+                textSize = 14f
+                setTypeface(null, Typeface.BOLD)
+                setTextColor(Color.WHITE)
+                setPadding(12.dp(), 0, 0, 0)
+            }
+            addView(btnCerrarWebOverlay)
+            addView(txtWebOverlayTitle)
+        }
+
+        val webInnerFrame = FrameLayout(this).apply {
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                0,
+                1f
+            )
+            addView(webView)
+            addView(panelOfflineView)
+            addView(webProgressBar)
+        }
+
+        val webWrap = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            layoutParams = FrameLayout.LayoutParams(
+                FrameLayout.LayoutParams.MATCH_PARENT,
+                FrameLayout.LayoutParams.MATCH_PARENT
+            )
+            addView(webHeaderBar)
+            addView(webInnerFrame)
+        }
+        panelLayout.addView(webWrap)
+        panelLayout.visibility = View.GONE
+        scrollAgente.visibility = View.GONE
+
+        composeView = ComposeView(this).apply {
+            setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
+            layoutParams = FrameLayout.LayoutParams(
+                FrameLayout.LayoutParams.MATCH_PARENT,
+                FrameLayout.LayoutParams.MATCH_PARENT
+            )
+            setContent {
+                MinerGrisAppRoot(
+                    context = this@MainActivity,
+                    username = nativeUserState.value,
+                    apiKey = nativeApiKeyState.value,
+                    isLightTheme = nativeLightThemeState.value,
+                    agentSnapshot = nativeAgentSnapshotState.value,
+                    selectedTab = nativeTabState.value,
+                    selectedMiner = nativeSelectedMinerState.value,
+                    onSelectTab = { nativeTabState.value = it },
+                    onSelectMiner = { nativeSelectedMinerState.value = it },
+                    onToggleTheme = { alternarTemaDesdeNativo() },
+                    onLoginSuccess = { resObj -> manejarLoginNativoExitoso(resObj) },
+                    onOpenAgenteLocal = { cambiarVistaAgente(true) },
+                    onToggleAgenteService = { activar -> alternarServicioAgenteNativo(activar) },
+                    onOpenWebPage = { ruta -> abrirWebOverlay(ruta) },
+                    onLogout = { limpiarSesionYDetenerAgente() },
+                    onShowToast = { msg ->
+                        runOnUiThread { Toast.makeText(this@MainActivity, msg, Toast.LENGTH_SHORT).show() }
+                    }
+                )
+            }
+        }
 
         val splash = FrameLayout(this).apply {
             setBackgroundColor(Color.parseColor(if (esTemaClaro) "#F1F5F9" else "#0A0C12"))
@@ -1033,6 +1132,7 @@ class MainActivity : AppCompatActivity() {
                 LinearLayout.LayoutParams.MATCH_PARENT,
                 LinearLayout.LayoutParams.MATCH_PARENT
             )
+            addView(composeView)
             addView(panelLayout)
             addView(scrollAgente)
             addView(splash)
@@ -1045,17 +1145,22 @@ class MainActivity : AppCompatActivity() {
         }
 
         setContentView(mainLayout)
-        scope.launch {
-            delay(3500L)
-            ocultarSplashInicial()
+        refrescarEstadoCompose()
+        if (nativeApiKeyState.value.isEmpty()) {
+            sincronizarSesionDesdeWeb()
         }
+        ocultarSplashInicial()
 
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
             override fun handleOnBackPressed() {
                 if (mostrandoAgente) {
                     cambiarVistaAgente(false)
-                } else if (webView.canGoBack()) {
-                    webView.goBack()
+                } else if (mostrandoWebOverlay) {
+                    if (webView.canGoBack()) webView.goBack() else cerrarWebOverlay()
+                } else if (nativeSelectedMinerState.value != null) {
+                    nativeSelectedMinerState.value = null
+                } else if (nativeTabState.value != AppTab.RESUMEN) {
+                    nativeTabState.value = AppTab.RESUMEN
                 } else {
                     isEnabled = false
                     onBackPressedDispatcher.onBackPressed()
@@ -1063,9 +1168,6 @@ class MainActivity : AppCompatActivity() {
                 }
             }
         })
-
-        webView.loadUrl(urlPanel)
-        cambiarVistaAgente(false)
 
         // ==================== EVENTOS ====================
         switchModo247.setOnCheckedChangeListener { _, isChecked ->
@@ -1250,6 +1352,7 @@ class MainActivity : AppCompatActivity() {
         val prefs = getSharedPreferences("emg_prefs", Context.MODE_PRIVATE)
         esTemaClaro = (prefs.getString("emg_theme", "dark") == "light")
         aplicarTemaNativo()
+        refrescarEstadoCompose()
         if (mostrandoAgente) {
             actualizarTodoUI()
         }
@@ -1270,6 +1373,8 @@ class MainActivity : AppCompatActivity() {
                     val lan = withContext(Dispatchers.IO) { NetworkHelper.obtenerInfoLan(applicationContext) }
                     cachedLanInfo = lan
                     actualizarTodoUI()
+                } else {
+                    refrescarEstadoCompose()
                 }
                 delay(3000L)
             }
@@ -1686,18 +1791,149 @@ class MainActivity : AppCompatActivity() {
             .start()
     }
 
+    private fun refrescarEstadoCompose() {
+        val prefs = getSharedPreferences("emg_prefs", Context.MODE_PRIVATE)
+        val u = prefs.getString("username", "") ?: ""
+        val k = prefs.getString("api_key", "") ?: ""
+        val light = (prefs.getString("emg_theme", "dark") == "light")
+        val running = prefs.getBoolean("service_running", false)
+        val tunel = prefs.getBoolean("tunnel_connected", false)
+        val count = prefs.getInt("miners_count", 0)
+        val lastSync = prefs.getString("last_sync", "Esperando...") ?: "Esperando..."
+        val sub = prefs.getString("subnet", "192.168.0") ?: "192.168.0"
+        val agId = obtenerOCrearAgentId(prefs)
+        val batOk = estaBateriaSinRestricciones()
+        val notifOk = NotificationManagerCompat.from(this).areNotificationsEnabled()
+        val perfilOem = OemPowerHelper.obtenerPerfil(this)
+        val oemAck = prefs.getBoolean(OemPowerHelper.KEY_OEM_ACK, false) || !perfilOem.requierePasoExtra
+
+        nativeUserState.value = u
+        nativeApiKeyState.value = k
+        nativeLightThemeState.value = light
+        nativeAgentSnapshotState.value = AgentLocalSnapshot(
+            running = running,
+            tunnel = tunel,
+            minersCount = count,
+            blindado = batOk && notifOk && oemAck,
+            agentId = agId,
+            lastSync = lastSync,
+            subnet = sub
+        )
+    }
+
+    private fun alternarTemaDesdeNativo() {
+        val prefs = getSharedPreferences("emg_prefs", Context.MODE_PRIVATE)
+        val nuevoClaro = !esTemaClaro
+        prefs.edit().putString("emg_theme", if (nuevoClaro) "light" else "dark").apply()
+        esTemaClaro = nuevoClaro
+        aplicarTemaNativo(forzar = true)
+        refrescarEstadoCompose()
+    }
+
+    private fun manejarLoginNativoExitoso(res: JSONObject) {
+        val prefs = getSharedPreferences("emg_prefs", Context.MODE_PRIVATE)
+        val subWifi = detectarSubredWifi() ?: res.optString("subnet", "192.168.0")
+        val ed = prefs.edit()
+            .putString("username", res.optString("username"))
+            .putString("api_key", res.optString("api_key"))
+            .putString("subnet", subWifi)
+            .putBoolean("service_running", true)
+        val mUser = res.optString("miner_user", "").trim()
+        val mPass = res.optString("miner_pass", "").trim()
+        if (mUser.isNotEmpty() && mPass.isNotEmpty()) {
+            ed.putString("miner_user", mUser).putString("miner_pass", mPass)
+        }
+        ed.apply()
+        mostrandoFormularioLogin = false
+        AgentKeepAlive.marcarUsuarioQuiereActivo(this, true)
+        iniciarServicio()
+        refrescarEstadoCompose()
+    }
+
+    private fun alternarServicioAgenteNativo(activar: Boolean) {
+        val prefs = getSharedPreferences("emg_prefs", Context.MODE_PRIVATE)
+        if (activar) {
+            val subWifi = detectarSubredWifi()
+            val ed = prefs.edit().putBoolean("service_running", true)
+            if (subWifi != null) ed.putString("subnet", subWifi)
+            ed.apply()
+            AgentKeepAlive.marcarUsuarioQuiereActivo(this, true)
+            iniciarServicio()
+        } else {
+            AgentKeepAlive.marcarUsuarioQuiereActivo(this, false)
+            AgentKeepAlive.desactivarGuardia247(this)
+            stopService(Intent(this, AgentService::class.java))
+            prefs.edit()
+                .putBoolean("service_running", false)
+                .putBoolean("tunnel_connected", false)
+                .apply()
+        }
+        refrescarEstadoCompose()
+    }
+
+    private fun abrirWebOverlay(ruta: String) {
+        ocultarSplashInicial()
+        mostrandoAgente = false
+        mostrandoWebOverlay = true
+        scrollAgente.visibility = View.GONE
+        composeView.visibility = View.GONE
+        panelLayout.visibility = View.VISIBLE
+        if (::webHeaderBar.isInitialized) {
+            val bgTop = if (esTemaClaro) "#FFFFFF" else "#12141F"
+            val bgWell = if (esTemaClaro) "#F8FAFC" else "#0A0C12"
+            val border = if (esTemaClaro) "#CBD5E1" else "#25283A"
+            val txtCol = if (esTemaClaro) "#0F172A" else "#FFFFFF"
+            webHeaderBar.setBackgroundColor(Color.parseColor(bgTop))
+            txtWebOverlayTitle.setTextColor(Color.parseColor(txtCol))
+            txtWebOverlayTitle.text = when {
+                ruta.startsWith("/alertas") -> "Alertas y Watchdog"
+                ruta.startsWith("/plan") -> "Plan Pro"
+                ruta.startsWith("/ajustes") -> "Ajustes de Cuenta"
+                ruta.startsWith("/granjas") -> "Granjas y Red (Web)"
+                ruta.startsWith("/admin") -> "Panel Administrador"
+                ruta.startsWith("/register") -> "Crear Cuenta"
+                else -> "Panel Web"
+            }
+            btnCerrarWebOverlay.background = GradientDrawable().apply {
+                setColor(Color.parseColor(bgWell))
+                cornerRadius = 8 * resources.displayMetrics.density
+                setStroke((1f * resources.displayMetrics.density).toInt().coerceAtLeast(1), Color.parseColor(border))
+            }
+        }
+        val cleanPath = if (ruta.startsWith("/")) ruta else "/$ruta"
+        webView.loadUrl("https://elminerogris.com$cleanPath")
+    }
+
+    private fun cerrarWebOverlay() {
+        mostrandoWebOverlay = false
+        panelLayout.visibility = View.GONE
+        if (!mostrandoAgente) {
+            composeView.visibility = View.VISIBLE
+        }
+        sincronizarSesionDesdeWeb()
+        refrescarEstadoCompose()
+    }
+
     private fun cambiarVistaAgente(abrir: Boolean) {
         ocultarSplashInicial()
         mostrandoAgente = abrir
         if (abrir) {
+            composeView.visibility = View.GONE
             panelLayout.visibility = View.GONE
             scrollAgente.visibility = View.VISIBLE
             scrollAgente.scrollTo(0, 0)
             actualizarTodoUI()
         } else {
             scrollAgente.visibility = View.GONE
-            panelLayout.visibility = View.VISIBLE
-            webView.evaluateJavascript("window.actualizarEstadoAgenteAndroid && window.actualizarEstadoAgenteAndroid();", null)
+            if (mostrandoWebOverlay) {
+                composeView.visibility = View.GONE
+                panelLayout.visibility = View.VISIBLE
+                webView.evaluateJavascript("window.actualizarEstadoAgenteAndroid && window.actualizarEstadoAgenteAndroid();", null)
+            } else {
+                panelLayout.visibility = View.GONE
+                composeView.visibility = View.VISIBLE
+                refrescarEstadoCompose()
+            }
         }
     }
 
@@ -1744,6 +1980,7 @@ class MainActivity : AppCompatActivity() {
             runOnUiThread {
                 esTemaClaro = (clean == "light")
                 aplicarTemaNativo()
+                refrescarEstadoCompose()
             }
         }
 
@@ -1784,7 +2021,11 @@ class MainActivity : AppCompatActivity() {
             try { stopService(Intent(this, AgentService::class.java)) } catch (_: Exception) {}
         }
         mostrandoFormularioLogin = false
+        nativeSelectedMinerState.value = null
+        nativeTabState.value = AppTab.RESUMEN
+        AppCacheStore.clearAll(this)
         actualizarTodoUI()
+        refrescarEstadoCompose()
         webView.evaluateJavascript("window.actualizarEstadoAgenteAndroid && window.actualizarEstadoAgenteAndroid();", null)
     }
 
@@ -1863,6 +2104,7 @@ class MainActivity : AppCompatActivity() {
                                         } catch (_: Exception) {}
                                     }
                                     actualizarTodoUI()
+                                    refrescarEstadoCompose()
                                     webView.evaluateJavascript("window.actualizarEstadoAgenteAndroid && window.actualizarEstadoAgenteAndroid();", null)
                                 }
                             } else if (forzarCreds && AgentKeepAlive.debeEstarActivo(this@MainActivity)) {
