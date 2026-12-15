@@ -65,7 +65,10 @@ class MainActivity : AppCompatActivity() {
     private var mostrandoFormularioLogin = false
     private var actualizandoSwitchInterno = false
     private var esTemaClaro = false
+    private var ultimoTemaAplicado: Boolean? = null
     private var blindajeExpandidoManual: Boolean? = null
+    @Volatile private var cachedLanInfo: NetworkHelper.LanInfo? = null
+    @Volatile private var refrescoLanEnCurso = false
 
     // Componentes del Panel Web y Navegación Unificada
     private lateinit var webView: WebView
@@ -1242,21 +1245,32 @@ class MainActivity : AppCompatActivity() {
 
     override fun onResume() {
         super.onResume()
+        if (::webView.isInitialized) webView.onResume()
         asegurarGuardiaSiCorresponde()
-        actualizarTodoUI()
+        val prefs = getSharedPreferences("emg_prefs", Context.MODE_PRIVATE)
+        esTemaClaro = (prefs.getString("emg_theme", "dark") == "light")
+        aplicarTemaNativo()
+        if (mostrandoAgente) {
+            actualizarTodoUI()
+        }
         iniciarRefrescoEnVivo()
     }
 
     override fun onPause() {
         super.onPause()
         liveRefreshJob?.cancel()
+        if (::webView.isInitialized) webView.onPause()
     }
 
     private fun iniciarRefrescoEnVivo() {
         liveRefreshJob?.cancel()
         liveRefreshJob = scope.launch {
             while (isActive) {
-                actualizarTodoUI()
+                if (mostrandoAgente) {
+                    val lan = withContext(Dispatchers.IO) { NetworkHelper.obtenerInfoLan(applicationContext) }
+                    cachedLanInfo = lan
+                    actualizarTodoUI()
+                }
                 delay(3000L)
             }
         }
@@ -1368,7 +1382,9 @@ class MainActivity : AppCompatActivity() {
         return pm?.isIgnoringBatteryOptimizations(packageName) == true
     }
 
-    private fun aplicarTemaNativo() {
+    private fun aplicarTemaNativo(forzar: Boolean = false) {
+        if (!forzar && ultimoTemaAplicado == esTemaClaro) return
+        ultimoTemaAplicado = esTemaClaro
         val dp = resources.displayMetrics.density
         fun fondo(bg: String, radioDp: Int = 12, borde: String? = null, grosor: Float = 1f): GradientDrawable {
             return GradientDrawable().apply {
@@ -1475,7 +1491,17 @@ class MainActivity : AppCompatActivity() {
         val apiKey = prefs.getString("api_key", "") ?: ""
         val agentId = obtenerOCrearAgentId(prefs)
         val subnetGuardada = prefs.getString("subnet", "192.168.0") ?: "192.168.0"
-        val lanInfo = NetworkHelper.obtenerInfoLan(this)
+        val lanInfo = cachedLanInfo ?: NetworkHelper.LanInfo(false, "Verificando...", "", null, "", emptyList()).also {
+            if (!refrescoLanEnCurso) {
+                refrescoLanEnCurso = true
+                scope.launch {
+                    val fresh = withContext(Dispatchers.IO) { NetworkHelper.obtenerInfoLan(applicationContext) }
+                    cachedLanInfo = fresh
+                    refrescoLanEnCurso = false
+                    if (mostrandoAgente) actualizarTodoUI()
+                }
+            }
+        }
         val subnetWifi = lanInfo.subred24
         val running = prefs.getBoolean("service_running", false)
         val tunelOk = prefs.getBoolean("tunnel_connected", false)
