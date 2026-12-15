@@ -830,7 +830,8 @@ class MainActivity : AppCompatActivity() {
                 displayZoomControls = false
                 setSupportZoom(true)
                 cacheMode = WebSettings.LOAD_DEFAULT
-                userAgentString = "$userAgentString MinerGris-AndroidApp/1.0 ElMineroGris-AndroidApp/1.0"
+                val playTag = if (BuildConfig.ES_GOOGLE_PLAY) " MinerGris-GooglePlay/1.0" else ""
+                userAgentString = "$userAgentString MinerGris-AndroidApp/1.0 ElMineroGris-AndroidApp/1.0$playTag"
             }
             CookieManager.getInstance().setAcceptCookie(true)
             CookieManager.getInstance().setAcceptThirdPartyCookies(wv, true)
@@ -839,6 +840,11 @@ class MainActivity : AppCompatActivity() {
                 override fun shouldOverrideUrlLoading(view: WebView?, request: WebResourceRequest?): Boolean {
                     val uri = request?.url ?: return false
                     val host = uri.host?.lowercase() ?: ""
+                    val path = uri.path?.lowercase() ?: ""
+                    if (BuildConfig.ES_GOOGLE_PLAY && (path.startsWith("/plan") || path.startsWith("/api/pagos"))) {
+                        cerrarWebOverlay()
+                        return true
+                    }
                     if (host == "elminerogris.com" || host.endsWith(".elminerogris.com")) {
                         return false
                     }
@@ -1872,6 +1878,9 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun abrirWebOverlay(ruta: String) {
+        if (BuildConfig.ES_GOOGLE_PLAY && (ruta.startsWith("/plan") || ruta.startsWith("/pago"))) {
+            return
+        }
         ocultarSplashInicial()
         mostrandoAgente = false
         mostrandoWebOverlay = true

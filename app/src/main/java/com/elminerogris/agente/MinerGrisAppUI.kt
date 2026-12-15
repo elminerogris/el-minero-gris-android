@@ -643,7 +643,9 @@ private fun ResumenNativeScreen(
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 WebShortcutChip("🔔 Alertas", palette) { onOpenWebPage("/alertas") }
-                WebShortcutChip("⭐ Plan Pro", palette) { onOpenWebPage("/plan") }
+                if (!BuildConfig.ES_GOOGLE_PLAY) {
+                    WebShortcutChip("⭐ Plan Pro", palette) { onOpenWebPage("/plan") }
+                }
                 WebShortcutChip("⚙️ Ajustes", palette) { onOpenWebPage("/ajustes") }
                 if (dash.usuario.username.equals("Admin", ignoreCase = true)) {
                     WebShortcutChip("🛡️ Admin", palette) { onOpenWebPage("/admin") }
@@ -962,7 +964,9 @@ private fun AgenteTabScreen(
             Text("PANEL WEB AVANZADO", color = palette.textMuted, fontSize = 11.sp, fontWeight = FontWeight.Bold)
             WebMenuRow("🔔  Alertas, Telegram y Watchdog", palette) { onOpenWebPage("/alertas") }
             WebMenuRow("⚙️  Ajustes de Cuenta y Tarifa Eléctrica", palette) { onOpenWebPage("/ajustes") }
-            WebMenuRow("⭐  Plan Pro y Facturación", palette) { onOpenWebPage("/plan") }
+            if (!BuildConfig.ES_GOOGLE_PLAY) {
+                WebMenuRow("⭐  Plan Pro y Facturación", palette) { onOpenWebPage("/plan") }
+            }
             WebMenuRow("📡  Configuración Red / Granjas en Web", palette) { onOpenWebPage("/granjas") }
             if (usuario.username.equals("Admin", ignoreCase = true)) {
                 WebMenuRow("🛡️  Panel Administrador", palette) { onOpenWebPage("/admin") }
