@@ -5,12 +5,12 @@ plugins {
 
 android {
     namespace = "com.elminerogris.agente"
-    compileSdk = 34
+    compileSdk = 36
 
     defaultConfig {
         applicationId = "com.grissystems.minergris"
         minSdk = 24
-        targetSdk = 34
+        targetSdk = 36
         versionCode = System.getenv("AUTO_VERSION_CODE")?.toIntOrNull() ?: 5
         versionName = System.getenv("AUTO_VERSION_NAME") ?: "1.4"
     }
