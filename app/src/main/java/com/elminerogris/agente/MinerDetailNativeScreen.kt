@@ -1,0 +1,1598 @@
+package com.elminerogris.agente
+
+import android.content.Context
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.platform.LocalClipboardManager
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.isActive
+import kotlinx.coroutines.launch
+import java.util.Locale
+
+private val POOL_PRESETS_BTC = mapOf(
+    "ViaBTC" to listOf("stratum+tcp://btc.viabtc.io:3333", "stratum+tcp://btc.viabtc.io:443", "stratum+tcp://btc.viabtc.io:25"),
+    "NiceHash" to listOf("stratum+tcp://sha256asicboost.auto.nicehash.com:9200", "stratum+tcp://sha256asicboost.usa-east.nicehash.com:3368", "stratum+tcp://sha256asicboost.eu-west.nicehash.com:3368"),
+    "F2Pool" to listOf("stratum+tcp://btc.f2pool.com:1314", "stratum+tcp://btc.f2pool.com:3333", "stratum+tcp://btc.f2pool.com:25"),
+    "AntPool" to listOf("stratum+tcp://ss.antpool.com:3333", "stratum+tcp://ss.antpool.com:443", "stratum+tcp://ss.antpool.com:25"),
+    "Braiins" to listOf("stratum+tcp://stratum.braiins.com:3333", "stratum+tcp://us-east.stratum.braiins.com:3333", "stratum+tcp://stratum.braiins.com:443"),
+    "Luxor" to listOf("stratum+tcp://btc.global.luxor.tech:700", "stratum+tcp://btc.global.luxor.tech:443", "stratum+tcp://btc.global.luxor.tech:3333")
+)
+
+@Composable
+fun MinerDetailNativeScreen(
+    context: Context,
+    palette: MgPalette,
+    isLightTheme: Boolean,
+    apiKey: String,
+    ownerKey: String,
+    initialMiner: MineroItem,
+    onBack: () -> Unit,
+    onOpenWebPage: (String) -> Unit,
+    onUnauthorized: () -> Unit,
+    onShowToast: (String) -> Unit
+) {
+    val clipboard = LocalClipboardManager.current
+    val scope = rememberCoroutineScope()
+
+    var rango by remember { mutableStateOf("24h") }
+    var detail by remember(initialMiner.ip) {
+        mutableStateOf(AppCacheStore.loadMinerDetail(context, ownerKey, initialMiner.ip, "24h"))
+    }
+    var loading by remember { mutableStateOf(false) }
+    var sendingCmd by remember { mutableStateOf(false) }
+    var pendingConfirmCmd by remember { mutableStateOf<Pair<String, String>?>(null) }
+    var refreshTick by remember { mutableIntStateOf(0) }
+
+    // Renombrar inline / diálogo
+    var editingName by remember { mutableStateOf(false) }
+    var editNameTxt by remember(initialMiner.ip) { mutableStateOf(initialMiner.nombre) }
+
+    // LED & Reposo cabecera
+    var ledActive by remember(initialMiner.ip) { mutableStateOf(false) }
+
+    // Corte térmico y Watchdog
+    var corteOn by remember(initialMiner.ip) { mutableStateOf(initialMiner.corteActivo) }
+    var corteTempTxt by remember(initialMiner.ip) { mutableStateOf(initialMiner.corteTemp.toString()) }
+    var wdOn by remember(initialMiner.ip) { mutableStateOf(initialMiner.watchdogActivo) }
+    var protSynced by remember(initialMiner.ip) { mutableStateOf(false) }
+
+    // Pools inline
+    var autoSyncWorker by remember { mutableStateOf(true) }
+    var showPoolsGuia by remember { mutableStateOf(false) }
+    var poolsDirty by remember { mutableStateOf(false) }
+    var poolsSynced by remember(initialMiner.ip) { mutableStateOf(false) }
+    var url1 by remember(initialMiner.ip) { mutableStateOf(initialMiner.pool1.takeIf { it != "-" } ?: "") }
+    var wk1 by remember(initialMiner.ip) { mutableStateOf(initialMiner.worker1.takeIf { it != "-" } ?: "") }
+    var pw1 by remember(initialMiner.ip) { mutableStateOf("123") }
+    var url2 by remember(initialMiner.ip) { mutableStateOf(initialMiner.pool2.takeIf { it != "-" } ?: "") }
+    var wk2 by remember(initialMiner.ip) { mutableStateOf("") }
+    var pw2 by remember(initialMiner.ip) { mutableStateOf("123") }
+    var url3 by remember(initialMiner.ip) { mutableStateOf(initialMiner.pool3.takeIf { it != "-" } ?: "") }
+    var wk3 by remember(initialMiner.ip) { mutableStateOf("") }
+    var pw3 by remember(initialMiner.ip) { mutableStateOf("123") }
+
+    // Red LAN inline
+    var netSynced by remember(initialMiner.ip) { mutableStateOf(false) }
+    var isDhcp by remember(initialMiner.ip) { mutableStateOf(initialMiner.netProto.equals("DHCP", ignoreCase = true)) }
+    var netHost by remember(initialMiner.ip) { mutableStateOf(initialMiner.hostname.takeIf { it != "-" } ?: "Antminer") }
+    var netIp by remember(initialMiner.ip) { mutableStateOf(initialMiner.ip) }
+    var netMask by remember(initialMiner.ip) { mutableStateOf(initialMiner.netmask.ifEmpty { "255.255.255.0" }) }
+    var netGw by remember(initialMiner.ip) { mutableStateOf(initialMiner.gateway.ifEmpty { "192.168.0.1" }) }
+    var netDns by remember(initialMiner.ip) { mutableStateOf(initialMiner.dns.ifEmpty { "8.8.8.8" }) }
+
+    // Consola de Diagnóstico
+    var activeLogTab by remember { mutableStateOf<String?>(null) }
+    var logContent by remember { mutableStateOf("") }
+    var logFilter by remember { mutableStateOf("") }
+    var loadingLog by remember { mutableStateOf(false) }
+
+    val fetchRango = if (rango == "7d" || rango == "30d") rango else "24h"
+
+    LaunchedEffect(initialMiner.ip, fetchRango, refreshTick) {
+        if (detail == null || detail?.rango != fetchRango) {
+            AppCacheStore.loadMinerDetail(context, ownerKey, initialMiner.ip, fetchRango)?.let { cached ->
+                detail = cached
+            }
+        }
+        loading = true
+        val res = AppApiClient.fetchMinerDetail(
+            apiKey = apiKey,
+            ip = initialMiner.ip,
+            rango = fetchRango,
+            farmId = initialMiner.farmId,
+            agentId = initialMiner.agentId
+        )
+        loading = false
+        if (res.unauthorized) {
+            onUnauthorized()
+            return@LaunchedEffect
+        }
+        if (res.ok && res.data != null) {
+            detail = res.data
+            res.rawJson?.let { AppCacheStore.saveMinerDetail(context, ownerKey, initialMiner.ip, fetchRango, it) }
+        }
+    }
+
+    LaunchedEffect(initialMiner.ip, fetchRango) {
+        while (isActive) {
+            delay(25_000L)
+            val res = AppApiClient.fetchMinerDetail(
+                apiKey = apiKey,
+                ip = initialMiner.ip,
+                rango = fetchRango,
+                farmId = initialMiner.farmId,
+                agentId = initialMiner.agentId
+            )
+            if (res.ok && res.data != null) {
+                detail = res.data
+                res.rawJson?.let { AppCacheStore.saveMinerDetail(context, ownerKey, initialMiner.ip, fetchRango, it) }
+            }
+        }
+    }
+
+    LaunchedEffect(detail?.ts) {
+        val d = detail ?: return@LaunchedEffect
+        if (!d.desdeCache || !protSynced) {
+            if (!protSynced) {
+                corteOn = d.corteActivo
+                corteTempTxt = d.corteTemp.toString()
+                wdOn = d.watchdogActivo
+                editNameTxt = d.nombre.ifEmpty { initialMiner.nombre }
+                protSynced = true
+            }
+            if (!poolsSynced && !poolsDirty) {
+                val p1 = d.pools.getOrNull(0)
+                val p2 = d.pools.getOrNull(1)
+                val p3 = d.pools.getOrNull(2)
+                url1 = p1?.url?.takeIf { it != "-" } ?: ""
+                wk1 = p1?.worker?.takeIf { it != "-" } ?: ""
+                pw1 = p1?.pass?.ifEmpty { "123" } ?: "123"
+                url2 = p2?.url?.takeIf { it != "-" } ?: ""
+                wk2 = p2?.worker?.takeIf { it != "-" } ?: ""
+                pw2 = p2?.pass?.ifEmpty { "123" } ?: "123"
+                url3 = p3?.url?.takeIf { it != "-" } ?: ""
+                wk3 = p3?.worker?.takeIf { it != "-" } ?: ""
+                pw3 = p3?.pass?.ifEmpty { "123" } ?: "123"
+                poolsSynced = true
+            }
+            if (!netSynced) {
+                isDhcp = d.netProto.equals("DHCP", ignoreCase = true)
+                netHost = d.hostname.takeIf { it != "-" } ?: "Antminer"
+                netIp = d.ip.ifEmpty { initialMiner.ip }
+                netMask = d.netmask.ifEmpty { "255.255.255.0" }
+                netGw = d.gateway.ifEmpty { "192.168.0.1" }
+                netDns = d.dns.ifEmpty { "8.8.8.8" }
+                netSynced = true
+            }
+        }
+    }
+
+    fun copyText(txt: String, msg: String) {
+        clipboard.setText(AnnotatedString(txt))
+        onShowToast(msg)
+    }
+
+    fun executeCommand(cmd: String, extra: Map<String, String> = emptyMap()) {
+        if (sendingCmd) return
+        sendingCmd = true
+        scope.launch {
+            val agId = detail?.agentId?.ifEmpty { initialMiner.agentId } ?: initialMiner.agentId
+            val res = AppApiClient.sendMinerCommand(apiKey, initialMiner.ip, cmd, agId, extra)
+            sendingCmd = false
+            if (res.unauthorized) {
+                onUnauthorized()
+                return@launch
+            }
+            onShowToast(if (res.ok) (res.data ?: "Orden enviada") else (res.errorMsg ?: "Error"))
+            if (res.ok) refreshTick++
+        }
+    }
+
+    fun saveProtection(nextCorteOn: Boolean, nextWdOn: Boolean, liberar: Boolean = false) {
+        val tLim = corteTempTxt.toIntOrNull()?.coerceIn(60, 105) ?: 85
+        corteTempTxt = tLim.toString()
+        scope.launch {
+            val res = AppApiClient.saveMinerProtection(apiKey, initialMiner.ip, nextCorteOn, tLim, nextWdOn, liberar)
+            if (res.unauthorized) {
+                onUnauthorized()
+                return@launch
+            }
+            onShowToast(if (res.ok) (res.data ?: "Protección guardada") else (res.errorMsg ?: "Error"))
+            if (res.ok && liberar) refreshTick++
+        }
+    }
+
+    fun requestDiagLog(tabCmd: String) {
+        activeLogTab = tabCmd
+        loadingLog = true
+        logContent = "Solicitando $tabCmd al agente..."
+        scope.launch {
+            val agId = detail?.agentId?.ifEmpty { initialMiner.agentId } ?: initialMiner.agentId
+            AppApiClient.sendMinerCommand(apiKey, initialMiner.ip, tabCmd, agId)
+            delay(2200L)
+            val res = AppApiClient.fetchMinerLog(apiKey, initialMiner.ip)
+            loadingLog = false
+            if (res.unauthorized) {
+                onUnauthorized()
+                return@launch
+            }
+            logContent = if (res.ok && res.data != null) res.data.first else (res.errorMsg ?: "Sin respuesta del equipo")
+        }
+    }
+
+    pendingConfirmCmd?.let { (cmd, titulo) ->
+        AlertDialog(
+            onDismissRequest = { pendingConfirmCmd = null },
+            containerColor = palette.card,
+            title = { Text(titulo, color = palette.textMain, fontWeight = FontWeight.Bold) },
+            text = {
+                Text(
+                    "Se enviará '$cmd' al ASIC ${initialMiner.ip} (${detail?.nombre ?: initialMiner.nombre}).",
+                    color = palette.textSec,
+                    fontSize = 13.sp
+                )
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    pendingConfirmCmd = null
+                    executeCommand(cmd)
+                }) {
+                    Text("Confirmar", color = if (cmd == "reset") palette.red else palette.blue, fontWeight = FontWeight.Bold)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { pendingConfirmCmd = null }) {
+                    Text("Cancelar", color = palette.textMuted)
+                }
+            }
+        )
+    }
+
+    val nom = detail?.nombre?.ifEmpty { initialMiner.nombre } ?: initialMiner.nombre
+    val mod = detail?.modelo?.ifEmpty { initialMiner.modelo } ?: initialMiner.modelo
+    val marca = detail?.marca?.ifEmpty { "Antminer" } ?: "Antminer"
+    val online = detail?.online ?: initialMiner.online
+    val esSleep = detail?.esSleep ?: initialMiner.esSleep
+    val tunelActivo = detail?.tunelActivo ?: false
+    val hr = detail?.hashrate ?: initialMiner.hashrate
+    val hr30 = detail?.hashrate30m ?: initialMiner.hashrate30m
+    val diffHrPct = if (hr30 > 0.0) ((hr - hr30) / hr30) * 100.0 else 0.0
+    val tMax = detail?.tempMax ?: initialMiner.tempMax
+    val tAmb = detail?.tempAmb ?: initialMiner.tempAmb
+    val consKw = detail?.consumoKw ?: initialMiner.consumoKw
+    val efi = detail?.eficiencia ?: initialMiner.eficiencia
+    val erroresHw = detail?.errores ?: initialMiner.errores
+    val fans = detail?.fans ?: initialMiner.fans
+    val unHr = detail?.unidad ?: initialMiner.unidad
+    val unEfi = detail?.unidadEfi ?: initialMiner.unidadEfi
+    val uptime = detail?.uptime?.ifEmpty { initialMiner.uptime } ?: initialMiner.uptime
+    val wdCuar = detail?.wdCuarentena ?: initialMiner.wdCuarentena
+    val agIdActual = detail?.agentId?.ifEmpty { initialMiner.agentId } ?: initialMiner.agentId
+    val fidActual = detail?.farmId?.ifEmpty { initialMiner.farmId } ?: initialMiner.farmId
+
+    val badgeStatusCol = when {
+        !online -> palette.red
+        esSleep -> palette.amber
+        else -> palette.green
+    }
+    val badgeStatusTxt = when {
+        !online -> "SIN CONEXIÓN"
+        esSleep -> "EN REPOSO"
+        else -> "EN LÍNEA"
+    }
+
+    var sleepChecked by remember(initialMiner.ip, esSleep) { mutableStateOf(esSleep) }
+
+    Scaffold(containerColor = palette.bg) { innerPadding ->
+        LazyColumn(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(innerPadding)
+                .background(palette.bg),
+            contentPadding = PaddingValues(12.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            // 1. CABECERA DEL DISPOSITIVO (.top-miner-header)
+            item {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(10.dp))
+                        .background(palette.card)
+                        .border(1.dp, palette.border, RoundedCornerShape(10.dp))
+                        .padding(12.dp),
+                    verticalArrangement = Arrangement.spacedBy(9.dp)
+                ) {
+                    // Fila 1: ← Nombre [✏️]  [🌐 IP Copiar]  [● EN LÍNEA]
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(7.dp)
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(30.dp)
+                                .clip(RoundedCornerShape(7.dp))
+                                .background(palette.well)
+                                .border(1.dp, palette.border, RoundedCornerShape(7.dp))
+                                .clickable { onBack() },
+                            contentAlignment = Alignment.Center
+                        ) {
+                            MgVectorIcon(icon = MgIconType.BACK, tint = palette.textMain, size = 16.dp)
+                        }
+
+                        if (editingName) {
+                            Row(
+                                modifier = Modifier.weight(1f),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(5.dp)
+                            ) {
+                                ProInputField(
+                                    value = editNameTxt,
+                                    onValueChange = { editNameTxt = it },
+                                    placeholder = "Nombre...",
+                                    palette = palette,
+                                    modifier = Modifier.weight(1f)
+                                )
+                                Text(
+                                    text = "✔",
+                                    color = Color.White,
+                                    fontSize = 12.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    modifier = Modifier
+                                        .clip(RoundedCornerShape(6.dp))
+                                        .background(palette.blue)
+                                        .clickable {
+                                            val clean = editNameTxt.trim()
+                                            editingName = false
+                                            if (clean.isNotEmpty()) {
+                                                scope.launch {
+                                                    val res = AppApiClient.renameMiner(apiKey, initialMiner.ip, clean)
+                                                    onShowToast(if (res.ok) (res.data ?: "Renombrado") else (res.errorMsg ?: "Error"))
+                                                    if (res.ok) refreshTick++
+                                                }
+                                            }
+                                        }
+                                        .padding(horizontal = 9.dp, vertical = 7.dp)
+                                )
+                                Text(
+                                    text = "✕",
+                                    color = palette.textMuted,
+                                    fontSize = 12.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    modifier = Modifier
+                                        .clip(RoundedCornerShape(6.dp))
+                                        .background(palette.well)
+                                        .border(1.dp, palette.border, RoundedCornerShape(6.dp))
+                                        .clickable { editingName = false }
+                                        .padding(horizontal = 8.dp, vertical = 7.dp)
+                                )
+                            }
+                        } else {
+                            Row(
+                                modifier = Modifier.weight(1f).clickable {
+                                    editNameTxt = nom
+                                    editingName = true
+                                },
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(5.dp)
+                            ) {
+                                Text(
+                                    text = nom,
+                                    color = palette.textMain,
+                                    fontSize = 15.5.sp,
+                                    fontWeight = FontWeight.ExtraBold,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                    modifier = Modifier.weight(1f, fill = false)
+                                )
+                                Box(
+                                    modifier = Modifier
+                                        .clip(RoundedCornerShape(5.dp))
+                                        .background(palette.well)
+                                        .border(1.dp, palette.border, RoundedCornerShape(5.dp))
+                                        .padding(4.dp)
+                                ) {
+                                    MgVectorIcon(icon = MgIconType.EDIT, tint = palette.cyan, size = 11.dp)
+                                }
+                            }
+                        }
+
+                        StatusPillBadge(badgeStatusTxt, badgeStatusCol, showDot = true)
+                    }
+
+                    // Fila 2: IP [Copiar] · Modelo · Túnel · Abrir Web Local ↗
+                    Row(
+                        modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        Row(
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(6.dp))
+                                .background(palette.well)
+                                .border(1.dp, palette.border, RoundedCornerShape(6.dp))
+                                .clickable { copyText(initialMiner.ip, "IP ${initialMiner.ip} copiada") }
+                                .padding(horizontal = 7.dp, vertical = 4.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(5.dp)
+                        ) {
+                            Text(initialMiner.ip, color = palette.textMain, fontSize = 11.sp, fontFamily = FontFamily.Monospace)
+                            Text(
+                                text = "Copiar",
+                                color = palette.blue,
+                                fontSize = 10.sp,
+                                fontWeight = FontWeight.Bold,
+                                modifier = Modifier
+                                    .clip(RoundedCornerShape(4.dp))
+                                    .background(palette.blue.copy(alpha = 0.14f))
+                                    .padding(horizontal = 5.dp, vertical = 1.dp)
+                            )
+                        }
+
+                        Box(
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(6.dp))
+                                .background(palette.well)
+                                .border(1.dp, palette.border, RoundedCornerShape(6.dp))
+                                .padding(horizontal = 7.dp, vertical = 4.dp)
+                        ) {
+                            Text(mod, color = palette.textSec, fontSize = 10.5.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
+                        }
+
+                        StatusPillBadge(
+                            text = if (tunelActivo) "Túnel Activo" else "Sin Túnel",
+                            color = if (tunelActivo) palette.green else palette.gold,
+                            showDot = false
+                        )
+
+                        Row(
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(999.dp))
+                                .background(palette.blue.copy(alpha = 0.16f))
+                                .border(1.dp, palette.blue.copy(alpha = 0.55f), RoundedCornerShape(999.dp))
+                                .clickable {
+                                    onOpenWebPage("/proxy/${initialMiner.ip}/?scheme=http&agent_id=$agIdActual&farm_id=$fidActual")
+                                }
+                                .padding(horizontal = 8.dp, vertical = 4.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(4.dp)
+                        ) {
+                            MgVectorIcon(icon = MgIconType.GLOBE, tint = palette.cyan, size = 11.dp)
+                            Text("Web Local ↗", color = palette.cyan, fontSize = 10.5.sp, fontWeight = FontWeight.Bold)
+                        }
+                    }
+
+                    Box(modifier = Modifier.fillMaxWidth().height(1.dp).background(palette.borderSubtle))
+
+                    // Fila 3: Acciones Rápidas (Reiniciar · Formatear · LED [sw] · Reposo [sw])
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(5.dp)
+                    ) {
+                        HeaderCmdPill("Reiniciar", MgIconType.RESTART, Color(0xFF38BDF8), palette, Modifier.weight(1.05f), enabled = !sendingCmd) {
+                            pendingConfirmCmd = "restart" to "¿Reiniciar minero?"
+                        }
+                        HeaderCmdPill("Formatear", MgIconType.SHIELD, Color(0xFFFB923C), palette, Modifier.weight(1.08f), enabled = !sendingCmd) {
+                            pendingConfirmCmd = "reset" to "⚠️ ¿Restablecer de fábrica?"
+                        }
+                        HeaderMiniSwitch(
+                            label = "LED",
+                            icon = MgIconType.LED,
+                            checked = ledActive,
+                            activeColor = palette.gold,
+                            palette = palette,
+                            modifier = Modifier.weight(1f)
+                        ) { next ->
+                            ledActive = next
+                            executeCommand(if (next) "blink_on" else "blink_off")
+                        }
+                        HeaderMiniSwitch(
+                            label = "Reposo",
+                            icon = MgIconType.MOON,
+                            checked = sleepChecked,
+                            activeColor = palette.amber,
+                            palette = palette,
+                            modifier = Modifier.weight(1.1f)
+                        ) { next ->
+                            sleepChecked = next
+                            executeCommand(if (next) "sleep" else "normal")
+                        }
+                    }
+                }
+            }
+
+            // Banner Offline (.offline-alert-pro)
+            if (!online) {
+                item {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(8.dp))
+                            .background(palette.red.copy(alpha = 0.12f))
+                            .border(1.dp, palette.red.copy(alpha = 0.45f), RoundedCornerShape(8.dp))
+                            .padding(horizontal = 12.dp, vertical = 10.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text("Este minero no responde en la red local", color = palette.red, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                            Text("Mostrando los últimos registros guardados. Revisa energía o cable Ethernet.", color = palette.textSec, fontSize = 11.sp)
+                        }
+                    }
+                }
+            }
+
+            // 2. GRILLA DE 6 TARJETAS KPI SUPERIORES (3 filas x 2 columnas)
+            item {
+                val cadenasTmp = detail?.cadenas.orEmpty()
+                val hrPorPlaca = if (cadenasTmp.isNotEmpty()) {
+                    String.format(Locale.US, "%.2f", hr / cadenasTmp.size.toDouble())
+                } else "0.00"
+                val tCol = if (tMax >= 85) palette.red else if (tMax >= 75) palette.amber else palette.green
+                val tTxt = if (tMax >= 85) "Crítica" else if (tMax >= 75) "Alerta" else "Óptima"
+                val efiCol = when {
+                    efi <= 0 -> palette.purple
+                    efi < 22 -> palette.green
+                    efi <= 31 -> palette.cyan
+                    efi <= 42 -> palette.amber
+                    else -> palette.red
+                }
+                val errCol = if (erroresHw > 100) palette.red else if (erroresHw > 15) palette.amber else palette.green
+
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        ProKpiCard(
+                            modifier = Modifier.weight(1f),
+                            icon = MgIconType.ZAP,
+                            iconTint = Color(0xFF3B82F6),
+                            title = "HASHRATE 5S",
+                            value = "${String.format(Locale.US, "%.2f", hr)} $unHr",
+                            sub = "${if (diffHrPct >= 0) "+" else ""}${String.format(Locale.US, "%.1f", diffHrPct)}% vs 30m",
+                            valueColor = Color(0xFF3B82F6),
+                            palette = palette,
+                            progressFraction = if (hr > 0) 1f else 0f,
+                            progressColor = Color(0xFF3B82F6)
+                        )
+                        ProKpiCard(
+                            modifier = Modifier.weight(1f),
+                            icon = MgIconType.DASHBOARD,
+                            iconTint = palette.cyan,
+                            title = "PROMEDIO 30M",
+                            value = "${String.format(Locale.US, "%.2f", hr30)} $unHr",
+                            sub = "Por placa: $hrPorPlaca $unHr",
+                            valueColor = palette.cyan,
+                            palette = palette
+                        )
+                    }
+
+                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        ProKpiCard(
+                            modifier = Modifier.weight(1f),
+                            icon = MgIconType.THERMO,
+                            iconTint = tCol,
+                            title = "TEMP MÁX",
+                            value = "${tMax}°C",
+                            sub = if (tAmb > 0) "$tTxt (Amb ${tAmb}°C)" else tTxt,
+                            valueColor = tCol,
+                            palette = palette,
+                            progressFraction = (tMax / 100f).coerceIn(0f, 1f),
+                            progressColor = tCol
+                        )
+                        ProKpiCard(
+                            modifier = Modifier.weight(1f),
+                            icon = MgIconType.ZAP,
+                            iconTint = palette.purple,
+                            title = "CONSUMO",
+                            value = "$consKw kW",
+                            sub = "${String.format(Locale.US, "%.1f", efi)} $unEfi",
+                            valueColor = palette.purple,
+                            palette = palette,
+                            progressFraction = if (efi > 0) (35.0 / efi.coerceAtLeast(15.0)).toFloat().coerceIn(0.25f, 1f) else 0f,
+                            progressColor = efiCol
+                        )
+                    }
+
+                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        ProKpiCard(
+                            modifier = Modifier.weight(1f),
+                            icon = MgIconType.SHIELD,
+                            iconTint = errCol,
+                            title = "ERRORES HW",
+                            value = "$erroresHw",
+                            sub = "Uptime: ${uptime.ifEmpty { "-" }}",
+                            valueColor = errCol,
+                            palette = palette
+                        )
+                        ProKpiCard(
+                            modifier = Modifier.weight(1f),
+                            icon = MgIconType.WIFI,
+                            iconTint = palette.cyan,
+                            title = "REFRIGERACIÓN",
+                            value = fans.replace(" / ", "/").replace(" RPM", ""),
+                            sub = "Flujo Térmico: 100% OK",
+                            valueColor = palette.textMain,
+                            palette = palette
+                        )
+                    }
+                }
+            }
+
+            // 3. GRÁFICO HISTÓRICO (_grafico.html -> NativeChartCanvas)
+            item {
+                NativeChartCanvas(
+                    puntos = detail?.puntos ?: emptyList(),
+                    unidad = unHr,
+                    rangoSeleccionado = rango,
+                    cargandoRango = loading && (rango == "7d" || rango == "30d" || detail == null),
+                    isLightTheme = isLightTheme,
+                    onRangeSelected = { nuevo -> rango = nuevo }
+                )
+            }
+
+            // 4. PLACAS DE HASH Y TELEMETRÍA DE CHIPS (_placas_hash.html)
+            item {
+                val cadenas = detail?.cadenas.orEmpty()
+                val chipsTot = cadenas.sumOf { it.chips }
+                val freqProm = cadenas.filter { it.freq > 0 }.let { if (it.isNotEmpty()) it.sumOf { c -> c.freq } / it.size else 0 }
+                val dtProm = cadenas.filter { it.tempChip > 0 && it.tempPcb > 0 }.let {
+                    if (it.isNotEmpty()) it.sumOf { c -> c.tempChip - c.tempPcb } / it.size else 0
+                }
+                val hwTot = cadenas.sumOf { it.hw }
+                val maxHrPl = cadenas.maxOfOrNull { it.hr } ?: 0.0
+                val maxChipsPl = cadenas.maxOfOrNull { it.chips } ?: 0
+
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(10.dp))
+                        .background(palette.card)
+                        .border(1.dp, palette.border, RoundedCornerShape(10.dp))
+                ) {
+                    // Header con Corte Térmico inline
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .background(palette.well.copy(alpha = 0.7f))
+                            .padding(horizontal = 12.dp, vertical = 10.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(7.dp), modifier = Modifier.weight(1f)) {
+                            MgVectorIcon(icon = MgIconType.CHIP, tint = palette.cyan, size = 16.dp)
+                            Text("Placas de Hash", color = palette.textMain, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+                        }
+
+                        // Caja Corte Térmico inline
+                        Row(
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(14.dp))
+                                .background(palette.well)
+                                .border(1.dp, if (corteOn) palette.green.copy(alpha = 0.5f) else palette.border, RoundedCornerShape(14.dp))
+                                .padding(horizontal = 8.dp, vertical = 3.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(5.dp)
+                        ) {
+                            Text("Corte:", color = palette.textMuted, fontSize = 10.5.sp, fontWeight = FontWeight.SemiBold)
+                            Box(
+                                modifier = Modifier
+                                    .width(34.dp)
+                                    .clip(RoundedCornerShape(4.dp))
+                                    .background(palette.wellDeep)
+                                    .border(1.dp, palette.border, RoundedCornerShape(4.dp))
+                                    .padding(horizontal = 3.dp, vertical = 2.dp),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                BasicTextField(
+                                    value = corteTempTxt,
+                                    onValueChange = { v -> corteTempTxt = v.filter { it.isDigit() }.take(3) },
+                                    singleLine = true,
+                                    textStyle = TextStyle(
+                                        color = if (corteOn) palette.red else palette.textMuted,
+                                        fontSize = 11.sp,
+                                        fontFamily = FontFamily.Monospace,
+                                        fontWeight = FontWeight.Bold,
+                                        textAlign = TextAlign.Center
+                                    ),
+                                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                                    cursorBrush = SolidColor(palette.cyan)
+                                )
+                            }
+                            Text("°C", color = palette.textMuted, fontSize = 10.5.sp)
+                            Box(
+                                modifier = Modifier
+                                    .size(width = 28.dp, height = 16.dp)
+                                    .clip(RoundedCornerShape(999.dp))
+                                    .background(if (corteOn) palette.green.copy(alpha = 0.3f) else palette.border)
+                                    .border(1.dp, if (corteOn) palette.green else palette.border, RoundedCornerShape(999.dp))
+                                    .clickable {
+                                        val next = !corteOn
+                                        corteOn = next
+                                        saveProtection(next, wdOn)
+                                    },
+                                contentAlignment = if (corteOn) Alignment.CenterEnd else Alignment.CenterStart
+                            ) {
+                                Box(
+                                    modifier = Modifier
+                                        .padding(2.dp)
+                                        .size(11.dp)
+                                        .clip(CircleShape)
+                                        .background(if (corteOn) palette.green else palette.textMuted)
+                                )
+                            }
+                        }
+                    }
+
+                    // Sub-barra métricas placas
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .background(palette.well)
+                            .horizontalScroll(rememberScrollState())
+                            .padding(horizontal = 12.dp, vertical = 8.dp),
+                        horizontalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        MiniInlineStat("Chips:", "$chipsTot ASICs", palette.green, palette)
+                        MiniInlineStat("Freq Prom:", "$freqProm MHz", palette.blue, palette)
+                        MiniInlineStat("Disipación:", "+${dtProm}°C", palette.cyan, palette)
+                        MiniInlineStat("Errores Placas:", "$hwTot", if (hwTot > 50) palette.red else palette.textMain, palette)
+                    }
+
+                    Box(modifier = Modifier.fillMaxWidth().height(1.dp).background(palette.borderSubtle))
+
+                    if (cadenas.isEmpty()) {
+                        Text(
+                            text = "Esperando telemetría detallada de hashboards...",
+                            color = palette.textMuted,
+                            fontSize = 12.sp,
+                            modifier = Modifier.padding(14.dp)
+                        )
+                    } else {
+                        Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            cadenas.forEach { c ->
+                                val dt = c.tempChip - c.tempPcb
+                                val tcCol = if (c.tempChip >= 82) palette.red else if (c.tempChip >= 75) palette.amber else Color(0xFF60A5FA)
+                                val chipsIncomplete = maxChipsPl > 0 && c.chips > 0 && c.chips < maxChipsPl
+                                Column(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .clip(RoundedCornerShape(8.dp))
+                                        .background(palette.well)
+                                        .border(1.dp, palette.borderSubtle, RoundedCornerShape(8.dp))
+                                        .padding(10.dp),
+                                    verticalArrangement = Arrangement.spacedBy(7.dp)
+                                ) {
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.SpaceBetween
+                                    ) {
+                                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                            Row(
+                                                modifier = Modifier
+                                                    .clip(RoundedCornerShape(6.dp))
+                                                    .background(palette.blue.copy(alpha = 0.14f))
+                                                    .border(1.dp, palette.blue.copy(alpha = 0.35f), RoundedCornerShape(6.dp))
+                                                    .padding(horizontal = 8.dp, vertical = 3.dp),
+                                                verticalAlignment = Alignment.CenterVertically,
+                                                horizontalArrangement = Arrangement.spacedBy(5.dp)
+                                            ) {
+                                                Box(modifier = Modifier.size(6.dp).clip(CircleShape).background(if (c.hr > 0) palette.green else palette.red))
+                                                Text("Cadena #${c.id}", color = palette.blue, fontSize = 11.sp, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Monospace)
+                                            }
+                                            StatusPillBadge(
+                                                text = if (chipsIncomplete) "${c.chips}/$maxChipsPl chips" else "${c.chips} chips",
+                                                color = if (chipsIncomplete) palette.red else palette.green,
+                                                showDot = false
+                                            )
+                                        }
+                                        Text("${c.freq} MHz", color = palette.textMain, fontSize = 11.5.sp, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Monospace)
+                                    }
+
+                                    // 3 Mini barras: Hashrate, Temp Chip, Temp PCB
+                                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                        BoardMetricBar(
+                                            label = "Hashrate",
+                                            valueText = "${String.format(Locale.US, "%.2f", c.hr)} $unHr",
+                                            fraction = if (maxHrPl > 0) (c.hr / maxHrPl).toFloat().coerceIn(0f, 1f) else 0f,
+                                            barColor = Color(0xFF3B82F6),
+                                            palette = palette,
+                                            modifier = Modifier.weight(1.2f)
+                                        )
+                                        BoardMetricBar(
+                                            label = "Chip",
+                                            valueText = "${c.tempChip}°C",
+                                            fraction = (c.tempChip / 90f).coerceIn(0f, 1f),
+                                            barColor = tcCol,
+                                            palette = palette,
+                                            modifier = Modifier.weight(0.9f)
+                                        )
+                                        BoardMetricBar(
+                                            label = "PCB",
+                                            valueText = "${c.tempPcb}°C",
+                                            fraction = (c.tempPcb / 90f).coerceIn(0f, 1f),
+                                            barColor = palette.green,
+                                            palette = palette,
+                                            modifier = Modifier.weight(0.9f)
+                                        )
+                                    }
+
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        horizontalArrangement = Arrangement.SpaceBetween,
+                                        verticalAlignment = Alignment.CenterVertically
+                                    ) {
+                                        StatusPillBadge(
+                                            text = if (dt >= 22) "ΔT +${dt}°C (Pasta)" else "ΔT ${if (dt >= 0) "+" else ""}${dt}°C",
+                                            color = if (dt >= 22) palette.amber else palette.cyan,
+                                            showDot = false
+                                        )
+                                        Text(
+                                            text = "${c.hw} HW Err",
+                                            color = if (c.hw > 20) palette.red else palette.textMuted,
+                                            fontSize = 11.sp,
+                                            fontWeight = FontWeight.Bold,
+                                            fontFamily = FontFamily.Monospace
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            // 5. POOLS DE MINERÍA (STRATUM) INLINE (_pools.html)
+            item {
+                val pools = detail?.pools.orEmpty()
+                val accTot = pools.sumOf { it.acc }
+                val rejTot = pools.sumOf { it.rej }
+                val shTot = accTot + rejTot
+                val rejPct = if (shTot > 0) (rejTot.toDouble() / shTot.toDouble()) * 100.0 else 0.0
+                val accPct = if (shTot > 0) 100.0 - rejPct else 100.0
+                val activeDomain = url1.substringAfter("//").substringBefore(":").ifEmpty { "Sin configurar" }
+
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(10.dp))
+                        .background(palette.card)
+                        .border(1.dp, palette.border, RoundedCornerShape(10.dp))
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .background(palette.well.copy(alpha = 0.7f))
+                            .padding(horizontal = 12.dp, vertical = 10.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text("Pools de Minería (Stratum)", color = palette.textMain, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+                            Text("Activo: $activeDomain", color = palette.green, fontSize = 10.5.sp, fontFamily = FontFamily.Monospace, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        }
+                        Text(
+                            text = if (showPoolsGuia) "Ocultar guía" else "¿Cómo usar?",
+                            color = palette.cyan,
+                            fontSize = 10.5.sp,
+                            fontWeight = FontWeight.Bold,
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(12.dp))
+                                .background(palette.cyan.copy(alpha = 0.12f))
+                                .border(1.dp, palette.cyan.copy(alpha = 0.35f), RoundedCornerShape(12.dp))
+                                .clickable { showPoolsGuia = !showPoolsGuia }
+                                .padding(horizontal = 8.dp, vertical = 4.dp)
+                        )
+                    }
+
+                    if (showPoolsGuia) {
+                        Text(
+                            text = "1. Toca una Plantilla BTC para llenar los 3 puertos.\n2. En el Pool #1 escribe tu Worker (ej: TuCuenta.001).\n3. Pulsa Guardar Todos los Pools abajo.",
+                            color = palette.textSec,
+                            fontSize = 11.5.sp,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .background(palette.blue.copy(alpha = 0.08f))
+                                .padding(horizontal = 12.dp, vertical = 9.dp)
+                        )
+                    }
+
+                    // Stats + Auto-sync Worker
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .background(palette.well)
+                            .horizontalScroll(rememberScrollState())
+                            .padding(horizontal = 12.dp, vertical = 8.dp),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        MiniInlineStat("Aceptados:", "$accTot", palette.green, palette)
+                        MiniInlineStat("Rechazados:", "$rejTot (${String.format(Locale.US, "%.2f", rejPct)}%)", if (rejPct > 1.5) palette.red else palette.textMain, palette)
+                        MiniInlineStat("Calidad:", "${String.format(Locale.US, "%.2f", accPct)}%", if (accPct >= 98.5) palette.green else palette.amber, palette)
+                        Text(
+                            text = "Auto-copiar Worker: ${if (autoSyncWorker) "ON" else "OFF"}",
+                            color = if (autoSyncWorker) palette.green else palette.textMuted,
+                            fontSize = 10.5.sp,
+                            fontWeight = FontWeight.Bold,
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(10.dp))
+                                .background(if (autoSyncWorker) palette.green.copy(alpha = 0.14f) else palette.wellDeep)
+                                .border(1.dp, if (autoSyncWorker) palette.green.copy(alpha = 0.4f) else palette.border, RoundedCornerShape(10.dp))
+                                .clickable { autoSyncWorker = !autoSyncWorker }
+                                .padding(horizontal = 8.dp, vertical = 3.dp)
+                        )
+                    }
+
+                    // Plantillas BTC 1-Clic
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .background(palette.well)
+                            .horizontalScroll(rememberScrollState())
+                            .padding(start = 12.dp, end = 12.dp, bottom = 9.dp),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text("Plantillas:", color = palette.textMuted, fontSize = 10.5.sp, fontWeight = FontWeight.Bold)
+                        POOL_PRESETS_BTC.forEach { (nombrePreset, urlsPreset) ->
+                            Text(
+                                text = nombrePreset,
+                                color = palette.cyan,
+                                fontSize = 11.sp,
+                                fontWeight = FontWeight.Bold,
+                                modifier = Modifier
+                                    .clip(RoundedCornerShape(6.dp))
+                                    .background(palette.card)
+                                    .border(1.dp, palette.cyan.copy(alpha = 0.35f), RoundedCornerShape(6.dp))
+                                    .clickable {
+                                        url1 = urlsPreset[0]
+                                        url2 = urlsPreset[1]
+                                        url3 = urlsPreset[2]
+                                        if (autoSyncWorker && wk1.isNotEmpty()) {
+                                            wk2 = wk1
+                                            wk3 = wk1
+                                        }
+                                        poolsDirty = true
+                                        onShowToast("Plantilla $nombrePreset aplicada")
+                                    }
+                                    .padding(horizontal = 9.dp, vertical = 4.dp)
+                            )
+                        }
+                    }
+
+                    Box(modifier = Modifier.fillMaxWidth().height(1.dp).background(palette.borderSubtle))
+
+                    Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
+                        InlinePoolEditorCard(
+                            prio = 1,
+                            titulo = "Primario",
+                            url = url1,
+                            onUrl = { url1 = it; poolsDirty = true },
+                            worker = wk1,
+                            onWorker = {
+                                wk1 = it
+                                if (autoSyncWorker) { wk2 = it; wk3 = it }
+                                poolsDirty = true
+                            },
+                            pass = pw1,
+                            onPass = {
+                                pw1 = it
+                                if (autoSyncWorker) { pw2 = it; pw3 = it }
+                                poolsDirty = true
+                            },
+                            poolInfo = pools.getOrNull(0),
+                            palette = palette,
+                            onCopy = { txt -> copyText(txt, "Copiado al portapapeles") }
+                        )
+                        InlinePoolEditorCard(
+                            prio = 2,
+                            titulo = "Respaldo 1",
+                            url = url2,
+                            onUrl = { url2 = it; poolsDirty = true },
+                            worker = wk2,
+                            onWorker = { wk2 = it; poolsDirty = true },
+                            pass = pw2,
+                            onPass = { pw2 = it; poolsDirty = true },
+                            poolInfo = pools.getOrNull(1),
+                            palette = palette,
+                            onCopy = { txt -> copyText(txt, "Copiado al portapapeles") }
+                        )
+                        InlinePoolEditorCard(
+                            prio = 3,
+                            titulo = "Respaldo 2",
+                            url = url3,
+                            onUrl = { url3 = it; poolsDirty = true },
+                            worker = wk3,
+                            onWorker = { wk3 = it; poolsDirty = true },
+                            pass = pw3,
+                            onPass = { pw3 = it; poolsDirty = true },
+                            poolInfo = pools.getOrNull(2),
+                            palette = palette,
+                            onCopy = { txt -> copyText(txt, "Copiado al portapapeles") }
+                        )
+
+                        Button(
+                            onClick = {
+                                poolsDirty = false
+                                executeCommand(
+                                    "guardar_pools",
+                                    mapOf(
+                                        "url1" to url1.trim(), "worker1" to wk1.trim(), "pass1" to pw1.trim().ifEmpty { "123" },
+                                        "url2" to url2.trim(), "worker2" to wk2.trim(), "pass2" to pw2.trim().ifEmpty { "123" },
+                                        "url3" to url3.trim(), "worker3" to wk3.trim(), "pass3" to pw3.trim().ifEmpty { "123" }
+                                    )
+                                )
+                            },
+                            enabled = !sendingCmd,
+                            modifier = Modifier.fillMaxWidth().height(42.dp),
+                            shape = RoundedCornerShape(9.dp),
+                            colors = ButtonDefaults.buttonColors(containerColor = palette.blue)
+                        ) {
+                            Text(
+                                text = if (poolsDirty) "Guardar Cambios Pendientes" else "Guardar Todos los Pools",
+                                color = Color.White,
+                                fontSize = 12.5.sp,
+                                fontWeight = FontWeight.Bold
+                            )
+                        }
+                    }
+                }
+            }
+
+            // 6A. IDENTIDAD Y ESPECIFICACIONES DEL ASIC (_red_info.html tarjeta 1)
+            item {
+                val credU = detail?.credUser ?: "root"
+                val credP = detail?.credPass ?: "root"
+                val macVal = detail?.mac ?: initialMiner.mac
+                val serVal = detail?.serial ?: "-"
+                val fwVal = detail?.firmware ?: initialMiner.firmware
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(10.dp))
+                        .background(palette.card)
+                        .border(1.dp, palette.border, RoundedCornerShape(10.dp))
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .background(palette.well.copy(alpha = 0.7f))
+                            .padding(horizontal = 12.dp, vertical = 10.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Text("Identidad y Especificaciones", color = palette.textMain, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+                        StatusPillBadge("OEM", palette.cyan, showDot = false)
+                    }
+
+                    Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        InfoPairRow("Fabricante / Marca", marca, palette, valueColor = palette.cyan)
+                        InfoPairRow("Modelo Exacto", mod, palette)
+                        InfoPairRow("Algoritmo / Moneda", "${detail?.moneda ?: initialMiner.moneda} (${detail?.algoritmo ?: initialMiner.algoritmo})", palette, valueColor = palette.gold)
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text("Acceso Web (HTTP)", color = palette.textMuted, fontSize = 12.sp)
+                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                Text("$credU / $credP", color = palette.green, fontSize = 12.sp, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Monospace)
+                                Text(
+                                    text = "Copiar",
+                                    color = palette.blue,
+                                    fontSize = 10.5.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    modifier = Modifier
+                                        .clip(RoundedCornerShape(5.dp))
+                                        .background(palette.blue.copy(alpha = 0.14f))
+                                        .border(1.dp, palette.blue.copy(alpha = 0.4f), RoundedCornerShape(5.dp))
+                                        .clickable { copyText(credP, "Contraseña '$credP' copiada") }
+                                        .padding(horizontal = 7.dp, vertical = 2.dp)
+                                )
+                            }
+                        }
+                        InfoPairRow("Firmware", fwVal, palette)
+                        InfoPairRow("MAC", macVal, palette)
+                        InfoPairRow("N° Serie", serVal, palette)
+                        InfoPairRow("Eficiencia", "$efi $unEfi", palette, valueColor = palette.purple)
+                        InfoPairRow("Ventiladores", fans, palette, valueColor = palette.cyan)
+                        Row(
+                            modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text("Uptime: $uptime", color = palette.textMuted, fontSize = 11.sp, fontFamily = FontFamily.Monospace)
+                            Text(
+                                text = "Copiar Ficha",
+                                color = palette.blue,
+                                fontSize = 11.sp,
+                                fontWeight = FontWeight.Bold,
+                                modifier = Modifier
+                                    .clip(RoundedCornerShape(6.dp))
+                                    .background(palette.blue.copy(alpha = 0.14f))
+                                    .border(1.dp, palette.blue.copy(alpha = 0.4f), RoundedCornerShape(6.dp))
+                                    .clickable {
+                                        val ficha = "Equipo: $nom ($mod)\nIP: ${initialMiner.ip}\nMAC: $macVal\nSerial: $serVal\nFirmware: $fwVal\nHashrate: $hr $unHr | Temp: $tMax°C"
+                                        copyText(ficha, "Ficha técnica copiada")
+                                    }
+                                    .padding(horizontal = 9.dp, vertical = 4.dp)
+                            )
+                        }
+                    }
+                }
+            }
+
+            // 6B. CONFIGURACIÓN REMOTA DE RED LAN INLINE (_red_info.html tarjeta 2)
+            item {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(10.dp))
+                        .background(palette.card)
+                        .border(1.dp, palette.border, RoundedCornerShape(10.dp))
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .background(palette.well.copy(alpha = 0.7f))
+                            .padding(horizontal = 12.dp, vertical = 10.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+                            MgVectorIcon(icon = MgIconType.GLOBE, tint = palette.cyan, size = 16.dp)
+                            Text("Red LAN", color = palette.textMain, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+                        }
+                        StatusPillBadge(
+                            text = if (isDhcp) "Modo DHCP" else "Modo IP Fija",
+                            color = if (isDhcp) palette.purple else palette.cyan,
+                            showDot = true
+                        )
+                    }
+
+                    Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
+                        // Selector segmentado IP Fija / DHCP
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(RoundedCornerShape(8.dp))
+                                .background(palette.wellDeep)
+                                .border(1.dp, palette.borderSubtle, RoundedCornerShape(8.dp))
+                                .padding(4.dp),
+                            horizontalArrangement = Arrangement.spacedBy(5.dp)
+                        ) {
+                            listOf(false to "IP Fija (Static)", true to "Automática (DHCP)").forEach { (dhcpOpt, lblOpt) ->
+                                val activeOpt = (isDhcp == dhcpOpt)
+                                val optCol = if (dhcpOpt) palette.purple else palette.cyan
+                                Box(
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .clip(RoundedCornerShape(6.dp))
+                                        .background(if (activeOpt) optCol.copy(alpha = 0.22f) else Color.Transparent)
+                                        .border(1.dp, if (activeOpt) optCol else Color.Transparent, RoundedCornerShape(6.dp))
+                                        .clickable { isDhcp = dhcpOpt }
+                                        .padding(vertical = 8.dp),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Text(
+                                        text = lblOpt,
+                                        color = if (activeOpt) optCol else palette.textMuted,
+                                        fontSize = 11.5.sp,
+                                        fontWeight = FontWeight.Bold
+                                    )
+                                }
+                            }
+                        }
+
+                        ProInputField(netHost, { netHost = it }, "Antminer", palette, "Hostname")
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            ProInputField(netIp, { netIp = it }, initialMiner.ip, palette, "Dirección IPv4", modifier = Modifier.weight(1f))
+                            ProInputField(netMask, { netMask = it }, "255.255.255.0", palette, "Máscara", modifier = Modifier.weight(1f))
+                        }
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            ProInputField(netGw, { netGw = it }, "192.168.0.1", palette, "Gateway (Router)", modifier = Modifier.weight(1f))
+                            ProInputField(netDns, { netDns = it }, "8.8.8.8", palette, "DNS", modifier = Modifier.weight(1f))
+                        }
+
+                        Button(
+                            onClick = {
+                                executeCommand(
+                                    "set_network",
+                                    mapOf(
+                                        "hostname" to netHost.trim().ifEmpty { "Antminer" },
+                                        "proto" to (if (isDhcp) "1" else "2"),
+                                        "nip" to netIp.trim().ifEmpty { initialMiner.ip },
+                                        "mask" to netMask.trim().ifEmpty { "255.255.255.0" },
+                                        "gw" to netGw.trim(),
+                                        "dns" to netDns.trim().ifEmpty { "8.8.8.8" }
+                                    )
+                                )
+                            },
+                            enabled = !sendingCmd,
+                            modifier = Modifier.fillMaxWidth().height(40.dp),
+                            shape = RoundedCornerShape(8.dp),
+                            colors = ButtonDefaults.buttonColors(containerColor = palette.blue)
+                        ) {
+                            Text("Guardar Red", color = Color.White, fontSize = 12.5.sp, fontWeight = FontWeight.Bold)
+                        }
+                    }
+                }
+            }
+
+            // 7. WATCHDOG INDIVIDUAL (.wd-card-pro)
+            item {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(10.dp))
+                        .background(palette.card)
+                        .border(1.dp, if (wdCuar) palette.red.copy(alpha = 0.6f) else palette.border, RoundedCornerShape(10.dp))
+                        .padding(12.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                MgVectorIcon(icon = MgIconType.RESTART, tint = palette.blue, size = 15.dp)
+                                Text("Watchdog Individual", color = palette.textMain, fontSize = 13.5.sp, fontWeight = FontWeight.Bold)
+                                if (wdCuar) StatusPillBadge("CUARENTENA", palette.red, showDot = false)
+                            }
+                            Text(
+                                text = "Permite o excluye este equipo del auto-reinicio configurado en Alertas.",
+                                color = palette.textMuted,
+                                fontSize = 11.sp
+                            )
+                        }
+
+                        if (wdCuar) {
+                            GradientActionButton(icon = MgIconType.PLAY, label = "Liberar", palette = palette, accent = palette.green) {
+                                saveProtection(corteOn, wdOn, liberarCuarentena = true)
+                            }
+                        }
+                    }
+
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(8.dp))
+                            .background(palette.well)
+                            .border(1.dp, palette.borderSubtle, RoundedCornerShape(8.dp))
+                            .padding(horizontal = 12.dp, vertical = 8.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = if (wdOn) "● Permitido (ON)" else "○ Excluido (OFF)",
+                            color = if (wdOn) palette.green else palette.textMuted,
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.Bold,
+                            fontFamily = FontFamily.Monospace
+                        )
+                        Switch(
+                            checked = wdOn,
+                            onCheckedChange = { next ->
+                                wdOn = next
+                                saveProtection(corteOn, next)
+                            },
+                            colors = SwitchDefaults.colors(
+                                checkedThumbColor = palette.green,
+                                checkedTrackColor = palette.green.copy(alpha = 0.25f)
+                            )
+                        )
+                    }
+                }
+            }
+
+            // 8. CONSOLA DE DIAGNÓSTICO Y PERFILES OVERCLOCK (_panel_control.html al final)
+            item {
+                SectionCard(palette = palette) {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        MgVectorIcon(icon = MgIconType.TERMINAL, tint = palette.green, size = 16.dp)
+                        Text("CONSOLA DE DIAGNÓSTICO", color = palette.textMain, fontSize = 12.5.sp, fontWeight = FontWeight.Bold)
+                    }
+                    Row(
+                        modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        listOf("get_log" to "Kernel Log", "hlog" to "hlog (Placas)", "clog" to "clog (Control)", "dlog" to "dlog").forEach { (cmd, lbl) ->
+                            FilterPill(lbl, activeLogTab == cmd, palette, palette.cyan) { requestDiagLog(cmd) }
+                        }
+                    }
+
+                    if (activeLogTab != null) {
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                            ProInputField(
+                                value = logFilter,
+                                onValueChange = { logFilter = it },
+                                placeholder = "Buscar en el log (ej. temp, fail, chain)...",
+                                palette = palette,
+                                modifier = Modifier.weight(1f)
+                            )
+                            Text(
+                                text = "Copiar",
+                                color = palette.cyan,
+                                fontSize = 11.sp,
+                                fontWeight = FontWeight.Bold,
+                                modifier = Modifier
+                                    .clip(RoundedCornerShape(7.dp))
+                                    .background(palette.well)
+                                    .border(1.dp, palette.border, RoundedCornerShape(7.dp))
+                                    .clickable { if (logContent.isNotEmpty()) copyText(logContent, "Log copiado") }
+                                    .padding(horizontal = 10.dp, vertical = 9.dp)
+                            )
+                        }
+                        val shownLog = remember(logContent, logFilter) {
+                            if (logFilter.isBlank()) logContent
+                            else logContent.lines().filter { it.contains(logFilter, ignoreCase = true) }.joinToString("\n").ifEmpty { "Sin coincidencias para '$logFilter'" }
+                        }
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .heightIn(min = 130.dp, max = 260.dp)
+                                .clip(RoundedCornerShape(8.dp))
+                                .background(palette.wellDeep)
+                                .border(1.dp, palette.cyan.copy(alpha = 0.35f), RoundedCornerShape(8.dp))
+                                .verticalScroll(rememberScrollState())
+                                .padding(10.dp)
+                        ) {
+                            Text(
+                                text = if (loadingLog && shownLog.isEmpty()) "Cargando log..." else shownLog,
+                                color = palette.green,
+                                fontSize = 10.5.sp,
+                                fontFamily = FontFamily.Monospace,
+                                lineHeight = 14.sp
+                            )
+                        }
+                    }
+
+                    Box(modifier = Modifier.fillMaxWidth().height(1.dp).background(palette.borderSubtle))
+
+                    Text("PERFIL DE POTENCIA (OVERCLOCK)", color = palette.textMuted, fontSize = 10.5.sp, fontWeight = FontWeight.Bold)
+                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        ControlActionTile(Modifier.weight(1f), MgIconType.ZAP, "Low", palette.cyan, palette, enabled = !sendingCmd) {
+                            pendingConfirmCmd = "profile_low" to "¿Aplicar perfil Low (Eco)?"
+                        }
+                        ControlActionTile(Modifier.weight(1f), MgIconType.ZAP, "Normal", palette.green, palette, enabled = !sendingCmd) {
+                            pendingConfirmCmd = "profile_normal" to "¿Aplicar perfil Normal?"
+                        }
+                        ControlActionTile(Modifier.weight(1f), MgIconType.ZAP, "High", palette.red, palette, enabled = !sendingCmd) {
+                            pendingConfirmCmd = "profile_high" to "¿Aplicar perfil High (Turbo)?"
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun HeaderCmdPill(
+    label: String,
+    icon: MgIconType,
+    color: Color,
+    palette: MgPalette,
+    modifier: Modifier,
+    enabled: Boolean = true,
+    onClick: () -> Unit
+) {
+    Row(
+        modifier = modifier
+            .height(32.dp)
+            .clip(RoundedCornerShape(7.dp))
+            .background(color.copy(alpha = 0.10f))
+            .border(1.dp, color.copy(alpha = 0.35f), RoundedCornerShape(7.dp))
+            .clickable(enabled = enabled) { onClick() }
+            .padding(horizontal = 4.dp),
+        horizontalArrangement = Arrangement.Center,
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        MgVectorIcon(icon = icon, tint = color, size = 12.dp)
+        Spacer(modifier = Modifier.width(3.dp))
+        Text(label, color = color, fontSize = 10.5.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+    }
+}
+
+@Composable
+private fun HeaderMiniSwitch(
+    label: String,
+    icon: MgIconType,
+    checked: Boolean,
+    activeColor: Color,
+    palette: MgPalette,
+    modifier: Modifier,
+    onToggle: (Boolean) -> Unit
+) {
+    Row(
+        modifier = modifier
+            .height(32.dp)
+            .clip(RoundedCornerShape(14.dp))
+            .background(palette.well)
+            .border(1.dp, if (checked) activeColor.copy(alpha = 0.55f) else palette.border, RoundedCornerShape(14.dp))
+            .clickable { onToggle(!checked) }
+            .padding(horizontal = 6.dp),
+        horizontalArrangement = Arrangement.Center,
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        MgVectorIcon(icon = icon, tint = if (checked) activeColor else palette.textMuted, size = 11.dp)
+        Spacer(modifier = Modifier.width(3.dp))
+        Text(label, color = palette.textMain, fontSize = 10.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
+        Spacer(modifier = Modifier.width(4.dp))
+        Box(
+            modifier = Modifier
+                .size(width = 24.dp, height = 13.dp)
+                .clip(RoundedCornerShape(999.dp))
+                .background(if (checked) activeColor else palette.border),
+            contentAlignment = if (checked) Alignment.CenterEnd else Alignment.CenterStart
+        ) {
+            Box(
+                modifier = Modifier
+                    .padding(2.dp)
+                    .size(9.dp)
+                    .clip(CircleShape)
+                    .background(Color.White)
+            )
+        }
+    }
+}
+
+@Composable
+private fun MiniInlineStat(label: String, value: String, color: Color, palette: MgPalette) {
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+        Text(label, color = palette.textMuted, fontSize = 11.sp)
+        Text(value, color = color, fontSize = 11.sp, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Monospace)
+    }
+}
+
+@Composable
+private fun BoardMetricBar(
+    label: String,
+    valueText: String,
+    fraction: Float,
+    barColor: Color,
+    palette: MgPalette,
+    modifier: Modifier
+) {
+    Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(3.dp)) {
+        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+            Text(label, color = palette.textMuted, fontSize = 9.5.sp)
+            Text(valueText, color = barColor, fontSize = 10.5.sp, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Monospace, maxLines = 1)
+        }
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(4.dp)
+                .clip(RoundedCornerShape(999.dp))
+                .background(palette.wellDeep)
+        ) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth(fraction.coerceIn(0f, 1f))
+                    .fillMaxHeight()
+                    .clip(RoundedCornerShape(999.dp))
+                    .background(barColor)
+            )
+        }
+    }
+}
+
+@Composable
+private fun InlinePoolEditorCard(
+    prio: Int,
+    titulo: String,
+    url: String,
+    onUrl: (String) -> Unit,
+    worker: String,
+    onWorker: (String) -> Unit,
+    pass: String,
+    onPass: (String) -> Unit,
+    poolInfo: PoolInfo?,
+    palette: MgPalette,
+    onCopy: (String) -> Unit
+) {
+    val alive = poolInfo?.status?.equals("Alive", ignoreCase = true) == true || poolInfo?.status?.equals("Active", ignoreCase = true) == true
+    val acc = poolInfo?.acc ?: 0
+    val rej = poolInfo?.rej ?: 0
+    val tot = acc + rej
+    val pctRej = if (tot > 0) (rej.toDouble() / tot.toDouble()) * 100.0 else 0.0
+
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(8.dp))
+            .background(palette.well)
+            .border(1.dp, palette.borderSubtle, RoundedCornerShape(8.dp))
+            .padding(10.dp),
+        verticalArrangement = Arrangement.spacedBy(7.dp)
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                Box(
+                    modifier = Modifier
+                        .size(20.dp)
+                        .clip(CircleShape)
+                        .background(palette.blue.copy(alpha = 0.2f))
+                        .border(1.dp, palette.blue.copy(alpha = 0.5f), CircleShape),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text("$prio", color = palette.blue, fontSize = 10.5.sp, fontWeight = FontWeight.Bold)
+                }
+                Text(titulo, color = palette.textMain, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+            }
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                if (tot > 0) {
+                    Text(
+                        text = "$acc ok · ${String.format(Locale.US, "%.2f", pctRej)}% rej",
+                        color = if (pctRej > 1.5) palette.red else palette.textMuted,
+                        fontSize = 10.sp,
+                        fontFamily = FontFamily.Monospace
+                    )
+                }
+                StatusPillBadge(poolInfo?.status ?: "Dead", if (alive) palette.green else palette.red, showDot = true)
+            }
+        }
+
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            ProInputField(
+                value = url,
+                onValueChange = onUrl,
+                placeholder = "stratum+tcp://...",
+                palette = palette,
+                modifier = Modifier.weight(1f)
+            )
+            Text(
+                text = "Copiar",
+                color = palette.cyan,
+                fontSize = 10.5.sp,
+                fontWeight = FontWeight.Bold,
+                modifier = Modifier
+                    .clip(RoundedCornerShape(6.dp))
+                    .background(palette.card)
+                    .border(1.dp, palette.border, RoundedCornerShape(6.dp))
+                    .clickable { if (url.isNotEmpty()) onCopy(url) }
+                    .padding(horizontal = 8.dp, vertical = 9.dp)
+            )
+        }
+
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            ProInputField(worker, onWorker, "Cuenta.001", palette, "Worker", modifier = Modifier.weight(1.45f))
+            ProInputField(pass, onPass, "123", palette, "Pass", modifier = Modifier.weight(0.55f))
+        }
+    }
+}

@@ -179,7 +179,8 @@ data class PoolInfo(
     val worker: String,
     val status: String,
     val acc: Int,
-    val rej: Int
+    val rej: Int,
+    val pass: String = "123"
 )
 
 data class MineroDetalleData(
@@ -189,6 +190,9 @@ data class MineroDetalleData(
     val ip: String = "",
     val nombre: String = "",
     val modelo: String = "",
+    val marca: String = "Antminer",
+    val credUser: String = "root",
+    val credPass: String = "root",
     val farmId: String = "",
     val agentId: String = "",
     val algoritmo: String = "SHA-256",
@@ -496,7 +500,8 @@ object AppJsonParser {
                             worker = p.optString("worker", "-"),
                             status = p.optString("status", "Dead"),
                             acc = p.optInt("acc", 0),
-                            rej = p.optInt("rej", 0)
+                            rej = p.optInt("rej", 0),
+                            pass = p.optString("pass", "123")
                         )
                     )
                 }
@@ -527,6 +532,9 @@ object AppJsonParser {
                 ip = m.optString("ip", ""),
                 nombre = m.optString("nombre", ""),
                 modelo = m.optString("modelo", "Antminer"),
+                marca = m.optString("marca", "Antminer"),
+                credUser = m.optString("cred_user", "root"),
+                credPass = m.optString("cred_pass", "root"),
                 farmId = m.optString("farm_id", ""),
                 agentId = m.optString("agent_id", "default"),
                 algoritmo = m.optString("algoritmo", "SHA-256"),
