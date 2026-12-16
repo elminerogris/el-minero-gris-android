@@ -1066,6 +1066,11 @@ class MainActivity : AppCompatActivity() {
                     onOpenAgenteLocal = { cambiarVistaAgente(true) },
                     onToggleAgenteService = { activar -> alternarServicioAgenteNativo(activar) },
                     onOpenWebPage = { ruta -> abrirWebOverlay(ruta) },
+                    onCheckUpdate = {
+                        UpdateManager.verificarDesdeCompose(this@MainActivity, scope) { msg ->
+                            runOnUiThread { Toast.makeText(this@MainActivity, msg, Toast.LENGTH_SHORT).show() }
+                        }
+                    },
                     onLogout = { limpiarSesionYDetenerAgente() },
                     onShowToast = { msg ->
                         runOnUiThread { Toast.makeText(this@MainActivity, msg, Toast.LENGTH_SHORT).show() }

@@ -27,8 +27,10 @@ import java.net.URL
  * Canal Directo (APK): verifica nuevas versiones en elminerogris.com / GitHub Releases.
  */
 object UpdateManager {
-    private const val URL_VERSION = "https://elminerogris.com/api/agente/apk_version"
-    private const val FALLBACK_APK_URL = "https://github.com/elminerogris/el-minero-gris-android/releases/latest/download/MinerGris.apk"
+    private const val URL_VERSION = "https://elminerogris.com/api/agente/apk_version?refresh=1"
+    private const val URL_GH_VERSION = "https://github.com/elminerogris/el-minero-gris-android/releases/download/latest/version.json"
+    private const val URL_GH_LATEST_VERSION = "https://github.com/elminerogris/el-minero-gris-android/releases/latest/download/version.json"
+    private const val FALLBACK_APK_URL = "https://github.com/elminerogris/el-minero-gris-android/releases/download/latest/MinerGris.apk"
 
     @Volatile
     private var apkUpdateUrl: String = ""
@@ -37,6 +39,37 @@ object UpdateManager {
     private var ultimoCheckUpdate: Long = 0L
 
     fun etiquetaBotonInicial(): String = "🔄   Buscar actualizaciones de la app"
+
+    fun verificarDesdeCompose(activity: Activity, scope: CoroutineScope, onResultado: (String) -> Unit) {
+        onResultado("Verificando actualizaciones...")
+        scope.launch {
+            val info = withContext(Dispatchers.IO) { obtenerVersionNube() }
+            if (info == null) {
+                onResultado("Sin conexión para verificar actualización")
+                return@launch
+            }
+            val nubeCode = info.optInt("version_code", 1)
+            val nubeName = info.optString("version_name", "1.0")
+            val apkUrl = info.optString("apk_url", "").ifEmpty { FALLBACK_APK_URL }
+
+            val pInfo = activity.packageManager.getPackageInfo(activity.packageName, 0)
+            val localCode = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+                pInfo.longVersionCode.toInt()
+            } else {
+                @Suppress("DEPRECATION")
+                pInfo.versionCode
+            }
+            val localName = pInfo.versionName ?: "1.0"
+
+            if (nubeCode > localCode) {
+                apkUpdateUrl = apkUrl
+                onResultado("Nueva versión v$nubeName disponible — abriendo descarga")
+                abrirEnlaceDescarga(activity)
+            } else {
+                onResultado("Ya tienes la última versión (v$localName)")
+            }
+        }
+    }
 
     fun manejarClickActualizar(activity: Activity, btn: Button, scope: CoroutineScope) {
         if (apkUpdateUrl.isNotEmpty()) {
@@ -131,13 +164,15 @@ object UpdateManager {
         }
     }
 
-    private fun obtenerVersionNube(): JSONObject? {
+    private fun fetchJsonUrl(urlStr: String): JSONObject? {
         var conn: HttpURLConnection? = null
         return try {
-            conn = (URL(URL_VERSION).openConnection() as HttpURLConnection).apply {
+            conn = (URL(urlStr).openConnection() as HttpURLConnection).apply {
                 requestMethod = "GET"
-                connectTimeout = 6000
-                readTimeout = 6000
+                instanceFollowRedirects = true
+                connectTimeout = 5000
+                readTimeout = 5000
+                setRequestProperty("Cache-Control", "no-cache")
             }
             if (conn.responseCode == 200) JSONObject(conn.inputStream.bufferedReader().readText()) else null
         } catch (_: Exception) {
@@ -145,6 +180,24 @@ object UpdateManager {
         } finally {
             try { conn?.disconnect() } catch (_: Exception) {}
         }
+    }
+
+    private fun obtenerVersionNube(): JSONObject? {
+        val candidatos = listOf(URL_VERSION, URL_GH_VERSION, URL_GH_LATEST_VERSION)
+        var mejor: JSONObject? = null
+        var mejorCode = -1
+        for (u in candidatos) {
+            val obj = fetchJsonUrl(u) ?: continue
+            val code = obj.optInt("version_code", 0)
+            if (code > mejorCode) {
+                mejorCode = code
+                if (obj.optString("apk_url", "").isEmpty()) {
+                    obj.put("apk_url", FALLBACK_APK_URL)
+                }
+                mejor = obj
+            }
+        }
+        return mejor
     }
 
     private fun mostrarNotificacionUpdate(context: Context, file: File, versionName: String) {

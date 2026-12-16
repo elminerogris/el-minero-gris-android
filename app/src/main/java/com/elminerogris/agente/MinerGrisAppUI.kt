@@ -67,6 +67,7 @@ fun MinerGrisAppRoot(
     onOpenAgenteLocal: () -> Unit,
     onToggleAgenteService: (Boolean) -> Unit,
     onOpenWebPage: (String) -> Unit,
+    onCheckUpdate: () -> Unit = {},
     onLogout: () -> Unit,
     onShowToast: (String) -> Unit
 ) {
@@ -134,6 +135,7 @@ fun MinerGrisAppRoot(
             onToggleTheme = onToggleTheme,
             onSaved = { refreshTrigger++ },
             onOpenWebPage = onOpenWebPage,
+            onCheckUpdate = onCheckUpdate,
             onLogout = onLogout,
             onShowToast = onShowToast
         )
@@ -404,6 +406,7 @@ fun MinerGrisAppRoot(
                         onToggleAgenteService = onToggleAgenteService,
                         onOpenWebPage = onOpenWebPage,
                         onOpenSettings = { showSettingsModal = true },
+                        onCheckUpdate = onCheckUpdate,
                         onLogout = onLogout
                     )
                 }
@@ -1481,6 +1484,7 @@ private fun AgenteTabScreen(
     onToggleAgenteService: (Boolean) -> Unit,
     onOpenWebPage: (String) -> Unit,
     onOpenSettings: () -> Unit,
+    onCheckUpdate: () -> Unit = {},
     onLogout: () -> Unit
 ) {
     Column(
@@ -1566,6 +1570,19 @@ private fun AgenteTabScreen(
             ) {
                 Text("Ajustes de Cuenta, Tarifa y Módulos Web", color = palette.textMain, fontSize = 13.sp, fontWeight = FontWeight.Medium)
                 MgVectorIcon(icon = MgIconType.CHEVRON_RIGHT, tint = palette.cyan, size = 15.dp)
+            }
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(10.dp))
+                    .background(palette.blue.copy(alpha = 0.14f))
+                    .clickable { onCheckUpdate() }
+                    .padding(horizontal = 12.dp, vertical = 11.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text("Buscar actualización (v${BuildConfig.VERSION_NAME})", color = palette.cyan, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                MgVectorIcon(icon = MgIconType.REFRESH, tint = palette.cyan, size = 15.dp)
             }
             Row(
                 modifier = Modifier

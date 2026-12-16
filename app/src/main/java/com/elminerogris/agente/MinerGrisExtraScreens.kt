@@ -385,6 +385,7 @@ fun CuentaAjustesModal(
     onToggleTheme: () -> Unit,
     onSaved: () -> Unit,
     onOpenWebPage: (String) -> Unit,
+    onCheckUpdate: () -> Unit = {},
     onLogout: () -> Unit,
     onShowToast: (String) -> Unit
 ) {
@@ -540,6 +541,29 @@ fun CuentaAjustesModal(
                     colors = ButtonDefaults.buttonColors(containerColor = palette.blue)
                 ) {
                     Text(if (saving) "Guardando..." else "Guardar Ajustes", color = Color.White, fontSize = 12.5.sp, fontWeight = FontWeight.Bold)
+                }
+
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(9.dp))
+                        .background(palette.blue.copy(alpha = 0.14f))
+                        .border(1.dp, palette.blue.copy(alpha = 0.35f), RoundedCornerShape(9.dp))
+                        .clickable {
+                            onDismiss()
+                            onCheckUpdate()
+                        }
+                        .padding(horizontal = 12.dp, vertical = 10.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = if (BuildConfig.ES_GOOGLE_PLAY) "Buscar actualizaciones (v${BuildConfig.VERSION_NAME})" else "Buscar actualización APK (v${BuildConfig.VERSION_NAME})",
+                        color = palette.cyan,
+                        fontSize = 12.5.sp,
+                        fontWeight = FontWeight.Bold
+                    )
+                    MgVectorIcon(icon = MgIconType.REFRESH, tint = palette.cyan, size = 15.dp)
                 }
 
                 Text("MÓDULOS WEB AVANZADOS", color = palette.textMuted, fontSize = 10.5.sp, fontWeight = FontWeight.Bold)

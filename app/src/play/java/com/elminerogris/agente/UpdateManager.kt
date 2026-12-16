@@ -14,6 +14,29 @@ import kotlinx.coroutines.CoroutineScope
 object UpdateManager {
     fun etiquetaBotonInicial(): String = "⭐   Buscar actualizaciones en Google Play"
 
+    fun verificarDesdeCompose(activity: Activity, scope: CoroutineScope, onResultado: (String) -> Unit) {
+        onResultado("Abriendo Google Play Store...")
+        val pkg = activity.packageName
+        try {
+            val marketIntent = Intent(Intent.ACTION_VIEW, Uri.parse("market://details?id=$pkg")).apply {
+                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            }
+            activity.startActivity(marketIntent)
+        } catch (_: Exception) {
+            try {
+                val webIntent = Intent(
+                    Intent.ACTION_VIEW,
+                    Uri.parse("https://play.google.com/store/apps/details?id=$pkg")
+                ).apply {
+                    addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                }
+                activity.startActivity(webIntent)
+            } catch (_: Exception) {
+                Toast.makeText(activity, "Abre Google Play Store para verificar actualizaciones", Toast.LENGTH_SHORT).show()
+            }
+        }
+    }
+
     fun manejarClickActualizar(activity: Activity, btn: Button, scope: CoroutineScope) {
         val pkg = activity.packageName
         try {
