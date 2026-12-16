@@ -495,6 +495,23 @@ private fun LoginNativeScreen(
                 Text("Crear cuenta gratis", color = palette.cyan, fontSize = 13.5.sp, fontWeight = FontWeight.SemiBold)
             }
         }
+
+        Spacer(modifier = Modifier.height(16.dp))
+        Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+            Text(
+                text = "Política de Privacidad",
+                color = palette.textMuted,
+                fontSize = 12.sp,
+                modifier = Modifier.clickable { onOpenWebPage("/privacidad") }
+            )
+            Text("·", color = palette.textMuted, fontSize = 12.sp)
+            Text(
+                text = "Términos de Uso",
+                color = palette.textMuted,
+                fontSize = 12.sp,
+                modifier = Modifier.clickable { onOpenWebPage("/terminos") }
+            )
+        }
     }
 }
 
@@ -968,6 +985,8 @@ private fun AgenteTabScreen(
                 WebMenuRow("⭐  Plan Pro y Facturación", palette) { onOpenWebPage("/plan") }
             }
             WebMenuRow("📡  Configuración Red / Granjas en Web", palette) { onOpenWebPage("/granjas") }
+            WebMenuRow("🔒  Política de Privacidad", palette) { onOpenWebPage("/privacidad") }
+            WebMenuRow("📄  Términos de Uso", palette) { onOpenWebPage("/terminos") }
             if (usuario.username.equals("Admin", ignoreCase = true)) {
                 WebMenuRow("🛡️  Panel Administrador", palette) { onOpenWebPage("/admin") }
             }

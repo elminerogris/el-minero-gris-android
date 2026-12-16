@@ -1909,6 +1909,8 @@ class MainActivity : AppCompatActivity() {
                 ruta.startsWith("/granjas") -> "Granjas y Red (Web)"
                 ruta.startsWith("/admin") -> "Panel Administrador"
                 ruta.startsWith("/register") -> "Crear Cuenta"
+                ruta.startsWith("/privacidad") -> "Política de Privacidad"
+                ruta.startsWith("/terminos") -> "Términos de Uso"
                 else -> "Panel Web"
             }
             btnCerrarWebOverlay.background = GradientDrawable().apply {
