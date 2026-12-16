@@ -60,7 +60,10 @@ data class AgenteItem(
     val batteryPct: Int,
     val charging: Boolean,
     val localIp: String,
-    val appVersion: String
+    val appVersion: String,
+    val deviceType: String = "",
+    val batteryTempC: Double = 0.0,
+    val ultimaAct: String = ""
 )
 
 data class GranjaItem(
@@ -70,10 +73,15 @@ data class GranjaItem(
     val pais: String,
     val subred: String = "",
     val gateway: String = "",
+    val routerMac: String = "",
+    val agentId: String = "",
+    val notas: String = "",
     val capKw: Double = 50.0,
     val tarifaKwh: Double = 0.0,
     val consumoKw: Double = 0.0,
     val costoDiaUsd: Double = 0.0,
+    val tempMax: Int = 0,
+    val todosSleep: Boolean = false,
     val total: Int = 0,
     val online: Int = 0,
     val hashrateTh: Double = 0.0,
@@ -332,7 +340,10 @@ object AppJsonParser {
                                     batteryPct = a.optInt("battery_pct", -1),
                                     charging = a.optBoolean("charging", false),
                                     localIp = a.optString("local_ip", ""),
-                                    appVersion = a.optString("app_version", "")
+                                    appVersion = a.optString("app_version", ""),
+                                    deviceType = a.optString("device_type", ""),
+                                    batteryTempC = a.optDouble("battery_temp_c", 0.0),
+                                    ultimaAct = a.optString("ultima_act", "")
                                 )
                             )
                         }
@@ -345,10 +356,15 @@ object AppJsonParser {
                             pais = gObj.optString("pais", ""),
                             subred = gObj.optString("subred", ""),
                             gateway = gObj.optString("gateway", ""),
+                            routerMac = gObj.optString("router_mac", ""),
+                            agentId = gObj.optString("agent_id", ""),
+                            notas = gObj.optString("notas", ""),
                             capKw = gObj.optDouble("cap_kw", 50.0),
                             tarifaKwh = gObj.optDouble("tarifa_kwh", 0.0),
                             consumoKw = gObj.optDouble("consumo_kw", 0.0),
                             costoDiaUsd = gObj.optDouble("costo_dia_usd", 0.0),
+                            tempMax = gObj.optInt("temp_max", 0),
+                            todosSleep = gObj.optBoolean("todos_sleep", false),
                             total = gObj.optInt("total", 0),
                             online = gObj.optInt("online", 0),
                             hashrateTh = gObj.optDouble("hashrate_th", 0.0),

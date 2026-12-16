@@ -383,10 +383,18 @@ fun MinerGrisAppRoot(
                     )
                     AppTab.GRANJAS -> GranjasNativeScreen(
                         palette = p,
+                        apiKey = apiKey,
                         dash = dash,
                         onOpenScanner = { showScannerModal = true },
+                        onOpenMiner = { onSelectMiner(it) },
                         onOpenAgenteLocal = onOpenAgenteLocal,
-                        onOpenWebPage = onOpenWebPage
+                        onOpenWebPage = onOpenWebPage,
+                        onRefresh = { refreshTrigger++ },
+                        onUnauthorized = {
+                            onShowToast("Sesión expirada")
+                            onLogout()
+                        },
+                        onShowToast = onShowToast
                     )
                     AppTab.ALERTAS -> AlertasWatchdogNativeScreen(
                         palette = p,
@@ -1335,145 +1343,7 @@ private fun MinerProRowCard(
     }
 }
 
-@Composable
-private fun GranjasNativeScreen(
-    palette: MgPalette,
-    dash: AppDashboardData,
-    onOpenScanner: () -> Unit,
-    onOpenAgenteLocal: () -> Unit,
-    onOpenWebPage: (String) -> Unit
-) {
-    LazyColumn(
-        modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(14.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
-    ) {
-        item {
-            PageHeaderBanner(
-                icon = MgIconType.FARMS,
-                title = "Granjas y Sedes",
-                subtitle = "${dash.granjas.size} sede(s) · Capacidad y agentes puente",
-                palette = palette,
-                trailing = {
-                    GradientActionButton(icon = MgIconType.RADAR, label = "Escanear", palette = palette, accent = palette.cyan) {
-                        onOpenScanner()
-                    }
-                }
-            )
-        }
-
-        if (dash.granjas.isEmpty()) {
-            item {
-                SectionCard(palette) {
-                    Text("Aún no tienes granjas registradas.", color = palette.textMuted, fontSize = 13.sp)
-                    OutlinedButton(onClick = onOpenAgenteLocal, modifier = Modifier.fillMaxWidth()) {
-                        Text("Abrir Agente Local para escanear LAN", color = palette.cyan)
-                    }
-                }
-            }
-        } else {
-            items(dash.granjas, key = { it.farmId }) { g ->
-                val loadPct = if (g.capKw > 0) (g.consumoKw / g.capKw).toFloat().coerceIn(0f, 1f) else 0f
-                val loadCol = if (loadPct >= 0.9f) palette.red else if (loadPct >= 0.75f) palette.amber else palette.green
-                SectionCard(palette = palette) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(g.nombre, color = palette.textMain, fontSize = 15.5.sp, fontWeight = FontWeight.ExtraBold)
-                            val loc = listOf(g.ciudad, g.pais, g.subred).filter { it.isNotEmpty() }.joinToString(" · ")
-                            if (loc.isNotEmpty()) {
-                                Text(loc, color = palette.textMuted, fontSize = 11.sp)
-                            }
-                        }
-                        StatusPillBadge("${g.online}/${g.total} · ${String.format(Locale.US, "%.1f", g.hashrateTh)} TH", palette.blue, showDot = true)
-                    }
-
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        MiniCalcBox("CARGA ELÉCTRICA", "${g.consumoKw} / ${g.capKw} kW", loadCol, palette, Modifier.weight(1f))
-                        MiniCalcBox("LUZ / DÍA", "$${String.format(Locale.US, "%.2f", g.costoDiaUsd)}", palette.cyan, palette, Modifier.weight(1f))
-                        MiniCalcBox("TARIFA", "$${String.format(Locale.US, "%.3f", g.tarifaKwh)}", palette.textMain, palette, Modifier.weight(1f))
-                    }
-
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(5.dp)
-                            .clip(RoundedCornerShape(999.dp))
-                            .background(palette.wellDeep)
-                    ) {
-                        Box(
-                            modifier = Modifier
-                                .fillMaxWidth(loadPct)
-                                .fillMaxHeight()
-                                .clip(RoundedCornerShape(999.dp))
-                                .background(loadCol)
-                        )
-                    }
-
-                    if (g.agentes.isEmpty()) {
-                        Text("Sin dispositivos puente vinculados", color = palette.textMuted, fontSize = 11.5.sp)
-                    } else {
-                        g.agentes.forEach { ag ->
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .clip(RoundedCornerShape(10.dp))
-                                    .background(palette.well)
-                                    .border(1.dp, palette.borderSubtle, RoundedCornerShape(10.dp))
-                                    .padding(10.dp),
-                                horizontalArrangement = Arrangement.SpaceBetween,
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Column(modifier = Modifier.weight(1f)) {
-                                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                                        Box(
-                                            modifier = Modifier
-                                                .size(7.dp)
-                                                .clip(CircleShape)
-                                                .background(if (ag.online) palette.green else palette.red)
-                                        )
-                                        Text(ag.device, color = palette.textMain, fontSize = 12.5.sp, fontWeight = FontWeight.Bold)
-                                    }
-                                    val sub = buildString {
-                                        append(ag.runMode)
-                                        if (ag.localIp.isNotEmpty()) append(" · ${ag.localIp}")
-                                        if (ag.appVersion.isNotEmpty()) append(" · v${ag.appVersion}")
-                                    }
-                                    Text(sub, color = palette.textMuted, fontSize = 10.5.sp, fontFamily = FontFamily.Monospace)
-                                }
-                                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                                    if (ag.tunelActivo) {
-                                        StatusPillBadge("Túnel", palette.green, showDot = false)
-                                    }
-                                    if (ag.batteryPct >= 0) {
-                                        StatusPillBadge(
-                                            text = "${if (ag.charging) "+" else ""}${ag.batteryPct}%",
-                                            color = if (ag.batteryPct <= 20 && !ag.charging) palette.red else palette.cyan,
-                                            showDot = false
-                                        )
-                                    }
-                                }
-                            }
-                        }
-                    }
-
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        OutlinedButton(
-                            onClick = { onOpenWebPage("/granjas") },
-                            modifier = Modifier.weight(1f).height(38.dp),
-                            shape = RoundedCornerShape(9.dp)
-                        ) {
-                            Text("Editar / Router Web", color = palette.cyan, fontSize = 11.5.sp, fontWeight = FontWeight.SemiBold)
-                        }
-                    }
-                }
-            }
-        }
-    }
-}
+// GranjasNativeScreen movido a GranjasNativeScreen.kt para paridad visual con la web móvil.
 
 @Composable
 private fun AgenteTabScreen(

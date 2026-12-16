@@ -296,4 +296,34 @@ object AppApiClient {
         val res = postJson("/api/app/escaner/agregar", apiKey, payload)
         return ApiResult(ok = res.ok, data = res.data?.optString("msg", "Equipos agregados"), errorMsg = res.errorMsg, unauthorized = res.unauthorized)
     }
+
+    suspend fun saveFarm(
+        apiKey: String,
+        farmId: String,
+        nombre: String,
+        ciudad: String,
+        capKw: Double,
+        tarifaKwh: Double,
+        gateway: String,
+        notas: String
+    ): ApiResult<String> {
+        val payload = JSONObject()
+            .put("farm_id", farmId)
+            .put("nombre", nombre)
+            .put("ciudad", ciudad)
+            .put("cap_kw", capKw)
+            .put("tarifa_kwh", tarifaKwh)
+            .put("gateway", gateway)
+            .put("notas", notas)
+        val res = postJson("/api/app/granja/guardar", apiKey, payload)
+        return ApiResult(ok = res.ok, data = res.data?.optString("msg", "Granja guardada"), errorMsg = res.errorMsg, unauthorized = res.unauthorized)
+    }
+
+    suspend fun deleteFarm(apiKey: String, farmId: String, eliminarMineros: Boolean = true): ApiResult<String> {
+        val payload = JSONObject()
+            .put("farm_id", farmId)
+            .put("eliminar_mineros", eliminarMineros)
+        val res = postJson("/api/app/granja/eliminar", apiKey, payload)
+        return ApiResult(ok = res.ok, data = res.data?.optString("msg", "Granja eliminada"), errorMsg = res.errorMsg, unauthorized = res.unauthorized)
+    }
 }
