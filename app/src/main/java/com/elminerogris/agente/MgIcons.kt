@@ -1,0 +1,369 @@
+package com.elminerogris.agente
+
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.layout.size
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+
+enum class MgIconType {
+    DASHBOARD,
+    MINERS,
+    FARMS,
+    ALERTS,
+    AGENT,
+    SETTINGS,
+    REFRESH,
+    SUN,
+    MOON,
+    SEARCH,
+    ZAP,
+    THERMO,
+    BITCOIN,
+    CALC,
+    RESTART,
+    LED,
+    PLAY,
+    PAUSE,
+    TERMINAL,
+    WIFI,
+    SHIELD,
+    RADAR,
+    SLIDERS,
+    EDIT,
+    CHECK,
+    BACK,
+    CLOSE,
+    TRASH,
+    LOCK,
+    EYE,
+    EXTERNAL,
+    CHIP,
+    GLOBE,
+    CHEVRON_RIGHT
+}
+
+@Composable
+fun MgVectorIcon(
+    icon: MgIconType,
+    tint: Color,
+    size: Dp = 18.dp,
+    strokeWidth: Float = 1.9f,
+    modifier: Modifier = Modifier
+) {
+    Canvas(modifier = modifier.size(size)) {
+        val w = this.size.width
+        val h = this.size.height
+        val s = w / 24f
+        val st = Stroke(width = strokeWidth * s, cap = StrokeCap.Round, join = StrokeJoin.Round)
+        fun p(x: Float, y: Float) = Offset(x * s, y * s)
+
+        when (icon) {
+            MgIconType.DASHBOARD -> {
+                drawRoundRect(tint, topLeft = p(3f, 3f), size = Size(7.5f * s, 8.5f * s), cornerRadius = CornerRadius(1.8f * s), style = st)
+                drawRoundRect(tint, topLeft = p(13.5f, 3f), size = Size(7.5f * s, 5.5f * s), cornerRadius = CornerRadius(1.8f * s), style = st)
+                drawRoundRect(tint, topLeft = p(13.5f, 11.5f), size = Size(7.5f * s, 9.5f * s), cornerRadius = CornerRadius(1.8f * s), style = st)
+                drawRoundRect(tint, topLeft = p(3f, 14.5f), size = Size(7.5f * s, 6.5f * s), cornerRadius = CornerRadius(1.8f * s), style = st)
+            }
+            MgIconType.MINERS -> {
+                drawRoundRect(tint, topLeft = p(2.5f, 3.5f), size = Size(19f * s, 7f * s), cornerRadius = CornerRadius(2f * s), style = st)
+                drawRoundRect(tint, topLeft = p(2.5f, 13.5f), size = Size(19f * s, 7f * s), cornerRadius = CornerRadius(2f * s), style = st)
+                drawCircle(tint, radius = 1.1f * s, center = p(6.5f, 7f))
+                drawCircle(tint, radius = 1.1f * s, center = p(6.5f, 17f))
+                drawLine(tint, p(10.5f, 7f), p(18f, 7f), strokeWidth = strokeWidth * s, cap = StrokeCap.Round)
+                drawLine(tint, p(10.5f, 17f), p(18f, 17f), strokeWidth = strokeWidth * s, cap = StrokeCap.Round)
+            }
+            MgIconType.FARMS -> {
+                val path = Path().apply {
+                    moveTo(3f * s, 21f * s)
+                    lineTo(21f * s, 21f * s)
+                    moveTo(4f * s, 21f * s)
+                    lineTo(4f * s, 7f * s)
+                    lineTo(13f * s, 3f * s)
+                    lineTo(13f * s, 21f * s)
+                    moveTo(20f * s, 21f * s)
+                    lineTo(20f * s, 11f * s)
+                    lineTo(13f * s, 7.5f * s)
+                }
+                drawPath(path, tint, style = st)
+                drawLine(tint, p(7.5f, 10f), p(9.5f, 10f), strokeWidth = strokeWidth * s, cap = StrokeCap.Round)
+                drawLine(tint, p(7.5f, 14f), p(9.5f, 14f), strokeWidth = strokeWidth * s, cap = StrokeCap.Round)
+                drawLine(tint, p(16f, 14f), p(17.5f, 14f), strokeWidth = strokeWidth * s, cap = StrokeCap.Round)
+            }
+            MgIconType.ALERTS -> {
+                val path = Path().apply {
+                    moveTo(18f * s, 8.5f * s)
+                    cubicTo(18f * s, 5.2f * s, 15.3f * s, 3f * s, 12f * s, 3f * s)
+                    cubicTo(8.7f * s, 3f * s, 6f * s, 5.2f * s, 6f * s, 8.5f * s)
+                    cubicTo(6f * s, 14f * s, 3.5f * s, 16.5f * s, 3.5f * s, 16.5f * s)
+                    lineTo(20.5f * s, 16.5f * s)
+                    cubicTo(20.5f * s, 16.5f * s, 18f * s, 14f * s, 18f * s, 8.5f * s)
+                }
+                drawPath(path, tint, style = st)
+                drawLine(tint, p(10f, 19.5f), p(14f, 19.5f), strokeWidth = strokeWidth * s, cap = StrokeCap.Round)
+            }
+            MgIconType.AGENT -> {
+                drawRoundRect(tint, topLeft = p(6f, 2.5f), size = Size(12f * s, 19f * s), cornerRadius = CornerRadius(2.4f * s), style = st)
+                drawCircle(tint, radius = 1.1f * s, center = p(12f, 18f))
+                drawLine(tint, p(10f, 5.5f), p(14f, 5.5f), strokeWidth = strokeWidth * s, cap = StrokeCap.Round)
+            }
+            MgIconType.SETTINGS -> {
+                drawCircle(tint, radius = 3.2f * s, center = p(12f, 12f), style = st)
+                drawCircle(tint, radius = 7.6f * s, center = p(12f, 12f), style = st)
+                drawLine(tint, p(12f, 2f), p(12f, 4.4f), strokeWidth = strokeWidth * s, cap = StrokeCap.Round)
+                drawLine(tint, p(12f, 19.6f), p(12f, 22f), strokeWidth = strokeWidth * s, cap = StrokeCap.Round)
+                drawLine(tint, p(2f, 12f), p(4.4f, 12f), strokeWidth = strokeWidth * s, cap = StrokeCap.Round)
+                drawLine(tint, p(19.6f, 12f), p(22f, 12f), strokeWidth = strokeWidth * s, cap = StrokeCap.Round)
+            }
+            MgIconType.REFRESH -> {
+                val path = Path().apply {
+                    moveTo(20.5f * s, 4.5f * s)
+                    lineTo(20.5f * s, 9.5f * s)
+                    lineTo(15.5f * s, 9.5f * s)
+                    moveTo(3.5f * s, 19.5f * s)
+                    lineTo(3.5f * s, 14.5f * s)
+                    lineTo(8.5f * s, 14.5f * s)
+                }
+                drawPath(path, tint, style = st)
+                drawArc(tint, startAngle = -35f, sweepAngle = -270f, useCenter = false, topLeft = p(4.5f, 4.5f), size = Size(15f * s, 15f * s), style = st)
+            }
+            MgIconType.SUN -> {
+                drawCircle(tint, radius = 4.2f * s, center = p(12f, 12f), style = st)
+                for (ang in listOf(0f, 45f, 90f, 135f, 180f, 225f, 270f, 315f)) {
+                    val rad = Math.toRadians(ang.toDouble())
+                    val x1 = (12.0 + 7.2 * kotlin.math.cos(rad)).toFloat()
+                    val y1 = (12.0 + 7.2 * kotlin.math.sin(rad)).toFloat()
+                    val x2 = (12.0 + 9.4 * kotlin.math.cos(rad)).toFloat()
+                    val y2 = (12.0 + 9.4 * kotlin.math.sin(rad)).toFloat()
+                    drawLine(tint, p(x1, y1), p(x2, y2), strokeWidth = strokeWidth * s, cap = StrokeCap.Round)
+                }
+            }
+            MgIconType.MOON -> {
+                val path = Path().apply {
+                    moveTo(20.5f * s, 13.2f * s)
+                    cubicTo(19.4f * s, 17.6f * s, 15.2f * s, 20.6f * s, 10.6f * s, 20f * s)
+                    cubicTo(6f * s, 19.3f * s, 2.8f * s, 15.1f * s, 3.5f * s, 10.5f * s)
+                    cubicTo(4f * s, 6.7f * s, 7f * s, 3.8f * s, 10.8f * s, 3.3f * s)
+                    cubicTo(9.3f * s, 7.6f * s, 12.6f * s, 14.5f * s, 20.5f * s, 13.2f * s)
+                    close()
+                }
+                drawPath(path, tint, style = st)
+            }
+            MgIconType.SEARCH -> {
+                drawCircle(tint, radius = 6.8f * s, center = p(10.5f, 10.5f), style = st)
+                drawLine(tint, p(15.6f, 15.6f), p(20.5f, 20.5f), strokeWidth = strokeWidth * s, cap = StrokeCap.Round)
+            }
+            MgIconType.ZAP -> {
+                val path = Path().apply {
+                    moveTo(13f * s, 2.5f * s)
+                    lineTo(4.5f * s, 13.5f * s)
+                    lineTo(11.5f * s, 13.5f * s)
+                    lineTo(10.5f * s, 21.5f * s)
+                    lineTo(19.5f * s, 10.5f * s)
+                    lineTo(12.5f * s, 10.5f * s)
+                    close()
+                }
+                drawPath(path, tint, style = st)
+            }
+            MgIconType.THERMO -> {
+                drawRoundRect(tint, topLeft = p(9.5f, 3f), size = Size(5f * s, 11.5f * s), cornerRadius = CornerRadius(2.5f * s), style = st)
+                drawCircle(tint, radius = 4f * s, center = p(12f, 17.2f), style = st)
+                drawCircle(tint, radius = 1.6f * s, center = p(12f, 17.2f))
+                drawLine(tint, p(12f, 10f), p(12f, 16f), strokeWidth = strokeWidth * s, cap = StrokeCap.Round)
+            }
+            MgIconType.BITCOIN -> {
+                drawCircle(tint, radius = 9f * s, center = p(12f, 12f), style = st)
+                val path = Path().apply {
+                    moveTo(9.5f * s, 7.8f * s)
+                    lineTo(13.2f * s, 7.8f * s)
+                    cubicTo(15f * s, 7.8f * s, 15.5f * s, 11.6f * s, 13.2f * s, 11.6f * s)
+                    lineTo(9.5f * s, 11.6f * s)
+                    lineTo(13.8f * s, 11.6f * s)
+                    cubicTo(15.8f * s, 11.6f * s, 16f * s, 16f * s, 13.6f * s, 16f * s)
+                    lineTo(9.5f * s, 16f * s)
+                    close()
+                }
+                drawPath(path, tint, style = st)
+                drawLine(tint, p(11f, 6f), p(11f, 7.8f), strokeWidth = strokeWidth * s, cap = StrokeCap.Round)
+                drawLine(tint, p(13f, 6f), p(13f, 7.8f), strokeWidth = strokeWidth * s, cap = StrokeCap.Round)
+                drawLine(tint, p(11f, 16f), p(11f, 18f), strokeWidth = strokeWidth * s, cap = StrokeCap.Round)
+                drawLine(tint, p(13f, 16f), p(13f, 18f), strokeWidth = strokeWidth * s, cap = StrokeCap.Round)
+            }
+            MgIconType.CALC -> {
+                drawRoundRect(tint, topLeft = p(4.5f, 2.5f), size = Size(15f * s, 19f * s), cornerRadius = CornerRadius(2f * s), style = st)
+                drawLine(tint, p(8f, 6.5f), p(16f, 6.5f), strokeWidth = strokeWidth * s, cap = StrokeCap.Round)
+                drawCircle(tint, radius = 1f * s, center = p(8.5f, 11.5f))
+                drawCircle(tint, radius = 1f * s, center = p(12f, 11.5f))
+                drawCircle(tint, radius = 1f * s, center = p(15.5f, 11.5f))
+                drawCircle(tint, radius = 1f * s, center = p(8.5f, 16f))
+                drawCircle(tint, radius = 1f * s, center = p(12f, 16f))
+                drawCircle(tint, radius = 1f * s, center = p(15.5f, 16f))
+            }
+            MgIconType.RESTART -> {
+                val path = Path().apply {
+                    moveTo(20f * s, 4.5f * s)
+                    lineTo(20f * s, 9.5f * s)
+                    lineTo(15f * s, 9.5f * s)
+                }
+                drawPath(path, tint, style = st)
+                drawArc(tint, startAngle = -20f, sweepAngle = 290f, useCenter = false, topLeft = p(4f, 4f), size = Size(16f * s, 16f * s), style = st)
+            }
+            MgIconType.LED -> {
+                val path = Path().apply {
+                    moveTo(9f * s, 18f * s)
+                    lineTo(15f * s, 18f * s)
+                    moveTo(10f * s, 21f * s)
+                    lineTo(14f * s, 21f * s)
+                    moveTo(9.2f * s, 14.2f * s)
+                    cubicTo(7.2f * s, 12.6f * s, 6.2f * s, 10.6f * s, 6.2f * s, 8.6f * s)
+                    cubicTo(6.2f * s, 5.4f * s, 8.8f * s, 2.8f * s, 12f * s, 2.8f * s)
+                    cubicTo(15.2f * s, 2.8f * s, 17.8f * s, 5.4f * s, 17.8f * s, 8.6f * s)
+                    cubicTo(17.8f * s, 10.6f * s, 16.8f * s, 12.6f * s, 14.8f * s, 14.2f * s)
+                }
+                drawPath(path, tint, style = st)
+            }
+            MgIconType.PLAY -> {
+                val path = Path().apply {
+                    moveTo(6.5f * s, 4.5f * s)
+                    lineTo(19f * s, 12f * s)
+                    lineTo(6.5f * s, 19.5f * s)
+                    close()
+                }
+                drawPath(path, tint, style = st)
+            }
+            MgIconType.PAUSE -> {
+                drawRoundRect(tint, topLeft = p(6f, 4.5f), size = Size(4f * s, 15f * s), cornerRadius = CornerRadius(1f * s), style = st)
+                drawRoundRect(tint, topLeft = p(14f, 4.5f), size = Size(4f * s, 15f * s), cornerRadius = CornerRadius(1f * s), style = st)
+            }
+            MgIconType.TERMINAL -> {
+                drawRoundRect(tint, topLeft = p(2.5f, 4f), size = Size(19f * s, 16f * s), cornerRadius = CornerRadius(2.2f * s), style = st)
+                val path = Path().apply {
+                    moveTo(6.5f * s, 9.5f * s)
+                    lineTo(10f * s, 12.5f * s)
+                    lineTo(6.5f * s, 15.5f * s)
+                }
+                drawPath(path, tint, style = st)
+                drawLine(tint, p(12f, 15.5f), p(17.5f, 15.5f), strokeWidth = strokeWidth * s, cap = StrokeCap.Round)
+            }
+            MgIconType.WIFI -> {
+                drawCircle(tint, radius = 1.4f * s, center = p(12f, 18.5f))
+                drawArc(tint, startAngle = -135f, sweepAngle = 90f, useCenter = false, topLeft = p(7.5f, 11.5f), size = Size(9f * s, 9f * s), style = st)
+                drawArc(tint, startAngle = -135f, sweepAngle = 90f, useCenter = false, topLeft = p(4f, 7.5f), size = Size(16f * s, 16f * s), style = st)
+            }
+            MgIconType.SHIELD -> {
+                val path = Path().apply {
+                    moveTo(12f * s, 2.8f * s)
+                    lineTo(19.5f * s, 5.8f * s)
+                    lineTo(19.5f * s, 11.8f * s)
+                    cubicTo(19.5f * s, 16.5f * s, 16f * s, 19.8f * s, 12f * s, 21.2f * s)
+                    cubicTo(8f * s, 19.8f * s, 4.5f * s, 16.5f * s, 4.5f * s, 11.8f * s)
+                    lineTo(4.5f * s, 5.8f * s)
+                    close()
+                }
+                drawPath(path, tint, style = st)
+            }
+            MgIconType.RADAR -> {
+                drawCircle(tint, radius = 8.5f * s, center = p(12f, 12f), style = st)
+                drawCircle(tint, radius = 4.2f * s, center = p(12f, 12f), style = st)
+                drawLine(tint, p(12f, 12f), p(17.8f, 6.2f), strokeWidth = strokeWidth * s, cap = StrokeCap.Round)
+                drawCircle(tint, radius = 1.3f * s, center = p(12f, 12f))
+            }
+            MgIconType.SLIDERS -> {
+                drawLine(tint, p(4f, 7f), p(20f, 7f), strokeWidth = strokeWidth * s, cap = StrokeCap.Round)
+                drawLine(tint, p(4f, 12f), p(20f, 12f), strokeWidth = strokeWidth * s, cap = StrokeCap.Round)
+                drawLine(tint, p(4f, 17f), p(20f, 17f), strokeWidth = strokeWidth * s, cap = StrokeCap.Round)
+                drawCircle(tint, radius = 2f * s, center = p(9f, 7f))
+                drawCircle(tint, radius = 2f * s, center = p(15f, 12f))
+                drawCircle(tint, radius = 2f * s, center = p(10f, 17f))
+            }
+            MgIconType.EDIT -> {
+                val path = Path().apply {
+                    moveTo(15.5f * s, 4.5f * s)
+                    lineTo(19.5f * s, 8.5f * s)
+                    lineTo(8.5f * s, 19.5f * s)
+                    lineTo(4.5f * s, 19.5f * s)
+                    lineTo(4.5f * s, 15.5f * s)
+                    close()
+                }
+                drawPath(path, tint, style = st)
+            }
+            MgIconType.CHECK -> {
+                val path = Path().apply {
+                    moveTo(5f * s, 12.5f * s)
+                    lineTo(9.8f * s, 17.2f * s)
+                    lineTo(19f * s, 7f * s)
+                }
+                drawPath(path, tint, style = st)
+            }
+            MgIconType.BACK -> {
+                val path = Path().apply {
+                    moveTo(15f * s, 6f * s)
+                    lineTo(9f * s, 12f * s)
+                    lineTo(15f * s, 18f * s)
+                }
+                drawPath(path, tint, style = st)
+            }
+            MgIconType.CLOSE -> {
+                drawLine(tint, p(6f, 6f), p(18f, 18f), strokeWidth = strokeWidth * s, cap = StrokeCap.Round)
+                drawLine(tint, p(18f, 6f), p(6f, 18f), strokeWidth = strokeWidth * s, cap = StrokeCap.Round)
+            }
+            MgIconType.TRASH -> {
+                drawLine(tint, p(4.5f, 6.5f), p(19.5f, 6.5f), strokeWidth = strokeWidth * s, cap = StrokeCap.Round)
+                drawRoundRect(tint, topLeft = p(6.5f, 6.5f), size = Size(11f * s, 13.5f * s), cornerRadius = CornerRadius(1.5f * s), style = st)
+                drawLine(tint, p(9.5f, 4f), p(14.5f, 4f), strokeWidth = strokeWidth * s, cap = StrokeCap.Round)
+            }
+            MgIconType.LOCK -> {
+                drawRoundRect(tint, topLeft = p(5f, 11f), size = Size(14f * s, 9.5f * s), cornerRadius = CornerRadius(2f * s), style = st)
+                drawArc(tint, startAngle = 180f, sweepAngle = 180f, useCenter = false, topLeft = p(8f, 4f), size = Size(8f * s, 11f * s), style = st)
+            }
+            MgIconType.EYE -> {
+                val path = Path().apply {
+                    moveTo(2.5f * s, 12f * s)
+                    cubicTo(5.5f * s, 6.8f * s, 18.5f * s, 6.8f * s, 21.5f * s, 12f * s)
+                    cubicTo(18.5f * s, 17.2f * s, 5.5f * s, 17.2f * s, 2.5f * s, 12f * s)
+                    close()
+                }
+                drawPath(path, tint, style = st)
+                drawCircle(tint, radius = 2.6f * s, center = p(12f, 12f), style = st)
+            }
+            MgIconType.EXTERNAL -> {
+                drawRoundRect(tint, topLeft = p(4f, 7f), size = Size(13f * s, 13f * s), cornerRadius = CornerRadius(2f * s), style = st)
+                drawLine(tint, p(13f, 4f), p(20f, 4f), strokeWidth = strokeWidth * s, cap = StrokeCap.Round)
+                drawLine(tint, p(20f, 4f), p(20f, 11f), strokeWidth = strokeWidth * s, cap = StrokeCap.Round)
+                drawLine(tint, p(11f, 13f), p(20f, 4f), strokeWidth = strokeWidth * s, cap = StrokeCap.Round)
+            }
+            MgIconType.CHIP -> {
+                drawRoundRect(tint, topLeft = p(6f, 6f), size = Size(12f * s, 12f * s), cornerRadius = CornerRadius(2f * s), style = st)
+                drawRoundRect(tint, topLeft = p(9.5f, 9.5f), size = Size(5f * s, 5f * s), cornerRadius = CornerRadius(1f * s), style = st)
+                for (pos in listOf(9f, 15f)) {
+                    drawLine(tint, p(pos, 2.5f), p(pos, 6f), strokeWidth = strokeWidth * s, cap = StrokeCap.Round)
+                    drawLine(tint, p(pos, 18f), p(pos, 21.5f), strokeWidth = strokeWidth * s, cap = StrokeCap.Round)
+                    drawLine(tint, p(2.5f, pos), p(6f, pos), strokeWidth = strokeWidth * s, cap = StrokeCap.Round)
+                    drawLine(tint, p(18f, pos), p(21.5f, pos), strokeWidth = strokeWidth * s, cap = StrokeCap.Round)
+                }
+            }
+            MgIconType.GLOBE -> {
+                drawCircle(tint, radius = 9f * s, center = p(12f, 12f), style = st)
+                drawLine(tint, p(3f, 12f), p(21f, 12f), strokeWidth = strokeWidth * s, cap = StrokeCap.Round)
+                drawOval(tint, topLeft = p(8f, 3f), size = Size(8f * s, 18f * s), style = st)
+            }
+            MgIconType.CHEVRON_RIGHT -> {
+                val path = Path().apply {
+                    moveTo(9.5f * s, 6f * s)
+                    lineTo(15.5f * s, 12f * s)
+                    lineTo(9.5f * s, 18f * s)
+                }
+                drawPath(path, tint, style = st)
+            }
+        }
+    }
+}

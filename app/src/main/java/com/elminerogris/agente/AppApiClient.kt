@@ -6,6 +6,7 @@ import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
+import org.json.JSONArray
 import org.json.JSONObject
 import java.net.URLEncoder
 import java.util.concurrent.TimeUnit
@@ -16,8 +17,8 @@ object AppApiClient {
 
     private val client = OkHttpClient.Builder()
         .connectTimeout(8, TimeUnit.SECONDS)
-        .readTimeout(12, TimeUnit.SECONDS)
-        .writeTimeout(8, TimeUnit.SECONDS)
+        .readTimeout(15, TimeUnit.SECONDS)
+        .writeTimeout(10, TimeUnit.SECONDS)
         .retryOnConnectionFailure(true)
         .build()
 
@@ -29,37 +30,45 @@ object AppApiClient {
         val unauthorized: Boolean = false
     )
 
-    suspend fun login(username: String, password: String): ApiResult<JSONObject> = withContext(Dispatchers.IO) {
+    private suspend fun postJson(
+        path: String,
+        apiKey: String?,
+        payload: JSONObject
+    ): ApiResult<JSONObject> = withContext(Dispatchers.IO) {
         try {
-            val payload = JSONObject()
-                .put("username", username.trim())
-                .put("password", password)
-                .toString()
-            val req = Request.Builder()
-                .url("$BASE_URL/api/agente/login")
-                .post(payload.toRequestBody(JSON_TYPE))
-                .build()
-            client.newCall(req).execute().use { resp ->
+            val builder = Request.Builder()
+                .url("$BASE_URL$path")
+                .post(payload.toString().toRequestBody(JSON_TYPE))
+            if (!apiKey.isNullOrEmpty()) {
+                builder.addHeader("X-API-KEY", apiKey)
+            }
+            client.newCall(builder.build()).execute().use { resp ->
                 val body = resp.body?.string().orEmpty()
+                if (resp.code == 401 && !apiKey.isNullOrEmpty()) {
+                    return@withContext ApiResult(ok = false, unauthorized = true, errorMsg = "Sesión expirada")
+                }
                 val obj = try { JSONObject(body) } catch (_: Exception) { null }
                 if (resp.isSuccessful && obj != null && obj.optBoolean("ok", false)) {
                     ApiResult(ok = true, data = obj, rawJson = body)
                 } else {
                     ApiResult(
                         ok = false,
-                        errorMsg = obj?.optString("msg").orEmpty().ifEmpty { "Error de autenticación (${resp.code})" }
+                        errorMsg = obj?.optString("msg").orEmpty().ifEmpty { "Error (${resp.code})" }
                     )
                 }
             }
-        } catch (e: Exception) {
+        } catch (_: Exception) {
             ApiResult(ok = false, errorMsg = "Sin conexión con el servidor")
         }
     }
 
-    suspend fun fetchDashboard(apiKey: String): ApiResult<AppDashboardData> = withContext(Dispatchers.IO) {
+    private suspend fun getJson(
+        path: String,
+        apiKey: String
+    ): ApiResult<JSONObject> = withContext(Dispatchers.IO) {
         try {
             val req = Request.Builder()
-                .url("$BASE_URL/api/app/dashboard")
+                .url("$BASE_URL$path")
                 .addHeader("X-API-KEY", apiKey)
                 .get()
                 .build()
@@ -68,18 +77,38 @@ object AppApiClient {
                 if (resp.code == 401) {
                     return@withContext ApiResult(ok = false, unauthorized = true, errorMsg = "Sesión expirada")
                 }
-                if (!resp.isSuccessful) {
-                    return@withContext ApiResult(ok = false, errorMsg = "HTTP ${resp.code}")
-                }
-                val parsed = AppJsonParser.parseDashboard(body, desdeCache = false)
-                if (parsed != null) {
-                    ApiResult(ok = true, data = parsed, rawJson = body)
+                val obj = try { JSONObject(body) } catch (_: Exception) { null }
+                if (resp.isSuccessful && obj != null && obj.optBoolean("ok", false)) {
+                    ApiResult(ok = true, data = obj, rawJson = body)
                 } else {
-                    ApiResult(ok = false, errorMsg = "Respuesta inválida")
+                    ApiResult(
+                        ok = false,
+                        errorMsg = obj?.optString("msg").orEmpty().ifEmpty { "Error (${resp.code})" }
+                    )
                 }
             }
         } catch (_: Exception) {
-            ApiResult(ok = false, errorMsg = "Sin conexión")
+            ApiResult(ok = false, errorMsg = "Sin conexión con el servidor")
+        }
+    }
+
+    suspend fun login(username: String, password: String): ApiResult<JSONObject> {
+        val payload = JSONObject()
+            .put("username", username.trim())
+            .put("password", password)
+        return postJson("/api/agente/login", null, payload)
+    }
+
+    suspend fun fetchDashboard(apiKey: String): ApiResult<AppDashboardData> {
+        val res = getJson("/api/app/dashboard", apiKey)
+        if (!res.ok || res.rawJson == null) {
+            return ApiResult(ok = false, unauthorized = res.unauthorized, errorMsg = res.errorMsg)
+        }
+        val parsed = AppJsonParser.parseDashboard(res.rawJson, desdeCache = false)
+        return if (parsed != null) {
+            ApiResult(ok = true, data = parsed, rawJson = res.rawJson)
+        } else {
+            ApiResult(ok = false, errorMsg = "Respuesta inválida")
         }
     }
 
@@ -89,33 +118,19 @@ object AppApiClient {
         rango: String,
         farmId: String,
         agentId: String
-    ): ApiResult<MineroDetalleData> = withContext(Dispatchers.IO) {
-        try {
-            val fEnc = URLEncoder.encode(farmId, "UTF-8")
-            val aEnc = URLEncoder.encode(agentId, "UTF-8")
-            val rEnc = URLEncoder.encode(rango, "UTF-8")
-            val req = Request.Builder()
-                .url("$BASE_URL/api/app/minero/$ip?rango=$rEnc&farm=$fEnc&agent=$aEnc")
-                .addHeader("X-API-KEY", apiKey)
-                .get()
-                .build()
-            client.newCall(req).execute().use { resp ->
-                val body = resp.body?.string().orEmpty()
-                if (resp.code == 401) {
-                    return@withContext ApiResult(ok = false, unauthorized = true, errorMsg = "Sesión expirada")
-                }
-                if (!resp.isSuccessful) {
-                    return@withContext ApiResult(ok = false, errorMsg = "HTTP ${resp.code}")
-                }
-                val parsed = AppJsonParser.parseMinerDetail(body, desdeCache = false)
-                if (parsed != null) {
-                    ApiResult(ok = true, data = parsed, rawJson = body)
-                } else {
-                    ApiResult(ok = false, errorMsg = "Respuesta inválida")
-                }
-            }
-        } catch (_: Exception) {
-            ApiResult(ok = false, errorMsg = "Sin conexión")
+    ): ApiResult<MineroDetalleData> {
+        val fEnc = URLEncoder.encode(farmId, "UTF-8")
+        val aEnc = URLEncoder.encode(agentId, "UTF-8")
+        val rEnc = URLEncoder.encode(rango, "UTF-8")
+        val res = getJson("/api/app/minero/$ip?rango=$rEnc&farm=$fEnc&agent=$aEnc", apiKey)
+        if (!res.ok || res.rawJson == null) {
+            return ApiResult(ok = false, unauthorized = res.unauthorized, errorMsg = res.errorMsg)
+        }
+        val parsed = AppJsonParser.parseMinerDetail(res.rawJson, desdeCache = false)
+        return if (parsed != null) {
+            ApiResult(ok = true, data = parsed, rawJson = res.rawJson)
+        } else {
+            ApiResult(ok = false, errorMsg = "Respuesta inválida")
         }
     }
 
@@ -123,32 +138,162 @@ object AppApiClient {
         apiKey: String,
         ip: String,
         comando: String,
-        agentId: String
-    ): ApiResult<String> = withContext(Dispatchers.IO) {
-        try {
-            val payload = JSONObject()
-                .put("comando", comando)
-                .put("agent_id", agentId)
-                .toString()
-            val req = Request.Builder()
-                .url("$BASE_URL/api/app/minero/$ip/comando")
-                .addHeader("X-API-KEY", apiKey)
-                .post(payload.toRequestBody(JSON_TYPE))
-                .build()
-            client.newCall(req).execute().use { resp ->
-                val body = resp.body?.string().orEmpty()
-                val obj = try { JSONObject(body) } catch (_: Exception) { null }
-                if (resp.isSuccessful && obj != null && obj.optBoolean("ok", false)) {
-                    ApiResult(ok = true, data = obj.optString("msg", "Comando enviado"))
-                } else {
-                    ApiResult(
-                        ok = false,
-                        errorMsg = obj?.optString("msg").orEmpty().ifEmpty { "No se pudo enviar comando (${resp.code})" }
-                    )
-                }
-            }
-        } catch (_: Exception) {
-            ApiResult(ok = false, errorMsg = "Error de red al enviar comando")
+        agentId: String,
+        extra: Map<String, String> = emptyMap()
+    ): ApiResult<String> {
+        val payload = JSONObject()
+            .put("comando", comando)
+            .put("agent_id", agentId)
+        extra.forEach { (k, v) -> payload.put(k, v) }
+        val res = postJson("/api/app/minero/$ip/comando", apiKey, payload)
+        return ApiResult(
+            ok = res.ok,
+            data = res.data?.optString("msg", "Orden enviada"),
+            errorMsg = res.errorMsg,
+            unauthorized = res.unauthorized
+        )
+    }
+
+    suspend fun sendBulkCommand(
+        apiKey: String,
+        ips: List<String>,
+        accion: String,
+        extra: Map<String, String> = emptyMap()
+    ): ApiResult<String> {
+        val arr = JSONArray()
+        ips.forEach { arr.put(it) }
+        val payload = JSONObject()
+            .put("accion", accion)
+            .put("ips", arr)
+        extra.forEach { (k, v) -> payload.put(k, v) }
+        val res = postJson("/api/app/comando_masivo", apiKey, payload)
+        return ApiResult(
+            ok = res.ok,
+            data = res.data?.optString("msg", "Acción aplicada"),
+            errorMsg = res.errorMsg,
+            unauthorized = res.unauthorized
+        )
+    }
+
+    suspend fun renameMiner(apiKey: String, ip: String, nombre: String): ApiResult<String> {
+        val res = postJson("/api/app/minero/$ip/nombre", apiKey, JSONObject().put("nombre", nombre))
+        return ApiResult(ok = res.ok, data = res.data?.optString("msg"), errorMsg = res.errorMsg, unauthorized = res.unauthorized)
+    }
+
+    suspend fun saveMinerProtection(
+        apiKey: String,
+        ip: String,
+        corteActivo: Boolean,
+        corteTemp: Int,
+        watchdogActivo: Boolean,
+        liberarCuarentena: Boolean = false
+    ): ApiResult<String> {
+        val payload = JSONObject()
+            .put("corte_activo", corteActivo)
+            .put("corte_temp", corteTemp)
+            .put("watchdog_activo", watchdogActivo)
+            .put("liberar_cuarentena", liberarCuarentena)
+        val res = postJson("/api/app/minero/$ip/proteccion", apiKey, payload)
+        return ApiResult(ok = res.ok, data = res.data?.optString("msg"), errorMsg = res.errorMsg, unauthorized = res.unauthorized)
+    }
+
+    suspend fun fetchMinerLog(apiKey: String, ip: String): ApiResult<Pair<String, String>> {
+        val res = getJson("/api/app/minero/$ip/log", apiKey)
+        if (!res.ok || res.data == null) {
+            return ApiResult(ok = false, unauthorized = res.unauthorized, errorMsg = res.errorMsg)
         }
+        return ApiResult(ok = true, data = res.data.optString("contenido", "") to res.data.optString("fecha", ""))
+    }
+
+    suspend fun saveTarifaAndSettings(
+        apiKey: String,
+        tarifaKwh: Double? = null,
+        comisionPool: Double? = null,
+        minerUser: String? = null,
+        minerPass: String? = null
+    ): ApiResult<String> {
+        val payload = JSONObject()
+        if (tarifaKwh != null) payload.put("tarifa_kwh", tarifaKwh)
+        if (comisionPool != null) payload.put("comision_pool", comisionPool)
+        if (minerUser != null) payload.put("miner_user", minerUser)
+        if (!minerPass.isNullOrEmpty()) payload.put("miner_pass", minerPass)
+        val res = postJson("/api/app/tarifa", apiKey, payload)
+        return ApiResult(ok = res.ok, data = res.data?.optString("msg"), errorMsg = res.errorMsg, unauthorized = res.unauthorized)
+    }
+
+    suspend fun fetchAlertas(apiKey: String): ApiResult<AlertasScreenData> {
+        val res = getJson("/api/app/alertas", apiKey)
+        if (!res.ok || res.rawJson == null) {
+            return ApiResult(ok = false, unauthorized = res.unauthorized, errorMsg = res.errorMsg)
+        }
+        val parsed = AppJsonParser.parseAlertasScreen(res.rawJson)
+        return if (parsed != null) ApiResult(ok = true, data = parsed) else ApiResult(ok = false, errorMsg = "Respuesta inválida")
+    }
+
+    suspend fun saveAlertasConfig(apiKey: String, cfg: AlertasConfigData): ApiResult<String> {
+        val payload = JSONObject()
+            .put("accion", "guardar_todo")
+            .put("tg_token", cfg.tgToken)
+            .put("tg_chat_id", cfg.tgChatId)
+            .put("alertas_activas", cfg.alertasActivas)
+            .put("umbral_temp", cfg.umbralTemp)
+            .put("umbral_hr", cfg.umbralHr)
+            .put("wd_activo", cfg.wdActivo)
+            .put("wd_zero_hr", cfg.wdZeroHr)
+            .put("wd_dead_board", cfg.wdDeadBoard)
+            .put("wd_cold_on", cfg.wdColdOn)
+            .put("wd_cold_temp", cfg.wdColdTemp)
+            .put("prot_activo", cfg.protActivo)
+            .put("prot_temp_on", cfg.protTempOn)
+            .put("prot_temp_val", cfg.protTempVal)
+            .put("prot_temp_accion", cfg.protTempAccion)
+            .put("prot_clima_on", cfg.protClimaOn)
+            .put("prot_clima_val", cfg.protClimaVal)
+            .put("prot_fan_on", cfg.protFanOn)
+            .put("prot_wakeup_on", cfg.protWakeupOn)
+            .put("curt_activo", cfg.curtActivo)
+            .put("curt_inicio", cfg.curtInicio)
+            .put("curt_fin", cfg.curtFin)
+            .put("curt_accion", cfg.curtAccion)
+        val res = postJson("/api/app/alertas", apiKey, payload)
+        return ApiResult(ok = res.ok, data = res.data?.optString("msg"), errorMsg = res.errorMsg, unauthorized = res.unauthorized)
+    }
+
+    suspend fun testTelegram(apiKey: String, token: String, chatId: String): ApiResult<String> {
+        val payload = JSONObject()
+            .put("accion", "probar_telegram")
+            .put("tg_token", token)
+            .put("tg_chat_id", chatId)
+        val res = postJson("/api/app/alertas", apiKey, payload)
+        return ApiResult(ok = res.ok, data = res.data?.optString("msg"), errorMsg = res.errorMsg, unauthorized = res.unauthorized)
+    }
+
+    suspend fun startLanScan(apiKey: String, farmId: String = ""): ApiResult<String> {
+        val payload = JSONObject()
+        if (farmId.isNotEmpty()) payload.put("farm_id", farmId)
+        val res = postJson("/api/app/escaner/iniciar", apiKey, payload)
+        return ApiResult(
+            ok = res.ok,
+            data = if (res.ok) "Escaneo LAN enviado a tus agentes" else null,
+            errorMsg = res.errorMsg,
+            unauthorized = res.unauthorized
+        )
+    }
+
+    suspend fun fetchScanResults(apiKey: String, farmId: String = ""): ApiResult<List<ScannerMinerItem>> {
+        val q = if (farmId.isNotEmpty()) "?farm_id=${URLEncoder.encode(farmId, "UTF-8")}" else ""
+        val res = getJson("/api/app/escaner/resultados$q", apiKey)
+        if (!res.ok || res.rawJson == null) {
+            return ApiResult(ok = false, unauthorized = res.unauthorized, errorMsg = res.errorMsg)
+        }
+        return ApiResult(ok = true, data = AppJsonParser.parseScannerResults(res.rawJson))
+    }
+
+    suspend fun addScannedMiners(apiKey: String, ips: List<String>, farmId: String = ""): ApiResult<String> {
+        val arr = JSONArray()
+        ips.forEach { arr.put(it) }
+        val payload = JSONObject().put("ips", arr).put("farm_id", farmId)
+        val res = postJson("/api/app/escaner/agregar", apiKey, payload)
+        return ApiResult(ok = res.ok, data = res.data?.optString("msg", "Equipos agregados"), errorMsg = res.errorMsg, unauthorized = res.unauthorized)
     }
 }
