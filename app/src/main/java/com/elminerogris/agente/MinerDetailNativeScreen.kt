@@ -1279,7 +1279,7 @@ fun MinerDetailNativeScreen(
 
                         if (wdCuar) {
                             GradientActionButton(icon = MgIconType.PLAY, label = "Liberar", palette = palette, accent = palette.green) {
-                                saveProtection(corteOn, wdOn, liberarCuarentena = true)
+                                saveProtection(corteOn, wdOn, liberar = true)
                             }
                         }
                     }
