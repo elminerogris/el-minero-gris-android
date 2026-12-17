@@ -702,6 +702,7 @@ object AppJsonParser {
                             farmId = g.optString("farm_id", ""),
                             nombre = g.optString("nombre", g.optString("farm_id", "Granja")),
                             ciudad = g.optString("ciudad", ""),
+                            pais = g.optString("pais", ""),
                             agentId = g.optString("agent_id", "")
                         )
                     )
