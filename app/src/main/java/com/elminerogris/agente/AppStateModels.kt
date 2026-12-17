@@ -259,16 +259,54 @@ data class AlertasScreenData(
     val alertas: List<AlertaEventoItem> = emptyList()
 )
 
+data class ScannerAgentInfo(
+    val agentId: String = "",
+    val nombre: String = "",
+    val online: Boolean = false,
+    val localIp: String = "",
+    val subred: String = ""
+)
+
+data class ScannerGroupInfo(
+    val farmId: String = "",
+    val farmNombre: String = "",
+    val ciudad: String = "",
+    val subred: String = "",
+    val onlineCount: Int = 0,
+    val agentes: List<ScannerAgentInfo> = emptyList(),
+    val mineros: List<ScannerMinerItem> = emptyList()
+)
+
+data class ScannerScreenData(
+    val esPro: Boolean = true,
+    val limite: Int = 5000,
+    val activosCount: Int = 0,
+    val routersCount: Int = 0,
+    val granjas: List<GranjaItem> = emptyList(),
+    val grupos: List<ScannerGroupInfo> = emptyList(),
+    val descubiertos: List<ScannerMinerItem> = emptyList()
+)
+
 data class ScannerMinerItem(
     val ip: String = "",
     val mac: String = "-",
     val agentId: String = "",
     val farmId: String = "",
+    val routerFarmId: String = "",
     val marca: String = "",
     val modelo: String = "Antminer",
+    val algoritmo: String = "SHA-256",
+    val moneda: String = "BTC",
     val nombre: String = "",
+    val credDefecto: String = "root / root",
+    val credUser: String = "root",
+    val credPass: String = "root",
+    val credPersonalizada: Boolean = false,
+    val credAlt: String = "",
+    val credNota: String = "",
     val hashrate: Double = 0.0,
     val tempMax: Int = 0,
+    val ultimaAct: String = "",
     val esAsic: Boolean = true,
     val yaAgregado: Boolean = false
 )
@@ -625,34 +663,112 @@ object AppJsonParser {
         }
     }
 
-    fun parseScannerResults(raw: String): List<ScannerMinerItem> {
+    private fun parseScannerMinerObj(d: JSONObject): ScannerMinerItem {
+        return ScannerMinerItem(
+            ip = d.optString("ip", ""),
+            mac = d.optString("mac", "-"),
+            agentId = d.optString("agent_id", ""),
+            farmId = d.optString("farm_id", ""),
+            routerFarmId = d.optString("router_farm_id", d.optString("farm_id", "")),
+            marca = d.optString("marca", ""),
+            modelo = d.optString("modelo", "Antminer"),
+            algoritmo = d.optString("algoritmo", "SHA-256"),
+            moneda = d.optString("moneda", "BTC"),
+            nombre = d.optString("nombre", ""),
+            credDefecto = d.optString("cred_defecto", "root / root"),
+            credUser = d.optString("cred_user", d.optString("usuario", "root")).ifEmpty { "root" },
+            credPass = d.optString("cred_pass", d.optString("password", "root")),
+            credPersonalizada = d.optBoolean("cred_personalizada", false),
+            credAlt = d.optString("cred_alt", ""),
+            credNota = d.optString("cred_nota", ""),
+            hashrate = d.optDouble("hashrate", 0.0),
+            tempMax = d.optInt("temp_max", 0),
+            ultimaAct = d.optString("ultima_act", ""),
+            esAsic = d.optBoolean("es_asic", true),
+            yaAgregado = d.optBoolean("ya_agregado", false)
+        )
+    }
+
+    fun parseScannerResultsFull(raw: String): ScannerScreenData? {
         return try {
             val root = JSONObject(raw)
-            if (!root.optBoolean("ok", false)) return emptyList()
-            val arr = root.optJSONArray("descubiertos") ?: JSONArray()
-            buildList {
-                for (i in 0 until arr.length()) {
-                    val d = arr.optJSONObject(i) ?: continue
+            if (!root.optBoolean("ok", false)) return null
+            val gArr = root.optJSONArray("granjas") ?: JSONArray()
+            val granjas = buildList {
+                for (i in 0 until gArr.length()) {
+                    val g = gArr.optJSONObject(i) ?: continue
                     add(
-                        ScannerMinerItem(
-                            ip = d.optString("ip", ""),
-                            mac = d.optString("mac", "-"),
-                            agentId = d.optString("agent_id", ""),
-                            farmId = d.optString("farm_id", ""),
-                            marca = d.optString("marca", ""),
-                            modelo = d.optString("modelo", "Antminer"),
-                            nombre = d.optString("nombre", ""),
-                            hashrate = d.optDouble("hashrate", 0.0),
-                            tempMax = d.optInt("temp_max", 0),
-                            esAsic = d.optBoolean("es_asic", true),
-                            yaAgregado = d.optBoolean("ya_agregado", false)
+                        GranjaItem(
+                            farmId = g.optString("farm_id", ""),
+                            nombre = g.optString("nombre", g.optString("farm_id", "Granja")),
+                            ciudad = g.optString("ciudad", ""),
+                            agentId = g.optString("agent_id", "")
                         )
                     )
                 }
             }
+            val grArr = root.optJSONArray("grupos") ?: JSONArray()
+            val grupos = buildList {
+                for (i in 0 until grArr.length()) {
+                    val gr = grArr.optJSONObject(i) ?: continue
+                    val agArr = gr.optJSONArray("agentes") ?: JSONArray()
+                    val agentes = buildList {
+                        for (j in 0 until agArr.length()) {
+                            val a = agArr.optJSONObject(j) ?: continue
+                            add(
+                                ScannerAgentInfo(
+                                    agentId = a.optString("agent_id", ""),
+                                    nombre = a.optString("nombre", a.optString("agent_id", "Agente")),
+                                    online = a.optBoolean("online", false),
+                                    localIp = a.optString("local_ip", ""),
+                                    subred = a.optString("subred", "")
+                                )
+                            )
+                        }
+                    }
+                    val mArr = gr.optJSONArray("mineros") ?: JSONArray()
+                    val mins = buildList {
+                        for (j in 0 until mArr.length()) {
+                            val d = mArr.optJSONObject(j) ?: continue
+                            add(parseScannerMinerObj(d))
+                        }
+                    }
+                    add(
+                        ScannerGroupInfo(
+                            farmId = gr.optString("farm_id", ""),
+                            farmNombre = gr.optString("farm_nombre", gr.optString("farm_id", "Granja")),
+                            ciudad = gr.optString("ciudad", ""),
+                            subred = gr.optString("subred", ""),
+                            onlineCount = gr.optInt("online_count", agentes.count { it.online }),
+                            agentes = agentes,
+                            mineros = mins
+                        )
+                    )
+                }
+            }
+            val dArr = root.optJSONArray("descubiertos") ?: JSONArray()
+            val descubiertos = buildList {
+                for (i in 0 until dArr.length()) {
+                    val d = dArr.optJSONObject(i) ?: continue
+                    add(parseScannerMinerObj(d))
+                }
+            }
+            ScannerScreenData(
+                esPro = root.optBoolean("es_pro", true),
+                limite = root.optInt("limite", 5000),
+                activosCount = root.optInt("activos_count", 0),
+                routersCount = root.optInt("routers_count", grupos.size),
+                granjas = granjas,
+                grupos = grupos,
+                descubiertos = descubiertos
+            )
         } catch (_: Exception) {
-            emptyList()
+            null
         }
+    }
+
+    fun parseScannerResults(raw: String): List<ScannerMinerItem> {
+        return parseScannerResultsFull(raw)?.descubiertos ?: emptyList()
     }
 }
 
@@ -675,15 +791,17 @@ object AppCacheStore {
         }
     }
 
-    fun saveMinerDetail(ctx: Context, ownerKey: String, ip: String, rango: String, json: String) {
+    fun saveMinerDetail(ctx: Context, ownerKey: String, ip: String, rango: String, json: String, scopeKey: String = "") {
         try {
-            File(ctx.filesDir, "cache_miner_${safeKey(ownerKey)}_${safeKey(ip)}_${safeKey(rango)}.json").writeText(json)
+            val sc = if (scopeKey.isNotEmpty()) "${safeKey(scopeKey)}_" else ""
+            File(ctx.filesDir, "cache_miner_${safeKey(ownerKey)}_${sc}${safeKey(ip)}_${safeKey(rango)}.json").writeText(json)
         } catch (_: Exception) {}
     }
 
-    fun loadMinerDetail(ctx: Context, ownerKey: String, ip: String, rango: String): MineroDetalleData? {
+    fun loadMinerDetail(ctx: Context, ownerKey: String, ip: String, rango: String, scopeKey: String = ""): MineroDetalleData? {
         return try {
-            val f = File(ctx.filesDir, "cache_miner_${safeKey(ownerKey)}_${safeKey(ip)}_${safeKey(rango)}.json")
+            val sc = if (scopeKey.isNotEmpty()) "${safeKey(scopeKey)}_" else ""
+            val f = File(ctx.filesDir, "cache_miner_${safeKey(ownerKey)}_${sc}${safeKey(ip)}_${safeKey(rango)}.json")
             if (!f.exists()) return null
             AppJsonParser.parseMinerDetail(f.readText(), desdeCache = true)
         } catch (_: Exception) {

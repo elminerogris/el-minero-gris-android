@@ -1010,9 +1010,12 @@ private fun MinerosNativeScreen(
 
     fun execBulk(accion: String, extra: Map<String, String> = emptyMap()) {
         if (sendingBulk || selectedIps.isEmpty()) return
+        val selectedMiners = dash.mineros.filter { selectedIps.contains("${it.agentId}|${it.ip}") }
+        val ipList = selectedMiners.map { it.ip }.ifEmpty { selectedIps.toList() }
+        val itemsList = selectedMiners.map { Triple(it.ip, it.agentId, it.farmId) }
         scope.launch {
             sendingBulk = true
-            val res = AppApiClient.sendBulkCommand(apiKey, selectedIps.toList(), accion, extra)
+            val res = AppApiClient.sendBulkCommand(apiKey, ipList, accion, extra, items = itemsList)
             sendingBulk = false
             if (res.unauthorized) {
                 onUnauthorized()
@@ -1159,7 +1162,7 @@ private fun MinerosNativeScreen(
                         active = selectedIps.size == filtered.size && filtered.isNotEmpty(),
                         palette = palette
                     ) {
-                        selectedIps = if (selectedIps.size == filtered.size) emptySet() else filtered.map { it.ip }.toSet()
+                        selectedIps = if (selectedIps.size == filtered.size) emptySet() else filtered.map { "${it.agentId}|${it.ip}" }.toSet()
                     }
                     FilterPill("Pools", selectedIps.isNotEmpty(), palette, palette.blue) {
                         if (selectedIps.isNotEmpty()) showBulkPoolsModal = true
@@ -1194,7 +1197,8 @@ private fun MinerosNativeScreen(
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 items(filtered, key = { "${it.agentId}_${it.ip}" }) { m ->
-                    val isSel = selectedIps.contains(m.ip)
+                    val selKey = "${m.agentId}|${m.ip}"
+                    val isSel = selectedIps.contains(selKey)
                     MinerProRowCard(
                         palette = palette,
                         m = m,
@@ -1202,13 +1206,13 @@ private fun MinerosNativeScreen(
                         selected = isSel,
                         onClick = {
                             if (selectionMode) {
-                                selectedIps = if (isSel) selectedIps - m.ip else selectedIps + m.ip
+                                selectedIps = if (isSel) selectedIps - selKey else selectedIps + selKey
                             } else {
                                 onOpenMiner(m)
                             }
                         },
                         onToggleSelect = {
-                            selectedIps = if (isSel) selectedIps - m.ip else selectedIps + m.ip
+                            selectedIps = if (isSel) selectedIps - selKey else selectedIps + selKey
                         },
                         onQuickLed = {
                             scope.launch {

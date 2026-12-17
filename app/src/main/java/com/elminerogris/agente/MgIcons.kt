@@ -117,12 +117,26 @@ fun MgVectorIcon(
                 drawLine(tint, p(10f, 5.5f), p(14f, 5.5f), strokeWidth = strokeWidth * s, cap = StrokeCap.Round)
             }
             MgIconType.SETTINGS -> {
-                drawCircle(tint, radius = 3.2f * s, center = p(12f, 12f), style = st)
-                drawCircle(tint, radius = 7.6f * s, center = p(12f, 12f), style = st)
-                drawLine(tint, p(12f, 2f), p(12f, 4.4f), strokeWidth = strokeWidth * s, cap = StrokeCap.Round)
-                drawLine(tint, p(12f, 19.6f), p(12f, 22f), strokeWidth = strokeWidth * s, cap = StrokeCap.Round)
-                drawLine(tint, p(2f, 12f), p(4.4f, 12f), strokeWidth = strokeWidth * s, cap = StrokeCap.Round)
-                drawLine(tint, p(19.6f, 12f), p(22f, 12f), strokeWidth = strokeWidth * s, cap = StrokeCap.Round)
+                val path = Path()
+                val teeth = 8
+                val step = (2.0 * kotlin.math.PI) / teeth
+                for (i in 0 until teeth) {
+                    val base = i * step - (kotlin.math.PI / 2.0)
+                    val pts = listOf(
+                        base - 0.28 to 7.4f,
+                        base - 0.16 to 9.9f,
+                        base + 0.16 to 9.9f,
+                        base + 0.28 to 7.4f
+                    )
+                    pts.forEachIndexed { idx, (ang, r) ->
+                        val px = (12.0 + r * kotlin.math.cos(ang)).toFloat() * s
+                        val py = (12.0 + r * kotlin.math.sin(ang)).toFloat() * s
+                        if (i == 0 && idx == 0) path.moveTo(px, py) else path.lineTo(px, py)
+                    }
+                }
+                path.close()
+                drawPath(path, tint, style = st)
+                drawCircle(tint, radius = 3.1f * s, center = p(12f, 12f), style = st)
             }
             MgIconType.REFRESH -> {
                 val path = Path().apply {

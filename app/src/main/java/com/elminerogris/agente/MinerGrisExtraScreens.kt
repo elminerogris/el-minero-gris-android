@@ -11,11 +11,13 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.text.AnnotatedString
@@ -25,8 +27,11 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import org.json.JSONObject
 import java.util.Locale
 
 @Composable
@@ -620,168 +625,787 @@ fun SmartScannerModal(
     palette: MgPalette,
     apiKey: String,
     granjas: List<GranjaItem>,
+    initialFarmId: String = "",
     onDismiss: () -> Unit,
     onAdded: () -> Unit,
     onShowToast: (String) -> Unit
 ) {
     var scanning by remember { mutableStateOf(false) }
-    var adding by remember { mutableStateOf(false) }
-    var results by remember { mutableStateOf<List<ScannerMinerItem>>(emptyList()) }
-    var selectedIps by remember { mutableStateOf<Set<String>>(emptySet()) }
-    var selectedFarmId by remember { mutableStateOf(granjas.firstOrNull()?.farmId ?: "") }
+    var scanProgress by remember { mutableFloatStateOf(0f) }
+    var scanStatusTxt by remember { mutableStateOf("") }
+    var loadingInitial by remember { mutableStateOf(true) }
+    var busyKey by remember { mutableStateOf("") }
+    var scanData by remember { mutableStateOf<ScannerScreenData?>(null) }
+    var selectedFarmId by remember { mutableStateOf(initialFarmId) }
+    var filterMode by remember { mutableStateOf("all") } // all | pending | added | auth_err
+    var searchQuery by remember { mutableStateOf("") }
+
+    val customNombres = remember { mutableStateMapOf<String, String>() }
+    val credUsers = remember { mutableStateMapOf<String, String>() }
+    val credPasses = remember { mutableStateMapOf<String, String>() }
+    val authErrMap = remember { mutableStateMapOf<String, String>() }
+    val credOkMap = remember { mutableStateMapOf<String, Boolean>() }
+    val ledBlinkSet = remember { mutableStateMapOf<String, Boolean>() }
+    val collapsedGroups = remember { mutableStateMapOf<String, Boolean>() }
     val scope = rememberCoroutineScope()
 
-    fun refreshResults() {
+    fun itemKey(m: ScannerMinerItem): String = "${m.agentId.ifEmpty { "default" }}|${m.farmId}|${m.ip}"
+
+    suspend fun refreshResults(silent: Boolean = false) {
+        if (!silent) loadingInitial = true
+        val res = AppApiClient.fetchScanResultsFull(apiKey, selectedFarmId)
+        loadingInitial = false
+        if (res.ok && res.data != null) {
+            scanData = res.data
+            res.data.descubiertos.forEach { d ->
+                val k = itemKey(d)
+                if (!customNombres.containsKey(k)) customNombres[k] = d.nombre
+                if (!credUsers.containsKey(k)) credUsers[k] = d.credUser.ifEmpty { "root" }
+                if (!credPasses.containsKey(k)) credPasses[k] = d.credPass.ifEmpty { "root" }
+            }
+        } else if (!silent && res.errorMsg != null) {
+            onShowToast(res.errorMsg)
+        }
+    }
+
+    LaunchedEffect(selectedFarmId) {
+        refreshResults(silent = false)
+    }
+
+    val allDesc = scanData?.descubiertos ?: emptyList()
+    val asicsTotal = allDesc.count { it.esAsic }
+    val addedTotal = allDesc.count { it.esAsic && it.yaAgregado }
+    val pendingTotal = allDesc.count { it.esAsic && !it.yaAgregado }
+    val authErrTotal = allDesc.count { authErrMap.containsKey(itemKey(it)) }
+
+    fun buildAddPayload(m: ScannerMinerItem): JSONObject {
+        val k = itemKey(m)
+        return JSONObject()
+            .put("ip", m.ip)
+            .put("farm_id", m.farmId.ifEmpty { selectedFarmId })
+            .put("agent_id", m.agentId.ifEmpty { "default" })
+            .put("nombre", (customNombres[k] ?: m.nombre).trim())
+            .put("usuario", (credUsers[k] ?: m.credUser).ifEmpty { "root" }.trim())
+            .put("password", (credPasses[k] ?: m.credPass).trim())
+    }
+
+    fun handleAddOne(m: ScannerMinerItem) {
+        val k = itemKey(m)
+        if (busyKey.isNotEmpty()) return
         scope.launch {
-            val res = AppApiClient.fetchScanResults(apiKey, selectedFarmId)
+            busyKey = k
+            val res = AppApiClient.addScannedItems(apiKey, listOf(buildAddPayload(m)))
+            busyKey = ""
             if (res.ok && res.data != null) {
-                results = res.data
-                selectedIps = res.data.filter { !it.yaAgregado }.map { it.ip }.toSet()
+                val j = res.data
+                val failedAuth = j.optJSONArray("auth_failed")
+                if (failedAuth != null && failedAuth.length() > 0) {
+                    authErrMap[k] = "Clave incorrecta"
+                    credOkMap.remove(k)
+                    onShowToast("Clave incorrecta en ${m.ip}. Edita usuario/clave abajo y reintenta.")
+                } else {
+                    authErrMap.remove(k)
+                    credOkMap[k] = true
+                    onShowToast(j.optString("msg", "Minero ${m.ip} agregado"))
+                    refreshResults(silent = true)
+                    onAdded()
+                }
+            } else {
+                val err = res.errorMsg ?: "No se pudo agregar ${m.ip}"
+                if (err.contains("401") || err.contains("incorrecta", ignoreCase = true) || err.contains("contraseña", ignoreCase = true)) {
+                    authErrMap[k] = "Clave incorrecta"
+                    credOkMap.remove(k)
+                }
+                onShowToast(err)
             }
         }
     }
 
-    LaunchedEffect(Unit) { refreshResults() }
-
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        containerColor = palette.card,
-        title = {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                MgVectorIcon(icon = MgIconType.RADAR, tint = palette.cyan, size = 19.dp)
-                Text("Escáner de Red LAN", color = palette.textMain, fontSize = 16.sp, fontWeight = FontWeight.Bold)
-            }
-        },
-        text = {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .heightIn(max = 420.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp)
-            ) {
-                if (granjas.size > 1) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
-                        horizontalArrangement = Arrangement.spacedBy(6.dp)
-                    ) {
-                        granjas.forEach { g ->
-                            FilterPill(g.nombre, selectedFarmId == g.farmId, palette) {
-                                selectedFarmId = g.farmId
-                                refreshResults()
-                            }
-                        }
-                    }
-                }
-                Button(
-                    onClick = {
-                        if (scanning) return@Button
-                        scope.launch {
-                            scanning = true
-                            val res = AppApiClient.startLanScan(apiKey, selectedFarmId)
-                            onShowToast(if (res.ok) (res.data ?: "Escaneo iniciado") else (res.errorMsg ?: "Error"))
-                            delay(4500L)
-                            val res2 = AppApiClient.fetchScanResults(apiKey, selectedFarmId)
-                            if (res2.ok && res2.data != null) {
-                                results = res2.data
-                                selectedIps = res2.data.filter { !it.yaAgregado }.map { it.ip }.toSet()
-                            }
-                            scanning = false
-                        }
-                    },
-                    enabled = !scanning,
-                    modifier = Modifier.fillMaxWidth().height(42.dp),
-                    shape = RoundedCornerShape(9.dp),
-                    colors = ButtonDefaults.buttonColors(containerColor = palette.blue)
-                ) {
-                    if (scanning) {
-                        CircularProgressIndicator(color = Color.White, modifier = Modifier.size(16.dp), strokeWidth = 2.dp)
-                        Spacer(modifier = Modifier.width(8.dp))
-                        Text("Escaneando subred...", color = Color.White, fontSize = 12.5.sp, fontWeight = FontWeight.Bold)
-                    } else {
-                        Text("Iniciar Escaneo en Red Local", color = Color.White, fontSize = 12.5.sp, fontWeight = FontWeight.Bold)
-                    }
-                }
-
-                if (results.isEmpty()) {
-                    Text(
-                        "Pulsa 'Iniciar Escaneo en Red Local' con tu Agente en línea para detectar nuevos Antminer / WhatsMiner.",
-                        color = palette.textMuted,
-                        fontSize = 12.sp
-                    )
-                } else {
-                    LazyColumn(
-                        modifier = Modifier.fillMaxWidth().weight(1f, fill = false),
-                        verticalArrangement = Arrangement.spacedBy(6.dp)
-                    ) {
-                        items(results, key = { "${it.farmId}_${it.ip}" }) { m ->
-                            val checked = selectedIps.contains(m.ip)
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .clip(RoundedCornerShape(9.dp))
-                                    .background(palette.well)
-                                    .border(1.dp, if (checked) palette.blue else palette.borderSubtle, RoundedCornerShape(9.dp))
-                                    .clickable {
-                                        if (!m.yaAgregado) {
-                                            selectedIps = if (checked) selectedIps - m.ip else selectedIps + m.ip
-                                        }
-                                    }
-                                    .padding(10.dp),
-                                horizontalArrangement = Arrangement.SpaceBetween,
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Column(modifier = Modifier.weight(1f)) {
-                                    Text("${m.ip} · ${m.modelo}", color = palette.textMain, fontSize = 12.5.sp, fontWeight = FontWeight.Bold)
-                                    Text(
-                                        "${String.format(Locale.US, "%.1f", m.hashrate)} TH/s · ${m.tempMax}°C · ${m.mac}",
-                                        color = palette.textMuted,
-                                        fontSize = 11.sp,
-                                        fontFamily = FontFamily.Monospace
-                                    )
-                                }
-                                if (m.yaAgregado) {
-                                    StatusPillBadge("Agregado", palette.green, showDot = false)
-                                } else {
-                                    Checkbox(
-                                        checked = checked,
-                                        onCheckedChange = {
-                                            selectedIps = if (it) selectedIps + m.ip else selectedIps - m.ip
-                                        }
-                                    )
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-        },
-        confirmButton = {
-            if (selectedIps.isNotEmpty()) {
-                TextButton(
-                    enabled = !adding,
-                    onClick = {
-                        scope.launch {
-                            adding = true
-                            val res = AppApiClient.addScannedMiners(apiKey, selectedIps.toList(), selectedFarmId)
-                            adding = false
-                            onShowToast(if (res.ok) (res.data ?: "Agregados") else (res.errorMsg ?: "Error"))
-                            if (res.ok) {
-                                onAdded()
-                                onDismiss()
-                            }
-                        }
-                    }
-                ) {
-                    Text(if (adding) "Agregando..." else "Agregar (${selectedIps.size})", color = palette.green, fontWeight = FontWeight.Bold)
-                }
-            }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss) {
-                Text("Cerrar", color = palette.textMuted)
+    fun handleRemoveOne(m: ScannerMinerItem) {
+        val k = itemKey(m)
+        if (busyKey.isNotEmpty()) return
+        scope.launch {
+            busyKey = k
+            val delObj = JSONObject()
+                .put("ip", m.ip)
+                .put("farm_id", m.farmId)
+                .put("agent_id", m.agentId)
+            val res = AppApiClient.addScannedItems(apiKey, items = emptyList(), eliminarItems = listOf(delObj))
+            busyKey = ""
+            if (res.ok) {
+                onShowToast("Minero ${m.ip} quitado del panel")
+                refreshResults(silent = true)
+                onAdded()
+            } else {
+                onShowToast(res.errorMsg ?: "Error quitando ${m.ip}")
             }
         }
-    )
+    }
+
+    fun handleAddBatch(targetList: List<ScannerMinerItem>, tag: String) {
+        if (targetList.isEmpty() || busyKey.isNotEmpty()) return
+        scope.launch {
+            busyKey = tag
+            val payloads = targetList.map { buildAddPayload(it) }
+            val res = AppApiClient.addScannedItems(apiKey, payloads)
+            busyKey = ""
+            if (res.ok && res.data != null) {
+                val j = res.data
+                val failedAuth = j.optJSONArray("auth_failed")
+                if (failedAuth != null) {
+                    for (idx in 0 until failedAuth.length()) {
+                        val f = failedAuth.optJSONObject(idx) ?: continue
+                        val match = targetList.firstOrNull {
+                            it.ip == f.optString("ip") &&
+                                (f.optString("agent_id").isEmpty() || it.agentId == f.optString("agent_id"))
+                        }
+                        if (match != null) {
+                            authErrMap[itemKey(match)] = "Clave incorrecta"
+                            credOkMap.remove(itemKey(match))
+                        }
+                    }
+                }
+                onShowToast(j.optString("msg", "Operación completada"))
+                refreshResults(silent = true)
+                onAdded()
+            } else {
+                onShowToast(res.errorMsg ?: "Error agregando lote")
+            }
+        }
+    }
+
+    Dialog(
+        onDismissRequest = onDismiss,
+        properties = DialogProperties(usePlatformDefaultWidth = false)
+    ) {
+        Surface(
+            modifier = Modifier
+                .fillMaxWidth(0.96f)
+                .fillMaxHeight(0.90f),
+            shape = RoundedCornerShape(16.dp),
+            color = palette.bg,
+            border = androidx.compose.foundation.BorderStroke(1.dp, palette.border)
+        ) {
+            Column(modifier = Modifier.fillMaxSize()) {
+                // Header estilo Web Pro
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .background(
+                            Brush.horizontalGradient(
+                                listOf(palette.card, palette.blue.copy(alpha = 0.10f), palette.card)
+                            )
+                        )
+                        .border(1.dp, palette.border)
+                        .padding(horizontal = 14.dp, vertical = 12.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(9.dp),
+                            modifier = Modifier.weight(1f)
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .size(34.dp)
+                                    .clip(RoundedCornerShape(9.dp))
+                                    .background(palette.cyan.copy(alpha = 0.14f))
+                                    .border(1.dp, palette.cyan.copy(alpha = 0.35f), RoundedCornerShape(9.dp)),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                MgVectorIcon(MgIconType.RADAR, tint = palette.cyan, size = 18.dp)
+                            }
+                            Column {
+                                Text(
+                                    "Escáner de ASICs en Red",
+                                    color = palette.textMain,
+                                    fontSize = 15.5.sp,
+                                    fontWeight = FontWeight.ExtraBold
+                                )
+                                val activosCnt = scanData?.activosCount ?: 0
+                                val limiteCnt = scanData?.limite ?: 5000
+                                Text(
+                                    "Capacidad: $activosCnt / $limiteCnt mineros",
+                                    color = palette.green,
+                                    fontSize = 11.sp,
+                                    fontWeight = FontWeight.SemiBold,
+                                    fontFamily = FontFamily.Monospace
+                                )
+                            }
+                        }
+                        Box(
+                            modifier = Modifier
+                                .size(32.dp)
+                                .clip(RoundedCornerShape(8.dp))
+                                .background(palette.well)
+                                .border(1.dp, palette.borderSubtle, RoundedCornerShape(8.dp))
+                                .clickable(onClick = onDismiss),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text("✕", color = palette.textMuted, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+                        }
+                    }
+
+                    val farmChoices = granjas.ifEmpty { scanData?.granjas ?: emptyList() }
+                    if (farmChoices.isNotEmpty()) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            FilterPill("Todas las Granjas", selectedFarmId.isEmpty(), palette, palette.cyan) {
+                                selectedFarmId = ""
+                            }
+                            farmChoices.forEach { g ->
+                                FilterPill(g.nombre, selectedFarmId == g.farmId, palette, palette.blue) {
+                                    selectedFarmId = g.farmId
+                                }
+                            }
+                        }
+                    }
+
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Button(
+                            onClick = {
+                                if (scanning) return@Button
+                                scope.launch {
+                                    scanning = true
+                                    scanProgress = 0.15f
+                                    scanStatusTxt = "Enviando señal radar al agente LAN..."
+                                    val res = AppApiClient.startLanScan(apiKey, selectedFarmId)
+                                    if (!res.ok) {
+                                        scanning = false
+                                        scanProgress = 0f
+                                        onShowToast(res.errorMsg ?: "Error iniciando escaneo")
+                                        return@launch
+                                    }
+                                    onShowToast(res.data ?: "Escaneo iniciado")
+                                    for (step in 1..4) {
+                                        delay(2200L)
+                                        scanProgress = 0.25f + (step * 0.18f)
+                                        scanStatusTxt = "Analizando IPs, CGMiner/BMMiner y HTTP... (${(scanProgress * 100).toInt()}%)"
+                                        refreshResults(silent = true)
+                                    }
+                                    scanProgress = 1f
+                                    scanStatusTxt = "Escaneo completado"
+                                    delay(500L)
+                                    scanning = false
+                                    scanProgress = 0f
+                                }
+                            },
+                            enabled = !scanning,
+                            modifier = Modifier.weight(1f).height(40.dp),
+                            shape = RoundedCornerShape(9.dp),
+                            colors = ButtonDefaults.buttonColors(containerColor = palette.blue),
+                            contentPadding = PaddingValues(horizontal = 10.dp)
+                        ) {
+                            if (scanning) {
+                                CircularProgressIndicator(color = Color.White, modifier = Modifier.size(15.dp), strokeWidth = 2.dp)
+                                Spacer(modifier = Modifier.width(6.dp))
+                                Text("Escaneando...", color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                            } else {
+                                MgVectorIcon(MgIconType.RADAR, tint = Color.White, size = 15.dp)
+                                Spacer(modifier = Modifier.width(6.dp))
+                                Text("Escanear Red Ahora", color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                            }
+                        }
+
+                        val pendAllList = allDesc.filter { it.esAsic && !it.yaAgregado }
+                        if (pendAllList.isNotEmpty()) {
+                            Button(
+                                onClick = { handleAddBatch(pendAllList, "ADD_ALL") },
+                                enabled = busyKey.isEmpty(),
+                                modifier = Modifier.height(40.dp),
+                                shape = RoundedCornerShape(9.dp),
+                                colors = ButtonDefaults.buttonColors(containerColor = palette.green),
+                                contentPadding = PaddingValues(horizontal = 12.dp)
+                            ) {
+                                Text(
+                                    if (busyKey == "ADD_ALL") "..." else "+ Todos (${pendAllList.size})",
+                                    color = Color(0xFF062814),
+                                    fontSize = 12.sp,
+                                    fontWeight = FontWeight.ExtraBold
+                                )
+                            }
+                        }
+                    }
+
+                    if (scanning || scanProgress > 0f) {
+                        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            LinearProgressIndicator(
+                                progress = { scanProgress.coerceIn(0f, 1f) },
+                                modifier = Modifier.fillMaxWidth().height(5.dp).clip(RoundedCornerShape(4.dp)),
+                                color = palette.cyan,
+                                trackColor = palette.well
+                            )
+                            Text(scanStatusTxt, color = palette.cyan, fontSize = 10.5.sp, fontWeight = FontWeight.SemiBold)
+                        }
+                    }
+                }
+
+                // Cuerpo Scrollable
+                LazyColumn(
+                    modifier = Modifier.fillMaxSize().padding(horizontal = 12.dp),
+                    contentPadding = PaddingValues(vertical = 12.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    // 3 KPIs clicables iguales a la web
+                    item {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(7.dp)
+                        ) {
+                            ScannerKpiCard(
+                                title = "ASICs Detect.",
+                                value = asicsTotal.toString(),
+                                color = palette.cyan,
+                                selected = filterMode == "all",
+                                palette = palette,
+                                modifier = Modifier.weight(1f),
+                                onClick = { filterMode = "all" }
+                            )
+                            ScannerKpiCard(
+                                title = "Por Config.",
+                                value = pendingTotal.toString(),
+                                color = palette.amber,
+                                selected = filterMode == "pending",
+                                palette = palette,
+                                modifier = Modifier.weight(1f),
+                                onClick = { filterMode = "pending" }
+                            )
+                            ScannerKpiCard(
+                                title = "Ya Añadidos",
+                                value = addedTotal.toString(),
+                                color = palette.green,
+                                selected = filterMode == "added",
+                                palette = palette,
+                                modifier = Modifier.weight(1f),
+                                onClick = { filterMode = "added" }
+                            )
+                        }
+                    }
+
+                    // Buscador + Filtros rápidos
+                    item {
+                        Column(verticalArrangement = Arrangement.spacedBy(7.dp)) {
+                            ProInputField(
+                                value = searchQuery,
+                                onValueChange = { searchQuery = it },
+                                placeholder = "Buscar por IP, modelo, MAC o nombre...",
+                                palette = palette
+                            )
+                            Row(
+                                modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                                horizontalArrangement = Arrangement.spacedBy(6.dp)
+                            ) {
+                                FilterPill("Todos ($asicsTotal)", filterMode == "all", palette) { filterMode = "all" }
+                                FilterPill("Por agregar ($pendingTotal)", filterMode == "pending", palette, palette.amber) { filterMode = "pending" }
+                                FilterPill("Añadidos ($addedTotal)", filterMode == "added", palette, palette.green) { filterMode = "added" }
+                                if (authErrTotal > 0 || filterMode == "auth_err") {
+                                    FilterPill("🔒 Sin acceso ($authErrTotal)", filterMode == "auth_err", palette, palette.red) { filterMode = "auth_err" }
+                                }
+                            }
+                        }
+                    }
+
+                    if (loadingInitial && scanData == null) {
+                        item {
+                            Box(
+                                modifier = Modifier.fillMaxWidth().padding(32.dp),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                CircularProgressIndicator(color = palette.cyan)
+                            }
+                        }
+                    } else {
+                        val gruposList = scanData?.grupos ?: emptyList()
+                        val groupsToRender = if (gruposList.isNotEmpty()) {
+                            gruposList
+                        } else if (allDesc.isNotEmpty()) {
+                            listOf(
+                                ScannerGroupInfo(
+                                    farmId = selectedFarmId.ifEmpty { "default" },
+                                    farmNombre = "Red Local Detectada",
+                                    onlineCount = 1,
+                                    mineros = allDesc
+                                )
+                            )
+                        } else {
+                            emptyList()
+                        }
+
+                        if (groupsToRender.isEmpty() || groupsToRender.all { it.mineros.isEmpty() }) {
+                            item {
+                                SectionCard(palette) {
+                                    Text(
+                                        "No se detectaron equipos nuevos en la última ventana de escaneo",
+                                        color = palette.textMain,
+                                        fontSize = 13.5.sp,
+                                        fontWeight = FontWeight.Bold
+                                    )
+                                    Text(
+                                        "Verifica que tu Agente local esté encendido en la misma red WiFi/LAN de tus ASICs y presiona 'Escanear Red Ahora'.",
+                                        color = palette.textMuted,
+                                        fontSize = 12.sp
+                                    )
+                                }
+                            }
+                        } else {
+                            val q = searchQuery.trim().lowercase()
+                            groupsToRender.forEach { g ->
+                                val filteredMiners = g.mineros.filter { m ->
+                                    if (!m.esAsic) return@filter false
+                                    val k = itemKey(m)
+                                    val passFilter = when (filterMode) {
+                                        "pending" -> !m.yaAgregado
+                                        "added" -> m.yaAgregado
+                                        "auth_err" -> authErrMap.containsKey(k)
+                                        else -> true
+                                    }
+                                    val passQ = q.isEmpty() ||
+                                        m.ip.lowercase().contains(q) ||
+                                        m.modelo.lowercase().contains(q) ||
+                                        m.mac.lowercase().contains(q) ||
+                                        m.nombre.lowercase().contains(q) ||
+                                        g.farmNombre.lowercase().contains(q)
+                                    passFilter && passQ
+                                }
+                                val isCollapsed = collapsedGroups[g.farmId] == true
+                                val pendInGroup = filteredMiners.filter { !it.yaAgregado }
+
+                                item(key = "grp_hdr_${g.farmId}") {
+                                    Row(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .clip(RoundedCornerShape(11.dp))
+                                            .background(palette.card)
+                                            .border(1.dp, palette.border, RoundedCornerShape(11.dp))
+                                            .clickable { collapsedGroups[g.farmId] = !isCollapsed }
+                                            .padding(horizontal = 12.dp, vertical = 10.dp),
+                                        horizontalArrangement = Arrangement.SpaceBetween,
+                                        verticalAlignment = Alignment.CenterVertically
+                                    ) {
+                                        Column(modifier = Modifier.weight(1f)) {
+                                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                                Text(
+                                                    if (isCollapsed) "▸" else "▾",
+                                                    color = palette.cyan,
+                                                    fontSize = 13.sp,
+                                                    fontWeight = FontWeight.Bold
+                                                )
+                                                Text(
+                                                    g.farmNombre.ifEmpty { g.farmId },
+                                                    color = palette.textMain,
+                                                    fontSize = 13.5.sp,
+                                                    fontWeight = FontWeight.ExtraBold,
+                                                    maxLines = 1,
+                                                    overflow = TextOverflow.Ellipsis
+                                                )
+                                            }
+                                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                                Box(
+                                                    modifier = Modifier
+                                                        .size(7.dp)
+                                                        .clip(CircleShape)
+                                                        .background(if (g.onlineCount > 0) palette.green else palette.red)
+                                                )
+                                                Text(
+                                                    if (g.onlineCount > 0) "${g.onlineCount} agente(s) en línea" else "Sin agente activo",
+                                                    color = if (g.onlineCount > 0) palette.green else palette.red,
+                                                    fontSize = 10.5.sp,
+                                                    fontWeight = FontWeight.SemiBold
+                                                )
+                                                if (g.subred.isNotEmpty()) {
+                                                    Text("· ${g.subred}.x", color = palette.textMuted, fontSize = 10.5.sp, fontFamily = FontFamily.Monospace)
+                                                }
+                                            }
+                                        }
+                                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                                            StatusPillBadge("${filteredMiners.size} ASIC", palette.cyan, showDot = false)
+                                            if (pendInGroup.isNotEmpty()) {
+                                                Box(
+                                                    modifier = Modifier
+                                                        .clip(RoundedCornerShape(7.dp))
+                                                        .background(palette.green.copy(alpha = 0.16f))
+                                                        .border(1.dp, palette.green.copy(alpha = 0.45f), RoundedCornerShape(7.dp))
+                                                        .clickable { handleAddBatch(pendInGroup, "GRP_${g.farmId}") }
+                                                        .padding(horizontal = 8.dp, vertical = 5.dp)
+                                                ) {
+                                                    Text(
+                                                        "+ Nuevos (${pendInGroup.size})",
+                                                        color = palette.green,
+                                                        fontSize = 10.5.sp,
+                                                        fontWeight = FontWeight.ExtraBold
+                                                    )
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+
+                                if (!isCollapsed) {
+                                    items(filteredMiners, key = { itemKey(it) }) { m ->
+                                        val k = itemKey(m)
+                                        val currNom = customNombres[k] ?: m.nombre
+                                        val currUser = credUsers[k] ?: m.credUser.ifEmpty { "root" }
+                                        val currPass = credPasses[k] ?: m.credPass.ifEmpty { "root" }
+                                        val authErr = authErrMap[k]
+                                        val isLedOn = ledBlinkSet[k] == true
+                                        val isBusy = busyKey == k
+                                        val isTestingCred = busyKey == "TEST_$k"
+
+                                        Column(
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .clip(RoundedCornerShape(12.dp))
+                                                .background(palette.card)
+                                                .border(
+                                                    1.dp,
+                                                    when {
+                                                        authErr != null -> palette.red.copy(alpha = 0.7f)
+                                                        m.yaAgregado -> palette.green.copy(alpha = 0.45f)
+                                                        else -> palette.border
+                                                    },
+                                                    RoundedCornerShape(12.dp)
+                                                )
+                                                .padding(11.dp),
+                                            verticalArrangement = Arrangement.spacedBy(8.dp)
+                                        ) {
+                                            // Row 1: IP + Modelo + Badge estado
+                                            Row(
+                                                modifier = Modifier.fillMaxWidth(),
+                                                horizontalArrangement = Arrangement.SpaceBetween,
+                                                verticalAlignment = Alignment.CenterVertically
+                                            ) {
+                                                Column(modifier = Modifier.weight(1f)) {
+                                                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                                        Text(
+                                                            m.ip,
+                                                            color = palette.textMain,
+                                                            fontSize = 13.5.sp,
+                                                            fontWeight = FontWeight.ExtraBold,
+                                                            fontFamily = FontFamily.Monospace
+                                                        )
+                                                        Box(
+                                                            modifier = Modifier
+                                                                .clip(RoundedCornerShape(5.dp))
+                                                                .background(palette.cyan.copy(alpha = 0.14f))
+                                                                .padding(horizontal = 6.dp, vertical = 2.dp)
+                                                        ) {
+                                                            Text(m.modelo, color = palette.cyan, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                                                        }
+                                                    }
+                                                    Text(
+                                                        "${String.format(Locale.US, "%.1f", m.hashrate)} TH/s · ${m.tempMax}°C · MAC ${m.mac}",
+                                                        color = palette.textMuted,
+                                                        fontSize = 10.5.sp,
+                                                        fontFamily = FontFamily.Monospace
+                                                    )
+                                                }
+                                                when {
+                                                    authErr != null -> StatusPillBadge("🔒 Clave", palette.red, showDot = false)
+                                                    m.yaAgregado -> StatusPillBadge("Añadido", palette.green, showDot = false)
+                                                    else -> StatusPillBadge("Nuevo", palette.amber, showDot = false)
+                                                }
+                                            }
+
+                                            // Nombre personalizado / ID
+                                            ProInputField(
+                                                value = currNom,
+                                                onValueChange = { customNombres[k] = it.take(40) },
+                                                placeholder = "Nombre o ID en granja (ej. Rack1-A2)",
+                                                palette = palette
+                                            )
+
+                                            // Credenciales HTTP + Botón Probar (idéntico al flujo móvil web)
+                                            Row(
+                                                modifier = Modifier.fillMaxWidth(),
+                                                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                                verticalAlignment = Alignment.CenterVertically
+                                            ) {
+                                                Box(modifier = Modifier.weight(0.9f)) {
+                                                    ProInputField(
+                                                        value = currUser,
+                                                        onValueChange = {
+                                                            credUsers[k] = it.take(40)
+                                                            authErrMap.remove(k)
+                                                            credOkMap.remove(k)
+                                                        },
+                                                        placeholder = "Usuario (root)",
+                                                        palette = palette
+                                                    )
+                                                }
+                                                Box(modifier = Modifier.weight(1f)) {
+                                                    ProInputField(
+                                                        value = currPass,
+                                                        onValueChange = {
+                                                            credPasses[k] = it.take(80)
+                                                            authErrMap.remove(k)
+                                                            credOkMap.remove(k)
+                                                        },
+                                                        placeholder = "Clave (root)",
+                                                        palette = palette
+                                                    )
+                                                }
+                                                OutlinedButton(
+                                                    onClick = {
+                                                        if (busyKey.isNotEmpty()) return@OutlinedButton
+                                                        scope.launch {
+                                                            busyKey = "TEST_$k"
+                                                            val tr = AppApiClient.testScannerCredentials(
+                                                                apiKey, m.ip, m.farmId, m.agentId, currUser, currPass
+                                                            )
+                                                            busyKey = ""
+                                                            if (tr.ok) {
+                                                                authErrMap.remove(k)
+                                                                credOkMap[k] = true
+                                                                onShowToast(tr.data ?: "Acceso HTTP verificado en ${m.ip}")
+                                                            } else {
+                                                                authErrMap[k] = tr.errorMsg ?: "Clave incorrecta"
+                                                                credOkMap.remove(k)
+                                                                onShowToast(tr.errorMsg ?: "Clave incorrecta para ${m.ip}")
+                                                            }
+                                                        }
+                                                    },
+                                                    enabled = !isTestingCred,
+                                                    shape = RoundedCornerShape(8.dp),
+                                                    border = androidx.compose.foundation.BorderStroke(
+                                                        1.dp,
+                                                        if (credOkMap[k] == true) palette.green else if (authErr != null) palette.red else palette.border
+                                                    ),
+                                                    contentPadding = PaddingValues(horizontal = 9.dp, vertical = 6.dp),
+                                                    modifier = Modifier.height(38.dp)
+                                                ) {
+                                                    Text(
+                                                        if (isTestingCred) "..." else if (credOkMap[k] == true) "✓ OK" else "Probar",
+                                                        color = if (credOkMap[k] == true) palette.green else if (authErr != null) palette.red else palette.cyan,
+                                                        fontSize = 11.sp,
+                                                        fontWeight = FontWeight.Bold
+                                                    )
+                                                }
+                                            }
+
+                                            if (authErr != null) {
+                                                Text(
+                                                    "🔒 $authErr — Corrige usuario o contraseña y pulsa Probar o Agregar.",
+                                                    color = palette.red,
+                                                    fontSize = 10.5.sp,
+                                                    fontWeight = FontWeight.SemiBold
+                                                )
+                                            }
+
+                                            // Fila de acciones: LED + Agregar / Quitar
+                                            Row(
+                                                modifier = Modifier.fillMaxWidth(),
+                                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                            ) {
+                                                OutlinedButton(
+                                                    onClick = {
+                                                        val nextLed = !isLedOn
+                                                        ledBlinkSet[k] = nextLed
+                                                        scope.launch {
+                                                            val br = AppApiClient.blinkScannedMiner(apiKey, m.ip, m.agentId, nextLed)
+                                                            onShowToast(
+                                                                if (br.ok) (if (nextLed) "LED activado en ${m.ip}" else "LED apagado en ${m.ip}")
+                                                                else (br.errorMsg ?: "Error LED")
+                                                            )
+                                                        }
+                                                    },
+                                                    modifier = Modifier.weight(0.75f).height(38.dp),
+                                                    shape = RoundedCornerShape(8.dp),
+                                                    border = androidx.compose.foundation.BorderStroke(
+                                                        1.dp,
+                                                        if (isLedOn) palette.cyan else palette.border
+                                                    ),
+                                                    colors = ButtonDefaults.outlinedButtonColors(
+                                                        containerColor = if (isLedOn) palette.cyan.copy(alpha = 0.14f) else Color.Transparent
+                                                    )
+                                                ) {
+                                                    Text(
+                                                        if (isLedOn) "💡 LED ON" else "💡 LED",
+                                                        color = if (isLedOn) palette.cyan else palette.textMain,
+                                                        fontSize = 11.5.sp,
+                                                        fontWeight = FontWeight.Bold
+                                                    )
+                                                }
+
+                                                if (m.yaAgregado) {
+                                                    OutlinedButton(
+                                                        onClick = { handleRemoveOne(m) },
+                                                        enabled = !isBusy,
+                                                        modifier = Modifier.weight(1.25f).height(38.dp),
+                                                        shape = RoundedCornerShape(8.dp),
+                                                        border = androidx.compose.foundation.BorderStroke(1.dp, palette.red.copy(alpha = 0.6f))
+                                                    ) {
+                                                        Text(
+                                                            if (isBusy) "..." else "✓ Añadido · Quitar",
+                                                            color = palette.red,
+                                                            fontSize = 11.5.sp,
+                                                            fontWeight = FontWeight.Bold
+                                                        )
+                                                    }
+                                                } else {
+                                                    Button(
+                                                        onClick = { handleAddOne(m) },
+                                                        enabled = !isBusy,
+                                                        modifier = Modifier.weight(1.25f).height(38.dp),
+                                                        shape = RoundedCornerShape(8.dp),
+                                                        colors = ButtonDefaults.buttonColors(containerColor = palette.green)
+                                                    ) {
+                                                        Text(
+                                                            if (isBusy) "Verificando..." else "+ Agregar ASIC",
+                                                            color = Color(0xFF062814),
+                                                            fontSize = 12.sp,
+                                                            fontWeight = FontWeight.ExtraBold
+                                                        )
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun ScannerKpiCard(
+    title: String,
+    value: String,
+    color: Color,
+    selected: Boolean,
+    palette: MgPalette,
+    modifier: Modifier = Modifier,
+    onClick: () -> Unit
+) {
+    Column(
+        modifier = modifier
+            .clip(RoundedCornerShape(10.dp))
+            .background(palette.card)
+            .border(
+                width = if (selected) 1.5.dp else 1.dp,
+                color = if (selected) color else palette.border,
+                shape = RoundedCornerShape(10.dp)
+            )
+            .clickable(onClick = onClick)
+            .padding(horizontal = 9.dp, vertical = 8.dp),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        Text(value, color = color, fontSize = 17.sp, fontWeight = FontWeight.ExtraBold, fontFamily = FontFamily.Monospace)
+        Text(title, color = palette.textMuted, fontSize = 10.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+    }
 }
 
 @Composable
