@@ -72,7 +72,7 @@ fun MinerDetailNativeScreen(
     var refreshTick by remember { mutableIntStateOf(0) }
 
     // Placas & Bitmain Matrix Popup
-    var selectedChainMatrix by remember { mutableStateOf<CadenaHash?>(null) }
+    var selectedChainMatrix by remember { mutableStateOf<CadenaInfo?>(null) }
     var showBoardsGuia by remember { mutableStateOf(false) }
 
     // Inline HTTP Credentials Editor
@@ -1877,7 +1877,7 @@ private fun InlinePoolEditorCard(
 
 @Composable
 private fun BitmainChipMatrixDialog(
-    cadena: CadenaHash,
+    cadena: CadenaInfo,
     palette: MgPalette,
     onDismiss: () -> Unit
 ) {
