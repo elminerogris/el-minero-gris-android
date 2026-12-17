@@ -75,13 +75,6 @@ fun MinerDetailNativeScreen(
     var selectedChainMatrix by remember { mutableStateOf<CadenaInfo?>(null) }
     var showBoardsGuia by remember { mutableStateOf(false) }
 
-    // Inline HTTP Credentials Editor
-    var showEditCred by remember { mutableStateOf(false) }
-    var credUserEdit by remember(initialMiner.agentId, initialMiner.ip) { mutableStateOf("root") }
-    var credPassEdit by remember(initialMiner.agentId, initialMiner.ip) { mutableStateOf("") }
-    var credOverride by remember(initialMiner.agentId, initialMiner.ip) { mutableStateOf<Pair<String, String>?>(null) }
-    var savingCred by remember { mutableStateOf(false) }
-
     // Red LAN Check / Auto IP
     var ipCheckState by remember { mutableStateOf<Pair<Boolean?, String>?>(null) } // null=checking/idle, true=occupied, false=free
     var checkingIp by remember { mutableStateOf(false) }
@@ -119,12 +112,13 @@ fun MinerDetailNativeScreen(
 
     // Red LAN inline
     var netSynced by remember(initialMiner.ip) { mutableStateOf(false) }
-    var isDhcp by remember(initialMiner.ip) { mutableStateOf(initialMiner.netProto.equals("DHCP", ignoreCase = true)) }
+    val initIsDhcp = remember(initialMiner.ip) { initialMiner.netProto.equals("DHCP", ignoreCase = true) }
+    var isDhcp by remember(initialMiner.ip) { mutableStateOf(initIsDhcp) }
     var netHost by remember(initialMiner.ip) { mutableStateOf(initialMiner.hostname.takeIf { it != "-" } ?: "Antminer") }
-    var netIp by remember(initialMiner.ip) { mutableStateOf(initialMiner.ip) }
-    var netMask by remember(initialMiner.ip) { mutableStateOf(initialMiner.netmask.ifEmpty { "255.255.255.0" }) }
-    var netGw by remember(initialMiner.ip) { mutableStateOf(initialMiner.gateway.ifEmpty { "192.168.0.1" }) }
-    var netDns by remember(initialMiner.ip) { mutableStateOf(initialMiner.dns.ifEmpty { "8.8.8.8" }) }
+    var netIp by remember(initialMiner.ip) { mutableStateOf(if (initIsDhcp) "" else initialMiner.ip) }
+    var netMask by remember(initialMiner.ip) { mutableStateOf(if (initIsDhcp) "" else initialMiner.netmask.ifEmpty { "255.255.255.0" }) }
+    var netGw by remember(initialMiner.ip) { mutableStateOf(if (initIsDhcp) "" else initialMiner.gateway.ifEmpty { "192.168.0.1" }) }
+    var netDns by remember(initialMiner.ip) { mutableStateOf(if (initIsDhcp) "" else initialMiner.dns.ifEmpty { "8.8.8.8" }) }
 
     // Consola de Diagnóstico
     var activeLogTab by remember { mutableStateOf<String?>(null) }
@@ -202,12 +196,20 @@ fun MinerDetailNativeScreen(
                 poolsSynced = true
             }
             if (!netSynced) {
-                isDhcp = d.netProto.equals("DHCP", ignoreCase = true)
+                val dhcpSrv = d.netProto.equals("DHCP", ignoreCase = true)
+                isDhcp = dhcpSrv
                 netHost = d.hostname.takeIf { it != "-" } ?: "Antminer"
-                netIp = d.ip.ifEmpty { initialMiner.ip }
-                netMask = d.netmask.ifEmpty { "255.255.255.0" }
-                netGw = d.gateway.ifEmpty { "192.168.0.1" }
-                netDns = d.dns.ifEmpty { "8.8.8.8" }
+                if (dhcpSrv) {
+                    netIp = ""
+                    netMask = ""
+                    netGw = ""
+                    netDns = ""
+                } else {
+                    netIp = d.ip.ifEmpty { initialMiner.ip }
+                    netMask = d.netmask.ifEmpty { "255.255.255.0" }
+                    netGw = d.gateway.ifEmpty { "192.168.0.1" }
+                    netDns = d.dns.ifEmpty { "8.8.8.8" }
+                }
                 netSynced = true
             }
         }
@@ -313,7 +315,7 @@ fun MinerDetailNativeScreen(
 
     val nom = detail?.nombre?.ifEmpty { initialMiner.nombre } ?: initialMiner.nombre
     val mod = detail?.modelo?.ifEmpty { initialMiner.modelo } ?: initialMiner.modelo
-    val marca = detail?.marca?.ifEmpty { "Antminer" } ?: "Antminer"
+    val marca = remember(detail?.marca, mod) { normalizarFabricanteAsic(detail?.marca.orEmpty(), mod) }
     val online = detail?.online ?: initialMiner.online
     val esSleep = detail?.esSleep ?: initialMiner.esSleep
     val tunelActivo = detail?.tunelActivo ?: false
@@ -326,6 +328,10 @@ fun MinerDetailNativeScreen(
     val efi = detail?.eficiencia ?: initialMiner.eficiencia
     val erroresHw = detail?.errores ?: initialMiner.errores
     val fans = detail?.fans ?: initialMiner.fans
+    val isHydroCooling = remember(mod, fans) {
+        val coolTxt = "$mod $fans".lowercase()
+        listOf("hyd", "hydro", "water", "inmers", "immers", "m33", "m53", "m63").any { it in coolTxt }
+    }
     val unHr = detail?.unidad ?: initialMiner.unidad
     val unEfi = detail?.unidadEfi ?: initialMiner.unidadEfi
     val uptime = detail?.uptime?.ifEmpty { initialMiner.uptime } ?: initialMiner.uptime
@@ -670,9 +676,9 @@ fun MinerDetailNativeScreen(
                         )
                         ProKpiCard(
                             modifier = Modifier.weight(1f),
-                            icon = MgIconType.WIFI,
+                            icon = MgIconType.REFRESH,
                             iconTint = palette.cyan,
-                            title = "REFRIGERACIÓN",
+                            title = if (isHydroCooling) "REFRIG. HYDRO" else "VENTILADORES",
                             value = fans.replace(" / ", "/").replace(" RPM", ""),
                             sub = "Flujo Térmico: 100% OK",
                             valueColor = palette.textMain,
@@ -818,8 +824,13 @@ fun MinerDetailNativeScreen(
                     Box(modifier = Modifier.fillMaxWidth().height(1.dp).background(palette.borderSubtle))
 
                     if (showBoardsGuia) {
+                        val anyChipMatrix = cadenas.any { soportaMatrizChips(marca, mod, it.chips) }
                         Text(
-                            text = "Toca cualquier 'Cadena #N' para abrir su matriz de chips Bitmain (o = OK, x = HW Err). Chip > 82°C alerta disipación; ΔT > 22°C sugiere pasta térmica.",
+                            text = if (anyChipMatrix) {
+                                "Toca cualquier 'Cadena #N' para inspeccionar su matriz de chips (o = OK, x = HW Err). Chip > 82°C alerta disipación; ΔT > 22°C sugiere pasta térmica."
+                            } else {
+                                "Telemetría por placa hash. Chip > 82°C alerta disipación térmica; ΔT > 22°C sugiere revisar pasta térmica o flujo de aire."
+                            },
                             color = palette.textSec,
                             fontSize = 11.sp,
                             modifier = Modifier
@@ -842,6 +853,7 @@ fun MinerDetailNativeScreen(
                                 val dt = c.tempChip - c.tempPcb
                                 val tcCol = if (c.tempChip >= 82) palette.red else if (c.tempChip >= 75) palette.amber else Color(0xFF60A5FA)
                                 val chipsIncomplete = maxChipsPl > 0 && c.chips > 0 && c.chips < maxChipsPl
+                                val canOpenChipMatrix = soportaMatrizChips(marca, mod, c.chips)
                                 Column(
                                     modifier = Modifier
                                         .fillMaxWidth()
@@ -860,21 +872,29 @@ fun MinerDetailNativeScreen(
                                             Row(
                                                 modifier = Modifier
                                                     .clip(RoundedCornerShape(6.dp))
-                                                    .background(palette.blue.copy(alpha = 0.14f))
-                                                    .border(1.dp, palette.blue.copy(alpha = 0.35f), RoundedCornerShape(6.dp))
-                                                    .clickable { selectedChainMatrix = c }
+                                                    .background(if (canOpenChipMatrix) palette.blue.copy(alpha = 0.14f) else palette.card)
+                                                    .border(1.dp, if (canOpenChipMatrix) palette.blue.copy(alpha = 0.35f) else palette.borderSubtle, RoundedCornerShape(6.dp))
+                                                    .then(if (canOpenChipMatrix) Modifier.clickable { selectedChainMatrix = c } else Modifier)
                                                     .padding(horizontal = 8.dp, vertical = 3.dp),
                                                 verticalAlignment = Alignment.CenterVertically,
                                                 horizontalArrangement = Arrangement.spacedBy(5.dp)
                                             ) {
                                                 Box(modifier = Modifier.size(6.dp).clip(CircleShape).background(if (c.hr > 0) palette.green else palette.red))
-                                                Text("Cadena #${c.id} ⊞", color = palette.blue, fontSize = 11.sp, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Monospace)
+                                                Text(
+                                                    text = if (canOpenChipMatrix) "Cadena #${c.id} ⊞" else "Cadena #${c.id}",
+                                                    color = if (canOpenChipMatrix) palette.blue else palette.textMain,
+                                                    fontSize = 11.sp,
+                                                    fontWeight = FontWeight.Bold,
+                                                    fontFamily = FontFamily.Monospace
+                                                )
                                             }
-                                            StatusPillBadge(
-                                                text = if (chipsIncomplete) "${c.chips}/$maxChipsPl chips" else "${c.chips} chips",
-                                                color = if (chipsIncomplete) palette.red else palette.green,
-                                                showDot = false
-                                            )
+                                            if (c.chips > 0) {
+                                                StatusPillBadge(
+                                                    text = if (chipsIncomplete) "${c.chips}/$maxChipsPl chips" else "${c.chips} chips",
+                                                    color = if (chipsIncomplete) palette.red else palette.green,
+                                                    showDot = false
+                                                )
+                                            }
                                         }
                                         Text("${c.freq} MHz", color = palette.textMain, fontSize = 11.5.sp, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Monospace)
                                     }
@@ -1132,8 +1152,8 @@ fun MinerDetailNativeScreen(
 
             // 6A. IDENTIDAD Y ESPECIFICACIONES DEL ASIC (_red_info.html tarjeta 1)
             item {
-                val credU = credOverride?.first ?: (detail?.credUser?.ifEmpty { "root" } ?: "root")
-                val credP = credOverride?.second ?: (detail?.credPass?.ifEmpty { "root" } ?: "root")
+                val credU = detail?.credUser?.ifEmpty { "root" } ?: "root"
+                val credP = detail?.credPass?.ifEmpty { "root" } ?: "root"
                 val macVal = detail?.mac ?: initialMiner.mac
                 val serVal = detail?.serial ?: "-"
                 val fwVal = detail?.firmware ?: initialMiner.firmware
@@ -1157,109 +1177,10 @@ fun MinerDetailNativeScreen(
                     }
 
                     Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        InfoPairRow("Fabricante / Marca", marca, palette, valueColor = palette.cyan)
-                        InfoPairRow("Modelo Exacto", mod, palette)
-                        InfoPairRow("Algoritmo / Moneda", "${detail?.moneda ?: initialMiner.moneda} (${detail?.algoritmo ?: initialMiner.algoritmo})", palette, valueColor = palette.gold)
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Text("Acceso Web (HTTP)", color = palette.textMuted, fontSize = 12.sp)
-                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                                Text("$credU / $credP", color = palette.green, fontSize = 12.sp, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Monospace)
-                                Text(
-                                    text = "Copiar",
-                                    color = palette.blue,
-                                    fontSize = 10.5.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    modifier = Modifier
-                                        .clip(RoundedCornerShape(5.dp))
-                                        .background(palette.blue.copy(alpha = 0.14f))
-                                        .border(1.dp, palette.blue.copy(alpha = 0.4f), RoundedCornerShape(5.dp))
-                                        .clickable { copyText(credP, "Contraseña '$credP' copiada") }
-                                        .padding(horizontal = 7.dp, vertical = 2.dp)
-                                )
-                                Text(
-                                    text = if (showEditCred) "Cerrar" else "✏️ Editar",
-                                    color = palette.cyan,
-                                    fontSize = 10.5.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    modifier = Modifier
-                                        .clip(RoundedCornerShape(5.dp))
-                                        .background(palette.cyan.copy(alpha = 0.14f))
-                                        .border(1.dp, palette.cyan.copy(alpha = 0.4f), RoundedCornerShape(5.dp))
-                                        .clickable {
-                                            if (!showEditCred) {
-                                                credUserEdit = credU
-                                                credPassEdit = credP
-                                            }
-                                            showEditCred = !showEditCred
-                                        }
-                                        .padding(horizontal = 7.dp, vertical = 2.dp)
-                                )
-                            }
-                        }
-
-                        if (showEditCred) {
-                            Column(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .clip(RoundedCornerShape(8.dp))
-                                    .background(palette.wellDeep)
-                                    .border(1.dp, palette.cyan.copy(alpha = 0.35f), RoundedCornerShape(8.dp))
-                                    .padding(10.dp),
-                                verticalArrangement = Arrangement.spacedBy(8.dp)
-                            ) {
-                                Text("Verificar y Guardar clave HTTP del ASIC", color = palette.cyan, fontSize = 11.sp, fontWeight = FontWeight.Bold)
-                                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                    ProInputField(credUserEdit, { credUserEdit = it }, "root", palette, "Usuario", modifier = Modifier.weight(1f))
-                                    ProInputField(credPassEdit, { credPassEdit = it }, "Contraseña", palette, "Clave actual", modifier = Modifier.weight(1f))
-                                }
-                                Button(
-                                    onClick = {
-                                        if (savingCred || credPassEdit.trim().isEmpty()) {
-                                            if (credPassEdit.trim().isEmpty()) onShowToast("Escribe la contraseña del ASIC")
-                                            return@Button
-                                        }
-                                        scope.launch {
-                                            savingCred = true
-                                            val r = AppApiClient.saveMinerCredentials(
-                                                apiKey = apiKey,
-                                                ip = initialMiner.ip,
-                                                usuario = credUserEdit.trim().ifEmpty { "root" },
-                                                password = credPassEdit.trim(),
-                                                agentId = agIdActual,
-                                                farmId = fidActual
-                                            )
-                                            savingCred = false
-                                            if (r.unauthorized) {
-                                                onUnauthorized()
-                                                return@launch
-                                            }
-                                            if (r.ok && r.data != null) {
-                                                credOverride = r.data
-                                                showEditCred = false
-                                                onShowToast(r.rawJson ?: "Credenciales verificadas y guardadas")
-                                            } else {
-                                                onShowToast(r.errorMsg ?: "Contraseña incorrecta o agente desconectado")
-                                            }
-                                        }
-                                    },
-                                    enabled = !savingCred,
-                                    modifier = Modifier.fillMaxWidth().height(36.dp),
-                                    shape = RoundedCornerShape(7.dp),
-                                    colors = ButtonDefaults.buttonColors(containerColor = palette.green)
-                                ) {
-                                    Text(
-                                        if (savingCred) "Verificando vía túnel..." else "Verificar y Guardar",
-                                        color = Color(0xFF062814),
-                                        fontSize = 11.5.sp,
-                                        fontWeight = FontWeight.ExtraBold
-                                    )
-                                }
-                            }
-                        }
+                        InfoPairRow("Fabricante / Marca", marca, palette, valueColor = palette.textMain)
+                        InfoPairRow("Modelo Exacto", mod, palette, valueColor = palette.textMain)
+                        InfoPairRow("Algoritmo / Moneda", "${detail?.moneda ?: initialMiner.moneda} (${detail?.algoritmo ?: initialMiner.algoritmo})", palette, valueColor = palette.textMain)
+                        InfoPairRow("Acceso Web", "$credU / $credP", palette, valueColor = palette.textMain)
 
                         InfoPairRow("Firmware", fwVal, palette)
                         Row(
@@ -1309,7 +1230,7 @@ fun MinerDetailNativeScreen(
                             }
                         }
                         InfoPairRow("Eficiencia", "$efi $unEfi", palette, valueColor = palette.purple)
-                        InfoPairRow("Ventiladores", fans, palette, valueColor = palette.cyan)
+                        InfoPairRow(if (isHydroCooling) "Refrigeración Hydro" else "Ventiladores", fans, palette, valueColor = palette.textMain)
                         Row(
                             modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
                             horizontalArrangement = Arrangement.SpaceBetween,
@@ -1326,7 +1247,7 @@ fun MinerDetailNativeScreen(
                                     .background(palette.blue.copy(alpha = 0.14f))
                                     .border(1.dp, palette.blue.copy(alpha = 0.4f), RoundedCornerShape(6.dp))
                                     .clickable {
-                                        val ficha = "Equipo: $nom ($mod)\nIP: ${initialMiner.ip}\nMAC: $macVal\nSerial: $serVal\nFirmware: $fwVal\nHashrate: $hr $unHr | Temp: $tMax°C"
+                                        val ficha = "Fabricante: $marca\nEquipo: $nom ($mod)\nIP: ${initialMiner.ip}\nMAC: $macVal\nSerial: $serVal\nFirmware: $fwVal\nHashrate: $hr $unHr | Temp: $tMax°C"
                                         copyText(ficha, "Ficha técnica copiada")
                                     }
                                     .padding(horizontal = 9.dp, vertical = 4.dp)
@@ -1372,8 +1293,9 @@ fun MinerDetailNativeScreen(
                                     val prefix = initialMiner.ip.substringBeforeLast('.', "192.168.0")
                                     val oct = initialMiner.ip.substringAfterLast('.', "50").toIntOrNull()?.coerceIn(35, 244) ?: 50
                                     if (netHost.isEmpty() || netHost == "Antminer") netHost = "Antminer-$oct"
+                                    if (netIp.isBlank()) netIp = initialMiner.ip
                                     netMask = "255.255.255.0"
-                                    if (netGw.isEmpty() || !netGw.startsWith(prefix)) netGw = "$prefix.1"
+                                    netGw = "$prefix.1"
                                     netDns = "8.8.8.8"
                                     scope.launch {
                                         checkingIp = true
@@ -1381,7 +1303,7 @@ fun MinerDetailNativeScreen(
                                         checkingIp = false
                                         if (r.ok && r.data != null) {
                                             ipCheckState = r.data
-                                            onShowToast(if (r.data.first) r.data.second else "✨ Router ${netGw} configurado. Presiona Guardar Red.")
+                                            onShowToast(if (r.data.first) r.data.second else "✨ Router $netGw configurado. Presiona Guardar Red.")
                                         }
                                     }
                                 }
@@ -1411,7 +1333,17 @@ fun MinerDetailNativeScreen(
                                         .clip(RoundedCornerShape(6.dp))
                                         .background(if (activeOpt) optCol.copy(alpha = 0.22f) else Color.Transparent)
                                         .border(1.dp, if (activeOpt) optCol else Color.Transparent, RoundedCornerShape(6.dp))
-                                        .clickable { isDhcp = dhcpOpt }
+                                        .clickable {
+                                            if (!dhcpOpt && isDhcp) {
+                                                // Al cambiar manualmente de DHCP a IP Fija, abrir espacios vacíos
+                                                netIp = ""
+                                                netMask = ""
+                                                netGw = ""
+                                                netDns = ""
+                                                ipCheckState = null
+                                            }
+                                            isDhcp = dhcpOpt
+                                        }
                                         .padding(vertical = 8.dp),
                                     contentAlignment = Alignment.Center
                                 ) {
@@ -1425,22 +1357,38 @@ fun MinerDetailNativeScreen(
                             }
                         }
 
-                        ProInputField(netHost, { netHost = it }, "Antminer", palette, "Hostname")
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            ProInputField(
-                                value = netIp,
-                                onValueChange = {
-                                    netIp = it
-                                    ipCheckState = null
-                                },
-                                placeholder = initialMiner.ip,
-                                palette = palette,
-                                label = "Dirección IPv4",
-                                modifier = Modifier.weight(1f)
-                            )
-                            ProInputField(netMask, { netMask = it }, "255.255.255.0", palette, "Máscara", modifier = Modifier.weight(1f))
-                        }
+                        Text(
+                            text = if (isDhcp) {
+                                "🔄 Modo Automático (DHCP): El router asignará IP, máscara y DNS automáticamente."
+                            } else {
+                                "📌 IP Fija: Completa los datos o toca ✨ Auto IP Fija arriba para rellenarlos."
+                            },
+                            color = palette.textSec,
+                            fontSize = 11.sp,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(RoundedCornerShape(7.dp))
+                                .background(palette.well)
+                                .padding(horizontal = 10.dp, vertical = 7.dp)
+                        )
+
+                        ProInputField(netHost, { netHost = it }, "Antminer", palette, "Nombre del Equipo (Hostname)")
+
                         if (!isDhcp) {
+                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                ProInputField(
+                                    value = netIp,
+                                    onValueChange = {
+                                        netIp = it
+                                        ipCheckState = null
+                                    },
+                                    placeholder = "Ej: ${initialMiner.ip}",
+                                    palette = palette,
+                                    label = "Dirección IPv4",
+                                    modifier = Modifier.weight(1f)
+                                )
+                                ProInputField(netMask, { netMask = it }, "255.255.255.0", palette, "Máscara de Subred", modifier = Modifier.weight(1f))
+                            }
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
                                 horizontalArrangement = Arrangement.SpaceBetween,
@@ -1480,28 +1428,34 @@ fun MinerDetailNativeScreen(
                                         .padding(horizontal = 8.dp, vertical = 3.dp)
                                 )
                             }
-                        }
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            ProInputField(netGw, { netGw = it }, "192.168.0.1", palette, "Gateway (Router)", modifier = Modifier.weight(1f))
-                            ProInputField(netDns, { netDns = it }, "8.8.8.8", palette, "DNS", modifier = Modifier.weight(1f))
-                        }
-                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-                            Text("DNS rápido:", color = palette.textMuted, fontSize = 10.5.sp)
-                            FilterPill("8.8.8.8 Google", netDns.trim() == "8.8.8.8", palette, palette.cyan) { netDns = "8.8.8.8" }
-                            FilterPill("1.1.1.1 Cloudflare", netDns.trim() == "1.1.1.1", palette, palette.cyan) { netDns = "1.1.1.1" }
+                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                ProInputField(netGw, { netGw = it }, "192.168.0.1", palette, "Gateway (Router)", modifier = Modifier.weight(1f))
+                                ProInputField(netDns, { netDns = it }, "8.8.8.8", palette, "Servidor DNS", modifier = Modifier.weight(1f))
+                            }
+                            Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                                Text("DNS rápido:", color = palette.textMuted, fontSize = 10.5.sp)
+                                FilterPill("8.8.8.8 Google", netDns.trim() == "8.8.8.8", palette, palette.cyan) { netDns = "8.8.8.8" }
+                                FilterPill("1.1.1.1 Cloudflare", netDns.trim() == "1.1.1.1", palette, palette.cyan) { netDns = "1.1.1.1" }
+                            }
                         }
 
                         Button(
                             onClick = {
+                                if (!isDhcp) {
+                                    if (!isValidIpv4Addr(netIp) || !isValidIpv4Addr(netMask) || !isValidIpv4Addr(netGw)) {
+                                        onShowToast("Completa IPv4, Máscara y Gateway válidos (o usa ✨ Auto IP Fija)")
+                                        return@Button
+                                    }
+                                }
                                 executeCommand(
                                     "set_network",
                                     mapOf(
                                         "hostname" to netHost.trim().ifEmpty { "Antminer" },
                                         "proto" to (if (isDhcp) "1" else "2"),
-                                        "nip" to netIp.trim().ifEmpty { initialMiner.ip },
-                                        "mask" to netMask.trim().ifEmpty { "255.255.255.0" },
-                                        "gw" to netGw.trim(),
-                                        "dns" to netDns.trim().ifEmpty { "8.8.8.8" }
+                                        "nip" to (if (isDhcp) "" else netIp.trim()),
+                                        "mask" to (if (isDhcp) "" else netMask.trim().ifEmpty { "255.255.255.0" }),
+                                        "gw" to (if (isDhcp) "" else netGw.trim()),
+                                        "dns" to (if (isDhcp) "" else netDns.trim().ifEmpty { "8.8.8.8" })
                                     )
                                 )
                             },
@@ -1510,7 +1464,7 @@ fun MinerDetailNativeScreen(
                             shape = RoundedCornerShape(8.dp),
                             colors = ButtonDefaults.buttonColors(containerColor = palette.blue)
                         ) {
-                            Text("Guardar Red", color = Color.White, fontSize = 12.5.sp, fontWeight = FontWeight.Bold)
+                            Text(if (isDhcp) "Aplicar Modo DHCP" else "Guardar Red", color = Color.White, fontSize = 12.5.sp, fontWeight = FontWeight.Bold)
                         }
                     }
                 }
@@ -1875,6 +1829,74 @@ private fun InlinePoolEditorCard(
     }
 }
 
+private fun normalizarFabricanteAsic(marca: String, modelo: String): String {
+    val raw = marca.trim()
+    val rawLow = raw.lowercase()
+    val txt = "$raw $modelo".lowercase()
+    val genericos = setOf("", "antminer", "bitmain antminer", "whatsminer", "microbt whatsminer", "avalon", "avalonminer", "canaan avalon", "asic oem", "asic estándar", "asic estandar", "desconocido", "-", "miner", "asic")
+    if (rawLow !in genericos) {
+        return when {
+            "bitmain" in rawLow || "antminer" in rawLow -> "Bitmain"
+            "microbt" in rawLow || "whatsminer" in rawLow -> "MicroBT"
+            "canaan" in rawLow || "avalon" in rawLow -> "Canaan"
+            else -> raw
+        }
+    }
+    return when {
+        listOf("avalon", "canaan", "q90", "a10", "a11", "a12", "a13", "a14", "a15", "nano3").any { it in txt } -> "Canaan"
+        listOf("whatsminer", "microbt", "btminer", "m20", "m21", "m30", "m31", "m32", "m33", "m50", "m53", "m60", "m63", "m66").any { it in txt } -> "MicroBT"
+        listOf("antminer", "bitmain", "bmminer", "s19", "s21", "t19", "t21", "s17", "s9", "l7", "l9", "z15", "ka3", "d7", "d9", "al1").any { it in txt } -> "Bitmain"
+        listOf("elphapex", "dg1", "dg home").any { it in txt } -> "ElphaPex"
+        listOf("iceriver", "ks0", "ks1", "ks2", "ks3", "ks5").any { it in txt } -> "IceRiver"
+        listOf("goldshell", "box").any { it in txt } -> "Goldshell"
+        listOf("fluminer", "flux").any { it in txt } -> "Fluminer"
+        listOf("jasminer", "x4", "x16", "x44").any { it in txt } -> "Jasminer"
+        listOf("innosilicon", "t2t", "t3").any { it in txt } -> "Innosilicon"
+        listOf("ipollo", "v1", "g1").any { it in txt } -> "iPollo"
+        listOf("bombax", "ez100").any { it in txt } -> "Bombax"
+        listOf("ebang", "ebit").any { it in txt } -> "Ebang"
+        listOf("dragonmint", "halong").any { it in txt } -> "Halong Mining"
+        listOf("bitaxe", "nerdaxe", "nerdqaxe", "esp-miner").any { it in txt } -> "OSMU (Bitaxe)"
+        else -> "ASIC Estándar"
+    }
+}
+
+private fun soportaMatrizChips(marca: String, modelo: String, chips: Int): Boolean {
+    if (chips <= 0) return false
+    val norm = "$marca $modelo".lowercase()
+    val excluidos = listOf("whatsminer", "microbt", "avalon", "canaan", "ebang", "fluminer", "iceriver", "goldshell")
+    if (excluidos.any { it in norm }) return false
+    val compatibles = listOf("antminer", "bitmain", "s19", "s21", "t19", "t21", "s17", "s9", "l7", "l9", "z15")
+    return compatibles.any { it in norm }
+}
+
+private fun isValidIpv4Addr(ip: String): Boolean {
+    val parts = ip.trim().split('.')
+    if (parts.size != 4) return false
+    return parts.all { part ->
+        val n = part.toIntOrNull() ?: return@all false
+        n in 0..255 && part == n.toString()
+    }
+}
+
+private fun autoChipsPerRow(numChips: Int): Int {
+    val ordenPreferido = listOf(16, 14, 15, 12, 18, 19, 11, 10, 9, 8, 13)
+    for (c in ordenPreferido) {
+        if (numChips % c == 0 && (numChips / c) >= 2) return c
+    }
+    var mejorC = 12
+    var menorHuecos = 999
+    for (c in 10..16) {
+        val rem = numChips % c
+        val huecos = if (rem == 0) 0 else (c - rem)
+        if (huecos < menorHuecos) {
+            menorHuecos = huecos
+            mejorC = c
+        }
+    }
+    return mejorC
+}
+
 @Composable
 private fun BitmainChipMatrixDialog(
     cadena: CadenaInfo,
@@ -1885,10 +1907,10 @@ private fun BitmainChipMatrixDialog(
     val esOnline = cadena.hr > 0.0
     val hwVal = cadena.hw
     val errModulo = if (hwVal > 15) kotlin.math.max(8, numChips / kotlin.math.min(hwVal, 6)) else Int.MAX_VALUE
-    val (chipsOk, chipsErr, rows) = remember(numChips, esOnline, hwVal) {
+    val perRow = remember(numChips) { autoChipsPerRow(numChips) }
+    val (chipsOk, chipsErr, rows) = remember(numChips, esOnline, hwVal, perRow) {
         var okCnt = 0
         var errCnt = 0
-        val perRow = 16
         val totalRows = (numChips + perRow - 1) / perRow
         val computedRows = (0 until totalRows).map { r ->
             val startIdx = r * perRow + 1
@@ -1954,47 +1976,42 @@ private fun BitmainChipMatrixDialog(
                 ) {
                     rows.forEach { (startIdx, syms) ->
                         Row(
+                            modifier = Modifier.fillMaxWidth(),
                             verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                            horizontalArrangement = Arrangement.spacedBy(4.dp)
                         ) {
                             Text(
                                 text = "${startIdx}:".padStart(4),
                                 color = palette.textMuted,
                                 fontSize = 10.sp,
-                                fontFamily = FontFamily.Monospace
+                                fontFamily = FontFamily.Monospace,
+                                modifier = Modifier.width(26.dp)
                             )
-                            val b1 = syms.take(8)
-                            val b2 = syms.drop(8)
-                            Row(horizontalArrangement = Arrangement.spacedBy(3.dp)) {
-                                b1.forEach { ch ->
-                                    Text(
-                                        text = ch.toString(),
-                                        color = when (ch) {
-                                            'o' -> palette.green
-                                            'x' -> palette.red
-                                            else -> palette.textMuted
-                                        },
-                                        fontSize = 12.sp,
-                                        fontWeight = FontWeight.ExtraBold,
-                                        fontFamily = FontFamily.Monospace
-                                    )
-                                }
-                            }
-                            if (b2.isNotEmpty()) {
-                                Spacer(modifier = Modifier.width(6.dp))
-                                Row(horizontalArrangement = Arrangement.spacedBy(3.dp)) {
-                                    b2.forEach { ch ->
-                                        Text(
-                                            text = ch.toString(),
-                                            color = when (ch) {
-                                                'o' -> palette.green
-                                                'x' -> palette.red
-                                                else -> palette.textMuted
-                                            },
-                                            fontSize = 12.sp,
-                                            fontWeight = FontWeight.ExtraBold,
-                                            fontFamily = FontFamily.Monospace
-                                        )
+                            Row(
+                                modifier = Modifier.weight(1f),
+                                horizontalArrangement = Arrangement.spacedBy(1.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                for (colIdx in 0 until perRow) {
+                                    val ch = syms.getOrNull(colIdx)
+                                    Box(
+                                        modifier = Modifier.weight(1f),
+                                        contentAlignment = Alignment.Center
+                                    ) {
+                                        if (ch != null) {
+                                            Text(
+                                                text = ch.toString(),
+                                                color = when (ch) {
+                                                    'o' -> palette.green
+                                                    'x' -> palette.red
+                                                    else -> palette.textMuted
+                                                },
+                                                fontSize = 11.sp,
+                                                fontWeight = FontWeight.ExtraBold,
+                                                fontFamily = FontFamily.Monospace,
+                                                textAlign = TextAlign.Center
+                                            )
+                                        }
                                     }
                                 }
                             }
