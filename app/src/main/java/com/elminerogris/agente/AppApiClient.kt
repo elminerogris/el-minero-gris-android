@@ -188,6 +188,22 @@ object AppApiClient {
         )
     }
 
+    suspend fun sendCustomPoolOrders(
+        apiKey: String,
+        ordenesCustom: List<JSONObject>
+    ): ApiResult<String> {
+        val arr = JSONArray()
+        ordenesCustom.forEach { arr.put(it) }
+        val payload = JSONObject().put("ordenes_custom", arr)
+        val res = postJson("/api/app/comando_masivo", apiKey, payload)
+        return ApiResult(
+            ok = res.ok,
+            data = res.data?.optString("msg", "Pools aplicadas a la granja"),
+            errorMsg = res.errorMsg,
+            unauthorized = res.unauthorized
+        )
+    }
+
     suspend fun renameMiner(apiKey: String, ip: String, nombre: String, agentId: String = "", farmId: String = ""): ApiResult<String> {
         val payload = JSONObject().put("nombre", nombre)
         if (agentId.isNotEmpty()) payload.put("agent_id", agentId)

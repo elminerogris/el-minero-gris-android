@@ -43,7 +43,7 @@ fun GranjasNativeScreen(
     val scope = rememberCoroutineScope()
     var editingFarm by remember { mutableStateOf<GranjaItem?>(null) }
     var deletingFarm by remember { mutableStateOf<GranjaItem?>(null) }
-    var poolsFarm by remember { mutableStateOf<Pair<GranjaItem, List<String>>?>(null) }
+    var poolsFarm by remember { mutableStateOf<Pair<GranjaItem, List<MineroItem>>?>(null) }
     var confirmFarmCmd by remember { mutableStateOf<Triple<GranjaItem, String, List<String>>?>(null) }
     var busyAction by remember { mutableStateOf(false) }
 
@@ -107,32 +107,19 @@ fun GranjasNativeScreen(
         )
     }
 
-    poolsFarm?.let { (farmP, ipsP) ->
-        val sampleMiner = dash.mineros.firstOrNull { it.ip in ipsP }
-        val initPools = listOf(
-            PoolInfo(1, sampleMiner?.pool1 ?: "", sampleMiner?.worker1 ?: "", "Alive", 0, 0),
-            PoolInfo(2, sampleMiner?.pool2 ?: "", sampleMiner?.worker1 ?: "", "Alive", 0, 0),
-            PoolInfo(3, sampleMiner?.pool3 ?: "", sampleMiner?.worker1 ?: "", "Alive", 0, 0)
-        )
-        PoolsEditorModal(
+    poolsFarm?.let { (farmP, minersP) ->
+        FarmPoolsWebModal(
             palette = palette,
-            title = "Pools de ${farmP.nombre} (${ipsP.size} ASICs)",
-            initialPools = initPools,
+            apiKey = apiKey,
+            farm = farmP,
+            farmMiners = minersP,
             onDismiss = { poolsFarm = null },
-            onSave = { extra ->
-                scope.launch {
-                    val res = AppApiClient.sendBulkCommand(apiKey, ipsP, "guardar_pools", extra)
-                    if (res.unauthorized) {
-                        onUnauthorized()
-                        return@launch
-                    }
-                    onShowToast(if (res.ok) (res.data ?: "Pools aplicados") else (res.errorMsg ?: "Error aplicando pools"))
-                    if (res.ok) {
-                        poolsFarm = null
-                        onRefresh()
-                    }
-                }
-            }
+            onSaved = {
+                poolsFarm = null
+                onRefresh()
+            },
+            onUnauthorized = onUnauthorized,
+            onShowToast = onShowToast
         )
     }
 
@@ -290,8 +277,8 @@ fun GranjasNativeScreen(
                         }
                     },
                     onOpenPools = {
-                        if (farmIps.isEmpty()) onShowToast("No hay equipos en esta granja")
-                        else poolsFarm = g to farmIps
+                        if (farmMiners.isEmpty()) onShowToast("No hay equipos en esta granja")
+                        else poolsFarm = g to farmMiners
                     },
                     onBulkCmd = { cmd ->
                         if (farmIps.isEmpty()) onShowToast("No hay equipos en esta granja")
@@ -574,7 +561,7 @@ private fun FarmWebCard(
                         .border(1.dp, palette.cyan.copy(alpha = 0.35f), RoundedCornerShape(7.dp)),
                     contentAlignment = Alignment.Center
                 ) {
-                    MgVectorIcon(icon = MgIconType.WIFI, tint = palette.cyan, size = 16.dp)
+                    MgVectorIcon(icon = MgIconType.ROUTER, tint = palette.cyan, size = 18.dp)
                 }
                 Column(modifier = Modifier.weight(1f)) {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
@@ -777,7 +764,14 @@ private fun FarmKpiCell(
 
 @Composable
 private fun AgentWebItemCard(palette: MgPalette, ag: AgenteItem, isOnline: Boolean) {
-    val isPhone = ag.deviceType.lowercase().contains("celular") || ag.runMode.lowercase().contains("apk")
+    val isPhone = ag.deviceType.lowercase().contains("celular") ||
+        ag.runMode.lowercase().contains("apk") ||
+        ag.runMode.lowercase().contains("android") ||
+        ag.runMode.lowercase().contains("play")
+    val displayRunMode = when {
+        ag.runMode.contains("apk", ignoreCase = true) -> "App Android"
+        else -> ag.runMode
+    }
     Column(
         modifier = Modifier
             .fillMaxWidth()
@@ -832,7 +826,7 @@ private fun AgentWebItemCard(palette: MgPalette, ag: AgenteItem, isOnline: Boole
                         showDot = false
                     )
                 }
-                StatusPillBadge(ag.runMode, palette.cyan, showDot = false)
+                StatusPillBadge(displayRunMode, palette.cyan, showDot = false)
             }
         }
 

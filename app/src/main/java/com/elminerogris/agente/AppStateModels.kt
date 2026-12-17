@@ -372,11 +372,13 @@ object AppJsonParser {
                     val agentes = buildList {
                         for (j in 0 until agArr.length()) {
                             val a = agArr.optJSONObject(j) ?: continue
+                            val rawMode = a.optString("run_mode", "Agente")
+                            val cleanMode = if (rawMode.contains("apk", ignoreCase = true)) "App Android" else rawMode
                             add(
                                 AgenteItem(
                                     agentId = a.optString("agent_id", ""),
                                     device = a.optString("device", "Agente"),
-                                    runMode = a.optString("run_mode", "Agente"),
+                                    runMode = cleanMode,
                                     online = a.optBoolean("online", false),
                                     tunelActivo = a.optBoolean("tunel_activo", false),
                                     batteryPct = a.optInt("battery_pct", -1),

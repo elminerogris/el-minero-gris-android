@@ -10,8 +10,9 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -19,11 +20,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -563,7 +567,7 @@ fun CuentaAjustesModal(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
-                        text = if (BuildConfig.ES_GOOGLE_PLAY) "Buscar actualizaciones (v${BuildConfig.VERSION_NAME})" else "Buscar actualización APK (v${BuildConfig.VERSION_NAME})",
+                        text = "Buscar actualizaciones (v${BuildConfig.VERSION_NAME})",
                         color = palette.cyan,
                         fontSize = 12.5.sp,
                         fontWeight = FontWeight.Bold
@@ -963,18 +967,20 @@ fun SmartScannerModal(
                             horizontalArrangement = Arrangement.spacedBy(7.dp)
                         ) {
                             ScannerKpiCard(
-                                title = "ASICs Detect.",
+                                title = "ASICs Detectados",
                                 value = asicsTotal.toString(),
-                                color = palette.cyan,
+                                color = Color(0xFF38BDF8),
+                                icon = MgIconType.MINERS,
                                 selected = filterMode == "all",
                                 palette = palette,
                                 modifier = Modifier.weight(1f),
                                 onClick = { filterMode = "all" }
                             )
                             ScannerKpiCard(
-                                title = "Por Config.",
+                                title = "Por Configurar",
                                 value = pendingTotal.toString(),
-                                color = palette.amber,
+                                color = Color(0xFFF59E0B),
+                                icon = MgIconType.ZAP,
                                 selected = filterMode == "pending",
                                 palette = palette,
                                 modifier = Modifier.weight(1f),
@@ -983,7 +989,8 @@ fun SmartScannerModal(
                             ScannerKpiCard(
                                 title = "Ya Añadidos",
                                 value = addedTotal.toString(),
-                                color = palette.green,
+                                color = Color(0xFF10B981),
+                                icon = MgIconType.CHECK,
                                 selected = filterMode == "added",
                                 palette = palette,
                                 modifier = Modifier.weight(1f),
@@ -1079,292 +1086,352 @@ fun SmartScannerModal(
                                 }
                                 val isCollapsed = collapsedGroups[g.farmId] == true
                                 val pendInGroup = filteredMiners.filter { !it.yaAgregado }
+                                val authErrInGroup = filteredMiners.count { authErrMap.containsKey(itemKey(it)) }
 
-                                item(key = "grp_hdr_${g.farmId}") {
-                                    Row(
+                                item(key = "grp_card_${g.farmId}") {
+                                    val tblScroll = rememberScrollState()
+                                    Column(
                                         modifier = Modifier
                                             .fillMaxWidth()
-                                            .clip(RoundedCornerShape(11.dp))
+                                            .clip(RoundedCornerShape(12.dp))
                                             .background(palette.card)
-                                            .border(1.dp, palette.border, RoundedCornerShape(11.dp))
-                                            .clickable { collapsedGroups[g.farmId] = !isCollapsed }
-                                            .padding(horizontal = 12.dp, vertical = 10.dp),
-                                        horizontalArrangement = Arrangement.SpaceBetween,
-                                        verticalAlignment = Alignment.CenterVertically
+                                            .border(1.dp, palette.border, RoundedCornerShape(12.dp))
                                     ) {
-                                        Column(modifier = Modifier.weight(1f)) {
-                                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                                                Text(
-                                                    if (isCollapsed) "▸" else "▾",
-                                                    color = palette.cyan,
-                                                    fontSize = 13.sp,
-                                                    fontWeight = FontWeight.Bold
-                                                )
-                                                Text(
-                                                    g.farmNombre.ifEmpty { g.farmId },
-                                                    color = palette.textMain,
-                                                    fontSize = 13.5.sp,
-                                                    fontWeight = FontWeight.ExtraBold,
-                                                    maxLines = 1,
-                                                    overflow = TextOverflow.Ellipsis
-                                                )
-                                            }
-                                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                                                Box(
-                                                    modifier = Modifier
-                                                        .size(7.dp)
-                                                        .clip(CircleShape)
-                                                        .background(if (g.onlineCount > 0) palette.green else palette.red)
-                                                )
-                                                Text(
-                                                    if (g.onlineCount > 0) "${g.onlineCount} agente(s) en línea" else "Sin agente activo",
-                                                    color = if (g.onlineCount > 0) palette.green else palette.red,
-                                                    fontSize = 10.5.sp,
-                                                    fontWeight = FontWeight.SemiBold
-                                                )
-                                                if (g.subred.isNotEmpty()) {
-                                                    Text("· ${g.subred}.x", color = palette.textMuted, fontSize = 10.5.sp, fontFamily = FontFamily.Monospace)
-                                                }
-                                            }
-                                        }
-                                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-                                            StatusPillBadge("${filteredMiners.size} ASIC", palette.cyan, showDot = false)
-                                            if (pendInGroup.isNotEmpty()) {
-                                                Box(
-                                                    modifier = Modifier
-                                                        .clip(RoundedCornerShape(7.dp))
-                                                        .background(palette.green.copy(alpha = 0.16f))
-                                                        .border(1.dp, palette.green.copy(alpha = 0.45f), RoundedCornerShape(7.dp))
-                                                        .clickable { handleAddBatch(pendInGroup, "GRP_${g.farmId}") }
-                                                        .padding(horizontal = 8.dp, vertical = 5.dp)
-                                                ) {
-                                                    Text(
-                                                        "+ Nuevos (${pendInGroup.size})",
-                                                        color = palette.green,
-                                                        fontSize = 10.5.sp,
-                                                        fontWeight = FontWeight.ExtraBold
-                                                    )
-                                                }
-                                            }
-                                        }
-                                    }
-                                }
-
-                                if (!isCollapsed) {
-                                    items(filteredMiners, key = { itemKey(it) }) { m ->
-                                        val k = itemKey(m)
-                                        val currNom = customNombres[k] ?: m.nombre
-                                        val currUser = credUsers[k] ?: m.credUser.ifEmpty { "root" }
-                                        val currPass = credPasses[k] ?: m.credPass.ifEmpty { "root" }
-                                        val authErr = authErrMap[k]
-                                        val isLedOn = ledBlinkSet[k] == true
-                                        val isBusy = busyKey == k
-                                        val isTestingCred = busyKey == "TEST_$k"
-
-                                        Column(
+                                        // Header azul degradado igual a .scan-group-hdr
+                                        Row(
                                             modifier = Modifier
                                                 .fillMaxWidth()
-                                                .clip(RoundedCornerShape(12.dp))
-                                                .background(palette.card)
-                                                .border(
-                                                    1.dp,
-                                                    when {
-                                                        authErr != null -> palette.red.copy(alpha = 0.7f)
-                                                        m.yaAgregado -> palette.green.copy(alpha = 0.45f)
-                                                        else -> palette.border
-                                                    },
-                                                    RoundedCornerShape(12.dp)
-                                                )
-                                                .padding(11.dp),
-                                            verticalArrangement = Arrangement.spacedBy(8.dp)
-                                        ) {
-                                            // Row 1: IP + Modelo + Badge estado
-                                            Row(
-                                                modifier = Modifier.fillMaxWidth(),
-                                                horizontalArrangement = Arrangement.SpaceBetween,
-                                                verticalAlignment = Alignment.CenterVertically
-                                            ) {
-                                                Column(modifier = Modifier.weight(1f)) {
-                                                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                                                        Text(
-                                                            m.ip,
-                                                            color = palette.textMain,
-                                                            fontSize = 13.5.sp,
-                                                            fontWeight = FontWeight.ExtraBold,
-                                                            fontFamily = FontFamily.Monospace
-                                                        )
-                                                        Box(
-                                                            modifier = Modifier
-                                                                .clip(RoundedCornerShape(5.dp))
-                                                                .background(palette.cyan.copy(alpha = 0.14f))
-                                                                .padding(horizontal = 6.dp, vertical = 2.dp)
-                                                        ) {
-                                                            Text(m.modelo, color = palette.cyan, fontSize = 10.sp, fontWeight = FontWeight.Bold)
-                                                        }
-                                                    }
-                                                    Text(
-                                                        "${String.format(Locale.US, "%.1f", m.hashrate)} TH/s · ${m.tempMax}°C · MAC ${m.mac}",
-                                                        color = palette.textMuted,
-                                                        fontSize = 10.5.sp,
-                                                        fontFamily = FontFamily.Monospace
+                                                .background(
+                                                    Brush.horizontalGradient(
+                                                        listOf(Color(0x8C1E3A8A), Color(0xF50F172A))
                                                     )
+                                                )
+                                                .clickable { collapsedGroups[g.farmId] = !isCollapsed }
+                                                .padding(horizontal = 11.dp, vertical = 9.dp),
+                                            horizontalArrangement = Arrangement.SpaceBetween,
+                                            verticalAlignment = Alignment.CenterVertically
+                                        ) {
+                                            Row(
+                                                modifier = Modifier.weight(1f),
+                                                verticalAlignment = Alignment.CenterVertically,
+                                                horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                            ) {
+                                                Text(
+                                                    if (isCollapsed) "▸" else "▾",
+                                                    color = Color(0xFF93C5FD),
+                                                    fontSize = 12.sp,
+                                                    fontWeight = FontWeight.Bold
+                                                )
+                                                Box(
+                                                    modifier = Modifier
+                                                        .size(22.dp)
+                                                        .clip(RoundedCornerShape(6.dp))
+                                                        .background(Color(0xFF38BDF8).copy(alpha = 0.16f))
+                                                        .border(1.dp, Color(0xFF38BDF8).copy(alpha = 0.35f), RoundedCornerShape(6.dp)),
+                                                    contentAlignment = Alignment.Center
+                                                ) {
+                                                    MgVectorIcon(MgIconType.FARMS, tint = Color(0xFF38BDF8), size = 12.dp)
                                                 }
-                                                when {
-                                                    authErr != null -> StatusPillBadge("🔒 Clave", palette.red, showDot = false)
-                                                    m.yaAgregado -> StatusPillBadge("Añadido", palette.green, showDot = false)
-                                                    else -> StatusPillBadge("Nuevo", palette.amber, showDot = false)
+                                                Text(
+                                                    g.farmNombre.ifEmpty { g.farmId },
+                                                    color = Color(0xFFF8FAFC),
+                                                    fontSize = 12.5.sp,
+                                                    fontWeight = FontWeight.Bold,
+                                                    maxLines = 1,
+                                                    overflow = TextOverflow.Ellipsis,
+                                                    modifier = Modifier.weight(1f, fill = false)
+                                                )
+                                                Text(
+                                                    "(${filteredMiners.size} ASIC)",
+                                                    color = Color(0xFF94A3B8),
+                                                    fontSize = 10.5.sp,
+                                                    fontFamily = FontFamily.Monospace
+                                                )
+                                                if (authErrInGroup > 0) {
+                                                    StatusPillBadge("🔒 $authErrInGroup", palette.red, showDot = false)
                                                 }
                                             }
+                                            Row(horizontalArrangement = Arrangement.spacedBy(5.dp), verticalAlignment = Alignment.CenterVertically) {
+                                                if (!isCollapsed) {
+                                                    Text(
+                                                        text = "Desliza →",
+                                                        color = Color(0xFF7DD3FC),
+                                                        fontSize = 9.5.sp,
+                                                        fontWeight = FontWeight.Bold,
+                                                        modifier = Modifier
+                                                            .clip(RoundedCornerShape(999.dp))
+                                                            .background(Color(0xFF38BDF8).copy(alpha = 0.14f))
+                                                            .border(1.dp, Color(0xFF38BDF8).copy(alpha = 0.35f), RoundedCornerShape(999.dp))
+                                                            .clickable {
+                                                                scope.launch {
+                                                                    tblScroll.animateScrollTo((tblScroll.value + 320).coerceAtMost(tblScroll.maxValue))
+                                                                }
+                                                            }
+                                                            .padding(horizontal = 7.dp, vertical = 3.dp)
+                                                    )
+                                                }
+                                                if (pendInGroup.isNotEmpty()) {
+                                                    Text(
+                                                        text = "+ Nuevos (${pendInGroup.size})",
+                                                        color = Color(0xFF34D399),
+                                                        fontSize = 10.sp,
+                                                        fontWeight = FontWeight.ExtraBold,
+                                                        modifier = Modifier
+                                                            .clip(RoundedCornerShape(6.dp))
+                                                            .background(Color(0xFF10B981).copy(alpha = 0.18f))
+                                                            .border(1.dp, Color(0xFF10B981).copy(alpha = 0.48f), RoundedCornerShape(6.dp))
+                                                            .clickable { handleAddBatch(pendInGroup, "GRP_${g.farmId}") }
+                                                            .padding(horizontal = 7.dp, vertical = 3.dp)
+                                                    )
+                                                }
+                                            }
+                                        }
 
-                                            // Nombre personalizado / ID
-                                            ProInputField(
-                                                value = currNom,
-                                                onValueChange = { customNombres[k] = it.take(40) },
-                                                placeholder = "Nombre o ID en granja (ej. Rack1-A2)",
-                                                palette = palette
-                                            )
-
-                                            // Credenciales HTTP + Botón Probar (idéntico al flujo móvil web)
-                                            Row(
-                                                modifier = Modifier.fillMaxWidth(),
-                                                horizontalArrangement = Arrangement.spacedBy(6.dp),
-                                                verticalAlignment = Alignment.CenterVertically
+                                        if (!isCollapsed) {
+                                            // Tabla horizontal idéntica a _escaner_red.html (.scan-table-responsive)
+                                            Column(
+                                                modifier = Modifier
+                                                    .fillMaxWidth()
+                                                    .horizontalScroll(tblScroll)
                                             ) {
-                                                Box(modifier = Modifier.weight(0.9f)) {
-                                                    ProInputField(
-                                                        value = currUser,
-                                                        onValueChange = {
-                                                            credUsers[k] = it.take(40)
-                                                            authErrMap.remove(k)
-                                                            credOkMap.remove(k)
-                                                        },
-                                                        placeholder = "Usuario (root)",
-                                                        palette = palette
-                                                    )
+                                                // Cabecera de tabla
+                                                Row(
+                                                    modifier = Modifier
+                                                        .background(Color(0xFF0F172A))
+                                                        .padding(horizontal = 10.dp, vertical = 7.dp),
+                                                    verticalAlignment = Alignment.CenterVertically
+                                                ) {
+                                                    Text("EQUIPO / MODELO", color = Color(0xFF94A3B8), fontSize = 9.5.sp, fontWeight = FontWeight.Bold, modifier = Modifier.width(142.dp))
+                                                    Text("IP", color = Color(0xFF94A3B8), fontSize = 9.5.sp, fontWeight = FontWeight.Bold, modifier = Modifier.width(108.dp))
+                                                    Text("ID", color = Color(0xFF94A3B8), fontSize = 9.5.sp, fontWeight = FontWeight.Bold, modifier = Modifier.width(96.dp))
+                                                    Text("USUARIO / CONTRASEÑA", color = Color(0xFF94A3B8), fontSize = 9.5.sp, fontWeight = FontWeight.Bold, modifier = Modifier.width(205.dp))
+                                                    Text("ACCIONES", color = Color(0xFF94A3B8), fontSize = 9.5.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.End, modifier = Modifier.width(156.dp))
                                                 }
-                                                Box(modifier = Modifier.weight(1f)) {
-                                                    ProInputField(
-                                                        value = currPass,
-                                                        onValueChange = {
-                                                            credPasses[k] = it.take(80)
-                                                            authErrMap.remove(k)
-                                                            credOkMap.remove(k)
-                                                        },
-                                                        placeholder = "Clave (root)",
-                                                        palette = palette
+                                                Box(modifier = Modifier.width(707.dp).height(1.dp).background(Color(0x14FFFFFF)))
+
+                                                if (filteredMiners.isEmpty()) {
+                                                    Text(
+                                                        "Sin ASICs detectados en esta red.",
+                                                        color = Color(0xFF94A3B8),
+                                                        fontSize = 11.5.sp,
+                                                        modifier = Modifier.padding(14.dp)
                                                     )
-                                                }
-                                                OutlinedButton(
-                                                    onClick = {
-                                                        if (busyKey.isNotEmpty()) return@OutlinedButton
-                                                        scope.launch {
-                                                            busyKey = "TEST_$k"
-                                                            val tr = AppApiClient.testScannerCredentials(
-                                                                apiKey, m.ip, m.farmId, m.agentId, currUser, currPass
-                                                            )
-                                                            busyKey = ""
-                                                            if (tr.ok) {
-                                                                authErrMap.remove(k)
-                                                                credOkMap[k] = true
-                                                                onShowToast(tr.data ?: "Acceso HTTP verificado en ${m.ip}")
-                                                            } else {
-                                                                authErrMap[k] = tr.errorMsg ?: "Clave incorrecta"
-                                                                credOkMap.remove(k)
-                                                                onShowToast(tr.errorMsg ?: "Clave incorrecta para ${m.ip}")
+                                                } else {
+                                                    filteredMiners.forEachIndexed { rIdx, m ->
+                                                        val k = itemKey(m)
+                                                        val currNom = customNombres[k] ?: m.nombre
+                                                        val currUser = credUsers[k] ?: m.credUser.ifEmpty { "root" }
+                                                        val currPass = credPasses[k] ?: m.credPass.ifEmpty { "root" }
+                                                        val authErr = authErrMap[k]
+                                                        val isLedOn = ledBlinkSet[k] == true
+                                                        val isBusy = busyKey == k
+                                                        val isTestingCred = busyKey == "TEST_$k"
+
+                                                        val rowBg = when {
+                                                            authErr != null -> Color(0x21EF4444)
+                                                            rIdx % 2 == 1 -> palette.well.copy(alpha = 0.4f)
+                                                            else -> Color.Transparent
+                                                        }
+
+                                                        Row(
+                                                            modifier = Modifier
+                                                                .background(rowBg)
+                                                                .then(
+                                                                    if (authErr != null) Modifier.border(1.dp, Color(0x47EF4444))
+                                                                    else Modifier
+                                                                )
+                                                                .padding(horizontal = 10.dp, vertical = 7.dp),
+                                                            verticalAlignment = Alignment.CenterVertically
+                                                        ) {
+                                                            // Col 1: Equipo / Modelo + Auth Badge
+                                                            Column(modifier = Modifier.width(142.dp).padding(end = 6.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                                                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                                                                    MgVectorIcon(
+                                                                        MgIconType.CHIP,
+                                                                        tint = if (authErr != null) Color(0xFFF87171) else Color(0xFF10B981),
+                                                                        size = 14.dp
+                                                                    )
+                                                                    Text(
+                                                                        m.modelo.ifEmpty { "ASIC Miner" },
+                                                                        color = if (authErr != null) Color(0xFFFECACA) else palette.textMain,
+                                                                        fontSize = 11.5.sp,
+                                                                        fontWeight = FontWeight.Bold,
+                                                                        maxLines = 1,
+                                                                        overflow = TextOverflow.Ellipsis
+                                                                    )
+                                                                }
+                                                                Text(
+                                                                    "${String.format(Locale.US, "%.1f", m.hashrate)} TH · ${m.tempMax}°C",
+                                                                    color = palette.textMuted,
+                                                                    fontSize = 9.5.sp,
+                                                                    fontFamily = FontFamily.Monospace
+                                                                )
+                                                                if (authErr != null) {
+                                                                    Text(
+                                                                        "🔒 $authErr",
+                                                                        color = Color(0xFFFECACA),
+                                                                        fontSize = 9.sp,
+                                                                        fontWeight = FontWeight.Bold,
+                                                                        modifier = Modifier
+                                                                            .clip(RoundedCornerShape(4.dp))
+                                                                            .background(Color(0x38EF4444))
+                                                                            .border(1.dp, Color(0x85F87171), RoundedCornerShape(4.dp))
+                                                                            .padding(horizontal = 5.dp, vertical = 1.dp)
+                                                                    )
+                                                                }
+                                                            }
+
+                                                            // Col 2: IP Box
+                                                            Box(modifier = Modifier.width(108.dp).padding(end = 6.dp)) {
+                                                                Text(
+                                                                    m.ip,
+                                                                    color = if (authErr != null) Color(0xFFFCA5A5) else Color(0xFF38BDF8),
+                                                                    fontSize = 11.sp,
+                                                                    fontWeight = FontWeight.Bold,
+                                                                    fontFamily = FontFamily.Monospace,
+                                                                    modifier = Modifier
+                                                                        .clip(RoundedCornerShape(5.dp))
+                                                                        .background(palette.wellDeep)
+                                                                        .border(1.dp, palette.borderSubtle, RoundedCornerShape(5.dp))
+                                                                        .padding(horizontal = 6.dp, vertical = 4.dp)
+                                                                )
+                                                            }
+
+                                                            // Col 3: ID editable inline (max 15 chars)
+                                                            Box(modifier = Modifier.width(96.dp).padding(end = 6.dp)) {
+                                                                ScanCompactField(
+                                                                    value = currNom,
+                                                                    onValueChange = { customNombres[k] = it.take(15) },
+                                                                    placeholder = "ID",
+                                                                    palette = palette
+                                                                )
+                                                            }
+
+                                                            // Col 4: Usuario + Contraseña + Probar inline
+                                                            Row(
+                                                                modifier = Modifier.width(205.dp).padding(end = 6.dp),
+                                                                horizontalArrangement = Arrangement.spacedBy(4.dp),
+                                                                verticalAlignment = Alignment.CenterVertically
+                                                            ) {
+                                                                ScanCompactField(
+                                                                    value = currUser,
+                                                                    onValueChange = {
+                                                                        credUsers[k] = it.take(40)
+                                                                        authErrMap.remove(k)
+                                                                        credOkMap.remove(k)
+                                                                    },
+                                                                    placeholder = "root",
+                                                                    palette = palette,
+                                                                    modifier = Modifier.weight(0.85f)
+                                                                )
+                                                                ScanCompactField(
+                                                                    value = currPass,
+                                                                    onValueChange = {
+                                                                        credPasses[k] = it.take(80)
+                                                                        authErrMap.remove(k)
+                                                                        credOkMap.remove(k)
+                                                                    },
+                                                                    placeholder = "root",
+                                                                    palette = palette,
+                                                                    isError = authErr != null,
+                                                                    modifier = Modifier.weight(1f)
+                                                                )
+                                                                Text(
+                                                                    text = if (isTestingCred) "..." else if (credOkMap[k] == true) "✓" else "Probar",
+                                                                    color = if (credOkMap[k] == true) palette.green else if (authErr != null) Color(0xFFFCA5A5) else palette.cyan,
+                                                                    fontSize = 10.sp,
+                                                                    fontWeight = FontWeight.Bold,
+                                                                    modifier = Modifier
+                                                                        .clip(RoundedCornerShape(6.dp))
+                                                                        .background(palette.wellDeep)
+                                                                        .border(
+                                                                            1.dp,
+                                                                            if (credOkMap[k] == true) palette.green else if (authErr != null) palette.red else palette.border,
+                                                                            RoundedCornerShape(6.dp)
+                                                                        )
+                                                                        .clickable(enabled = !isTestingCred) {
+                                                                            if (busyKey.isNotEmpty()) return@clickable
+                                                                            scope.launch {
+                                                                                busyKey = "TEST_$k"
+                                                                                val tr = AppApiClient.testScannerCredentials(
+                                                                                    apiKey, m.ip, m.farmId, m.agentId, currUser, currPass
+                                                                                )
+                                                                                busyKey = ""
+                                                                                if (tr.ok) {
+                                                                                    authErrMap.remove(k)
+                                                                                    credOkMap[k] = true
+                                                                                    onShowToast(tr.data ?: "Acceso correcto en ${m.ip}")
+                                                                                } else {
+                                                                                    authErrMap[k] = tr.errorMsg ?: "Clave incorrecta"
+                                                                                    credOkMap.remove(k)
+                                                                                    onShowToast(tr.errorMsg ?: "Clave incorrecta para ${m.ip}")
+                                                                                }
+                                                                            }
+                                                                        }
+                                                                        .padding(horizontal = 6.dp, vertical = 5.dp)
+                                                                )
+                                                            }
+
+                                                            // Col 5: LED + Agregar / Añadido
+                                                            Row(
+                                                                modifier = Modifier.width(156.dp),
+                                                                horizontalArrangement = Arrangement.spacedBy(5.dp, Alignment.End),
+                                                                verticalAlignment = Alignment.CenterVertically
+                                                            ) {
+                                                                Text(
+                                                                    text = if (isLedOn) "💡 ON" else "💡 LED",
+                                                                    color = if (isLedOn) Color(0xFF38BDF8) else palette.textMain,
+                                                                    fontSize = 10.sp,
+                                                                    fontWeight = FontWeight.Bold,
+                                                                    modifier = Modifier
+                                                                        .clip(RoundedCornerShape(6.dp))
+                                                                        .background(if (isLedOn) Color(0x2438BDF8) else palette.wellDeep)
+                                                                        .border(1.dp, if (isLedOn) Color(0xFF38BDF8) else palette.border, RoundedCornerShape(6.dp))
+                                                                        .clickable {
+                                                                            val nextLed = !isLedOn
+                                                                            ledBlinkSet[k] = nextLed
+                                                                            scope.launch {
+                                                                                val br = AppApiClient.blinkScannedMiner(apiKey, m.ip, m.agentId, nextLed)
+                                                                                onShowToast(
+                                                                                    if (br.ok) (if (nextLed) "LED activado en ${m.ip}" else "LED apagado en ${m.ip}")
+                                                                                    else (br.errorMsg ?: "Error LED")
+                                                                                )
+                                                                            }
+                                                                        }
+                                                                        .padding(horizontal = 7.dp, vertical = 6.dp)
+                                                                )
+
+                                                                if (m.yaAgregado) {
+                                                                    Text(
+                                                                        text = if (isBusy) "..." else "✓ Añadido",
+                                                                        color = Color(0xFF34D399),
+                                                                        fontSize = 10.5.sp,
+                                                                        fontWeight = FontWeight.Bold,
+                                                                        modifier = Modifier
+                                                                            .clip(RoundedCornerShape(6.dp))
+                                                                            .background(Color(0x2110B981))
+                                                                            .border(1.dp, Color(0x8010B981), RoundedCornerShape(6.dp))
+                                                                            .clickable(enabled = !isBusy) { handleRemoveOne(m) }
+                                                                            .padding(horizontal = 8.dp, vertical = 6.dp)
+                                                                    )
+                                                                } else {
+                                                                    Text(
+                                                                        text = if (isBusy) "..." else "+ Agregar",
+                                                                        color = Color(0xFF062814),
+                                                                        fontSize = 10.5.sp,
+                                                                        fontWeight = FontWeight.ExtraBold,
+                                                                        modifier = Modifier
+                                                                            .clip(RoundedCornerShape(6.dp))
+                                                                            .background(Color(0xFF10B981))
+                                                                            .clickable(enabled = !isBusy) { handleAddOne(m) }
+                                                                            .padding(horizontal = 9.dp, vertical = 6.dp)
+                                                                    )
+                                                                }
                                                             }
                                                         }
-                                                    },
-                                                    enabled = !isTestingCred,
-                                                    shape = RoundedCornerShape(8.dp),
-                                                    border = androidx.compose.foundation.BorderStroke(
-                                                        1.dp,
-                                                        if (credOkMap[k] == true) palette.green else if (authErr != null) palette.red else palette.border
-                                                    ),
-                                                    contentPadding = PaddingValues(horizontal = 9.dp, vertical = 6.dp),
-                                                    modifier = Modifier.height(38.dp)
-                                                ) {
-                                                    Text(
-                                                        if (isTestingCred) "..." else if (credOkMap[k] == true) "✓ OK" else "Probar",
-                                                        color = if (credOkMap[k] == true) palette.green else if (authErr != null) palette.red else palette.cyan,
-                                                        fontSize = 11.sp,
-                                                        fontWeight = FontWeight.Bold
-                                                    )
-                                                }
-                                            }
-
-                                            if (authErr != null) {
-                                                Text(
-                                                    "🔒 $authErr — Corrige usuario o contraseña y pulsa Probar o Agregar.",
-                                                    color = palette.red,
-                                                    fontSize = 10.5.sp,
-                                                    fontWeight = FontWeight.SemiBold
-                                                )
-                                            }
-
-                                            // Fila de acciones: LED + Agregar / Quitar
-                                            Row(
-                                                modifier = Modifier.fillMaxWidth(),
-                                                horizontalArrangement = Arrangement.spacedBy(8.dp)
-                                            ) {
-                                                OutlinedButton(
-                                                    onClick = {
-                                                        val nextLed = !isLedOn
-                                                        ledBlinkSet[k] = nextLed
-                                                        scope.launch {
-                                                            val br = AppApiClient.blinkScannedMiner(apiKey, m.ip, m.agentId, nextLed)
-                                                            onShowToast(
-                                                                if (br.ok) (if (nextLed) "LED activado en ${m.ip}" else "LED apagado en ${m.ip}")
-                                                                else (br.errorMsg ?: "Error LED")
-                                                            )
+                                                        if (rIdx < filteredMiners.lastIndex) {
+                                                            Box(modifier = Modifier.width(707.dp).height(1.dp).background(Color(0x0DFFFFFF)))
                                                         }
-                                                    },
-                                                    modifier = Modifier.weight(0.75f).height(38.dp),
-                                                    shape = RoundedCornerShape(8.dp),
-                                                    border = androidx.compose.foundation.BorderStroke(
-                                                        1.dp,
-                                                        if (isLedOn) palette.cyan else palette.border
-                                                    ),
-                                                    colors = ButtonDefaults.outlinedButtonColors(
-                                                        containerColor = if (isLedOn) palette.cyan.copy(alpha = 0.14f) else Color.Transparent
-                                                    )
-                                                ) {
-                                                    Text(
-                                                        if (isLedOn) "💡 LED ON" else "💡 LED",
-                                                        color = if (isLedOn) palette.cyan else palette.textMain,
-                                                        fontSize = 11.5.sp,
-                                                        fontWeight = FontWeight.Bold
-                                                    )
-                                                }
-
-                                                if (m.yaAgregado) {
-                                                    OutlinedButton(
-                                                        onClick = { handleRemoveOne(m) },
-                                                        enabled = !isBusy,
-                                                        modifier = Modifier.weight(1.25f).height(38.dp),
-                                                        shape = RoundedCornerShape(8.dp),
-                                                        border = androidx.compose.foundation.BorderStroke(1.dp, palette.red.copy(alpha = 0.6f))
-                                                    ) {
-                                                        Text(
-                                                            if (isBusy) "..." else "✓ Añadido · Quitar",
-                                                            color = palette.red,
-                                                            fontSize = 11.5.sp,
-                                                            fontWeight = FontWeight.Bold
-                                                        )
-                                                    }
-                                                } else {
-                                                    Button(
-                                                        onClick = { handleAddOne(m) },
-                                                        enabled = !isBusy,
-                                                        modifier = Modifier.weight(1.25f).height(38.dp),
-                                                        shape = RoundedCornerShape(8.dp),
-                                                        colors = ButtonDefaults.buttonColors(containerColor = palette.green)
-                                                    ) {
-                                                        Text(
-                                                            if (isBusy) "Verificando..." else "+ Agregar ASIC",
-                                                            color = Color(0xFF062814),
-                                                            fontSize = 12.sp,
-                                                            fontWeight = FontWeight.ExtraBold
-                                                        )
                                                     }
                                                 }
                                             }
@@ -1381,10 +1448,48 @@ fun SmartScannerModal(
 }
 
 @Composable
+private fun ScanCompactField(
+    value: String,
+    onValueChange: (String) -> Unit,
+    placeholder: String,
+    palette: MgPalette,
+    modifier: Modifier = Modifier,
+    isError: Boolean = false
+) {
+    Box(
+        modifier = modifier
+            .height(29.dp)
+            .clip(RoundedCornerShape(6.dp))
+            .background(palette.wellDeep)
+            .border(1.dp, if (isError) palette.red else palette.borderSubtle, RoundedCornerShape(6.dp))
+            .padding(horizontal = 7.dp),
+        contentAlignment = Alignment.CenterStart
+    ) {
+        if (value.isEmpty()) {
+            Text(placeholder, color = palette.textMuted.copy(alpha = 0.7f), fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
+        BasicTextField(
+            value = value,
+            onValueChange = onValueChange,
+            singleLine = true,
+            textStyle = TextStyle(
+                color = palette.textMain,
+                fontSize = 11.sp,
+                fontFamily = FontFamily.Monospace,
+                fontWeight = FontWeight.Medium
+            ),
+            cursorBrush = SolidColor(palette.cyan),
+            modifier = Modifier.fillMaxWidth()
+        )
+    }
+}
+
+@Composable
 private fun ScannerKpiCard(
     title: String,
     value: String,
     color: Color,
+    icon: MgIconType,
     selected: Boolean,
     palette: MgPalette,
     modifier: Modifier = Modifier,
@@ -1396,15 +1501,549 @@ private fun ScannerKpiCard(
             .background(palette.card)
             .border(
                 width = if (selected) 1.5.dp else 1.dp,
-                color = if (selected) color else palette.border,
+                color = if (selected) Color(0xA638BDF8) else palette.border,
                 shape = RoundedCornerShape(10.dp)
             )
             .clickable(onClick = onClick)
             .padding(horizontal = 9.dp, vertical = 8.dp),
-        horizontalAlignment = Alignment.CenterHorizontally
+        verticalArrangement = Arrangement.spacedBy(4.dp)
     ) {
-        Text(value, color = color, fontSize = 17.sp, fontWeight = FontWeight.ExtraBold, fontFamily = FontFamily.Monospace)
-        Text(title, color = palette.textMuted, fontSize = 10.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(value, color = color, fontSize = 17.sp, fontWeight = FontWeight.ExtraBold, fontFamily = FontFamily.Monospace)
+            Box(
+                modifier = Modifier
+                    .size(24.dp)
+                    .clip(RoundedCornerShape(6.dp))
+                    .background(color.copy(alpha = 0.14f))
+                    .border(1.dp, color.copy(alpha = 0.35f), RoundedCornerShape(6.dp)),
+                contentAlignment = Alignment.Center
+            ) {
+                MgVectorIcon(icon = icon, tint = color, size = 13.dp)
+            }
+        }
+        Text(title, color = palette.textMuted, fontSize = 9.5.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+    }
+}
+
+@Composable
+fun FarmPoolsWebModal(
+    palette: MgPalette,
+    apiKey: String,
+    farm: GranjaItem,
+    farmMiners: List<MineroItem>,
+    onDismiss: () -> Unit,
+    onSaved: () -> Unit,
+    onUnauthorized: () -> Unit,
+    onShowToast: (String) -> Unit
+) {
+    val presets = remember {
+        listOf(
+            Triple("viabtc", "ViaBTC", listOf("stratum+tcp://btc.viabtc.io:3333", "stratum+tcp://btc.viabtc.io:443", "stratum+tcp://btc.viabtc.io:25")),
+            Triple("braiins", "Braiins", listOf("stratum+tcp://stratum.braiins.com:3333", "stratum+tcp://stratum.braiins.com:443", "stratum+tcp://stratum.braiins.com:80")),
+            Triple("f2pool", "F2Pool", listOf("stratum+tcp://btc.f2pool.com:3333", "stratum+tcp://btc.f2pool.com:13333", "stratum+tcp://btc.f2pool.com:25")),
+            Triple("nicehash", "NiceHash", listOf("stratum+tcp://sha256asicboost.auto.nicehash.com:9200", "stratum+tcp://sha256.auto.nicehash.com:9200", "stratum+tcp://sha256.eu.nicehash.com:3334")),
+            Triple("antpool", "AntPool", listOf("stratum+tcp://stratum.antpool.com:3333", "stratum+tcp://stratum.antpool.com:443", "stratum+tcp://stratum.antpool.com:25"))
+        )
+    }
+
+    val sortedMiners = remember(farmMiners) {
+        farmMiners.sortedWith { a, b ->
+            val pa = a.ip.split('.').map { it.toIntOrNull() ?: 0 }
+            val pb = b.ip.split('.').map { it.toIntOrNull() ?: 0 }
+            for (i in 0..3) {
+                val da = pa.getOrElse(i) { 0 }
+                val db = pb.getOrElse(i) { 0 }
+                if (da != db) return@sortedWith da - db
+            }
+            0
+        }
+    }
+
+    fun minerKey(m: MineroItem): String = "${m.agentId}|${m.ip}"
+    fun calcularWorkerFila(baseWorker: String, idxFila: Int, ip: String): String {
+        val bw = baseWorker.trim()
+        if (bw.isEmpty()) {
+            val oct = ip.substringAfterLast('.', (idxFila + 1).toString())
+            return "worker.$oct"
+        }
+        val m = Regex("^(.*?[._\\-\\s]?)([0-9]+)$").find(bw)
+        if (m != null) {
+            val pref = m.groupValues[1]
+            val numStr = m.groupValues[2]
+            val baseNum = numStr.toIntOrNull() ?: 1
+            return "$pref${(baseNum + idxFila).toString().padStart(numStr.length, '0')}"
+        }
+        return "$bw.${(idxFila + 1).toString().padStart(3, '0')}"
+    }
+
+    val sample = sortedMiners.firstOrNull()
+    var activePreset by remember { mutableStateOf("viabtc") }
+    var s1 by remember { mutableStateOf(sample?.pool1?.takeIf { it.isNotEmpty() && it != "-" } ?: presets[0].third[0]) }
+    var s2 by remember { mutableStateOf(sample?.pool2?.takeIf { it.isNotEmpty() && it != "-" } ?: presets[0].third[1]) }
+    var s3 by remember { mutableStateOf(sample?.pool3?.takeIf { it.isNotEmpty() && it != "-" } ?: presets[0].third[2]) }
+    var baseWorker by remember { mutableStateOf(sample?.worker1?.takeIf { it.isNotEmpty() && it != "-" } ?: "") }
+    var basePass by remember { mutableStateOf("123") }
+    var autoNum by remember { mutableStateOf(true) }
+    var openDrawerKey by remember { mutableStateOf<String?>(null) }
+    var saving by remember { mutableStateOf(false) }
+    var showConfirmSave by remember { mutableStateOf(false) }
+    val scope = rememberCoroutineScope()
+
+    val rowWorkers = remember(sortedMiners) {
+        mutableStateMapOf<String, String>().apply {
+            sortedMiners.forEachIndexed { idx, m ->
+                val curW = m.worker1.takeIf { it.isNotEmpty() && it != "-" } ?: calcularWorkerFila(baseWorker, idx, m.ip)
+                put(minerKey(m), curW)
+            }
+        }
+    }
+    val rowPasses = remember(sortedMiners) {
+        mutableStateMapOf<String, String>().apply {
+            sortedMiners.forEach { m -> put(minerKey(m), "123") }
+        }
+    }
+
+    fun applyAutoSeq(bw: String) {
+        sortedMiners.forEachIndexed { idx, m ->
+            rowWorkers[minerKey(m)] = calcularWorkerFila(bw, idx, m.ip)
+        }
+    }
+
+    fun execSavePools() {
+        if (saving) return
+        val u1 = s1.trim()
+        if (u1.isEmpty()) {
+            onShowToast("Ingresa la dirección de la Pool 1.")
+            return
+        }
+        val u2 = s2.trim()
+        val u3 = s3.trim()
+        val orders = sortedMiners.mapNotNull { m ->
+            val mk = minerKey(m)
+            val w = (rowWorkers[mk] ?: "").trim()
+            val p = (rowPasses[mk] ?: "123").trim().ifEmpty { "123" }
+            if (w.isEmpty()) return@mapNotNull null
+            val w2 = if (u2.isNotEmpty()) w else ""
+            val p2 = if (u2.isNotEmpty()) p else "123"
+            val w3 = if (u3.isNotEmpty()) w else ""
+            val p3 = if (u3.isNotEmpty()) p else "123"
+            JSONObject()
+                .put("ip", m.ip)
+                .put("agent_id", m.agentId)
+                .put("farm_id", m.farmId)
+                .put("comando", "guardar_pools|$u1|$w|$p|$u2|$w2|$p2|$u3|$w3|$p3")
+        }
+        if (orders.isEmpty()) {
+            onShowToast("Escribe un Worker válido para los ASICs.")
+            return
+        }
+        scope.launch {
+            saving = true
+            val res = AppApiClient.sendCustomPoolOrders(apiKey, orders)
+            saving = false
+            if (res.unauthorized) {
+                onUnauthorized()
+                return@launch
+            }
+            onShowToast(if (res.ok) (res.data ?: "Pools enviadas a ${orders.size} ASICs") else (res.errorMsg ?: "Error enviando pools"))
+            if (res.ok) {
+                onSaved()
+            }
+        }
+    }
+
+    if (showConfirmSave) {
+        AlertDialog(
+            onDismissRequest = { showConfirmSave = false },
+            containerColor = palette.card,
+            title = { Text("Aplicar Pools a Granja", color = palette.textMain, fontWeight = FontWeight.Bold) },
+            text = { Text("¿Aplicar esta configuración a los ${sortedMiners.size} ASICs de '${farm.nombre}'?", color = palette.textSec, fontSize = 13.sp) },
+            confirmButton = {
+                TextButton(onClick = {
+                    showConfirmSave = false
+                    execSavePools()
+                }) { Text("Aplicar", color = palette.green, fontWeight = FontWeight.Bold) }
+            },
+            dismissButton = {
+                TextButton(onClick = { showConfirmSave = false }) { Text("Cancelar", color = palette.textMuted) }
+            }
+        )
+    }
+
+    Dialog(
+        onDismissRequest = onDismiss,
+        properties = DialogProperties(usePlatformDefaultWidth = false)
+    ) {
+        Surface(
+            modifier = Modifier.fillMaxWidth(0.96f).fillMaxHeight(0.90f),
+            shape = RoundedCornerShape(16.dp),
+            color = Color(0xFF090E17),
+            border = androidx.compose.foundation.BorderStroke(1.dp, Color(0x5938BDF8))
+        ) {
+            Column(modifier = Modifier.fillMaxSize()) {
+                // Header (.cp-header)
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .background(Color(0xF20F172A))
+                        .padding(horizontal = 14.dp, vertical = 11.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Row(
+                        modifier = Modifier.weight(1f),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(30.dp)
+                                .clip(RoundedCornerShape(8.dp))
+                                .background(
+                                    Brush.linearGradient(listOf(Color(0x3810B981), Color(0x2E38BDF8)))
+                                )
+                                .border(1.dp, Color(0x7310B981), RoundedCornerShape(8.dp)),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            MgVectorIcon(MgIconType.SLIDERS, tint = Color(0xFF34D399), size = 15.dp)
+                        }
+                        Text("Configurar Pools", color = Color(0xFFF8FAFC), fontSize = 14.5.sp, fontWeight = FontWeight.Bold)
+                        Text(
+                            farm.nombre,
+                            color = Color(0xFF38BDF8),
+                            fontSize = 10.sp,
+                            fontFamily = FontFamily.Monospace,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(999.dp))
+                                .background(Color(0x1F38BDF8))
+                                .border(1.dp, Color(0x5938BDF8), RoundedCornerShape(999.dp))
+                                .padding(horizontal = 7.dp, vertical = 2.dp)
+                        )
+                    }
+                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Box(
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(7.dp))
+                                .background(Color(0xFF10B981))
+                                .clickable(enabled = !saving) { showConfirmSave = true }
+                                .padding(horizontal = 10.dp, vertical = 6.dp)
+                        ) {
+                            Text(if (saving) "..." else "Aplicar", color = Color(0xFF062814), fontSize = 11.5.sp, fontWeight = FontWeight.ExtraBold)
+                        }
+                        Box(
+                            modifier = Modifier
+                                .size(30.dp)
+                                .clip(RoundedCornerShape(8.dp))
+                                .background(Color(0x10FFFFFF))
+                                .border(1.dp, Color(0x1FFFFFFF), RoundedCornerShape(8.dp))
+                                .clickable(onClick = onDismiss),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text("✕", color = Color(0xFF94A3B8), fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                        }
+                    }
+                }
+                Box(modifier = Modifier.fillMaxWidth().height(1.dp).background(Color(0x14FFFFFF)))
+
+                // Cuerpo scrollable (.cp-body)
+                LazyColumn(
+                    modifier = Modifier.fillMaxWidth().weight(1f).padding(horizontal = 12.dp),
+                    contentPadding = PaddingValues(vertical = 12.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    // Card 1: Plantillas de Pools Rápidas + 3 Stratums
+                    item {
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(RoundedCornerShape(12.dp))
+                                .background(Color(0xA60F172A))
+                                .border(1.dp, Color(0x3838BDF8), RoundedCornerShape(12.dp))
+                                .padding(12.dp),
+                            verticalArrangement = Arrangement.spacedBy(9.dp)
+                        ) {
+                            Text("★ PLANTILLAS DE POOLS RÁPIDAS", color = Color(0xFF38BDF8), fontSize = 10.5.sp, fontWeight = FontWeight.Bold)
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(5.dp)
+                            ) {
+                                presets.forEach { (key, label, urls) ->
+                                    val isAct = activePreset == key
+                                    Box(
+                                        modifier = Modifier
+                                            .weight(1f)
+                                            .clip(RoundedCornerShape(7.dp))
+                                            .background(if (isAct) Color(0x382563EB) else Color(0xB31E293B))
+                                            .border(1.dp, if (isAct) Color(0xFF38BDF8) else Color(0x1AFFFFFF), RoundedCornerShape(7.dp))
+                                            .clickable {
+                                                activePreset = key
+                                                s1 = urls[0]
+                                                s2 = urls[1]
+                                                s3 = urls[2]
+                                            }
+                                            .padding(vertical = 7.dp),
+                                        contentAlignment = Alignment.Center
+                                    ) {
+                                        Text(
+                                            label,
+                                            color = if (isAct) Color(0xFFE0F2FE) else Color(0xFFCBD5E1),
+                                            fontSize = 10.5.sp,
+                                            fontWeight = FontWeight.Bold,
+                                            maxLines = 1
+                                        )
+                                    }
+                                }
+                            }
+
+                            listOf(
+                                Triple("Pool 1", s1) { v: String -> s1 = v },
+                                Triple("Pool 2", s2) { v: String -> s2 = v },
+                                Triple("Pool 3", s3) { v: String -> s3 = v }
+                            ).forEach { (tag, valStr, onChg) ->
+                                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                    Text(
+                                        tag,
+                                        color = Color(0xFF94A3B8),
+                                        fontSize = 10.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        textAlign = TextAlign.Center,
+                                        modifier = Modifier
+                                            .width(48.dp)
+                                            .clip(RoundedCornerShape(6.dp))
+                                            .background(Color(0xFF1E293B))
+                                            .padding(vertical = 5.dp)
+                                    )
+                                    ScanCompactField(
+                                        value = valStr,
+                                        onValueChange = onChg,
+                                        placeholder = if (tag == "Pool 3") "Opcional" else "stratum+tcp://...",
+                                        palette = palette,
+                                        modifier = Modifier.weight(1f)
+                                    )
+                                }
+                            }
+                        }
+                    }
+
+                    // Card 2: Barra Rápida (Usuario Base + Contraseña + Auto-Numerar ON/OFF)
+                    item {
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(RoundedCornerShape(10.dp))
+                                .background(Color(0x801E293B))
+                                .border(1.dp, Color(0x2E38BDF8), RoundedCornerShape(10.dp))
+                                .padding(10.dp),
+                            verticalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                Text("👤 Usuario Base:", color = Color(0xFFCBD5E1), fontSize = 11.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.width(86.dp))
+                                ScanCompactField(
+                                    value = baseWorker,
+                                    onValueChange = {
+                                        baseWorker = it
+                                        if (autoNum) applyAutoSeq(it)
+                                    },
+                                    placeholder = "Ej: MiCuenta.001",
+                                    palette = palette,
+                                    modifier = Modifier.weight(1f)
+                                )
+                            }
+                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                Text("🔒 Contraseña:", color = Color(0xFFCBD5E1), fontSize = 11.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.width(86.dp))
+                                ScanCompactField(
+                                    value = basePass,
+                                    onValueChange = { np ->
+                                        basePass = np
+                                        if (autoNum) {
+                                            sortedMiners.forEach { m -> rowPasses[minerKey(m)] = np }
+                                        }
+                                    },
+                                    placeholder = "123",
+                                    palette = palette,
+                                    modifier = Modifier.weight(1f)
+                                )
+                                Row(
+                                    modifier = Modifier
+                                        .clip(RoundedCornerShape(7.dp))
+                                        .background(if (autoNum) Color(0x2910B981) else Color(0x14FFFFFF))
+                                        .border(1.dp, if (autoNum) Color(0x8010B981) else Color(0x26FFFFFF), RoundedCornerShape(7.dp))
+                                        .clickable {
+                                            autoNum = !autoNum
+                                            if (autoNum) applyAutoSeq(baseWorker)
+                                        }
+                                        .padding(horizontal = 8.dp, vertical = 6.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(5.dp)
+                                ) {
+                                    Box(
+                                        modifier = Modifier
+                                            .size(6.dp)
+                                            .clip(CircleShape)
+                                            .background(if (autoNum) Color(0xFF10B981) else Color(0xFF64748B))
+                                    )
+                                    Text(
+                                        if (autoNum) "Auto-Num: ON" else "Auto-Num: OFF",
+                                        color = if (autoNum) Color(0xFF34D399) else Color(0xFF94A3B8),
+                                        fontSize = 10.sp,
+                                        fontWeight = FontWeight.Bold
+                                    )
+                                }
+                            }
+                        }
+                    }
+
+                    // Card 3: Tabla de ASICs (Ver | ASIC / IP | Worker | Contraseña) + Drawer 3 pools
+                    item {
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(RoundedCornerShape(10.dp))
+                                .background(Color(0xA60F172A))
+                                .border(1.dp, Color(0x1AFFFFFF), RoundedCornerShape(10.dp))
+                        ) {
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .background(Color(0xFF161F33))
+                                    .padding(horizontal = 8.dp, vertical = 7.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text("Ver", color = Color(0xFF94A3B8), fontSize = 9.5.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center, modifier = Modifier.width(26.dp))
+                                Text("ASIC / IP", color = Color(0xFF94A3B8), fontSize = 9.5.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1.05f))
+                                Text("Worker", color = Color(0xFF94A3B8), fontSize = 9.5.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1.25f).padding(start = 4.dp))
+                                Text("Pass", color = Color(0xFF94A3B8), fontSize = 9.5.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(0.65f).padding(start = 4.dp))
+                            }
+                            Box(modifier = Modifier.fillMaxWidth().height(1.dp).background(Color(0x14FFFFFF)))
+
+                            sortedMiners.forEach { m ->
+                                val mk = minerKey(m)
+                                val isOpen = openDrawerKey == mk
+                                val wCur = rowWorkers[mk] ?: ""
+                                val pCur = rowPasses[mk] ?: "123"
+
+                                Column(modifier = Modifier.fillMaxWidth()) {
+                                    Row(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .background(if (isOpen) Color(0x1438BDF8) else Color.Transparent)
+                                            .padding(horizontal = 8.dp, vertical = 7.dp),
+                                        verticalAlignment = Alignment.CenterVertically
+                                    ) {
+                                        Box(
+                                            modifier = Modifier
+                                                .width(26.dp)
+                                                .height(26.dp)
+                                                .clip(RoundedCornerShape(5.dp))
+                                                .background(Color(0x1438BDF8))
+                                                .clickable { openDrawerKey = if (isOpen) null else mk },
+                                            contentAlignment = Alignment.Center
+                                        ) {
+                                            Text(if (isOpen) "▾" else "▸", color = Color(0xFF38BDF8), fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                                        }
+                                        Column(modifier = Modifier.weight(1.05f).padding(start = 4.dp)) {
+                                            Text(m.nombre, color = Color(0xFFF8FAFC), fontSize = 11.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                            Text(m.ip, color = Color(0xFF38BDF8), fontSize = 9.5.sp, fontFamily = FontFamily.Monospace, maxLines = 1)
+                                        }
+                                        ScanCompactField(
+                                            value = wCur,
+                                            onValueChange = { rowWorkers[mk] = it },
+                                            placeholder = "worker",
+                                            palette = palette,
+                                            modifier = Modifier.weight(1.25f).padding(start = 4.dp)
+                                        )
+                                        ScanCompactField(
+                                            value = pCur,
+                                            onValueChange = { rowPasses[mk] = it },
+                                            placeholder = "123",
+                                            palette = palette,
+                                            modifier = Modifier.weight(0.65f).padding(start = 4.dp)
+                                        )
+                                    }
+
+                                    if (isOpen) {
+                                        Column(
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .background(Color(0xFF060A11))
+                                                .padding(horizontal = 12.dp, vertical = 8.dp),
+                                            verticalArrangement = Arrangement.spacedBy(4.dp)
+                                        ) {
+                                            Text("Vista previa (Pool 1, 2 y 3):", color = Color(0xFF94A3B8), fontSize = 9.5.sp, fontWeight = FontWeight.Bold)
+                                            listOf(1 to s1, 2 to s2, 3 to s3).forEach { (idxP, urlP) ->
+                                                val hasUrl = urlP.trim().isNotEmpty()
+                                                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                                                    Text(
+                                                        "P$idxP: ${if (hasUrl) urlP.trim() else "-"}",
+                                                        color = if (hasUrl) Color(0xFFCBD5E1) else Color(0xFF64748B),
+                                                        fontSize = 9.5.sp,
+                                                        fontFamily = FontFamily.Monospace,
+                                                        maxLines = 1,
+                                                        overflow = TextOverflow.Ellipsis,
+                                                        modifier = Modifier.weight(1.4f)
+                                                    )
+                                                    Text(
+                                                        if (hasUrl) "${wCur.ifEmpty { "-" }} (${pCur.ifEmpty { "123" }})" else "-",
+                                                        color = Color(0xFF34D399),
+                                                        fontSize = 9.5.sp,
+                                                        fontFamily = FontFamily.Monospace,
+                                                        maxLines = 1,
+                                                        overflow = TextOverflow.Ellipsis,
+                                                        modifier = Modifier.weight(1f),
+                                                        textAlign = TextAlign.End
+                                                    )
+                                                }
+                                            }
+                                        }
+                                    }
+                                    Box(modifier = Modifier.fillMaxWidth().height(1.dp).background(Color(0x0DFFFFFF)))
+                                }
+                            }
+                        }
+                    }
+                }
+
+                // Footer (.cp-footer)
+                Box(modifier = Modifier.fillMaxWidth().height(1.dp).background(Color(0x14FFFFFF)))
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .background(Color(0xFF0F172A))
+                        .padding(horizontal = 14.dp, vertical = 10.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        "Se aplicará a ${sortedMiners.size} ASICs.",
+                        color = Color(0xFF94A3B8),
+                        fontSize = 11.sp
+                    )
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        TextButton(onClick = onDismiss) { Text("Cancelar", color = Color(0xFF94A3B8), fontSize = 12.sp) }
+                        Button(
+                            onClick = { showConfirmSave = true },
+                            enabled = !saving && s1.trim().isNotEmpty(),
+                            shape = RoundedCornerShape(8.dp),
+                            colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF10B981)),
+                            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp)
+                        ) {
+                            Text(
+                                if (saving) "Enviando..." else "Aplicar a la Granja",
+                                color = Color(0xFF062814),
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.ExtraBold
+                            )
+                        }
+                    }
+                }
+            }
+        }
     }
 }
 

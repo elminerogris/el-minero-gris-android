@@ -49,6 +49,7 @@ enum class MgIconType {
     EXTERNAL,
     CHIP,
     GLOBE,
+    ROUTER,
     CHEVRON_RIGHT
 }
 
@@ -272,6 +273,17 @@ fun MgVectorIcon(
                 drawCircle(tint, radius = 1.4f * s, center = p(12f, 18.5f))
                 drawArc(tint, startAngle = -135f, sweepAngle = 90f, useCenter = false, topLeft = p(7.5f, 11.5f), size = Size(9f * s, 9f * s), style = st)
                 drawArc(tint, startAngle = -135f, sweepAngle = 90f, useCenter = false, topLeft = p(4f, 7.5f), size = Size(16f * s, 16f * s), style = st)
+            }
+            MgIconType.ROUTER -> {
+                // Antenas duales + arcos de señal + chasis horizontal profesional con 2 LEDs
+                drawArc(tint.copy(alpha = 0.72f), startAngle = -135f, sweepAngle = 90f, useCenter = false, topLeft = p(6.5f, 2.2f), size = Size(11f * s, 7.2f * s), style = Stroke(width = 1.5f * s, cap = StrokeCap.Round))
+                drawArc(tint, startAngle = -130f, sweepAngle = 80f, useCenter = false, topLeft = p(8.8f, 4.6f), size = Size(6.4f * s, 4.6f * s), style = Stroke(width = 1.5f * s, cap = StrokeCap.Round))
+                drawLine(tint, p(6f, 6f), p(6f, 11.5f), strokeWidth = 1.7f * s, cap = StrokeCap.Round)
+                drawLine(tint, p(18f, 6f), p(18f, 11.5f), strokeWidth = 1.7f * s, cap = StrokeCap.Round)
+                drawRoundRect(tint, topLeft = p(2.5f, 11.5f), size = Size(19f * s, 8.2f * s), cornerRadius = CornerRadius(2.4f * s), style = st)
+                drawCircle(Color(0xFF00E676), radius = 1.25f * s, center = p(6.6f, 15.6f))
+                drawCircle(tint, radius = 1.25f * s, center = p(10.6f, 15.6f))
+                drawLine(tint.copy(alpha = 0.75f), p(14.5f, 15.6f), p(18.8f, 15.6f), strokeWidth = 1.5f * s, cap = StrokeCap.Round)
             }
             MgIconType.SHIELD -> {
                 val path = Path().apply {
