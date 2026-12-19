@@ -350,95 +350,99 @@ private fun FarmWebCard(
             .background(palette.card)
             .border(1.dp, palette.border, RoundedCornerShape(10.dp))
     ) {
-        // 1. Cabecera idéntica a .farm-card-top
-        Row(
+        // 1. Cabecera idéntica a .farm-card-top sin recorte de ciudad en 720px
+        Column(
             modifier = Modifier
                 .fillMaxWidth()
                 .background(palette.well.copy(alpha = 0.7f))
                 .padding(horizontal = 12.dp, vertical = 10.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(6.dp)
+            verticalArrangement = Arrangement.spacedBy(5.dp)
         ) {
             Row(
-                modifier = Modifier.weight(1f),
+                modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(6.dp)
             ) {
-                MgVectorIcon(icon = MgIconType.FARMS, tint = palette.cyan, size = 15.dp)
-                Text(
-                    text = g.nombre,
-                    color = palette.textMain,
-                    fontSize = 14.sp,
-                    fontWeight = FontWeight.ExtraBold,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f, fill = false)
-                )
-                Box(
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(5.dp))
-                        .background(palette.well)
-                        .border(1.dp, palette.border, RoundedCornerShape(5.dp))
-                        .clickable { onEditFarm() }
-                        .padding(4.dp)
-                ) {
-                    MgVectorIcon(icon = MgIconType.EDIT, tint = palette.textMuted, size = 11.dp)
-                }
                 Row(
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(999.dp))
-                        .background(palette.well)
-                        .border(1.dp, palette.border, RoundedCornerShape(999.dp))
-                        .clickable { onEditFarm() }
-                        .padding(horizontal = 7.dp, vertical = 3.dp),
+                    modifier = Modifier.weight(1f),
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(4.dp)
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
-                    MgVectorIcon(icon = MgIconType.GLOBE, tint = palette.textSec, size = 11.dp)
+                    MgVectorIcon(icon = MgIconType.FARMS, tint = palette.cyan, size = 15.dp)
                     Text(
-                        text = g.ciudad.ifEmpty { "Ubicación" },
-                        color = palette.textSec,
-                        fontSize = 10.sp,
-                        fontWeight = FontWeight.SemiBold,
-                        fontFamily = FontFamily.Monospace,
+                        text = g.nombre,
+                        color = palette.textMain,
+                        fontSize = 14.5.sp,
+                        fontWeight = FontWeight.ExtraBold,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.widthIn(max = 86.dp)
+                        modifier = Modifier.weight(1f, fill = false)
                     )
+                    Box(
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(5.dp))
+                            .background(palette.well)
+                            .border(1.dp, palette.border, RoundedCornerShape(5.dp))
+                            .clickable { onEditFarm() }
+                            .padding(4.dp)
+                    ) {
+                        MgVectorIcon(icon = MgIconType.EDIT, tint = palette.textMuted, size = 11.dp)
+                    }
+                }
+
+                if (tieneAgente) {
+                    Box(
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(20.dp))
+                            .background(statusColor.copy(alpha = 0.13f))
+                            .border(1.dp, statusColor.copy(alpha = 0.40f), RoundedCornerShape(20.dp))
+                            .padding(horizontal = 8.dp, vertical = 3.dp)
+                    ) {
+                        Text(
+                            text = statusText,
+                            color = statusColor,
+                            fontSize = 10.sp,
+                            fontWeight = FontWeight.Bold,
+                            fontFamily = FontFamily.Monospace,
+                            maxLines = 1
+                        )
+                    }
+                } else {
+                    Row(
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(20.dp))
+                            .background(palette.red.copy(alpha = 0.14f))
+                            .border(1.dp, palette.red.copy(alpha = 0.48f), RoundedCornerShape(20.dp))
+                            .clickable { onDeleteFarm() }
+                            .padding(horizontal = 8.dp, vertical = 4.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(4.dp)
+                    ) {
+                        MgVectorIcon(icon = MgIconType.TRASH, tint = palette.red, size = 11.dp)
+                        Text("Eliminar", color = palette.red, fontSize = 10.sp, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Monospace)
+                    }
                 }
             }
 
-            if (tieneAgente) {
-                Box(
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(20.dp))
-                        .background(statusColor.copy(alpha = 0.13f))
-                        .border(1.dp, statusColor.copy(alpha = 0.40f), RoundedCornerShape(20.dp))
-                        .padding(horizontal = 8.dp, vertical = 3.dp)
-                ) {
-                    Text(
-                        text = statusText,
-                        color = statusColor,
-                        fontSize = 10.sp,
-                        fontWeight = FontWeight.Bold,
-                        fontFamily = FontFamily.Monospace,
-                        maxLines = 1
-                    )
-                }
-            } else {
-                Row(
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(20.dp))
-                        .background(palette.red.copy(alpha = 0.14f))
-                        .border(1.dp, palette.red.copy(alpha = 0.48f), RoundedCornerShape(20.dp))
-                        .clickable { onDeleteFarm() }
-                        .padding(horizontal = 8.dp, vertical = 4.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(4.dp)
-                ) {
-                    MgVectorIcon(icon = MgIconType.TRASH, tint = palette.red, size = 11.dp)
-                    Text("Eliminar", color = palette.red, fontSize = 10.sp, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Monospace)
-                }
+            Row(
+                modifier = Modifier
+                    .clip(RoundedCornerShape(999.dp))
+                    .background(palette.card)
+                    .border(1.dp, palette.borderSubtle, RoundedCornerShape(999.dp))
+                    .clickable { onEditFarm() }
+                    .padding(horizontal = 8.dp, vertical = 3.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(5.dp)
+            ) {
+                MgVectorIcon(icon = MgIconType.LOCATION, tint = palette.cyan, size = 11.dp)
+                Text(
+                    text = g.ciudad.ifEmpty { "Configurar ubicación" } + (if (g.subred.isNotEmpty()) " · ${g.subred}.x" else ""),
+                    color = palette.textSec,
+                    fontSize = 10.5.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
             }
         }
 
@@ -789,52 +793,44 @@ private fun AgentWebItemCard(palette: MgPalette, ag: AgenteItem, isOnline: Boole
             Row(
                 modifier = Modifier.weight(1f),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(5.dp)
+                horizontalArrangement = Arrangement.spacedBy(6.dp)
             ) {
                 MgVectorIcon(
                     icon = if (isPhone) MgIconType.AGENT else MgIconType.MINERS,
                     tint = if (isOnline) palette.cyan else palette.red,
-                    size = 13.dp
+                    size = 14.dp
                 )
                 Text(
                     text = ag.device,
                     color = palette.textMain,
-                    fontSize = 11.5.sp,
+                    fontSize = 12.sp,
                     fontWeight = FontWeight.Bold,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f, fill = false)
                 )
-                Box(
-                    modifier = Modifier
-                        .size(6.dp)
-                        .clip(CircleShape)
-                        .background(if (isOnline) palette.green else palette.red)
-                )
-                Text(
-                    text = if (isOnline) "En línea" else "Offline",
-                    color = if (isOnline) palette.green else palette.red,
-                    fontSize = 9.5.sp,
-                    fontWeight = FontWeight.Bold
-                )
             }
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                if (isOnline) {
-                    StatusPillBadge(
-                        text = if (ag.tunelActivo) "Túnel Activo" else "Túnel...",
-                        color = if (ag.tunelActivo) palette.green else palette.amber,
-                        showDot = false
-                    )
-                }
-                StatusPillBadge(displayRunMode, palette.cyan, showDot = false)
-            }
+            Spacer(modifier = Modifier.width(6.dp))
+            StatusPillBadge(
+                text = if (isOnline) "En línea" else "Offline",
+                color = if (isOnline) palette.green else palette.red,
+                showDot = true
+            )
         }
 
         Row(
             modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
-            horizontalArrangement = Arrangement.spacedBy(6.dp),
+            horizontalArrangement = Arrangement.spacedBy(5.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
+            if (isOnline) {
+                StatusPillBadge(
+                    text = if (ag.tunelActivo) "Túnel Activo" else "Túnel...",
+                    color = if (ag.tunelActivo) palette.green else palette.amber,
+                    showDot = false
+                )
+            }
+            StatusPillBadge(displayRunMode, palette.cyan, showDot = false)
             if (isOnline && ag.localIp.isNotEmpty()) {
                 AgentSpecChip("IP: ${ag.localIp}", palette.cyan, palette)
             } else if (!isOnline && ag.ultimaAct.isNotEmpty()) {

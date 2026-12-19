@@ -142,7 +142,8 @@ fun PageHeaderBanner(
                         fontSize = 15.sp,
                         fontWeight = FontWeight.ExtraBold,
                         maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f, fill = false)
                     )
                     if (!badgeText.isNullOrEmpty() && badgeColor != null) {
                         StatusPillBadge(text = badgeText, color = badgeColor, showDot = true)
@@ -188,10 +189,11 @@ fun StatusPillBadge(text: String, color: Color, showDot: Boolean = true) {
         Text(
             text = text,
             color = color,
-            fontSize = 10.5.sp,
+            fontSize = 10.sp,
             fontWeight = FontWeight.Bold,
             fontFamily = FontFamily.Monospace,
-            maxLines = 1
+            maxLines = 1,
+            softWrap = false
         )
     }
 }
@@ -208,7 +210,8 @@ fun ProKpiCard(
     palette: MgPalette,
     progressFraction: Float? = null,
     progressColor: Color? = null,
-    onClick: (() -> Unit)? = null
+    onClick: (() -> Unit)? = null,
+    customBody: (@Composable ColumnScope.() -> Unit)? = null
 ) {
     Column(
         modifier = modifier
@@ -241,22 +244,28 @@ fun ProKpiCard(
                 overflow = TextOverflow.Ellipsis
             )
         }
-        Text(
-            text = value,
-            color = valueColor,
-            fontSize = 17.5.sp,
-            fontWeight = FontWeight.ExtraBold,
-            fontFamily = FontFamily.Monospace,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis
-        )
-        Text(
-            text = sub,
-            color = palette.textSec,
-            fontSize = 11.sp,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis
-        )
+        if (customBody != null) {
+            customBody()
+        } else {
+            Text(
+                text = value,
+                color = valueColor,
+                fontSize = 17.5.sp,
+                fontWeight = FontWeight.ExtraBold,
+                fontFamily = FontFamily.Monospace,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+            if (sub.isNotEmpty()) {
+                Text(
+                    text = sub,
+                    color = palette.textSec,
+                    fontSize = 11.sp,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+        }
         if (progressFraction != null) {
             val f = progressFraction.coerceIn(0f, 1f)
             Box(

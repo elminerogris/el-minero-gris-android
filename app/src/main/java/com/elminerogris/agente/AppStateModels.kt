@@ -160,7 +160,8 @@ data class GrafPunto(
     val hr: Double,
     val temp: Int,
     val amb: Int?,
-    val err: Int
+    val err: Int,
+    val tempMin: Int? = null
 )
 
 data class CadenaInfo(
@@ -195,6 +196,7 @@ data class MineroDetalleData(
     val credPass: String = "root",
     val farmId: String = "",
     val agentId: String = "",
+    val farmCity: String = "",
     val algoritmo: String = "SHA-256",
     val moneda: String = "BTC",
     val unidad: String = "TH/s",
@@ -226,6 +228,7 @@ data class MineroDetalleData(
     val cadenas: List<CadenaInfo> = emptyList(),
     val pools: List<PoolInfo> = emptyList(),
     val puntos: List<GrafPunto> = emptyList(),
+    val workersSugeridos: List<String> = emptyList(),
     val desdeCache: Boolean = false
 )
 
@@ -553,15 +556,25 @@ object AppJsonParser {
                     val pt = ptsArr.optJSONArray(i) ?: continue
                     if (pt.length() < 5) continue
                     val ambVal = if (pt.isNull(3)) null else pt.optInt(3)
+                    val tMinVal = if (pt.length() > 5 && !pt.isNull(5)) pt.optInt(5) else null
                     add(
                         GrafPunto(
                             ts = pt.optLong(0, 0L),
                             hr = pt.optDouble(1, 0.0),
                             temp = pt.optInt(2, 0),
                             amb = ambVal,
-                            err = pt.optInt(4, 0)
+                            err = pt.optInt(4, 0),
+                            tempMin = tMinVal
                         )
                     )
+                }
+            }
+
+            val wkArr = m.optJSONArray("workers_sugeridos") ?: JSONArray()
+            val workersSugeridos = buildList {
+                for (i in 0 until wkArr.length()) {
+                    val w = wkArr.optString(i, "").trim()
+                    if (w.isNotEmpty()) add(w)
                 }
             }
 
@@ -577,6 +590,7 @@ object AppJsonParser {
                 credPass = m.optString("cred_pass", "root"),
                 farmId = m.optString("farm_id", ""),
                 agentId = m.optString("agent_id", "default"),
+                farmCity = m.optString("farm_city", ""),
                 algoritmo = m.optString("algoritmo", "SHA-256"),
                 moneda = m.optString("moneda", "BTC"),
                 unidad = m.optString("unidad", "TH/s"),
@@ -608,6 +622,7 @@ object AppJsonParser {
                 cadenas = cadenas,
                 pools = pools,
                 puntos = puntos,
+                workersSugeridos = workersSugeridos,
                 desdeCache = desdeCache
             )
         } catch (_: Exception) {

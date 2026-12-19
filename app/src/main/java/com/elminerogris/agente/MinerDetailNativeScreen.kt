@@ -36,14 +36,39 @@ import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import java.util.Locale
 
-private val POOL_PRESETS_BTC = mapOf(
+private val POOL_PRESETS_BTC = listOf(
     "ViaBTC" to listOf("stratum+tcp://btc.viabtc.io:3333", "stratum+tcp://btc.viabtc.io:443", "stratum+tcp://btc.viabtc.io:25"),
-    "NiceHash" to listOf("stratum+tcp://sha256asicboost.auto.nicehash.com:9200", "stratum+tcp://sha256asicboost.usa-east.nicehash.com:3368", "stratum+tcp://sha256asicboost.eu-west.nicehash.com:3368"),
+    "NiceHash" to listOf("stratum+tcp://sha256asicboost.auto.nicehash.com:9200", "stratum+tcp://sha256asicboost.auto.nicehash.com:9200#xnsub", "stratum+ssl://sha256asicboost.auto.nicehash.com:443"),
     "F2Pool" to listOf("stratum+tcp://btc.f2pool.com:1314", "stratum+tcp://btc.f2pool.com:3333", "stratum+tcp://btc.f2pool.com:25"),
     "AntPool" to listOf("stratum+tcp://ss.antpool.com:3333", "stratum+tcp://ss.antpool.com:443", "stratum+tcp://ss.antpool.com:25"),
-    "Braiins" to listOf("stratum+tcp://stratum.braiins.com:3333", "stratum+tcp://us-east.stratum.braiins.com:3333", "stratum+tcp://stratum.braiins.com:443"),
-    "Luxor" to listOf("stratum+tcp://btc.global.luxor.tech:700", "stratum+tcp://btc.global.luxor.tech:443", "stratum+tcp://btc.global.luxor.tech:3333")
+    "Braiins" to listOf("stratum+tcp://stratum.braiins.com:3333", "stratum+tcp://us-east.stratum.braiins.com:3333", "stratum+ssl://stratum.braiins.com:3443")
 )
+
+private fun passOficialParaPreset(presetNombre: String): String =
+    if (presetNombre.equals("AntPool", ignoreCase = true)) "123" else "x"
+
+private fun detectarPresetDesdeUrls(u1: String, u2: String, u3: String): String {
+    val all = "$u1 $u2 $u3".lowercase()
+    return when {
+        "viabtc" in all -> "ViaBTC"
+        "nicehash" in all -> "NiceHash"
+        "f2pool" in all -> "F2Pool"
+        "antpool" in all -> "AntPool"
+        "braiins" in all || "slushpool" in all -> "Braiins"
+        else -> ""
+    }
+}
+
+private fun parseHydroTemps(rawFans: String): Pair<String, String>? {
+    val clean = rawFans.replace("°C", "").replace("°c", "").replace("(", " ").replace(")", " ")
+    val mEnt = Regex("(?i)entr(?:ada)?\\s*:?\\s*(-?\\d+(?:\\.\\d+)?)").find(clean)
+    val mSal = Regex("(?i)sal(?:ida)?\\s*:?\\s*(-?\\d+(?:\\.\\d+)?)").find(clean)
+    if (mEnt != null && mSal != null) {
+        return "${mEnt.groupValues[1]}°C" to "${mSal.groupValues[1]}°C"
+    }
+    val nums = Regex("(\\d{2,3})").findAll(clean).map { it.groupValues[1] }.toList()
+    return if (nums.size >= 2) "${nums[0]}°C" to "${nums[1]}°C" else null
+}
 
 @Composable
 fun MinerDetailNativeScreen(
@@ -98,7 +123,6 @@ fun MinerDetailNativeScreen(
     // Pools inline
     var autoSyncWorker by remember { mutableStateOf(true) }
     var showPoolsGuia by remember { mutableStateOf(false) }
-    var poolsDirty by remember { mutableStateOf(false) }
     var poolsSynced by remember(initialMiner.ip) { mutableStateOf(false) }
     var url1 by remember(initialMiner.ip) { mutableStateOf(initialMiner.pool1.takeIf { it != "-" } ?: "") }
     var wk1 by remember(initialMiner.ip) { mutableStateOf(initialMiner.worker1.takeIf { it != "-" } ?: "") }
@@ -109,6 +133,13 @@ fun MinerDetailNativeScreen(
     var url3 by remember(initialMiner.ip) { mutableStateOf(initialMiner.pool3.takeIf { it != "-" } ?: "") }
     var wk3 by remember(initialMiner.ip) { mutableStateOf("") }
     var pw3 by remember(initialMiner.ip) { mutableStateOf("123") }
+    var initPoolSnap by remember(initialMiner.ip) {
+        mutableStateOf(listOf(url1, wk1, pw1, url2, wk2, pw2, url3, wk3, pw3))
+    }
+    val poolsChanged = remember(url1, wk1, pw1, url2, wk2, pw2, url3, wk3, pw3, initPoolSnap) {
+        listOf(url1.trim(), wk1.trim(), pw1.trim(), url2.trim(), wk2.trim(), pw2.trim(), url3.trim(), wk3.trim(), pw3.trim()) !=
+            initPoolSnap.map { it.trim() }
+    }
 
     // Red LAN inline
     var netSynced by remember(initialMiner.ip) { mutableStateOf(false) }
@@ -180,7 +211,7 @@ fun MinerDetailNativeScreen(
                 editNameTxt = d.nombre.ifEmpty { initialMiner.nombre }
                 protSynced = true
             }
-            if (!poolsSynced && !poolsDirty) {
+            if (!poolsSynced && !poolsChanged) {
                 val p1 = d.pools.getOrNull(0)
                 val p2 = d.pools.getOrNull(1)
                 val p3 = d.pools.getOrNull(2)
@@ -193,6 +224,7 @@ fun MinerDetailNativeScreen(
                 url3 = p3?.url?.takeIf { it != "-" } ?: ""
                 wk3 = p3?.worker?.takeIf { it != "-" } ?: ""
                 pw3 = p3?.pass?.ifEmpty { "123" } ?: "123"
+                initPoolSnap = listOf(url1, wk1, pw1, url2, wk2, pw2, url3, wk3, pw3)
                 poolsSynced = true
             }
             if (!netSynced) {
@@ -470,11 +502,11 @@ fun MinerDetailNativeScreen(
                         StatusPillBadge(badgeStatusTxt, badgeStatusCol, showDot = true)
                     }
 
-                    // Fila 2: IP [Copiar] · Modelo · Túnel · Abrir Web Local ↗
+                    // Fila 2A: IP [Copiar] · Modelo Exacto (sin recorte horizontal)
                     Row(
-                        modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                        modifier = Modifier.fillMaxWidth(),
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                        horizontalArrangement = Arrangement.SpaceBetween
                     ) {
                         Row(
                             modifier = Modifier
@@ -499,20 +531,37 @@ fun MinerDetailNativeScreen(
                             )
                         }
 
+                        Spacer(modifier = Modifier.width(6.dp))
+
                         Box(
                             modifier = Modifier
+                                .weight(1f, fill = false)
                                 .clip(RoundedCornerShape(6.dp))
                                 .background(palette.well)
                                 .border(1.dp, palette.border, RoundedCornerShape(6.dp))
-                                .padding(horizontal = 7.dp, vertical = 4.dp)
+                                .padding(horizontal = 8.dp, vertical = 4.dp)
                         ) {
-                            Text(mod, color = palette.textSec, fontSize = 10.5.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
+                            Text(
+                                text = mod,
+                                color = palette.textSec,
+                                fontSize = 10.5.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
                         }
+                    }
 
+                    // Fila 2B: Túnel + Abrir Web Local ↗ (siempre visibles y completos)
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
                         StatusPillBadge(
                             text = if (tunelActivo) "Túnel Activo" else "Sin Túnel",
                             color = if (tunelActivo) palette.green else palette.gold,
-                            showDot = false
+                            showDot = true
                         )
 
                         Row(
@@ -523,12 +572,12 @@ fun MinerDetailNativeScreen(
                                 .clickable {
                                     onOpenWebPage("/proxy/${initialMiner.ip}/?scheme=http&agent_id=$agIdActual&farm_id=$fidActual")
                                 }
-                                .padding(horizontal = 8.dp, vertical = 4.dp),
+                                .padding(horizontal = 10.dp, vertical = 4.dp),
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(4.dp)
                         ) {
                             MgVectorIcon(icon = MgIconType.GLOBE, tint = palette.cyan, size = 11.dp)
-                            Text("Web Local ↗", color = palette.cyan, fontSize = 10.5.sp, fontWeight = FontWeight.Bold)
+                            Text("Abrir Web Local ↗", color = palette.cyan, fontSize = 10.5.sp, fontWeight = FontWeight.Bold)
                         }
                     }
 
@@ -674,15 +723,53 @@ fun MinerDetailNativeScreen(
                             valueColor = errCol,
                             palette = palette
                         )
+                        val hydroPair = remember(fans, isHydroCooling) { if (isHydroCooling) parseHydroTemps(fans) else null }
+                        val fanFormatted = remember(fans, isHydroCooling) {
+                            if (isHydroCooling) fans else {
+                                val cleanRpm = fans.replace(" RPM", "", ignoreCase = true).replace(" / ", "/").trim()
+                                val parts = cleanRpm.split('/').map { it.trim() }.filter { it.isNotEmpty() }
+                                if (parts.size == 4) "${parts[0]}/${parts[1]}/\n${parts[2]}/${parts[3]} RPM"
+                                else if (cleanRpm.isNotEmpty()) "$cleanRpm RPM" else "0 RPM"
+                            }
+                        }
                         ProKpiCard(
                             modifier = Modifier.weight(1f),
-                            icon = MgIconType.REFRESH,
+                            icon = if (isHydroCooling) MgIconType.WATER_DROP else MgIconType.FAN,
                             iconTint = palette.cyan,
                             title = if (isHydroCooling) "REFRIG. HYDRO" else "VENTILADORES",
-                            value = fans.replace(" / ", "/").replace(" RPM", ""),
-                            sub = "Flujo Térmico: 100% OK",
+                            value = "",
+                            sub = "",
                             valueColor = palette.textMain,
-                            palette = palette
+                            palette = palette,
+                            customBody = {
+                                if (isHydroCooling && hydroPair != null) {
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        horizontalArrangement = Arrangement.SpaceBetween,
+                                        verticalAlignment = Alignment.CenterVertically
+                                    ) {
+                                        Text("Entrada", color = palette.textMuted, fontSize = 11.5.sp)
+                                        Text(hydroPair.first, color = palette.green, fontSize = 14.sp, fontWeight = FontWeight.ExtraBold, fontFamily = FontFamily.Monospace)
+                                    }
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        horizontalArrangement = Arrangement.SpaceBetween,
+                                        verticalAlignment = Alignment.CenterVertically
+                                    ) {
+                                        Text("Salida", color = palette.textMuted, fontSize = 11.5.sp)
+                                        Text(hydroPair.second, color = palette.cyan, fontSize = 14.sp, fontWeight = FontWeight.ExtraBold, fontFamily = FontFamily.Monospace)
+                                    }
+                                } else {
+                                    Text(
+                                        text = fanFormatted,
+                                        color = palette.textMain,
+                                        fontSize = if (fanFormatted.contains('\n')) 13.5.sp else 15.5.sp,
+                                        fontWeight = FontWeight.ExtraBold,
+                                        fontFamily = FontFamily.Monospace,
+                                        lineHeight = 17.sp
+                                    )
+                                }
+                            }
                         )
                     }
                 }
@@ -696,6 +783,9 @@ fun MinerDetailNativeScreen(
                     rangoSeleccionado = rango,
                     cargandoRango = loading && (rango == "7d" || rango == "30d" || detail == null),
                     isLightTheme = isLightTheme,
+                    isHydro = isHydroCooling,
+                    corteTemp = corteTempTxt.toIntOrNull() ?: (if (isHydroCooling) 70 else 85),
+                    farmCity = detail?.farmCity.orEmpty(),
                     onRangeSelected = { nuevo -> rango = nuevo }
                 )
             }
@@ -719,7 +809,7 @@ fun MinerDetailNativeScreen(
                         .background(palette.card)
                         .border(1.dp, palette.border, RoundedCornerShape(10.dp))
                 ) {
-                    // Header con Corte Térmico inline
+                    // Header con Corte Térmico inline (toca el título para ver guía rápida, sin icono ?)
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -728,21 +818,21 @@ fun MinerDetailNativeScreen(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.SpaceBetween
                     ) {
-                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(7.dp), modifier = Modifier.weight(1f)) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(7.dp),
+                            modifier = Modifier
+                                .weight(1f)
+                                .clickable { showBoardsGuia = !showBoardsGuia }
+                        ) {
                             MgVectorIcon(icon = MgIconType.CHIP, tint = palette.cyan, size = 16.dp)
-                            Text("Placas de Hash", color = palette.textMain, fontSize = 14.sp, fontWeight = FontWeight.Bold)
                             Text(
-                                text = "?",
-                                color = palette.cyan,
-                                fontSize = 10.5.sp,
-                                fontWeight = FontWeight.ExtraBold,
-                                modifier = Modifier
-                                    .size(18.dp)
-                                    .clip(CircleShape)
-                                    .background(palette.cyan.copy(alpha = 0.14f))
-                                    .border(1.dp, palette.cyan.copy(alpha = 0.4f), CircleShape)
-                                    .clickable { showBoardsGuia = !showBoardsGuia }
-                                    .wrapContentSize(Alignment.Center)
+                                text = "Placas de Hash",
+                                color = palette.textMain,
+                                fontSize = 14.sp,
+                                fontWeight = FontWeight.Bold,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
                             )
                         }
 
@@ -806,19 +896,22 @@ fun MinerDetailNativeScreen(
                         }
                     }
 
-                    // Sub-barra métricas placas
-                    Row(
+                    // Sub-barra métricas placas en 2 filas balanceadas (cero recortes)
+                    Column(
                         modifier = Modifier
                             .fillMaxWidth()
                             .background(palette.well)
-                            .horizontalScroll(rememberScrollState())
                             .padding(horizontal = 12.dp, vertical = 8.dp),
-                        horizontalArrangement = Arrangement.spacedBy(12.dp)
+                        verticalArrangement = Arrangement.spacedBy(4.dp)
                     ) {
-                        MiniInlineStat("Chips:", "$chipsTot ASICs", palette.green, palette)
-                        MiniInlineStat("Freq Prom:", "$freqProm MHz", palette.blue, palette)
-                        MiniInlineStat("Disipación:", "+${dtProm}°C", palette.cyan, palette)
-                        MiniInlineStat("Errores Placas:", "$hwTot", if (hwTot > 50) palette.red else palette.textMain, palette)
+                        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                            MiniInlineStat("Chips:", "$chipsTot ASICs", palette.green, palette)
+                            MiniInlineStat("Freq Prom:", "$freqProm MHz", palette.blue, palette)
+                        }
+                        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                            MiniInlineStat("Disipación:", "+${dtProm}°C", palette.cyan, palette)
+                            MiniInlineStat("Errores Placas:", "$hwTot", if (hwTot > 50) palette.red else palette.textMain, palette)
+                        }
                     }
 
                     Box(modifier = Modifier.fillMaxWidth().height(1.dp).background(palette.borderSubtle))
@@ -952,15 +1045,23 @@ fun MinerDetailNativeScreen(
                 }
             }
 
-            // 5. POOLS DE MINERÍA (STRATUM) INLINE (_pools.html)
+            // 5. POOLS DE MINERÍA (STRATUM) INLINE (_pools.html móvil)
             item {
                 val pools = detail?.pools.orEmpty()
-                val accTot = pools.sumOf { it.acc }
-                val rejTot = pools.sumOf { it.rej }
-                val shTot = accTot + rejTot
-                val rejPct = if (shTot > 0) (rejTot.toDouble() / shTot.toDouble()) * 100.0 else 0.0
-                val accPct = if (shTot > 0) 100.0 - rejPct else 100.0
-                val activeDomain = url1.substringAfter("//").substringBefore(":").ifEmpty { "Sin configurar" }
+                val presetActivo = remember(url1, url2, url3) { detectarPresetDesdeUrls(url1, url2, url3) }
+                val sugeridos = detail?.workersSugeridos.orEmpty()
+
+                fun guardarPoolsDesdeTarjeta() {
+                    initPoolSnap = listOf(url1, wk1, pw1, url2, wk2, pw2, url3, wk3, pw3)
+                    executeCommand(
+                        "guardar_pools",
+                        mapOf(
+                            "url1" to url1.trim(), "worker1" to wk1.trim(), "pass1" to pw1.trim().ifEmpty { "x" },
+                            "url2" to url2.trim(), "worker2" to wk2.trim(), "pass2" to pw2.trim().ifEmpty { "x" },
+                            "url3" to url3.trim(), "worker3" to wk3.trim(), "pass3" to pw3.trim()
+                        )
+                    )
+                }
 
                 Column(
                     modifier = Modifier
@@ -977,27 +1078,40 @@ fun MinerDetailNativeScreen(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.SpaceBetween
                     ) {
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text("Pools de Minería (Stratum)", color = palette.textMain, fontSize = 14.sp, fontWeight = FontWeight.Bold)
-                            Text("Activo: $activeDomain", color = palette.green, fontSize = 10.5.sp, fontFamily = FontFamily.Monospace, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        }
-                        Text(
-                            text = if (showPoolsGuia) "Ocultar guía" else "¿Cómo usar?",
-                            color = palette.cyan,
-                            fontSize = 10.5.sp,
-                            fontWeight = FontWeight.Bold,
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(7.dp),
                             modifier = Modifier
-                                .clip(RoundedCornerShape(12.dp))
-                                .background(palette.cyan.copy(alpha = 0.12f))
-                                .border(1.dp, palette.cyan.copy(alpha = 0.35f), RoundedCornerShape(12.dp))
+                                .weight(1f)
                                 .clickable { showPoolsGuia = !showPoolsGuia }
-                                .padding(horizontal = 8.dp, vertical = 4.dp)
-                        )
+                        ) {
+                            MgVectorIcon(icon = MgIconType.SLIDERS, tint = palette.cyan, size = 15.dp)
+                            Text("Pools de Minería", color = palette.textMain, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+                        }
+
+                        Row(
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(7.dp))
+                                .background(if (poolsChanged) palette.blue else palette.wellDeep)
+                                .border(1.dp, if (poolsChanged) palette.cyan else palette.border, RoundedCornerShape(7.dp))
+                                .clickable(enabled = !sendingCmd) { guardarPoolsDesdeTarjeta() }
+                                .padding(horizontal = 10.dp, vertical = 5.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(5.dp)
+                        ) {
+                            MgVectorIcon(icon = MgIconType.SAVE, tint = if (poolsChanged) Color.White else palette.textMuted, size = 12.dp)
+                            Text(
+                                text = "Guardar",
+                                color = if (poolsChanged) Color.White else palette.textSec,
+                                fontSize = 11.sp,
+                                fontWeight = FontWeight.Bold
+                            )
+                        }
                     }
 
                     if (showPoolsGuia) {
                         Text(
-                            text = "1. Toca una Plantilla BTC para llenar los 3 puertos.\n2. En el Pool #1 escribe tu Worker (ej: TuCuenta.001).\n3. Pulsa Guardar Todos los Pools abajo.",
+                            text = "1. Toca un Pool arriba para rellenar los 3 servidores automáticamente.\n2. Escribe tu Worker en el Pool #1 (se copia solo al #2 y #3).\n3. Pulsa Guardar.",
                             color = palette.textSec,
                             fontSize = 11.5.sp,
                             modifier = Modifier
@@ -1007,67 +1121,62 @@ fun MinerDetailNativeScreen(
                         )
                     }
 
-                    // Stats + Auto-sync Worker
+                    // 5 Plantillas BTC en 1 sola fila proporcional sin recortes (ViaBTC, NiceHash, F2Pool, AntPool, Braiins)
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
                             .background(palette.well)
-                            .horizontalScroll(rememberScrollState())
-                            .padding(horizontal = 12.dp, vertical = 8.dp),
-                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                            .padding(horizontal = 10.dp, vertical = 8.dp),
+                        horizontalArrangement = Arrangement.spacedBy(5.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        MiniInlineStat("Aceptados:", "$accTot", palette.green, palette)
-                        MiniInlineStat("Rechazados:", "$rejTot (${String.format(Locale.US, "%.2f", rejPct)}%)", if (rejPct > 1.5) palette.red else palette.textMain, palette)
-                        MiniInlineStat("Calidad:", "${String.format(Locale.US, "%.2f", accPct)}%", if (accPct >= 98.5) palette.green else palette.amber, palette)
-                        Text(
-                            text = "Auto-copiar Worker: ${if (autoSyncWorker) "ON" else "OFF"}",
-                            color = if (autoSyncWorker) palette.green else palette.textMuted,
-                            fontSize = 10.5.sp,
-                            fontWeight = FontWeight.Bold,
-                            modifier = Modifier
-                                .clip(RoundedCornerShape(10.dp))
-                                .background(if (autoSyncWorker) palette.green.copy(alpha = 0.14f) else palette.wellDeep)
-                                .border(1.dp, if (autoSyncWorker) palette.green.copy(alpha = 0.4f) else palette.border, RoundedCornerShape(10.dp))
-                                .clickable { autoSyncWorker = !autoSyncWorker }
-                                .padding(horizontal = 8.dp, vertical = 3.dp)
-                        )
-                    }
-
-                    // Plantillas BTC 1-Clic
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .background(palette.well)
-                            .horizontalScroll(rememberScrollState())
-                            .padding(start = 12.dp, end = 12.dp, bottom = 9.dp),
-                        horizontalArrangement = Arrangement.spacedBy(6.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Text("Plantillas:", color = palette.textMuted, fontSize = 10.5.sp, fontWeight = FontWeight.Bold)
                         POOL_PRESETS_BTC.forEach { (nombrePreset, urlsPreset) ->
-                            Text(
-                                text = nombrePreset,
-                                color = palette.cyan,
-                                fontSize = 11.sp,
-                                fontWeight = FontWeight.Bold,
+                            val isAct = presetActivo.equals(nombrePreset, ignoreCase = true)
+                            Row(
                                 modifier = Modifier
-                                    .clip(RoundedCornerShape(6.dp))
-                                    .background(palette.card)
-                                    .border(1.dp, palette.cyan.copy(alpha = 0.35f), RoundedCornerShape(6.dp))
+                                    .weight(1f)
+                                    .clip(RoundedCornerShape(7.dp))
+                                    .background(if (isAct) palette.green.copy(alpha = 0.14f) else palette.card)
+                                    .border(
+                                        width = if (isAct) 1.3.dp else 1.dp,
+                                        color = if (isAct) palette.green else palette.border,
+                                        shape = RoundedCornerShape(7.dp)
+                                    )
                                     .clickable {
+                                        val passOficial = passOficialParaPreset(nombrePreset)
                                         url1 = urlsPreset[0]
                                         url2 = urlsPreset[1]
                                         url3 = urlsPreset[2]
+                                        pw1 = passOficial
+                                        pw2 = passOficial
                                         if (autoSyncWorker && wk1.isNotEmpty()) {
                                             wk2 = wk1
                                             wk3 = wk1
                                         }
-                                        poolsDirty = true
-                                        onShowToast("Plantilla $nombrePreset aplicada")
+                                        onShowToast("Plantilla $nombrePreset aplicada (Pass: $passOficial)")
                                     }
-                                    .padding(horizontal = 9.dp, vertical = 4.dp)
-                            )
+                                    .padding(horizontal = 3.dp, vertical = 6.dp),
+                                horizontalArrangement = Arrangement.Center,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                if (isAct) {
+                                    Box(
+                                        modifier = Modifier
+                                            .size(5.dp)
+                                            .clip(CircleShape)
+                                            .background(palette.green)
+                                    )
+                                    Spacer(modifier = Modifier.width(3.dp))
+                                }
+                                Text(
+                                    text = nombrePreset,
+                                    color = if (isAct) palette.green else palette.textMain,
+                                    fontSize = 10.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    maxLines = 1,
+                                    softWrap = false
+                                )
+                            }
                         }
                     }
 
@@ -1076,72 +1185,65 @@ fun MinerDetailNativeScreen(
                     Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
                         InlinePoolEditorCard(
                             prio = 1,
-                            titulo = "Primario",
+                            titulo = "Pool",
                             url = url1,
-                            onUrl = { url1 = it; poolsDirty = true },
+                            onUrl = { url1 = it },
                             worker = wk1,
                             onWorker = {
                                 wk1 = it
                                 if (autoSyncWorker) { wk2 = it; wk3 = it }
-                                poolsDirty = true
                             },
                             pass = pw1,
                             onPass = {
                                 pw1 = it
-                                if (autoSyncWorker) { pw2 = it; pw3 = it }
-                                poolsDirty = true
+                                if (autoSyncWorker) { pw2 = it }
                             },
                             poolInfo = pools.getOrNull(0),
                             palette = palette,
+                            workerSuggestions = sugeridos,
                             onCopy = { txt -> copyText(txt, "Copiado al portapapeles") }
                         )
                         InlinePoolEditorCard(
                             prio = 2,
-                            titulo = "Respaldo 1",
+                            titulo = "Pool",
                             url = url2,
-                            onUrl = { url2 = it; poolsDirty = true },
+                            onUrl = { url2 = it },
                             worker = wk2,
-                            onWorker = { wk2 = it; poolsDirty = true },
+                            onWorker = { wk2 = it },
                             pass = pw2,
-                            onPass = { pw2 = it; poolsDirty = true },
+                            onPass = { pw2 = it },
                             poolInfo = pools.getOrNull(1),
                             palette = palette,
                             onCopy = { txt -> copyText(txt, "Copiado al portapapeles") }
                         )
                         InlinePoolEditorCard(
                             prio = 3,
-                            titulo = "Respaldo 2",
+                            titulo = "Pool",
                             url = url3,
-                            onUrl = { url3 = it; poolsDirty = true },
+                            onUrl = { url3 = it },
                             worker = wk3,
-                            onWorker = { wk3 = it; poolsDirty = true },
+                            onWorker = { wk3 = it },
                             pass = pw3,
-                            onPass = { pw3 = it; poolsDirty = true },
+                            onPass = { pw3 = it },
                             poolInfo = pools.getOrNull(2),
                             palette = palette,
                             onCopy = { txt -> copyText(txt, "Copiado al portapapeles") }
                         )
 
                         Button(
-                            onClick = {
-                                poolsDirty = false
-                                executeCommand(
-                                    "guardar_pools",
-                                    mapOf(
-                                        "url1" to url1.trim(), "worker1" to wk1.trim(), "pass1" to pw1.trim().ifEmpty { "123" },
-                                        "url2" to url2.trim(), "worker2" to wk2.trim(), "pass2" to pw2.trim().ifEmpty { "123" },
-                                        "url3" to url3.trim(), "worker3" to wk3.trim(), "pass3" to pw3.trim().ifEmpty { "123" }
-                                    )
-                                )
-                            },
+                            onClick = { guardarPoolsDesdeTarjeta() },
                             enabled = !sendingCmd,
                             modifier = Modifier.fillMaxWidth().height(42.dp),
                             shape = RoundedCornerShape(9.dp),
-                            colors = ButtonDefaults.buttonColors(containerColor = palette.blue)
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = if (poolsChanged) palette.blue else palette.wellDeep
+                            )
                         ) {
+                            MgVectorIcon(icon = MgIconType.SAVE, tint = if (poolsChanged) Color.White else palette.textSec, size = 14.dp)
+                            Spacer(modifier = Modifier.width(6.dp))
                             Text(
-                                text = if (poolsDirty) "Guardar Cambios Pendientes" else "Guardar Todos los Pools",
-                                color = Color.White,
+                                text = if (poolsChanged) "Guardar Cambios Pendientes" else "Guardar Todos los Pools",
+                                color = if (poolsChanged) Color.White else palette.textSec,
                                 fontSize = 12.5.sp,
                                 fontWeight = FontWeight.Bold
                             )
@@ -1230,7 +1332,28 @@ fun MinerDetailNativeScreen(
                             }
                         }
                         InfoPairRow("Eficiencia", "$efi $unEfi", palette, valueColor = palette.purple)
-                        InfoPairRow(if (isHydroCooling) "Refrigeración Hydro" else "Ventiladores", fans, palette, valueColor = palette.textMain)
+                        if (isHydroCooling) {
+                            val hydroSp = parseHydroTemps(fans)
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                                    Text("Refrigeración Hydro", color = palette.textMuted, fontSize = 12.sp)
+                                    MgVectorIcon(icon = MgIconType.WATER_DROP, tint = palette.cyan, size = 12.dp)
+                                }
+                                Text(
+                                    text = if (hydroSp != null) "Entrada ${hydroSp.first} / Salida ${hydroSp.second}" else fans,
+                                    color = palette.textMain,
+                                    fontSize = 11.5.sp,
+                                    fontWeight = FontWeight.SemiBold,
+                                    fontFamily = FontFamily.Monospace
+                                )
+                            }
+                        } else {
+                            InfoPairRow("Ventiladores", fans, palette, valueColor = palette.textMain)
+                        }
                         Row(
                             modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
                             horizontalArrangement = Arrangement.SpaceBetween,
@@ -1752,6 +1875,7 @@ private fun InlinePoolEditorCard(
     onPass: (String) -> Unit,
     poolInfo: PoolInfo?,
     palette: MgPalette,
+    workerSuggestions: List<String> = emptyList(),
     onCopy: (String) -> Unit
 ) {
     val alive = poolInfo?.status?.equals("Alive", ignoreCase = true) == true || poolInfo?.status?.equals("Active", ignoreCase = true) == true
@@ -1824,7 +1948,32 @@ private fun InlinePoolEditorCard(
 
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             ProInputField(worker, onWorker, "Cuenta.001", palette, "Worker", modifier = Modifier.weight(1.45f))
-            ProInputField(pass, onPass, "123", palette, "Pass", modifier = Modifier.weight(0.55f))
+            ProInputField(pass, onPass, "x", palette, "Pass", modifier = Modifier.weight(0.55f))
+        }
+
+        if (workerSuggestions.isNotEmpty()) {
+            Row(
+                modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                workerSuggestions.forEach { sug ->
+                    val isSame = worker.trim().equals(sug, ignoreCase = true)
+                    Text(
+                        text = if (isSame) "✓ $sug" else "Usar $sug (libre)",
+                        color = if (isSame) palette.green else palette.cyan,
+                        fontSize = 10.sp,
+                        fontWeight = FontWeight.Bold,
+                        fontFamily = FontFamily.Monospace,
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(999.dp))
+                            .background(if (isSame) palette.green.copy(alpha = 0.14f) else palette.card)
+                            .border(1.dp, if (isSame) palette.green else palette.cyan.copy(alpha = 0.4f), RoundedCornerShape(999.dp))
+                            .clickable { onWorker(sug) }
+                            .padding(horizontal = 8.dp, vertical = 3.dp)
+                    )
+                }
+            }
         }
     }
 }

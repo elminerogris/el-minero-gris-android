@@ -92,9 +92,9 @@ fun AlertasWatchdogNativeScreen(
         item {
             PageHeaderBanner(
                 icon = MgIconType.SHIELD,
-                title = "Alertas & Automatización",
-                subtitle = "Watchdog 24/7, cortes térmicos y Telegram",
-                badgeText = if (config.wdActivo || config.protActivo) "Protección ON" else "En espera",
+                title = "Alertas",
+                subtitle = "Watchdog 24/7, térmica y Telegram",
+                badgeText = if (config.wdActivo || config.protActivo) "Protegido" else "En espera",
                 badgeColor = if (config.wdActivo || config.protActivo) palette.green else palette.amber,
                 palette = palette,
                 trailing = {
@@ -107,12 +107,37 @@ fun AlertasWatchdogNativeScreen(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .horizontalScroll(rememberScrollState()),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    .clip(RoundedCornerShape(10.dp))
+                    .background(palette.card)
+                    .border(1.dp, palette.border, RoundedCornerShape(10.dp))
+                    .padding(4.dp),
+                horizontalArrangement = Arrangement.spacedBy(4.dp)
             ) {
-                FilterPill("Eventos (${alertas.size})", subTab == 0, palette) { subTab = 0 }
-                FilterPill("Watchdog & Térmico", subTab == 1, palette) { subTab = 1 }
-                FilterPill("Telegram & Tarifa Pico", subTab == 2, palette) { subTab = 2 }
+                listOf(
+                    0 to "Eventos (${alertas.size})",
+                    1 to "Watchdog",
+                    2 to "Telegram"
+                ).forEach { (idxTab, lblTab) ->
+                    val act = subTab == idxTab
+                    Box(
+                        modifier = Modifier
+                            .weight(1f)
+                            .clip(RoundedCornerShape(7.dp))
+                            .background(if (act) palette.blue else Color.Transparent)
+                            .clickable { subTab = idxTab }
+                            .padding(vertical = 8.dp, horizontal = 4.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(
+                            text = lblTab,
+                            color = if (act) Color.White else palette.textMuted,
+                            fontSize = 11.5.sp,
+                            fontWeight = if (act) FontWeight.Bold else FontWeight.SemiBold,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                }
             }
         }
 
@@ -356,12 +381,16 @@ fun AlertasWatchdogNativeScreen(
                             palette = palette
                         )
                     }
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        FilterPill("Modo Bajo (Low)", config.curtAccion == "profile|low", palette, palette.cyan) {
-                            config = config.copy(curtAccion = "profile|low")
+                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Box(modifier = Modifier.weight(1f)) {
+                            FilterPill("Modo Bajo (Low)", config.curtAccion == "profile|low", palette, palette.cyan) {
+                                config = config.copy(curtAccion = "profile|low")
+                            }
                         }
-                        FilterPill("Modo Reposo (Sleep)", config.curtAccion == "sleep", palette, palette.amber) {
-                            config = config.copy(curtAccion = "sleep")
+                        Box(modifier = Modifier.weight(1f)) {
+                            FilterPill("Modo Reposo (Sleep)", config.curtAccion == "sleep", palette, palette.amber) {
+                                config = config.copy(curtAccion = "sleep")
+                            }
                         }
                     }
                 }
@@ -383,246 +412,7 @@ fun AlertasWatchdogNativeScreen(
     }
 }
 
-@Composable
-fun CuentaAjustesModal(
-    palette: MgPalette,
-    isLightTheme: Boolean,
-    apiKey: String,
-    usuario: UsuarioInfo,
-    minerosTotal: Int,
-    onDismiss: () -> Unit,
-    onToggleTheme: () -> Unit,
-    onSaved: () -> Unit,
-    onOpenWebPage: (String) -> Unit,
-    onCheckUpdate: () -> Unit = {},
-    onLogout: () -> Unit,
-    onShowToast: (String) -> Unit
-) {
-    var tarifaTxt by remember(usuario.tarifaKwh) { mutableStateOf(String.format(Locale.US, "%.4f", usuario.tarifaKwh).trimEnd('0').trimEnd('.')) }
-    var poolTxt by remember(usuario.comisionPool) { mutableStateOf(String.format(Locale.US, "%.2f", usuario.comisionPool).trimEnd('0').trimEnd('.')) }
-    var minerUserTxt by remember(usuario.minerUser) { mutableStateOf(usuario.minerUser.ifEmpty { "root" }) }
-    var minerPassTxt by remember { mutableStateOf("") }
-    var saving by remember { mutableStateOf(false) }
-    val clipboard = LocalClipboardManager.current
-    val scope = rememberCoroutineScope()
-
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        containerColor = palette.card,
-        title = {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    MgVectorIcon(icon = MgIconType.SETTINGS, tint = palette.cyan, size = 18.dp)
-                    Text("Cuenta y Ajustes", color = palette.textMain, fontSize = 16.sp, fontWeight = FontWeight.Bold)
-                }
-                VectorActionPill(icon = MgIconType.CLOSE, palette = palette, onClick = onDismiss)
-            }
-        },
-        text = {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .heightIn(max = 480.dp)
-                    .verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clip(RoundedCornerShape(10.dp))
-                        .background(palette.well)
-                        .border(1.dp, palette.border, RoundedCornerShape(10.dp))
-                        .padding(12.dp),
-                    verticalArrangement = Arrangement.spacedBy(4.dp)
-                ) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Text("@${usuario.username}", color = palette.textMain, fontSize = 15.sp, fontWeight = FontWeight.Bold)
-                        StatusPillBadge(
-                            text = usuario.plan,
-                            color = if (usuario.esPro) palette.green else palette.cyan,
-                            showDot = false
-                        )
-                    }
-                    Text(
-                        "Equipos: $minerosTotal / ${if (usuario.limiteEfectivo <= 0) "Ilimitados" else usuario.limiteEfectivo}",
-                        color = palette.textMuted,
-                        fontSize = 11.5.sp
-                    )
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clip(RoundedCornerShape(8.dp))
-                            .background(palette.wellDeep)
-                            .clickable {
-                                clipboard.setText(AnnotatedString(apiKey))
-                                onShowToast("API Key copiada")
-                            }
-                            .padding(horizontal = 10.dp, vertical = 6.dp),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Text(
-                            text = "API: ${apiKey.take(10)}••••",
-                            color = palette.cyan,
-                            fontSize = 11.sp,
-                            fontFamily = FontFamily.Monospace
-                        )
-                        Text("Copiar", color = palette.textMuted, fontSize = 11.sp, fontWeight = FontWeight.Bold)
-                    }
-                }
-
-                ProSwitchRow(
-                    title = if (isLightTheme) "Tema Claro Activo" else "Tema Oscuro Activo",
-                    subtitle = "Cambia la apariencia de toda la app",
-                    checked = isLightTheme,
-                    palette = palette
-                ) { onToggleTheme() }
-
-                Text("PARÁMETROS DE RENTABILIDAD & ASIC", color = palette.textMuted, fontSize = 10.5.sp, fontWeight = FontWeight.Bold)
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    ProInputField(
-                        modifier = Modifier.weight(1f),
-                        value = tarifaTxt,
-                        onValueChange = { tarifaTxt = it },
-                        placeholder = "0.06",
-                        label = "Tarifa USD/kWh",
-                        keyboardType = KeyboardType.Decimal,
-                        palette = palette
-                    )
-                    ProInputField(
-                        modifier = Modifier.weight(1f),
-                        value = poolTxt,
-                        onValueChange = { poolTxt = it },
-                        placeholder = "1.0",
-                        label = "Pool Fee %",
-                        keyboardType = KeyboardType.Decimal,
-                        palette = palette
-                    )
-                }
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    ProInputField(
-                        modifier = Modifier.weight(1f),
-                        value = minerUserTxt,
-                        onValueChange = { minerUserTxt = it },
-                        placeholder = "root",
-                        label = "Usuario ASIC",
-                        palette = palette
-                    )
-                    ProInputField(
-                        modifier = Modifier.weight(1f),
-                        value = minerPassTxt,
-                        onValueChange = { minerPassTxt = it },
-                        placeholder = "(sin cambio)",
-                        label = "Clave ASIC",
-                        isPassword = true,
-                        palette = palette
-                    )
-                }
-
-                Button(
-                    onClick = {
-                        if (saving) return@Button
-                        scope.launch {
-                            saving = true
-                            val res = AppApiClient.saveTarifaAndSettings(
-                                apiKey = apiKey,
-                                tarifaKwh = tarifaTxt.replace(',', '.').toDoubleOrNull(),
-                                comisionPool = poolTxt.replace(',', '.').toDoubleOrNull(),
-                                minerUser = minerUserTxt.trim(),
-                                minerPass = minerPassTxt.trim()
-                            )
-                            saving = false
-                            onShowToast(if (res.ok) (res.data ?: "Guardado") else (res.errorMsg ?: "Error"))
-                            if (res.ok) onSaved()
-                        }
-                    },
-                    enabled = !saving,
-                    modifier = Modifier.fillMaxWidth().height(40.dp),
-                    shape = RoundedCornerShape(9.dp),
-                    colors = ButtonDefaults.buttonColors(containerColor = palette.blue)
-                ) {
-                    Text(if (saving) "Guardando..." else "Guardar Ajustes", color = Color.White, fontSize = 12.5.sp, fontWeight = FontWeight.Bold)
-                }
-
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clip(RoundedCornerShape(9.dp))
-                        .background(palette.blue.copy(alpha = 0.14f))
-                        .border(1.dp, palette.blue.copy(alpha = 0.35f), RoundedCornerShape(9.dp))
-                        .clickable {
-                            onDismiss()
-                            onCheckUpdate()
-                        }
-                        .padding(horizontal = 12.dp, vertical = 10.dp),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text(
-                        text = "Buscar actualizaciones (v${BuildConfig.VERSION_NAME})",
-                        color = palette.cyan,
-                        fontSize = 12.5.sp,
-                        fontWeight = FontWeight.Bold
-                    )
-                    MgVectorIcon(icon = MgIconType.REFRESH, tint = palette.cyan, size = 15.dp)
-                }
-
-                Text("MÓDULOS WEB AVANZADOS", color = palette.textMuted, fontSize = 10.5.sp, fontWeight = FontWeight.Bold)
-                val itemsWeb = buildList {
-                    if (!BuildConfig.ES_GOOGLE_PLAY) add("Plan Pro y Facturación" to "/plan")
-                    add("Racks y Posiciones" to "/racks")
-                    add("Enlaces de Hosting" to "/hosting")
-                    add("Firmware OTA" to "/firmware")
-                    add("Técnicos y Permisos" to "/tecnicos")
-                    add("Dispositivos Seguros y 2FA" to "/ajustes")
-                    if (usuario.username.equals("Admin", ignoreCase = true)) add("Panel Administrador" to "/admin")
-                    add("Política de Privacidad" to "/privacidad")
-                    add("Términos de Uso" to "/terminos")
-                }
-                itemsWeb.forEach { (titulo, ruta) ->
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clip(RoundedCornerShape(9.dp))
-                            .background(palette.well)
-                            .border(1.dp, palette.borderSubtle, RoundedCornerShape(9.dp))
-                            .clickable {
-                                onDismiss()
-                                onOpenWebPage(ruta)
-                            }
-                            .padding(horizontal = 12.dp, vertical = 10.dp),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Text(titulo, color = palette.textMain, fontSize = 12.5.sp, fontWeight = FontWeight.Medium)
-                        MgVectorIcon(icon = MgIconType.CHEVRON_RIGHT, tint = palette.cyan, size = 15.dp)
-                    }
-                }
-            }
-        },
-        confirmButton = {
-            TextButton(onClick = {
-                onDismiss()
-                onLogout()
-            }) {
-                Text("Cerrar sesión", color = palette.red, fontWeight = FontWeight.Bold)
-            }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss) {
-                Text("Cerrar", color = palette.textMuted)
-            }
-        }
-    )
-}
+// CuentaAjustesModal integrada directamente en CuentaTabScreen (MinerGrisAppUI.kt)
 
 @Composable
 fun SmartScannerModal(
@@ -650,6 +440,7 @@ fun SmartScannerModal(
     val authErrMap = remember { mutableStateMapOf<String, String>() }
     val credOkMap = remember { mutableStateMapOf<String, Boolean>() }
     val ledBlinkSet = remember { mutableStateMapOf<String, Boolean>() }
+    val expandedCredsSet = remember { mutableStateMapOf<String, Boolean>() }
     val collapsedGroups = remember { mutableStateMapOf<String, Boolean>() }
     val scope = rememberCoroutineScope()
 
@@ -1089,7 +880,6 @@ fun SmartScannerModal(
                                 val authErrInGroup = filteredMiners.count { authErrMap.containsKey(itemKey(it)) }
 
                                 item(key = "grp_card_${g.farmId}") {
-                                    val tblScroll = rememberScrollState()
                                     Column(
                                         modifier = Modifier
                                             .fillMaxWidth()
@@ -1097,7 +887,7 @@ fun SmartScannerModal(
                                             .background(palette.card)
                                             .border(1.dp, palette.border, RoundedCornerShape(12.dp))
                                     ) {
-                                        // Header azul degradado igual a .scan-group-hdr
+                                        // Header azul degradado limpio sin deslizador horizontal
                                         Row(
                                             modifier = Modifier
                                                 .fillMaxWidth()
@@ -1151,73 +941,38 @@ fun SmartScannerModal(
                                                     StatusPillBadge("🔒 $authErrInGroup", palette.red, showDot = false)
                                                 }
                                             }
-                                            Row(horizontalArrangement = Arrangement.spacedBy(5.dp), verticalAlignment = Alignment.CenterVertically) {
-                                                if (!isCollapsed) {
-                                                    Text(
-                                                        text = "Desliza →",
-                                                        color = Color(0xFF7DD3FC),
-                                                        fontSize = 9.5.sp,
-                                                        fontWeight = FontWeight.Bold,
-                                                        modifier = Modifier
-                                                            .clip(RoundedCornerShape(999.dp))
-                                                            .background(Color(0xFF38BDF8).copy(alpha = 0.14f))
-                                                            .border(1.dp, Color(0xFF38BDF8).copy(alpha = 0.35f), RoundedCornerShape(999.dp))
-                                                            .clickable {
-                                                                scope.launch {
-                                                                    tblScroll.animateScrollTo((tblScroll.value + 320).coerceAtMost(tblScroll.maxValue))
-                                                                }
-                                                            }
-                                                            .padding(horizontal = 7.dp, vertical = 3.dp)
-                                                    )
-                                                }
-                                                if (pendInGroup.isNotEmpty()) {
-                                                    Text(
-                                                        text = "+ Nuevos (${pendInGroup.size})",
-                                                        color = Color(0xFF34D399),
-                                                        fontSize = 10.sp,
-                                                        fontWeight = FontWeight.ExtraBold,
-                                                        modifier = Modifier
-                                                            .clip(RoundedCornerShape(6.dp))
-                                                            .background(Color(0xFF10B981).copy(alpha = 0.18f))
-                                                            .border(1.dp, Color(0xFF10B981).copy(alpha = 0.48f), RoundedCornerShape(6.dp))
-                                                            .clickable { handleAddBatch(pendInGroup, "GRP_${g.farmId}") }
-                                                            .padding(horizontal = 7.dp, vertical = 3.dp)
-                                                    )
-                                                }
+                                            if (pendInGroup.isNotEmpty()) {
+                                                Text(
+                                                    text = "+ Nuevos (${pendInGroup.size})",
+                                                    color = Color(0xFF34D399),
+                                                    fontSize = 10.sp,
+                                                    fontWeight = FontWeight.ExtraBold,
+                                                    modifier = Modifier
+                                                        .clip(RoundedCornerShape(6.dp))
+                                                        .background(Color(0xFF10B981).copy(alpha = 0.18f))
+                                                        .border(1.dp, Color(0xFF10B981).copy(alpha = 0.48f), RoundedCornerShape(6.dp))
+                                                        .clickable { handleAddBatch(pendInGroup, "GRP_${g.farmId}") }
+                                                        .padding(horizontal = 7.dp, vertical = 3.dp)
+                                                )
                                             }
                                         }
 
                                         if (!isCollapsed) {
-                                            // Tabla horizontal idéntica a _escaner_red.html (.scan-table-responsive)
-                                            Column(
-                                                modifier = Modifier
-                                                    .fillMaxWidth()
-                                                    .horizontalScroll(tblScroll)
-                                            ) {
-                                                // Cabecera de tabla
-                                                Row(
+                                            if (filteredMiners.isEmpty()) {
+                                                Text(
+                                                    "Sin ASICs detectados en esta red.",
+                                                    color = palette.textMuted,
+                                                    fontSize = 11.5.sp,
+                                                    modifier = Modifier.padding(14.dp)
+                                                )
+                                            } else {
+                                                Column(
                                                     modifier = Modifier
-                                                        .background(Color(0xFF0F172A))
-                                                        .padding(horizontal = 10.dp, vertical = 7.dp),
-                                                    verticalAlignment = Alignment.CenterVertically
+                                                        .fillMaxWidth()
+                                                        .padding(10.dp),
+                                                    verticalArrangement = Arrangement.spacedBy(8.dp)
                                                 ) {
-                                                    Text("EQUIPO / MODELO", color = Color(0xFF94A3B8), fontSize = 9.5.sp, fontWeight = FontWeight.Bold, modifier = Modifier.width(142.dp))
-                                                    Text("IP", color = Color(0xFF94A3B8), fontSize = 9.5.sp, fontWeight = FontWeight.Bold, modifier = Modifier.width(108.dp))
-                                                    Text("ID", color = Color(0xFF94A3B8), fontSize = 9.5.sp, fontWeight = FontWeight.Bold, modifier = Modifier.width(96.dp))
-                                                    Text("USUARIO / CONTRASEÑA", color = Color(0xFF94A3B8), fontSize = 9.5.sp, fontWeight = FontWeight.Bold, modifier = Modifier.width(205.dp))
-                                                    Text("ACCIONES", color = Color(0xFF94A3B8), fontSize = 9.5.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.End, modifier = Modifier.width(156.dp))
-                                                }
-                                                Box(modifier = Modifier.width(707.dp).height(1.dp).background(Color(0x14FFFFFF)))
-
-                                                if (filteredMiners.isEmpty()) {
-                                                    Text(
-                                                        "Sin ASICs detectados en esta red.",
-                                                        color = Color(0xFF94A3B8),
-                                                        fontSize = 11.5.sp,
-                                                        modifier = Modifier.padding(14.dp)
-                                                    )
-                                                } else {
-                                                    filteredMiners.forEachIndexed { rIdx, m ->
+                                                    filteredMiners.forEach { m ->
                                                         val k = itemKey(m)
                                                         val currNom = customNombres[k] ?: m.nombre
                                                         val currUser = credUsers[k] ?: m.credUser.ifEmpty { "root" }
@@ -1226,211 +981,212 @@ fun SmartScannerModal(
                                                         val isLedOn = ledBlinkSet[k] == true
                                                         val isBusy = busyKey == k
                                                         val isTestingCred = busyKey == "TEST_$k"
+                                                        val showCreds = (authErr != null) || (expandedCredsSet[k] == true)
 
-                                                        val rowBg = when {
-                                                            authErr != null -> Color(0x21EF4444)
-                                                            rIdx % 2 == 1 -> palette.well.copy(alpha = 0.4f)
-                                                            else -> Color.Transparent
-                                                        }
-
-                                                        Row(
+                                                        Column(
                                                             modifier = Modifier
-                                                                .background(rowBg)
-                                                                .then(
-                                                                    if (authErr != null) Modifier.border(1.dp, Color(0x47EF4444))
-                                                                    else Modifier
+                                                                .fillMaxWidth()
+                                                                .clip(RoundedCornerShape(9.dp))
+                                                                .background(if (authErr != null) Color(0x1FEF4444) else palette.well)
+                                                                .border(
+                                                                    1.dp,
+                                                                    if (authErr != null) Color(0x85F87171) else palette.borderSubtle,
+                                                                    RoundedCornerShape(9.dp)
                                                                 )
-                                                                .padding(horizontal = 10.dp, vertical = 7.dp),
-                                                            verticalAlignment = Alignment.CenterVertically
+                                                                .padding(10.dp),
+                                                            verticalArrangement = Arrangement.spacedBy(7.dp)
                                                         ) {
-                                                            // Col 1: Equipo / Modelo + Auth Badge
-                                                            Column(modifier = Modifier.width(142.dp).padding(end = 6.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                                                                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                                                            // Fila 1: Modelo + TH/°C a la izq | IP + LED a la der
+                                                            Row(
+                                                                modifier = Modifier.fillMaxWidth(),
+                                                                horizontalArrangement = Arrangement.SpaceBetween,
+                                                                verticalAlignment = Alignment.CenterVertically
+                                                            ) {
+                                                                Row(
+                                                                    modifier = Modifier.weight(1f),
+                                                                    verticalAlignment = Alignment.CenterVertically,
+                                                                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                                                ) {
                                                                     MgVectorIcon(
                                                                         MgIconType.CHIP,
-                                                                        tint = if (authErr != null) Color(0xFFF87171) else Color(0xFF10B981),
+                                                                        tint = if (authErr != null) Color(0xFFF87171) else palette.green,
                                                                         size = 14.dp
                                                                     )
-                                                                    Text(
-                                                                        m.modelo.ifEmpty { "ASIC Miner" },
-                                                                        color = if (authErr != null) Color(0xFFFECACA) else palette.textMain,
-                                                                        fontSize = 11.5.sp,
-                                                                        fontWeight = FontWeight.Bold,
-                                                                        maxLines = 1,
-                                                                        overflow = TextOverflow.Ellipsis
-                                                                    )
+                                                                    Column(modifier = Modifier.weight(1f)) {
+                                                                        Text(
+                                                                            m.modelo.ifEmpty { "ASIC Miner" },
+                                                                            color = if (authErr != null) Color(0xFFFECACA) else palette.textMain,
+                                                                            fontSize = 12.sp,
+                                                                            fontWeight = FontWeight.Bold,
+                                                                            maxLines = 1,
+                                                                            overflow = TextOverflow.Ellipsis
+                                                                        )
+                                                                        Text(
+                                                                            "${String.format(Locale.US, "%.1f", m.hashrate)} TH · ${m.tempMax}°C",
+                                                                            color = palette.textMuted,
+                                                                            fontSize = 10.sp,
+                                                                            fontFamily = FontFamily.Monospace
+                                                                        )
+                                                                    }
                                                                 }
-                                                                Text(
-                                                                    "${String.format(Locale.US, "%.1f", m.hashrate)} TH · ${m.tempMax}°C",
-                                                                    color = palette.textMuted,
-                                                                    fontSize = 9.5.sp,
-                                                                    fontFamily = FontFamily.Monospace
-                                                                )
-                                                                if (authErr != null) {
+                                                                Row(
+                                                                    horizontalArrangement = Arrangement.spacedBy(5.dp),
+                                                                    verticalAlignment = Alignment.CenterVertically
+                                                                ) {
                                                                     Text(
-                                                                        "🔒 $authErr",
-                                                                        color = Color(0xFFFECACA),
-                                                                        fontSize = 9.sp,
+                                                                        m.ip,
+                                                                        color = if (authErr != null) Color(0xFFFCA5A5) else palette.cyan,
+                                                                        fontSize = 10.5.sp,
                                                                         fontWeight = FontWeight.Bold,
+                                                                        fontFamily = FontFamily.Monospace,
                                                                         modifier = Modifier
-                                                                            .clip(RoundedCornerShape(4.dp))
-                                                                            .background(Color(0x38EF4444))
-                                                                            .border(1.dp, Color(0x85F87171), RoundedCornerShape(4.dp))
-                                                                            .padding(horizontal = 5.dp, vertical = 1.dp)
+                                                                            .clip(RoundedCornerShape(5.dp))
+                                                                            .background(palette.wellDeep)
+                                                                            .border(1.dp, palette.borderSubtle, RoundedCornerShape(5.dp))
+                                                                            .padding(horizontal = 6.dp, vertical = 3.dp)
                                                                     )
+                                                                    Box(
+                                                                        modifier = Modifier
+                                                                            .clip(RoundedCornerShape(6.dp))
+                                                                            .background(if (isLedOn) palette.cyan.copy(alpha = 0.20f) else palette.wellDeep)
+                                                                            .border(1.dp, if (isLedOn) palette.cyan else palette.border, RoundedCornerShape(6.dp))
+                                                                            .clickable {
+                                                                                val nextLed = !isLedOn
+                                                                                ledBlinkSet[k] = nextLed
+                                                                                scope.launch {
+                                                                                    val br = AppApiClient.blinkScannedMiner(apiKey, m.ip, m.agentId, nextLed)
+                                                                                    onShowToast(
+                                                                                        if (br.ok) (if (nextLed) "LED ON en ${m.ip}" else "LED OFF en ${m.ip}")
+                                                                                        else (br.errorMsg ?: "Error LED")
+                                                                                    )
+                                                                                }
+                                                                            }
+                                                                            .padding(6.dp)
+                                                                    ) {
+                                                                        MgVectorIcon(MgIconType.LED, tint = if (isLedOn) palette.gold else palette.textMuted, size = 13.dp)
+                                                                    }
                                                                 }
                                                             }
 
-                                                            // Col 2: IP Box
-                                                            Box(modifier = Modifier.width(108.dp).padding(end = 6.dp)) {
-                                                                Text(
-                                                                    m.ip,
-                                                                    color = if (authErr != null) Color(0xFFFCA5A5) else Color(0xFF38BDF8),
-                                                                    fontSize = 11.sp,
-                                                                    fontWeight = FontWeight.Bold,
-                                                                    fontFamily = FontFamily.Monospace,
-                                                                    modifier = Modifier
-                                                                        .clip(RoundedCornerShape(5.dp))
-                                                                        .background(palette.wellDeep)
-                                                                        .border(1.dp, palette.borderSubtle, RoundedCornerShape(5.dp))
-                                                                        .padding(horizontal = 6.dp, vertical = 4.dp)
-                                                                )
-                                                            }
-
-                                                            // Col 3: ID editable inline (max 15 chars)
-                                                            Box(modifier = Modifier.width(96.dp).padding(end = 6.dp)) {
+                                                            // Fila 2: ID editable + botón clave opcional + Añadir/Añadido
+                                                            Row(
+                                                                modifier = Modifier.fillMaxWidth(),
+                                                                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                                                verticalAlignment = Alignment.CenterVertically
+                                                            ) {
                                                                 ScanCompactField(
                                                                     value = currNom,
                                                                     onValueChange = { customNombres[k] = it.take(15) },
-                                                                    placeholder = "ID",
-                                                                    palette = palette
-                                                                )
-                                                            }
-
-                                                            // Col 4: Usuario + Contraseña + Probar inline
-                                                            Row(
-                                                                modifier = Modifier.width(205.dp).padding(end = 6.dp),
-                                                                horizontalArrangement = Arrangement.spacedBy(4.dp),
-                                                                verticalAlignment = Alignment.CenterVertically
-                                                            ) {
-                                                                ScanCompactField(
-                                                                    value = currUser,
-                                                                    onValueChange = {
-                                                                        credUsers[k] = it.take(40)
-                                                                        authErrMap.remove(k)
-                                                                        credOkMap.remove(k)
-                                                                    },
-                                                                    placeholder = "root",
+                                                                    placeholder = "Nombre / ID",
                                                                     palette = palette,
-                                                                    modifier = Modifier.weight(0.85f)
-                                                                )
-                                                                ScanCompactField(
-                                                                    value = currPass,
-                                                                    onValueChange = {
-                                                                        credPasses[k] = it.take(80)
-                                                                        authErrMap.remove(k)
-                                                                        credOkMap.remove(k)
-                                                                    },
-                                                                    placeholder = "root",
-                                                                    palette = palette,
-                                                                    isError = authErr != null,
                                                                     modifier = Modifier.weight(1f)
                                                                 )
-                                                                Text(
-                                                                    text = if (isTestingCred) "..." else if (credOkMap[k] == true) "✓" else "Probar",
-                                                                    color = if (credOkMap[k] == true) palette.green else if (authErr != null) Color(0xFFFCA5A5) else palette.cyan,
-                                                                    fontSize = 10.sp,
-                                                                    fontWeight = FontWeight.Bold,
+                                                                Box(
                                                                     modifier = Modifier
+                                                                        .height(29.dp)
                                                                         .clip(RoundedCornerShape(6.dp))
-                                                                        .background(palette.wellDeep)
-                                                                        .border(
-                                                                            1.dp,
-                                                                            if (credOkMap[k] == true) palette.green else if (authErr != null) palette.red else palette.border,
-                                                                            RoundedCornerShape(6.dp)
-                                                                        )
-                                                                        .clickable(enabled = !isTestingCred) {
-                                                                            if (busyKey.isNotEmpty()) return@clickable
-                                                                            scope.launch {
-                                                                                busyKey = "TEST_$k"
-                                                                                val tr = AppApiClient.testScannerCredentials(
-                                                                                    apiKey, m.ip, m.farmId, m.agentId, currUser, currPass
-                                                                                )
-                                                                                busyKey = ""
-                                                                                if (tr.ok) {
-                                                                                    authErrMap.remove(k)
-                                                                                    credOkMap[k] = true
-                                                                                    onShowToast(tr.data ?: "Acceso correcto en ${m.ip}")
-                                                                                } else {
-                                                                                    authErrMap[k] = tr.errorMsg ?: "Clave incorrecta"
-                                                                                    credOkMap.remove(k)
-                                                                                    onShowToast(tr.errorMsg ?: "Clave incorrecta para ${m.ip}")
-                                                                                }
-                                                                            }
-                                                                        }
-                                                                        .padding(horizontal = 6.dp, vertical = 5.dp)
-                                                                )
-                                                            }
-
-                                                            // Col 5: LED + Agregar / Añadido
-                                                            Row(
-                                                                modifier = Modifier.width(156.dp),
-                                                                horizontalArrangement = Arrangement.spacedBy(5.dp, Alignment.End),
-                                                                verticalAlignment = Alignment.CenterVertically
-                                                            ) {
-                                                                Text(
-                                                                    text = if (isLedOn) "💡 ON" else "💡 LED",
-                                                                    color = if (isLedOn) Color(0xFF38BDF8) else palette.textMain,
-                                                                    fontSize = 10.sp,
-                                                                    fontWeight = FontWeight.Bold,
-                                                                    modifier = Modifier
-                                                                        .clip(RoundedCornerShape(6.dp))
-                                                                        .background(if (isLedOn) Color(0x2438BDF8) else palette.wellDeep)
-                                                                        .border(1.dp, if (isLedOn) Color(0xFF38BDF8) else palette.border, RoundedCornerShape(6.dp))
-                                                                        .clickable {
-                                                                            val nextLed = !isLedOn
-                                                                            ledBlinkSet[k] = nextLed
-                                                                            scope.launch {
-                                                                                val br = AppApiClient.blinkScannedMiner(apiKey, m.ip, m.agentId, nextLed)
-                                                                                onShowToast(
-                                                                                    if (br.ok) (if (nextLed) "LED activado en ${m.ip}" else "LED apagado en ${m.ip}")
-                                                                                    else (br.errorMsg ?: "Error LED")
-                                                                                )
-                                                                            }
-                                                                        }
-                                                                        .padding(horizontal = 7.dp, vertical = 6.dp)
-                                                                )
-
+                                                                        .background(if (showCreds) palette.blue.copy(alpha = 0.16f) else palette.wellDeep)
+                                                                        .border(1.dp, if (authErr != null) palette.red else palette.border, RoundedCornerShape(6.dp))
+                                                                        .clickable { expandedCredsSet[k] = !showCreds }
+                                                                        .padding(horizontal = 8.dp),
+                                                                    contentAlignment = Alignment.Center
+                                                                ) {
+                                                                    MgVectorIcon(MgIconType.LOCK, tint = if (authErr != null) palette.red else palette.textMuted, size = 13.dp)
+                                                                }
                                                                 if (m.yaAgregado) {
                                                                     Text(
                                                                         text = if (isBusy) "..." else "✓ Añadido",
                                                                         color = Color(0xFF34D399),
-                                                                        fontSize = 10.5.sp,
+                                                                        fontSize = 11.sp,
                                                                         fontWeight = FontWeight.Bold,
                                                                         modifier = Modifier
                                                                             .clip(RoundedCornerShape(6.dp))
                                                                             .background(Color(0x2110B981))
                                                                             .border(1.dp, Color(0x8010B981), RoundedCornerShape(6.dp))
                                                                             .clickable(enabled = !isBusy) { handleRemoveOne(m) }
-                                                                            .padding(horizontal = 8.dp, vertical = 6.dp)
+                                                                            .padding(horizontal = 10.dp, vertical = 6.dp)
                                                                     )
                                                                 } else {
                                                                     Text(
                                                                         text = if (isBusy) "..." else "+ Agregar",
                                                                         color = Color(0xFF062814),
-                                                                        fontSize = 10.5.sp,
+                                                                        fontSize = 11.sp,
                                                                         fontWeight = FontWeight.ExtraBold,
                                                                         modifier = Modifier
                                                                             .clip(RoundedCornerShape(6.dp))
                                                                             .background(Color(0xFF10B981))
                                                                             .clickable(enabled = !isBusy) { handleAddOne(m) }
-                                                                            .padding(horizontal = 9.dp, vertical = 6.dp)
+                                                                            .padding(horizontal = 11.dp, vertical = 6.dp)
                                                                     )
                                                                 }
                                                             }
-                                                        }
-                                                        if (rIdx < filteredMiners.lastIndex) {
-                                                            Box(modifier = Modifier.width(707.dp).height(1.dp).background(Color(0x0DFFFFFF)))
+
+                                                            // Fila 3 (expandible): Usuario / Clave / Probar
+                                                            if (showCreds) {
+                                                                Row(
+                                                                    modifier = Modifier.fillMaxWidth(),
+                                                                    horizontalArrangement = Arrangement.spacedBy(5.dp),
+                                                                    verticalAlignment = Alignment.CenterVertically
+                                                                ) {
+                                                                    ScanCompactField(
+                                                                        value = currUser,
+                                                                        onValueChange = {
+                                                                            credUsers[k] = it.take(40)
+                                                                            authErrMap.remove(k)
+                                                                            credOkMap.remove(k)
+                                                                        },
+                                                                        placeholder = "root",
+                                                                        palette = palette,
+                                                                        modifier = Modifier.weight(0.9f)
+                                                                    )
+                                                                    ScanCompactField(
+                                                                        value = currPass,
+                                                                        onValueChange = {
+                                                                            credPasses[k] = it.take(80)
+                                                                            authErrMap.remove(k)
+                                                                            credOkMap.remove(k)
+                                                                        },
+                                                                        placeholder = "clave",
+                                                                        palette = palette,
+                                                                        isError = authErr != null,
+                                                                        modifier = Modifier.weight(1f)
+                                                                    )
+                                                                    Text(
+                                                                        text = if (isTestingCred) "..." else if (credOkMap[k] == true) "✓ OK" else "Probar",
+                                                                        color = if (credOkMap[k] == true) palette.green else if (authErr != null) Color(0xFFFCA5A5) else palette.cyan,
+                                                                        fontSize = 10.5.sp,
+                                                                        fontWeight = FontWeight.Bold,
+                                                                        modifier = Modifier
+                                                                            .clip(RoundedCornerShape(6.dp))
+                                                                            .background(palette.wellDeep)
+                                                                            .border(
+                                                                                1.dp,
+                                                                                if (credOkMap[k] == true) palette.green else if (authErr != null) palette.red else palette.border,
+                                                                                RoundedCornerShape(6.dp)
+                                                                            )
+                                                                            .clickable(enabled = !isTestingCred) {
+                                                                                if (busyKey.isNotEmpty()) return@clickable
+                                                                                scope.launch {
+                                                                                    busyKey = "TEST_$k"
+                                                                                    val tr = AppApiClient.testScannerCredentials(
+                                                                                        apiKey, m.ip, m.farmId, m.agentId, currUser, currPass
+                                                                                    )
+                                                                                    busyKey = ""
+                                                                                    if (tr.ok) {
+                                                                                        authErrMap.remove(k)
+                                                                                        credOkMap[k] = true
+                                                                                        onShowToast(tr.data ?: "Acceso correcto en ${m.ip}")
+                                                                                    } else {
+                                                                                        authErrMap[k] = tr.errorMsg ?: "Clave incorrecta"
+                                                                                        credOkMap.remove(k)
+                                                                                        onShowToast(tr.errorMsg ?: "Clave incorrecta para ${m.ip}")
+                                                                                    }
+                                                                                }
+                                                                            }
+                                                                            .padding(horizontal = 8.dp, vertical = 6.dp)
+                                                                    )
+                                                                }
+                                                            }
                                                         }
                                                     }
                                                 }

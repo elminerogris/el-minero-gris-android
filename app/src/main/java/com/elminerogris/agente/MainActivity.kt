@@ -1063,8 +1063,21 @@ class MainActivity : AppCompatActivity() {
                     onSelectMiner = { nativeSelectedMinerState.value = it },
                     onToggleTheme = { alternarTemaDesdeNativo() },
                     onLoginSuccess = { resObj -> manejarLoginNativoExitoso(resObj) },
-                    onOpenAgenteLocal = { cambiarVistaAgente(true) },
+                    onOpenAgenteLocal = { nativeTabState.value = AppTab.CUENTA },
                     onToggleAgenteService = { activar -> alternarServicioAgenteNativo(activar) },
+                    onToggleGps = { activar -> alternarGpsDesdeNativo(activar) },
+                    onRequestBatteryShield = { pedirIgnorarBateria() },
+                    onOpenNotificationSettings = { OemPowerHelper.abrirAjustesNotificacionesApp(this@MainActivity) },
+                    onOpenOemSettings = { OemPowerHelper.abrirAjustesFabricante(this@MainActivity) },
+                    onToggleOemAck = {
+                        val prefs = getSharedPreferences("emg_prefs", Context.MODE_PRIVATE)
+                        val ya = prefs.getBoolean(OemPowerHelper.KEY_OEM_ACK, false)
+                        prefs.edit().putBoolean(OemPowerHelper.KEY_OEM_ACK, !ya).apply()
+                        refrescarEstadoCompose()
+                    },
+                    onRunDiagnostics = { ejecutarDiagnosticoRapido() },
+                    onOpenAgentLog = { mostrarHistorialLogDialog() },
+                    onOpenWifiSettings = { startActivity(Intent(Settings.ACTION_WIFI_SETTINGS)) },
                     onOpenWebPage = { ruta -> abrirWebOverlay(ruta) },
                     onCheckUpdate = {
                         UpdateManager.verificarDesdeCompose(this@MainActivity, scope) { msg ->
@@ -1361,6 +1374,9 @@ class MainActivity : AppCompatActivity() {
             switchClima.isChecked = concedido
             actualizandoSwitchInterno = false
             actualizarTodoUI()
+            refrescarEstadoCompose()
+        } else if (requestCode == 101) {
+            refrescarEstadoCompose()
         }
     }
 
@@ -1825,6 +1841,7 @@ class MainActivity : AppCompatActivity() {
         val notifOk = NotificationManagerCompat.from(this).areNotificationsEnabled()
         val perfilOem = OemPowerHelper.obtenerPerfil(this)
         val oemAck = prefs.getBoolean(OemPowerHelper.KEY_OEM_ACK, false) || !perfilOem.requierePasoExtra
+        val gpsOk = prefs.getBoolean("gps_enabled", false)
 
         nativeUserState.value = u
         nativeApiKeyState.value = k
@@ -1836,8 +1853,35 @@ class MainActivity : AppCompatActivity() {
             blindado = batOk && notifOk && oemAck,
             agentId = agId,
             lastSync = lastSync,
-            subnet = sub
+            subnet = sub,
+            gpsEnabled = gpsOk,
+            batteryOk = batOk,
+            notifOk = notifOk,
+            oemAck = oemAck,
+            oemTitle = if (perfilOem.requierePasoExtra) perfilOem.titulo else "",
+            oemSteps = if (perfilOem.requierePasoExtra) perfilOem.instruccion else ""
         )
+    }
+
+    private fun alternarGpsDesdeNativo(activar: Boolean) {
+        val prefs = getSharedPreferences("emg_prefs", Context.MODE_PRIVATE)
+        if (activar) {
+            val tienePerm = ContextCompat.checkSelfPermission(this, Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED ||
+                ContextCompat.checkSelfPermission(this, Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED
+            if (tienePerm) {
+                prefs.edit().putBoolean("gps_enabled", true).apply()
+                refrescarEstadoCompose()
+            } else {
+                ActivityCompat.requestPermissions(
+                    this,
+                    arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION),
+                    102
+                )
+            }
+        } else {
+            prefs.edit().putBoolean("gps_enabled", false).apply()
+            refrescarEstadoCompose()
+        }
     }
 
     private fun alternarTemaDesdeNativo() {
@@ -1966,7 +2010,8 @@ class MainActivity : AppCompatActivity() {
         fun abrirAgente() {
             runOnUiThread {
                 sincronizarSesionDesdeWeb()
-                cambiarVistaAgente(true)
+                nativeTabState.value = AppTab.CUENTA
+                cerrarWebOverlay()
             }
         }
 

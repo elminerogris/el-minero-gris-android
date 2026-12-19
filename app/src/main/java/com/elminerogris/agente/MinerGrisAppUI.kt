@@ -18,7 +18,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
@@ -38,7 +40,7 @@ enum class AppTab(val label: String, val iconType: MgIconType) {
     MINEROS("Mineros", MgIconType.MINERS),
     GRANJAS("Granjas", MgIconType.FARMS),
     ALERTAS("Alertas", MgIconType.ALERTS),
-    AGENTE("Agente", MgIconType.AGENT)
+    CUENTA("Cuenta", MgIconType.USER)
 }
 
 data class AgentLocalSnapshot(
@@ -48,7 +50,13 @@ data class AgentLocalSnapshot(
     val blindado: Boolean = false,
     val agentId: String = "",
     val lastSync: String = "Esperando...",
-    val subnet: String = "192.168.0"
+    val subnet: String = "192.168.0",
+    val gpsEnabled: Boolean = false,
+    val batteryOk: Boolean = false,
+    val notifOk: Boolean = false,
+    val oemAck: Boolean = true,
+    val oemTitle: String = "",
+    val oemSteps: String = ""
 )
 
 @Composable
@@ -66,6 +74,14 @@ fun MinerGrisAppRoot(
     onLoginSuccess: (JSONObject) -> Unit,
     onOpenAgenteLocal: () -> Unit,
     onToggleAgenteService: (Boolean) -> Unit,
+    onToggleGps: (Boolean) -> Unit = {},
+    onRequestBatteryShield: () -> Unit = {},
+    onOpenNotificationSettings: () -> Unit = {},
+    onOpenOemSettings: () -> Unit = {},
+    onToggleOemAck: () -> Unit = {},
+    onRunDiagnostics: () -> Unit = {},
+    onOpenAgentLog: () -> Unit = {},
+    onOpenWifiSettings: () -> Unit = {},
     onOpenWebPage: (String) -> Unit,
     onCheckUpdate: () -> Unit = {},
     onLogout: () -> Unit,
@@ -88,7 +104,6 @@ fun MinerGrisAppRoot(
     var loadingDash by remember { mutableStateOf(false) }
     var networkError by remember { mutableStateOf<String?>(null) }
     var refreshTrigger by remember { mutableIntStateOf(0) }
-    var showSettingsModal by remember { mutableStateOf(false) }
     var showScannerModal by remember { mutableStateOf(false) }
 
     LaunchedEffect(apiKey, refreshTrigger) {
@@ -121,24 +136,6 @@ fun MinerGrisAppRoot(
                 }
             }
         }
-    }
-
-    if (showSettingsModal) {
-        val dashCurr = dashboard ?: AppDashboardData(usuario = UsuarioInfo(username = username))
-        CuentaAjustesModal(
-            palette = p,
-            isLightTheme = isLightTheme,
-            apiKey = apiKey,
-            usuario = dashCurr.usuario,
-            minerosTotal = dashCurr.resumen.total,
-            onDismiss = { showSettingsModal = false },
-            onToggleTheme = onToggleTheme,
-            onSaved = { refreshTrigger++ },
-            onOpenWebPage = onOpenWebPage,
-            onCheckUpdate = onCheckUpdate,
-            onLogout = onLogout,
-            onShowToast = onShowToast
-        )
     }
 
     if (showScannerModal) {
@@ -233,7 +230,7 @@ fun MinerGrisAppRoot(
                         )
                     }
                 }
-                Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                Row(horizontalArrangement = Arrangement.spacedBy(7.dp), verticalAlignment = Alignment.CenterVertically) {
                     Row(
                         modifier = Modifier
                             .clip(RoundedCornerShape(999.dp))
@@ -243,8 +240,8 @@ fun MinerGrisAppRoot(
                                 (if (agentSnapshot.running) p.green else p.amber).copy(alpha = 0.45f),
                                 RoundedCornerShape(999.dp)
                             )
-                            .clickable { onSelectTab(AppTab.AGENTE) }
-                            .padding(horizontal = 8.dp, vertical = 5.dp),
+                            .clickable { onSelectTab(AppTab.CUENTA) }
+                            .padding(horizontal = 9.dp, vertical = 5.dp),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(5.dp)
                     ) {
@@ -267,18 +264,6 @@ fun MinerGrisAppRoot(
                         palette = p,
                         tint = if (loadingDash) p.cyan else p.textMain
                     ) { if (!loadingDash) refreshTrigger++ }
-
-                    VectorActionPill(
-                        icon = if (isLightTheme) MgIconType.MOON else MgIconType.SUN,
-                        palette = p,
-                        tint = if (isLightTheme) p.blue else p.gold
-                    ) { onToggleTheme() }
-
-                    VectorActionPill(
-                        icon = MgIconType.SETTINGS,
-                        palette = p,
-                        tint = p.cyan
-                    ) { showSettingsModal = true }
                 }
             }
         },
@@ -364,7 +349,7 @@ fun MinerGrisAppRoot(
                         onOpenMiner = { onSelectMiner(it) },
                         onGoToMineros = { onSelectTab(AppTab.MINEROS) },
                         onGoToAlertas = { onSelectTab(AppTab.ALERTAS) },
-                        onGoToAgente = { onSelectTab(AppTab.AGENTE) },
+                        onGoToCuenta = { onSelectTab(AppTab.CUENTA) },
                         onRefresh = { refreshTrigger++ },
                         onShowToast = onShowToast
                     )
@@ -387,7 +372,7 @@ fun MinerGrisAppRoot(
                         dash = dash,
                         onOpenScanner = { showScannerModal = true },
                         onOpenMiner = { onSelectMiner(it) },
-                        onOpenAgenteLocal = onOpenAgenteLocal,
+                        onOpenAgenteLocal = { onSelectTab(AppTab.CUENTA) },
                         onOpenWebPage = onOpenWebPage,
                         onRefresh = { refreshTrigger++ },
                         onUnauthorized = {
@@ -406,16 +391,28 @@ fun MinerGrisAppRoot(
                         },
                         onShowToast = onShowToast
                     )
-                    AppTab.AGENTE -> AgenteTabScreen(
+                    AppTab.CUENTA -> CuentaTabScreen(
                         palette = p,
+                        isLightTheme = isLightTheme,
+                        apiKey = apiKey,
                         usuario = dash.usuario,
+                        minerosTotal = dash.resumen.total,
                         agentSnapshot = agentSnapshot,
-                        onOpenAgenteLocal = onOpenAgenteLocal,
+                        onToggleTheme = onToggleTheme,
+                        onSaved = { refreshTrigger++ },
                         onToggleAgenteService = onToggleAgenteService,
+                        onToggleGps = onToggleGps,
+                        onRequestBatteryShield = onRequestBatteryShield,
+                        onOpenNotificationSettings = onOpenNotificationSettings,
+                        onOpenOemSettings = onOpenOemSettings,
+                        onToggleOemAck = onToggleOemAck,
+                        onRunDiagnostics = onRunDiagnostics,
+                        onOpenAgentLog = onOpenAgentLog,
+                        onOpenWifiSettings = onOpenWifiSettings,
                         onOpenWebPage = onOpenWebPage,
-                        onOpenSettings = { showSettingsModal = true },
                         onCheckUpdate = onCheckUpdate,
-                        onLogout = onLogout
+                        onLogout = onLogout,
+                        onShowToast = onShowToast
                     )
                 }
             }
@@ -576,15 +573,16 @@ private fun ResumenNativeScreen(
     onOpenMiner: (MineroItem) -> Unit,
     onGoToMineros: () -> Unit,
     onGoToAlertas: () -> Unit,
-    onGoToAgente: () -> Unit,
+    onGoToCuenta: () -> Unit,
     onRefresh: () -> Unit,
     onShowToast: (String) -> Unit
 ) {
     val r = dash.resumen
     val btc = dash.red
-    val alertas = remember(dash.mineros) {
-        dash.mineros.filter { !it.online || it.tempMax >= 78 || it.errores > 50 || it.wdCuarentena }.take(5)
+    val allAlertas = remember(dash.mineros) {
+        dash.mineros.filter { !it.online || it.tempMax >= 78 || it.errores > 50 || it.wdCuarentena }
     }
+    val alertas = remember(allAlertas) { allAlertas.take(5) }
 
     var calcExpanded by remember { mutableStateOf(false) }
     var calcHrTxt by remember { mutableStateOf(String.format(Locale.US, "%.1f", r.hashrateTh)) }
@@ -802,49 +800,47 @@ private fun ResumenNativeScreen(
             }
         }
 
-        // Agente Local Quick Banner
-        item {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clip(RoundedCornerShape(13.dp))
-                    .background(palette.card)
-                    .border(
-                        1.dp,
-                        if (agentSnapshot.running) palette.green.copy(alpha = 0.45f) else palette.border,
-                        RoundedCornerShape(13.dp)
-                    )
-                    .clickable { onGoToAgente() }
-                    .padding(13.dp),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.weight(1f)) {
-                    Box(
-                        modifier = Modifier
-                            .size(34.dp)
-                            .clip(RoundedCornerShape(9.dp))
-                            .background((if (agentSnapshot.running) palette.green else palette.amber).copy(alpha = 0.14f)),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        MgVectorIcon(icon = MgIconType.AGENT, tint = if (agentSnapshot.running) palette.green else palette.amber, size = 18.dp)
+        // Alerta de Agente Local SOLO si está pausado o requiere permisos de batería 24/7
+        if (!agentSnapshot.running || !agentSnapshot.blindado) {
+            item {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(13.dp))
+                        .background(palette.amber.copy(alpha = 0.08f))
+                        .border(1.dp, palette.amber.copy(alpha = 0.45f), RoundedCornerShape(13.dp))
+                        .clickable { onGoToCuenta() }
+                        .padding(12.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.weight(1f)) {
+                        Box(
+                            modifier = Modifier
+                                .size(32.dp)
+                                .clip(RoundedCornerShape(9.dp))
+                                .background(palette.amber.copy(alpha = 0.16f)),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            MgVectorIcon(icon = MgIconType.AGENT, tint = palette.amber, size = 17.dp)
+                        }
+                        Column {
+                            Text(
+                                text = if (!agentSnapshot.running) "Agente Local en Pausa" else "Blindaje 24/7 Incompleto",
+                                color = palette.amber,
+                                fontSize = 13.sp,
+                                fontWeight = FontWeight.Bold
+                            )
+                            Text(
+                                text = if (!agentSnapshot.running) "Toca para activar el puente LAN en Cuenta"
+                                else "Permite batería sin restricciones para evitar cortes",
+                                color = palette.textMuted,
+                                fontSize = 11.sp
+                            )
+                        }
                     }
-                    Column {
-                        Text(
-                            text = if (agentSnapshot.running) "Agente Local 24/7 Activo" else "Agente Local en Pausa",
-                            color = if (agentSnapshot.running) palette.green else palette.amber,
-                            fontSize = 13.sp,
-                            fontWeight = FontWeight.Bold
-                        )
-                        Text(
-                            text = if (agentSnapshot.tunnel) "Túnel en vivo · ${agentSnapshot.minersCount} ASICs locales"
-                            else "Toca para gestionar escaneo LAN y puente",
-                            color = palette.textMuted,
-                            fontSize = 11.sp
-                        )
-                    }
+                    MgVectorIcon(icon = MgIconType.CHEVRON_RIGHT, tint = palette.amber, size = 16.dp)
                 }
-                MgVectorIcon(icon = MgIconType.CHEVRON_RIGHT, tint = palette.cyan, size = 16.dp)
             }
         }
 
@@ -855,9 +851,9 @@ private fun ResumenNativeScreen(
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Text("ATENCIÓN INMEDIATA (${alertas.size})", color = palette.amber, fontSize = 11.5.sp, fontWeight = FontWeight.Bold)
+                    Text("ATENCIÓN INMEDIATA (${allAlertas.size})", color = palette.amber, fontSize = 11.5.sp, fontWeight = FontWeight.Bold)
                     Text(
-                        text = "Ver todos ›",
+                        text = if (allAlertas.size > alertas.size) "Ver todos (${allAlertas.size}) ›" else "Ver todos ›",
                         color = palette.cyan,
                         fontSize = 12.sp,
                         fontWeight = FontWeight.SemiBold,
@@ -1104,7 +1100,8 @@ private fun MinerosNativeScreen(
 
             Row(
                 modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
-                horizontalArrangement = Arrangement.spacedBy(6.dp)
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                verticalAlignment = Alignment.CenterVertically
             ) {
                 FilterPill("Todos (${dash.resumen.total})", filterState == "all", palette) { filterState = "all" }
                 FilterPill("Online (${dash.resumen.minando})", filterState == "online", palette, palette.green) { filterState = "online" }
@@ -1115,32 +1112,93 @@ private fun MinerosNativeScreen(
                 }
             }
 
+            var showSortMenu by remember { mutableStateOf(false) }
+            var showFarmMenu by remember { mutableStateOf(false) }
+            val sortLabelMap = mapOf(
+                "hr" to "Hashrate",
+                "temp" to "Temperatura",
+                "gan" to "Ganancia",
+                "efi" to "Eficiencia",
+                "nombre" to "Nombre"
+            )
             Row(
-                modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Text("Orden:", color = palette.textMuted, fontSize = 11.sp, fontWeight = FontWeight.Bold)
-                listOf("hr" to "Hashrate", "temp" to "Temp", "gan" to "Ganancia", "efi" to "Efic.", "nombre" to "Nombre").forEach { (k, lbl) ->
-                    val act = sortKey == k
-                    val arrow = if (act) (if (sortDesc) " ↓" else " ↑") else ""
-                    FilterPill("$lbl$arrow", act, palette, palette.purple) {
-                        if (act) sortDesc = !sortDesc else {
-                            sortKey = k
-                            sortDesc = (k != "nombre" && k != "efi")
+                Box {
+                    FilterPill(
+                        label = "Orden: ${sortLabelMap[sortKey] ?: "Hashrate"} ${if (sortDesc) "↓" else "↑"}",
+                        active = true,
+                        palette = palette,
+                        accent = palette.purple
+                    ) { showSortMenu = true }
+                    DropdownMenu(
+                        expanded = showSortMenu,
+                        onDismissRequest = { showSortMenu = false },
+                        modifier = Modifier.background(palette.card)
+                    ) {
+                        listOf("hr" to "Hashrate", "temp" to "Temperatura", "gan" to "Ganancia", "efi" to "Eficiencia", "nombre" to "Nombre").forEach { (k, lbl) ->
+                            val isCurr = sortKey == k
+                            DropdownMenuItem(
+                                text = {
+                                    Text(
+                                        text = if (isCurr) "$lbl (${if (sortDesc) "Mayor a menor ↓" else "Menor a mayor ↑"})" else lbl,
+                                        color = if (isCurr) palette.purple else palette.textMain,
+                                        fontSize = 12.5.sp,
+                                        fontWeight = if (isCurr) FontWeight.Bold else FontWeight.Medium
+                                    )
+                                },
+                                onClick = {
+                                    if (isCurr) sortDesc = !sortDesc else {
+                                        sortKey = k
+                                        sortDesc = (k != "nombre" && k != "efi")
+                                    }
+                                    showSortMenu = false
+                                }
+                            )
                         }
                     }
                 }
-            }
 
-            if (farmsList.size > 1) {
-                Row(
-                    modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
-                    horizontalArrangement = Arrangement.spacedBy(6.dp)
-                ) {
-                    FilterPill("Todas las sedes", selectedFarm == "all", palette) { selectedFarm = "all" }
-                    farmsList.forEach { fn ->
-                        FilterPill(fn, selectedFarm == fn, palette) { selectedFarm = fn }
+                if (farmsList.size > 1) {
+                    Box {
+                        FilterPill(
+                            label = if (selectedFarm == "all") "Sede: Todas ▾" else "$selectedFarm ▾",
+                            active = selectedFarm != "all",
+                            palette = palette,
+                            accent = palette.cyan
+                        ) { showFarmMenu = true }
+                        DropdownMenu(
+                            expanded = showFarmMenu,
+                            onDismissRequest = { showFarmMenu = false },
+                            modifier = Modifier.background(palette.card)
+                        ) {
+                            DropdownMenuItem(
+                                text = {
+                                    Text(
+                                        "Todas las sedes",
+                                        color = if (selectedFarm == "all") palette.cyan else palette.textMain,
+                                        fontWeight = if (selectedFarm == "all") FontWeight.Bold else FontWeight.Medium,
+                                        fontSize = 12.5.sp
+                                    )
+                                },
+                                onClick = { selectedFarm = "all"; showFarmMenu = false }
+                            )
+                            farmsList.forEach { fn ->
+                                DropdownMenuItem(
+                                    text = {
+                                        Text(
+                                            fn,
+                                            color = if (selectedFarm == fn) palette.cyan else palette.textMain,
+                                            fontWeight = if (selectedFarm == fn) FontWeight.Bold else FontWeight.Medium,
+                                            fontSize = 12.5.sp
+                                        )
+                                    },
+                                    onClick = { selectedFarm = fn; showFarmMenu = false }
+                                )
+                            }
+                        }
                     }
                 }
             }
@@ -1350,17 +1408,41 @@ private fun MinerProRowCard(
 // GranjasNativeScreen movido a GranjasNativeScreen.kt para paridad visual con la web móvil.
 
 @Composable
-private fun AgenteTabScreen(
+private fun CuentaTabScreen(
     palette: MgPalette,
+    isLightTheme: Boolean,
+    apiKey: String,
     usuario: UsuarioInfo,
+    minerosTotal: Int,
     agentSnapshot: AgentLocalSnapshot,
-    onOpenAgenteLocal: () -> Unit,
+    onToggleTheme: () -> Unit,
+    onSaved: () -> Unit,
     onToggleAgenteService: (Boolean) -> Unit,
+    onToggleGps: (Boolean) -> Unit,
+    onRequestBatteryShield: () -> Unit,
+    onOpenNotificationSettings: () -> Unit,
+    onOpenOemSettings: () -> Unit,
+    onToggleOemAck: () -> Unit,
+    onRunDiagnostics: () -> Unit,
+    onOpenAgentLog: () -> Unit,
+    onOpenWifiSettings: () -> Unit,
     onOpenWebPage: (String) -> Unit,
-    onOpenSettings: () -> Unit,
     onCheckUpdate: () -> Unit = {},
-    onLogout: () -> Unit
+    onLogout: () -> Unit,
+    onShowToast: (String) -> Unit
 ) {
+    val clipboard = LocalClipboardManager.current
+    val scope = rememberCoroutineScope()
+    var tarifaTxt by remember(usuario.tarifaKwh) {
+        mutableStateOf(String.format(Locale.US, "%.4f", usuario.tarifaKwh).trimEnd('0').trimEnd('.').ifEmpty { "0" })
+    }
+    var poolTxt by remember(usuario.comisionPool) {
+        mutableStateOf(String.format(Locale.US, "%.2f", usuario.comisionPool).trimEnd('0').trimEnd('.').ifEmpty { "0" })
+    }
+    var minerUserTxt by remember(usuario.minerUser) { mutableStateOf(usuario.minerUser.ifEmpty { "root" }) }
+    var minerPassTxt by remember { mutableStateOf("") }
+    var savingParams by remember { mutableStateOf(false) }
+
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -1368,42 +1450,176 @@ private fun AgenteTabScreen(
             .padding(14.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
+        // 1. Cuenta, Plan & Apariencia
         PageHeaderBanner(
-            icon = MgIconType.AGENT,
-            title = "Agente Local 24/7",
-            subtitle = "Puente cifrado para tu red Wi-Fi / LAN",
-            badgeText = if (agentSnapshot.running) "Activo" else "Pausa",
-            badgeColor = if (agentSnapshot.running) palette.green else palette.amber,
+            icon = MgIconType.USER,
+            title = "@${usuario.username.ifEmpty { "Cuenta" }}",
+            subtitle = "Equipos: $minerosTotal / ${if (usuario.limiteEfectivo <= 0) "Ilimitados" else usuario.limiteEfectivo}",
+            badgeText = usuario.plan,
+            badgeColor = if (usuario.esPro) palette.green else palette.cyan,
             palette = palette
         )
 
+        SectionCard(palette = palette) {
+            Text("APARIENCIA & API", color = palette.textMuted, fontSize = 10.5.sp, fontWeight = FontWeight.Bold)
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(10.dp))
+                    .background(palette.well)
+                    .border(1.dp, palette.borderSubtle, RoundedCornerShape(10.dp))
+                    .clickable {
+                        clipboard.setText(AnnotatedString(apiKey))
+                        onShowToast("API Key copiada")
+                    }
+                    .padding(horizontal = 12.dp, vertical = 9.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = "API: ${apiKey.take(12)}••••",
+                    color = palette.cyan,
+                    fontSize = 11.5.sp,
+                    fontFamily = FontFamily.Monospace
+                )
+                Text("Copiar", color = palette.blue, fontSize = 11.5.sp, fontWeight = FontWeight.Bold)
+            }
+            ProSwitchRow(
+                title = if (isLightTheme) "Tema Claro" else "Tema Oscuro",
+                subtitle = "Cambia el tema visual de toda la aplicación",
+                checked = isLightTheme,
+                palette = palette
+            ) { onToggleTheme() }
+        }
+
+        // 2. Agente Local 24/7 & Puente LAN + GPS + Diagnóstico (100% nativo Compose)
         SectionCard(
             palette = palette,
-            borderColor = if (agentSnapshot.running) palette.green.copy(alpha = 0.55f) else palette.border
+            borderColor = if (agentSnapshot.running) palette.green.copy(alpha = 0.45f) else palette.amber.copy(alpha = 0.45f)
         ) {
-            InfoPairRow("Cuenta vinculada", "${usuario.username} (${usuario.plan})", palette)
-            InfoPairRow("Subred LAN", "${agentSnapshot.subnet}.x", palette)
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    MgVectorIcon(
+                        icon = MgIconType.AGENT,
+                        tint = if (agentSnapshot.running) palette.green else palette.amber,
+                        size = 16.dp
+                    )
+                    Text("AGENTE LOCAL 24/7 (LAN)", color = palette.textMain, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                }
+                StatusPillBadge(
+                    text = if (agentSnapshot.running) "Activo" else "Pausa",
+                    color = if (agentSnapshot.running) palette.green else palette.amber,
+                    showDot = true
+                )
+            }
+
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(9.dp))
+                    .background(palette.well)
+                    .clickable { onOpenWifiSettings() }
+                    .padding(horizontal = 10.dp, vertical = 8.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text("Subred LAN (Toca para Wi-Fi)", color = palette.textMuted, fontSize = 11.5.sp)
+                Text("${agentSnapshot.subnet}.x", color = palette.cyan, fontSize = 12.sp, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Monospace)
+            }
             InfoPairRow("ID del Agente", agentSnapshot.agentId.ifEmpty { "default" }, palette)
             InfoPairRow("Última sincronización", agentSnapshot.lastSync, palette)
             InfoPairRow(
-                "Túnel tiempo real",
+                "Túnel en vivo",
                 if (agentSnapshot.tunnel) "Conectado" else "En espera",
                 palette,
                 valueColor = if (agentSnapshot.tunnel) palette.green else palette.amber
             )
-            InfoPairRow(
-                "Blindaje batería 24/7",
-                if (agentSnapshot.blindado) "Completo" else "Pendiente de permisos",
-                palette,
-                valueColor = if (agentSnapshot.blindado) palette.green else palette.amber
-            )
 
-            Spacer(modifier = Modifier.height(4.dp))
+            ProSwitchRow(
+                title = "Clima GPS de Granja",
+                subtitle = "Registra temperatura exterior exacta en los gráficos",
+                checked = agentSnapshot.gpsEnabled,
+                palette = palette
+            ) { onToggleGps(it) }
+
+            // Blindaje 24/7 compacto
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(10.dp))
+                    .background(palette.well)
+                    .border(
+                        1.dp,
+                        if (agentSnapshot.blindado) palette.green.copy(alpha = 0.35f) else palette.amber.copy(alpha = 0.45f),
+                        RoundedCornerShape(10.dp)
+                    )
+                    .padding(10.dp),
+                verticalArrangement = Arrangement.spacedBy(7.dp)
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text("Blindaje Batería 24/7", color = palette.textMain, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                    StatusPillBadge(
+                        text = if (agentSnapshot.blindado) "Completo" else "Pendiente",
+                        color = if (agentSnapshot.blindado) palette.green else palette.amber,
+                        showDot = false
+                    )
+                }
+                if (!agentSnapshot.batteryOk) {
+                    OutlinedButton(
+                        onClick = onRequestBatteryShield,
+                        modifier = Modifier.fillMaxWidth().height(36.dp),
+                        shape = RoundedCornerShape(8.dp),
+                        contentPadding = PaddingValues(horizontal = 10.dp)
+                    ) {
+                        Text("Permitir ejecución sin restricciones de batería", color = palette.amber, fontSize = 11.5.sp, fontWeight = FontWeight.Bold)
+                    }
+                }
+                if (!agentSnapshot.notifOk) {
+                    OutlinedButton(
+                        onClick = onOpenNotificationSettings,
+                        modifier = Modifier.fillMaxWidth().height(36.dp),
+                        shape = RoundedCornerShape(8.dp),
+                        contentPadding = PaddingValues(horizontal = 10.dp)
+                    ) {
+                        Text("Activar notificaciones de servicio 24/7", color = palette.amber, fontSize = 11.5.sp, fontWeight = FontWeight.Bold)
+                    }
+                }
+                if (agentSnapshot.oemTitle.isNotEmpty() && !agentSnapshot.oemAck) {
+                    Text(agentSnapshot.oemTitle, color = palette.textMain, fontSize = 11.5.sp, fontWeight = FontWeight.Bold)
+                    Text(agentSnapshot.oemSteps, color = palette.textMuted, fontSize = 11.sp)
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        OutlinedButton(
+                            onClick = onOpenOemSettings,
+                            modifier = Modifier.weight(1f).height(36.dp),
+                            shape = RoundedCornerShape(8.dp),
+                            contentPadding = PaddingValues(horizontal = 6.dp)
+                        ) {
+                            Text("Ajustes marca", color = palette.cyan, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                        }
+                        OutlinedButton(
+                            onClick = onToggleOemAck,
+                            modifier = Modifier.weight(1f).height(36.dp),
+                            shape = RoundedCornerShape(8.dp),
+                            contentPadding = PaddingValues(horizontal = 6.dp)
+                        ) {
+                            Text("✓ Listo", color = palette.green, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                        }
+                    }
+                }
+            }
 
             Button(
                 onClick = { onToggleAgenteService(!agentSnapshot.running) },
-                modifier = Modifier.fillMaxWidth().height(46.dp),
-                shape = RoundedCornerShape(10.dp),
+                modifier = Modifier.fillMaxWidth().height(42.dp),
+                shape = RoundedCornerShape(9.dp),
                 colors = ButtonDefaults.buttonColors(
                     containerColor = if (agentSnapshot.running) palette.red else palette.blue
                 )
@@ -1411,77 +1627,176 @@ private fun AgenteTabScreen(
                 MgVectorIcon(
                     icon = if (agentSnapshot.running) MgIconType.PAUSE else MgIconType.PLAY,
                     tint = Color.White,
-                    size = 16.dp
+                    size = 15.dp
                 )
                 Spacer(modifier = Modifier.width(8.dp))
                 Text(
-                    text = if (agentSnapshot.running) "Detener monitoreo local" else "Iniciar monitoreo 24/7",
+                    text = if (agentSnapshot.running) "Detener Agente Local" else "Iniciar Agente 24/7",
                     color = Color.White,
+                    fontSize = 12.5.sp,
                     fontWeight = FontWeight.Bold
                 )
             }
 
-            OutlinedButton(
-                onClick = onOpenAgenteLocal,
-                modifier = Modifier.fillMaxWidth().height(44.dp),
-                shape = RoundedCornerShape(10.dp)
-            ) {
-                Text("Configuración LAN, Clima GPS y Diagnóstico", color = palette.cyan, fontSize = 12.5.sp, fontWeight = FontWeight.SemiBold)
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedButton(
+                    onClick = onRunDiagnostics,
+                    modifier = Modifier.weight(1f).height(38.dp),
+                    shape = RoundedCornerShape(9.dp),
+                    contentPadding = PaddingValues(horizontal = 8.dp)
+                ) {
+                    Text("Probar Conexión", color = palette.cyan, fontSize = 11.5.sp, fontWeight = FontWeight.Bold)
+                }
+                OutlinedButton(
+                    onClick = onOpenAgentLog,
+                    modifier = Modifier.weight(1f).height(38.dp),
+                    shape = RoundedCornerShape(9.dp),
+                    contentPadding = PaddingValues(horizontal = 8.dp)
+                ) {
+                    Text("Ver Log Técnico", color = palette.textSec, fontSize = 11.5.sp, fontWeight = FontWeight.SemiBold)
+                }
             }
         }
 
+        // 3. Parámetros de Rentabilidad y Credenciales ASIC
         SectionCard(palette = palette) {
-            Text("CUENTA Y LEGAL", color = palette.textMuted, fontSize = 11.sp, fontWeight = FontWeight.Bold)
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clip(RoundedCornerShape(10.dp))
-                    .background(palette.well)
-                    .clickable { onOpenSettings() }
-                    .padding(horizontal = 12.dp, vertical = 11.dp),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text("Ajustes de Cuenta, Tarifa y Módulos Web", color = palette.textMain, fontSize = 13.sp, fontWeight = FontWeight.Medium)
-                MgVectorIcon(icon = MgIconType.CHEVRON_RIGHT, tint = palette.cyan, size = 15.dp)
+            Text("RENTABILIDAD & ACCESO ASIC", color = palette.textMuted, fontSize = 10.5.sp, fontWeight = FontWeight.Bold)
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                ProInputField(
+                    modifier = Modifier.weight(1f),
+                    value = tarifaTxt,
+                    onValueChange = { tarifaTxt = it },
+                    placeholder = "0.06",
+                    label = "Tarifa USD/kWh",
+                    keyboardType = KeyboardType.Decimal,
+                    palette = palette
+                )
+                ProInputField(
+                    modifier = Modifier.weight(1f),
+                    value = poolTxt,
+                    onValueChange = { poolTxt = it },
+                    placeholder = "1.0",
+                    label = "Pool Fee %",
+                    keyboardType = KeyboardType.Decimal,
+                    palette = palette
+                )
             }
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                ProInputField(
+                    modifier = Modifier.weight(1f),
+                    value = minerUserTxt,
+                    onValueChange = { minerUserTxt = it },
+                    placeholder = "root",
+                    label = "Usuario ASIC",
+                    palette = palette
+                )
+                ProInputField(
+                    modifier = Modifier.weight(1f),
+                    value = minerPassTxt,
+                    onValueChange = { minerPassTxt = it },
+                    placeholder = "(sin cambio)",
+                    label = "Clave ASIC",
+                    isPassword = true,
+                    palette = palette
+                )
+            }
+            Button(
+                onClick = {
+                    if (savingParams) return@Button
+                    scope.launch {
+                        savingParams = true
+                        val res = AppApiClient.saveTarifaAndSettings(
+                            apiKey = apiKey,
+                            tarifaKwh = tarifaTxt.replace(',', '.').toDoubleOrNull(),
+                            comisionPool = poolTxt.replace(',', '.').toDoubleOrNull(),
+                            minerUser = minerUserTxt.trim(),
+                            minerPass = minerPassTxt.trim()
+                        )
+                        savingParams = false
+                        onShowToast(if (res.ok) (res.data ?: "Parámetros guardados") else (res.errorMsg ?: "Error"))
+                        if (res.ok) onSaved()
+                    }
+                },
+                enabled = !savingParams,
+                modifier = Modifier.fillMaxWidth().height(42.dp),
+                shape = RoundedCornerShape(9.dp),
+                colors = ButtonDefaults.buttonColors(containerColor = palette.blue)
+            ) {
+                MgVectorIcon(icon = MgIconType.SAVE, tint = Color.White, size = 14.dp)
+                Spacer(modifier = Modifier.width(6.dp))
+                Text(if (savingParams) "Guardando..." else "Guardar Parámetros", color = Color.White, fontSize = 12.5.sp, fontWeight = FontWeight.Bold)
+            }
+        }
+
+        // 4. Módulos Web Avanzados
+        SectionCard(palette = palette) {
+            Text("MÓDULOS AVANZADOS", color = palette.textMuted, fontSize = 10.5.sp, fontWeight = FontWeight.Bold)
+            val itemsWeb = buildList {
+                if (!BuildConfig.ES_GOOGLE_PLAY) add("Plan Pro y Facturación" to "/plan")
+                add("Racks y Posiciones" to "/racks")
+                add("Enlaces de Hosting" to "/hosting")
+                add("Firmware OTA" to "/firmware")
+                add("Técnicos y Permisos" to "/tecnicos")
+                add("Dispositivos Seguros y 2FA" to "/ajustes")
+                if (usuario.username.equals("Admin", ignoreCase = true)) add("Panel Administrador" to "/admin")
+            }
+            itemsWeb.forEach { (titulo, ruta) ->
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(9.dp))
+                        .background(palette.well)
+                        .border(1.dp, palette.borderSubtle, RoundedCornerShape(9.dp))
+                        .clickable { onOpenWebPage(ruta) }
+                        .padding(horizontal = 12.dp, vertical = 10.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(titulo, color = palette.textMain, fontSize = 12.5.sp, fontWeight = FontWeight.Medium)
+                    MgVectorIcon(icon = MgIconType.CHEVRON_RIGHT, tint = palette.cyan, size = 15.dp)
+                }
+            }
+        }
+
+        // 5. Actualizaciones, Legal y Sesión
+        SectionCard(palette = palette) {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clip(RoundedCornerShape(10.dp))
+                    .clip(RoundedCornerShape(9.dp))
                     .background(palette.blue.copy(alpha = 0.14f))
                     .clickable { onCheckUpdate() }
-                    .padding(horizontal = 12.dp, vertical = 11.dp),
+                    .padding(horizontal = 12.dp, vertical = 10.dp),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Text("Buscar actualización (v${BuildConfig.VERSION_NAME})", color = palette.cyan, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                Text("Buscar actualización (v${BuildConfig.VERSION_NAME})", color = palette.cyan, fontSize = 12.5.sp, fontWeight = FontWeight.Bold)
                 MgVectorIcon(icon = MgIconType.REFRESH, tint = palette.cyan, size = 15.dp)
             }
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clip(RoundedCornerShape(10.dp))
+                    .clip(RoundedCornerShape(9.dp))
                     .background(palette.well)
                     .clickable { onOpenWebPage("/privacidad") }
-                    .padding(horizontal = 12.dp, vertical = 11.dp),
+                    .padding(horizontal = 12.dp, vertical = 10.dp),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Text("Política de Privacidad", color = palette.textMain, fontSize = 13.sp, fontWeight = FontWeight.Medium)
+                Text("Política de Privacidad", color = palette.textMain, fontSize = 12.5.sp, fontWeight = FontWeight.Medium)
                 MgVectorIcon(icon = MgIconType.CHEVRON_RIGHT, tint = palette.cyan, size = 15.dp)
             }
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clip(RoundedCornerShape(10.dp))
+                    .clip(RoundedCornerShape(9.dp))
                     .background(palette.well)
                     .clickable { onOpenWebPage("/terminos") }
-                    .padding(horizontal = 12.dp, vertical = 11.dp),
+                    .padding(horizontal = 12.dp, vertical = 10.dp),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Text("Términos de Uso", color = palette.textMain, fontSize = 13.sp, fontWeight = FontWeight.Medium)
+                Text("Términos de Uso", color = palette.textMain, fontSize = 12.5.sp, fontWeight = FontWeight.Medium)
                 MgVectorIcon(icon = MgIconType.CHEVRON_RIGHT, tint = palette.cyan, size = 15.dp)
             }
         }

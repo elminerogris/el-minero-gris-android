@@ -50,7 +50,13 @@ enum class MgIconType {
     CHIP,
     GLOBE,
     ROUTER,
-    CHEVRON_RIGHT
+    CHEVRON_RIGHT,
+    WATER_DROP,
+    FAN,
+    USER,
+    LOCATION,
+    LINE_CHART,
+    SAVE
 }
 
 @Composable
@@ -389,6 +395,102 @@ fun MgVectorIcon(
                     lineTo(9.5f * s, 18f * s)
                 }
                 drawPath(path, tint, style = st)
+            }
+            MgIconType.WATER_DROP -> {
+                val path = Path().apply {
+                    moveTo(12f * s, 2.5f * s)
+                    cubicTo(12f * s, 2.5f * s, 5.5f * s, 10.0f * s, 5.5f * s, 14.8f * s)
+                    cubicTo(5.5f * s, 18.6f * s, 8.4f * s, 21.5f * s, 12f * s, 21.5f * s)
+                    cubicTo(15.6f * s, 21.5f * s, 18.5f * s, 18.6f * s, 18.5f * s, 14.8f * s)
+                    cubicTo(18.5f * s, 10.0f * s, 12f * s, 2.5f * s, 12f * s, 2.5f * s)
+                    close()
+                }
+                drawPath(path, tint.copy(alpha = 0.24f))
+                drawPath(path, tint, style = st)
+                drawArc(
+                    tint.copy(alpha = 0.75f),
+                    startAngle = 115f,
+                    sweepAngle = 55f,
+                    useCenter = false,
+                    topLeft = p(8.2f, 11.8f),
+                    size = Size(7.6f * s, 7.6f * s),
+                    style = Stroke(width = 1.4f * s, cap = StrokeCap.Round)
+                )
+            }
+            MgIconType.FAN -> {
+                drawCircle(tint, radius = 2.1f * s, center = p(12f, 12f), style = st)
+                val blades = Path().apply {
+                    // Aspa superior
+                    moveTo(12f * s, 9.8f * s)
+                    cubicTo(9.2f * s, 7.5f * s, 9.5f * s, 3f * s, 12.6f * s, 3f * s)
+                    cubicTo(15.2f * s, 3f * s, 15.2f * s, 7.6f * s, 13.4f * s, 10.2f * s)
+                    // Aspa derecha
+                    moveTo(14.2f * s, 12f * s)
+                    cubicTo(16.5f * s, 9.2f * s, 21f * s, 9.5f * s, 21f * s, 12.6f * s)
+                    cubicTo(21f * s, 15.2f * s, 16.4f * s, 15.2f * s, 13.8f * s, 13.4f * s)
+                    // Aspa inferior
+                    moveTo(12f * s, 14.2f * s)
+                    cubicTo(14.8f * s, 16.5f * s, 14.5f * s, 21f * s, 11.4f * s, 21f * s)
+                    cubicTo(8.8f * s, 21f * s, 8.8f * s, 16.4f * s, 10.6f * s, 13.8f * s)
+                    // Aspa izquierda
+                    moveTo(9.8f * s, 12f * s)
+                    cubicTo(7.5f * s, 14.8f * s, 3f * s, 14.5f * s, 3f * s, 11.4f * s)
+                    cubicTo(3f * s, 8.8f * s, 7.6f * s, 8.8f * s, 10.2f * s, 10.6f * s)
+                }
+                drawPath(blades, tint, style = st)
+            }
+            MgIconType.USER -> {
+                drawCircle(tint, radius = 3.8f * s, center = p(12f, 7.8f), style = st)
+                val body = Path().apply {
+                    moveTo(4.8f * s, 20.2f * s)
+                    cubicTo(4.8f * s, 15.8f * s, 7.8f * s, 14f * s, 12f * s, 14f * s)
+                    cubicTo(16.2f * s, 14f * s, 19.2f * s, 15.8f * s, 19.2f * s, 20.2f * s)
+                }
+                drawPath(body, tint, style = st)
+            }
+            MgIconType.LOCATION -> {
+                val pin = Path().apply {
+                    moveTo(12f * s, 21.2f * s)
+                    cubicTo(12f * s, 21.2f * s, 5.5f * s, 14.6f * s, 5.5f * s, 9.6f * s)
+                    cubicTo(5.5f * s, 5.8f * s, 8.4f * s, 2.8f * s, 12f * s, 2.8f * s)
+                    cubicTo(15.6f * s, 2.8f * s, 18.5f * s, 5.8f * s, 18.5f * s, 9.6f * s)
+                    cubicTo(18.5f * s, 14.6f * s, 12f * s, 21.2f * s, 12f * s, 21.2f * s)
+                    close()
+                }
+                drawPath(pin, tint, style = st)
+                drawCircle(tint, radius = 2.3f * s, center = p(12f, 9.5f), style = st)
+            }
+            MgIconType.LINE_CHART -> {
+                val axes = Path().apply {
+                    moveTo(3.2f * s, 3.5f * s)
+                    lineTo(3.2f * s, 20.5f * s)
+                    lineTo(20.8f * s, 20.5f * s)
+                }
+                drawPath(axes, tint, style = st)
+                val curve = Path().apply {
+                    moveTo(6.5f * s, 14.8f * s)
+                    lineTo(10.5f * s, 10.2f * s)
+                    lineTo(14.2f * s, 13.0f * s)
+                    lineTo(19.5f * s, 6.8f * s)
+                }
+                drawPath(curve, tint, style = st)
+            }
+            MgIconType.SAVE -> {
+                val outer = Path().apply {
+                    moveTo(19f * s, 21f * s)
+                    lineTo(5f * s, 21f * s)
+                    cubicTo(3.9f * s, 21f * s, 3f * s, 20.1f * s, 3f * s, 19f * s)
+                    lineTo(3f * s, 5f * s)
+                    cubicTo(3f * s, 3.9f * s, 3.9f * s, 3f * s, 5f * s, 3f * s)
+                    lineTo(16f * s, 3f * s)
+                    lineTo(21f * s, 8f * s)
+                    lineTo(21f * s, 19f * s)
+                    cubicTo(21f * s, 20.1f * s, 20.1f * s, 21f * s, 19f * s, 21f * s)
+                    close()
+                }
+                drawPath(outer, tint, style = st)
+                drawRoundRect(tint, topLeft = p(7f, 13f), size = Size(10f * s, 8f * s), cornerRadius = CornerRadius(1f * s), style = st)
+                drawRoundRect(tint, topLeft = p(7f, 3f), size = Size(8f * s, 5f * s), cornerRadius = CornerRadius(0.8f * s), style = st)
             }
         }
     }
