@@ -1858,8 +1858,8 @@ class MainActivity : AppCompatActivity() {
             batteryOk = batOk,
             notifOk = notifOk,
             oemAck = oemAck,
-            oemTitle = if (perfilOem.requierePasoExtra) perfilOem.titulo else "",
-            oemSteps = if (perfilOem.requierePasoExtra) perfilOem.instruccion else ""
+            oemTitle = if (perfilOem.requierePasoExtra) perfilOem.marcaDisplay else "",
+            oemSteps = if (perfilOem.requierePasoExtra) perfilOem.resumenPasos else ""
         )
     }
 
