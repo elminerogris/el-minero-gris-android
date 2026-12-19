@@ -746,7 +746,12 @@ class AgentService : Service() {
                 lote.map { ip ->
                     async(Dispatchers.IO) {
                         pollSem.withPermit {
-                            val res = extraerTodo(ip, subnet)
+                            val res = try {
+                                extraerTodo(ip, subnet)
+                            } catch (e: Exception) {
+                                AgentLog.log(this@AgentService, "Poll", "Error leyendo $ip: ${e.javaClass.simpleName}")
+                                null
+                            }
                             if (res != null) {
                                 fallosPorIp[ip] = 0
                                 asicsConfirmados.add(ip)
@@ -1154,7 +1159,9 @@ class AgentService : Service() {
         return Pair("SHA-256", "BTC")
     }
 
-    private fun round2(v: Double): Double = (v * 100.0).roundToInt() / 100.0
+    private fun round2(v: Double): Double = if (!v.isFinite()) 0.0 else (v * 100.0).roundToInt() / 100.0
+
+    private fun safeRoundInt(v: Double): Int = if (!v.isFinite()) 0 else v.roundToInt()
 
     private fun normalizarHashrateUniversal(valorBruto: Any?, unidadOrigen: String, algoritmo: String = "SHA-256"): Pair<Double, String> {
         var v = aFloat(valorBruto)
@@ -1295,7 +1302,7 @@ class AgentService : Service() {
             .put("ip", ip).put("marca", "WhatsMiner").put("modelo", modeloStr)
             .put("algoritmo", algoritmo).put("moneda", moneda).put("unidad", unidadHr)
             .put("hashrate", hr5s).put("hashrate_30m", hr30m)
-            .put("temp", tm).put("temp_amb", tempAmb).put("consumo", cw.roundToInt()).put("errores", erroresHw)
+            .put("temp", tm).put("temp_amb", tempAmb).put("consumo", safeRoundInt(cw)).put("errores", erroresHw)
             .put("fans", fansStr).put("mac", est["mac"]).put("serial", est["serial"]).put("firmware", est["fw"])
             .put("cadenas", cadenas).put("uptime", uptimeStr)
             .put("hostname", est["hostname"]).put("net_proto", est["net_proto"])
@@ -1425,7 +1432,7 @@ class AgentService : Service() {
             .put("ip", ip).put("marca", "Avalon").put("modelo", modeloStr)
             .put("algoritmo", algoritmo).put("moneda", moneda).put("unidad", unidadHr)
             .put("hashrate", hr5s).put("hashrate_30m", hr30m)
-            .put("temp", tm).put("temp_amb", tInlet).put("consumo", cw.roundToInt()).put("errores", erroresHw)
+            .put("temp", tm).put("temp_amb", tInlet).put("consumo", safeRoundInt(cw)).put("errores", erroresHw)
             .put("fans", fansStr).put("mac", est["mac"]).put("serial", est["serial"]).put("firmware", est["fw"])
             .put("cadenas", cadenas).put("uptime", uptimeStr)
             .put("hostname", est["hostname"]).put("net_proto", est["net_proto"])
@@ -1538,7 +1545,7 @@ class AgentService : Service() {
             .put("ip", ip).put("marca", marca).put("modelo", modeloStr)
             .put("algoritmo", algoritmo).put("moneda", moneda).put("unidad", unidadHr)
             .put("hashrate", hr5s).put("hashrate_30m", hr30m)
-            .put("temp", tm).put("temp_amb", tAmb).put("consumo", cw.roundToInt()).put("errores", erroresHw)
+            .put("temp", tm).put("temp_amb", tAmb).put("consumo", safeRoundInt(cw)).put("errores", erroresHw)
             .put("fans", fansStr).put("mac", est["mac"]).put("serial", est["serial"]).put("firmware", est["fw"])
             .put("cadenas", cadenas).put("uptime", uptimeStr)
             .put("hostname", est["hostname"]).put("net_proto", est["net_proto"])
@@ -1904,7 +1911,7 @@ class AgentService : Service() {
             .put("ip", ip).put("marca", "Antminer").put("modelo", modeloStr)
             .put("algoritmo", algoritmo).put("moneda", moneda).put("unidad", unidadHr)
             .put("hashrate", hr5s).put("hashrate_30m", hr30m)
-            .put("temp", tm).put("temp_amb", tempAmb).put("consumo", cw.roundToInt()).put("errores", erroresHw)
+            .put("temp", tm).put("temp_amb", tempAmb).put("consumo", safeRoundInt(cw)).put("errores", erroresHw)
             .put("fans", fansStr).put("mac", est["mac"]).put("serial", st.optString("Hash Board SN", "SN-${ip.replace(".", "")}"))
             .put("firmware", est["fw"]).put("cadenas", cadenasArr).put("uptime", uptimeStr)
             .put("hostname", est["hostname"]).put("net_proto", est["net_proto"])
@@ -1939,14 +1946,28 @@ class AgentService : Service() {
         if (forzarTodos) cacheNoAsic.clear()
 
         val bloques = (listOf(subnet) + extraSubnets).distinct().take(8)
+        val arpActivas = mutableSetOf<String>()
+        try {
+            val fArp = File("/proc/net/arp")
+            if (fArp.exists() && fArp.canRead()) {
+                fArp.readLines().drop(1).forEach { line ->
+                    val parts = line.trim().split(Regex("\\s+"))
+                    if (parts.size >= 4 && macEsValida(parts[3])) {
+                        arpActivas.add(parts[0].trim())
+                    }
+                }
+            }
+        } catch (_: Exception) {}
+
+        val cacheTtlMs = if (fallosPorIp.values.any { it >= 2 }) 300_000L else 900_000L
         val ipsRestantes = bloques.flatMap { sub -> (1..254).map { "$sub.$it" } }.filter { ip ->
             if (asicsConfirmados.contains(ip)) return@filter false
-            if (!forzarTodos) {
+            if (!forzarTodos && ip !in arpActivas) {
                 val tsNo = cacheNoAsic[ip]
-                if (tsNo != null && (ahoraMs - tsNo) < 1_200_000L) return@filter false
+                if (tsNo != null && (ahoraMs - tsNo) < cacheTtlMs) return@filter false
             }
             true
-        }
+        }.sortedBy { if (it in arpActivas) 0 else 1 }
         val esAntiguo = NetworkHelper.esHardwareAntiguo(this@AgentService)
         val scanSem = Semaphore(if (esAntiguo) 10 else 16)
         val probadasCount = AtomicInteger(0)
@@ -1958,17 +1979,17 @@ class AgentService : Service() {
                     async(Dispatchers.IO) {
                         scanSem.withPermit {
                             try {
-                                var esAsic = puertoTcpAbierto(ip, 4028, 700)
+                                var esAsic = puertoTcpAbierto(ip, 4028, 900)
 
-                                if (!esAsic && puertoTcpAbierto(ip, 80, 500)) {
+                                if (!esAsic && puertoTcpAbierto(ip, 80, 750)) {
                                     var cProbe: HttpURLConnection? = null
                                     var codeP = -1
                                     var esHtmlNoAsic = false
                                     try {
                                         cProbe = (URL("http://$ip/cgi-bin/stats.cgi").openConnection() as HttpURLConnection).apply {
                                             requestMethod = "GET"
-                                            connectTimeout = 900
-                                            readTimeout = 1400
+                                            connectTimeout = 1100
+                                            readTimeout = 1600
                                             setRequestProperty("User-Agent", "Mozilla/5.0")
                                         }
                                         codeP = cProbe.responseCode
@@ -1994,7 +2015,7 @@ class AgentService : Service() {
                                             listOf("summary.cgi", "get_system_info.cgi", "api/v1/info")
                                         }
                                         for (epW in epsExtra) {
-                                            val cgi = peticionHttp(ip, epW, timeoutMs = 1500)
+                                            val cgi = peticionHttp(ip, epW, timeoutMs = 1800)
                                             if (!cgi.isNullOrEmpty()) {
                                                 val cl = cgi.lowercase()
                                                 if (listOf("stats", "summary", "minertype", "miner_count", "antminer", "cgminer", "bmminer", "whatsminer", "btminer", "hr_realtime", "hashrate").any { cl.contains(it) }) {
@@ -2003,9 +2024,29 @@ class AgentService : Service() {
                                                 }
                                             }
                                         }
+                                        if (!esAsic && codeP == 401) {
+                                            var cSys: HttpURLConnection? = null
+                                            try {
+                                                cSys = (URL("http://$ip/cgi-bin/get_system_info.cgi").openConnection() as HttpURLConnection).apply {
+                                                    requestMethod = "GET"
+                                                    connectTimeout = 900
+                                                    readTimeout = 1200
+                                                    setRequestProperty("User-Agent", "Mozilla/5.0")
+                                                }
+                                                if (cSys.responseCode == 401) esAsic = true
+                                            } catch (_: Exception) {
+                                            } finally {
+                                                try { cSys?.disconnect() } catch (_: Exception) {}
+                                            }
+                                        }
                                     }
                                     if (!esAsic) {
                                         cacheNoAsic[ip] = System.currentTimeMillis()
+                                    }
+                                } else if (!esAsic && puertoTcpAbierto(ip, 443, 650)) {
+                                    // Algunos firmwares (Vnish/Braiins/custom) responden por HTTPS 443 aunque 4028/80 estén cerrados
+                                    if (ip in arpActivas) {
+                                        cacheNoAsic[ip] = System.currentTimeMillis() - (cacheTtlMs / 2)
                                     }
                                 }
 
