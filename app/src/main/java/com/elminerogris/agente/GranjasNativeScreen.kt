@@ -1,5 +1,12 @@
 package com.elminerogris.agente
 
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -15,9 +22,15 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
@@ -202,7 +215,7 @@ fun GranjasNativeScreen(
                             .border(1.dp, palette.cyan.copy(alpha = 0.42f), RoundedCornerShape(8.dp)),
                         contentAlignment = Alignment.Center
                     ) {
-                        MgVectorIcon(icon = MgIconType.FARMS, tint = palette.cyan, size = 17.dp)
+                        MgVectorIcon(icon = MgIconType.SERVER_RACKS, tint = palette.cyan, size = 18.dp)
                     }
                     Text(
                         text = "Mis Granjas",
@@ -350,104 +363,96 @@ private fun FarmWebCard(
             .background(palette.card)
             .border(1.dp, palette.border, RoundedCornerShape(10.dp))
     ) {
-        // 1. Cabecera idéntica a .farm-card-top sin recorte de ciudad en 720px
-        Column(
+        // 1. Cabecera idéntica a _tarjeta_granja.html móvil en 1 fila:
+        // [SERVER_RACKS] [Nombre] [✎] [📍 Ciudad]      [0/7 ONLINE | Eliminar]
+        Row(
             modifier = Modifier
                 .fillMaxWidth()
                 .background(palette.well.copy(alpha = 0.7f))
-                .padding(horizontal = 12.dp, vertical = 10.dp),
-            verticalArrangement = Arrangement.spacedBy(5.dp)
+                .padding(horizontal = 11.dp, vertical = 10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(6.dp)
         ) {
             Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(6.dp)
-            ) {
-                Row(
-                    modifier = Modifier.weight(1f),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(6.dp)
-                ) {
-                    MgVectorIcon(icon = MgIconType.FARMS, tint = palette.cyan, size = 15.dp)
-                    Text(
-                        text = g.nombre,
-                        color = palette.textMain,
-                        fontSize = 14.5.sp,
-                        fontWeight = FontWeight.ExtraBold,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.weight(1f, fill = false)
-                    )
-                    Box(
-                        modifier = Modifier
-                            .clip(RoundedCornerShape(5.dp))
-                            .background(palette.well)
-                            .border(1.dp, palette.border, RoundedCornerShape(5.dp))
-                            .clickable { onEditFarm() }
-                            .padding(4.dp)
-                    ) {
-                        MgVectorIcon(icon = MgIconType.EDIT, tint = palette.textMuted, size = 11.dp)
-                    }
-                }
-
-                if (tieneAgente) {
-                    Box(
-                        modifier = Modifier
-                            .clip(RoundedCornerShape(20.dp))
-                            .background(statusColor.copy(alpha = 0.13f))
-                            .border(1.dp, statusColor.copy(alpha = 0.40f), RoundedCornerShape(20.dp))
-                            .padding(horizontal = 8.dp, vertical = 3.dp)
-                    ) {
-                        Text(
-                            text = statusText,
-                            color = statusColor,
-                            fontSize = 10.sp,
-                            fontWeight = FontWeight.Bold,
-                            fontFamily = FontFamily.Monospace,
-                            maxLines = 1
-                        )
-                    }
-                } else {
-                    Row(
-                        modifier = Modifier
-                            .clip(RoundedCornerShape(20.dp))
-                            .background(palette.red.copy(alpha = 0.14f))
-                            .border(1.dp, palette.red.copy(alpha = 0.48f), RoundedCornerShape(20.dp))
-                            .clickable { onDeleteFarm() }
-                            .padding(horizontal = 8.dp, vertical = 4.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(4.dp)
-                    ) {
-                        MgVectorIcon(icon = MgIconType.TRASH, tint = palette.red, size = 11.dp)
-                        Text("Eliminar", color = palette.red, fontSize = 10.sp, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Monospace)
-                    }
-                }
-            }
-
-            Row(
-                modifier = Modifier
-                    .clip(RoundedCornerShape(999.dp))
-                    .background(palette.card)
-                    .border(1.dp, palette.borderSubtle, RoundedCornerShape(999.dp))
-                    .clickable { onEditFarm() }
-                    .padding(horizontal = 8.dp, vertical = 3.dp),
+                modifier = Modifier.weight(1f),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(5.dp)
             ) {
-                MgVectorIcon(icon = MgIconType.LOCATION, tint = palette.cyan, size = 11.dp)
-                val cleanSub = g.subred.trim().removeSuffix(".x").trimEnd('.')
-                val locSubText = buildString {
-                    append(g.ciudad.ifEmpty { "Configurar ubicación" })
-                    if (cleanSub.isNotEmpty()) append(" · $cleanSub.x")
-                }
+                MgVectorIcon(icon = MgIconType.SERVER_RACKS, tint = palette.cyan, size = 15.dp)
                 Text(
-                    text = locSubText,
-                    color = palette.textSec,
-                    fontSize = 10.5.sp,
-                    fontWeight = FontWeight.SemiBold,
+                    text = g.nombre,
+                    color = palette.textMain,
+                    fontSize = 14.sp,
+                    fontWeight = FontWeight.ExtraBold,
                     maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.widthIn(max = 112.dp)
                 )
+                Box(
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(5.dp))
+                        .background(palette.well)
+                        .border(1.dp, palette.border, RoundedCornerShape(5.dp))
+                        .clickable { onEditFarm() }
+                        .padding(4.dp)
+                ) {
+                    MgVectorIcon(icon = MgIconType.EDIT, tint = palette.textMuted, size = 10.5.dp)
+                }
+                Row(
+                    modifier = Modifier
+                        .weight(1f, fill = false)
+                        .clip(RoundedCornerShape(999.dp))
+                        .background(palette.well)
+                        .border(1.dp, palette.borderSubtle, RoundedCornerShape(999.dp))
+                        .clickable { onEditFarm() }
+                        .padding(horizontal = 7.dp, vertical = 3.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    MgVectorIcon(icon = MgIconType.LOCATION, tint = palette.cyan, size = 10.5.dp)
+                    Text(
+                        text = g.ciudad.ifEmpty { "Ubicación" },
+                        color = palette.textSec,
+                        fontSize = 10.sp,
+                        fontFamily = FontFamily.Monospace,
+                        fontWeight = FontWeight.SemiBold,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+            }
+
+            if (tieneAgente) {
+                Box(
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(20.dp))
+                        .background(statusColor.copy(alpha = 0.13f))
+                        .border(1.dp, statusColor.copy(alpha = 0.40f), RoundedCornerShape(20.dp))
+                        .padding(horizontal = 8.dp, vertical = 3.dp)
+                ) {
+                    Text(
+                        text = statusText,
+                        color = statusColor,
+                        fontSize = 9.8.sp,
+                        fontWeight = FontWeight.Bold,
+                        fontFamily = FontFamily.Monospace,
+                        maxLines = 1
+                    )
+                }
+            } else {
+                Row(
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(20.dp))
+                        .background(palette.red.copy(alpha = 0.14f))
+                        .border(1.dp, palette.red.copy(alpha = 0.48f), RoundedCornerShape(20.dp))
+                        .clickable { onDeleteFarm() }
+                        .padding(horizontal = 8.dp, vertical = 4.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    MgVectorIcon(icon = MgIconType.TRASH, tint = palette.red, size = 11.dp)
+                    Text("Eliminar", color = palette.red, fontSize = 9.8.sp, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Monospace)
+                }
             }
         }
 
@@ -482,13 +487,27 @@ private fun FarmWebCard(
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Text(
-                        text = "${activosAg.size} AGENTES CONECTADOS",
-                        color = palette.cyan,
-                        fontSize = 10.sp,
-                        fontWeight = FontWeight.Bold
-                    )
-                    StatusPillBadge("Respaldo activo", palette.green, showDot = false)
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                        MgVectorIcon(icon = MgIconType.AGENT_NODES, tint = palette.cyan, size = 13.dp)
+                        Text(
+                            text = "${activosAg.size} AGENTES CONECTADOS",
+                            color = palette.cyan,
+                            fontSize = 10.sp,
+                            fontWeight = FontWeight.Bold
+                        )
+                    }
+                    Row(
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(999.dp))
+                            .background(palette.green.copy(alpha = 0.11f))
+                            .border(1.dp, palette.green.copy(alpha = 0.32f), RoundedCornerShape(999.dp))
+                            .padding(horizontal = 7.dp, vertical = 2.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(4.dp)
+                    ) {
+                        MgVectorIcon(icon = MgIconType.SHIELD_CHECK, tint = palette.green, size = 11.dp)
+                        Text("Respaldo activo", color = palette.green, fontSize = 9.5.sp, fontWeight = FontWeight.Bold)
+                    }
                 }
             }
 
@@ -602,16 +621,18 @@ private fun FarmWebCard(
                     modifier = Modifier
                         .clip(RoundedCornerShape(8.dp))
                         .background(
-                            Brush.linearGradient(listOf(Color(0xFF2563EB), Color(0xFF0284C7)))
+                            Brush.linearGradient(
+                                listOf(Color(0xFF2563EB).copy(alpha = 0.28f), Color(0xFF0EA5E9).copy(alpha = 0.32f))
+                            )
                         )
-                        .border(1.dp, Color(0xFF38BDF8).copy(alpha = 0.6f), RoundedCornerShape(8.dp))
+                        .border(1.dp, Color(0xFF38BDF8).copy(alpha = 0.55f), RoundedCornerShape(8.dp))
                         .clickable { onOpenRouter() }
-                        .padding(horizontal = 9.dp, vertical = 6.dp),
+                        .padding(horizontal = 10.dp, vertical = 6.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(5.dp)
                 ) {
-                    MgVectorIcon(icon = MgIconType.EXTERNAL, tint = Color.White, size = 12.dp)
-                    Text("Entrar al Router", color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                    MgVectorIcon(icon = MgIconType.EXTERNAL, tint = Color(0xFFF8FAFC), size = 12.dp)
+                    Text("Entrar al Router", color = Color(0xFFF8FAFC), fontSize = 11.sp, fontWeight = FontWeight.Bold)
                 }
             } else {
                 Text("Sin acceso remoto", color = palette.textMuted, fontSize = 10.5.sp)
@@ -633,7 +654,7 @@ private fun FarmWebCard(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    MgVectorIcon(icon = MgIconType.CHIP, tint = palette.cyan, size = 14.dp)
+                    MgVectorIcon(icon = MgIconType.CHIP_SPEC, tint = palette.cyan, size = 14.dp)
                     Text(
                         text = "EQUIPOS ASIC ($totalMin)",
                         color = palette.textMuted,
@@ -686,7 +707,7 @@ private fun FarmWebCard(
         ) {
             FarmBarBtn(
                 label = "Pools",
-                icon = MgIconType.SLIDERS,
+                icon = MgIconType.POOLS_DB,
                 color = palette.green,
                 modifier = Modifier.weight(1f),
                 onClick = onOpenPools
@@ -773,16 +794,33 @@ private fun FarmKpiCell(
 
 @Composable
 private fun AgentWebItemCard(palette: MgPalette, ag: AgenteItem, isOnline: Boolean) {
-    // Paridad exacta con _agente_info.html (@media max-width: 640px):
-    // En app Android se oculta el badge redundante "App Android" y en Fila 1 va:
-    // [Dispositivo] [● En línea] ... [Túnel Activo], y Fila 2: [IP] [Batería %] [vX.XX].
+    // Paridad 100% con _agente_info.html (@media <= 640px):
+    // Borde degradado sutil, pulso en vivo en "En línea", batería gráfica + animación de carga (1.8s),
+    // icono cubo 3D en versión, e icono escudo en "Túnel Activo".
+    val cardBorderBrush = if (isOnline) {
+        Brush.linearGradient(
+            listOf(Color(0xFF38BDF8).copy(alpha = 0.45f), Color(0xFF10B981).copy(alpha = 0.22f), Color(0xFF38BDF8).copy(alpha = 0.08f))
+        )
+    } else {
+        Brush.linearGradient(
+            listOf(Color(0xFFEF4444).copy(alpha = 0.45f), Color(0xFFF87171).copy(alpha = 0.16f), Color(0xFFEF4444).copy(alpha = 0.08f))
+        )
+    }
+    val inf = rememberInfiniteTransition(label = "agent_live")
+    val pulseFrac by inf.animateFloat(
+        initialValue = 0f,
+        targetValue = 1f,
+        animationSpec = infiniteRepeatable(tween(2000, easing = LinearEasing), RepeatMode.Restart),
+        label = "pulse"
+    )
+
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(8.dp))
+            .clip(RoundedCornerShape(11.dp))
             .background(palette.card)
-            .border(1.dp, if (isOnline) palette.borderSubtle else palette.red.copy(alpha = 0.35f), RoundedCornerShape(8.dp))
-            .padding(horizontal = 10.dp, vertical = 8.dp),
+            .border(1.dp, cardBorderBrush, RoundedCornerShape(11.dp))
+            .padding(horizontal = 10.dp, vertical = 9.dp),
         verticalArrangement = Arrangement.spacedBy(7.dp)
     ) {
         Row(
@@ -804,19 +842,61 @@ private fun AgentWebItemCard(palette: MgPalette, ag: AgenteItem, isOnline: Boole
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f, fill = false)
                 )
-                StatusPillBadge(
-                    text = if (isOnline) "En línea" else "Offline",
-                    color = if (isOnline) palette.green else palette.red,
-                    showDot = true
-                )
+                // Pill En línea con punto verde pulsante (.ag-live-pill / .ag-live-dot)
+                val dotCol = if (isOnline) Color(0xFF10B981) else palette.red
+                val txtCol = if (isOnline) Color(0xFF34D399) else palette.red
+                Row(
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(999.dp))
+                        .background(dotCol.copy(alpha = 0.12f))
+                        .border(1.dp, dotCol.copy(alpha = 0.34f), RoundedCornerShape(999.dp))
+                        .padding(horizontal = 7.dp, vertical = 2.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(5.dp)
+                ) {
+                    Box(modifier = Modifier.size(11.dp), contentAlignment = Alignment.Center) {
+                        if (isOnline) {
+                            Box(
+                                modifier = Modifier
+                                    .size((7f + (pulseFrac * 5f)).dp)
+                                    .alpha((1f - pulseFrac) * 0.6f)
+                                    .clip(CircleShape)
+                                    .background(dotCol)
+                            )
+                        }
+                        Box(modifier = Modifier.size(6.5.dp).clip(CircleShape).background(dotCol))
+                    }
+                    Text(
+                        text = if (isOnline) "En línea" else "Desconectado",
+                        color = txtCol,
+                        fontSize = 9.8.sp,
+                        fontWeight = FontWeight.Bold,
+                        maxLines = 1
+                    )
+                }
             }
             Spacer(modifier = Modifier.width(6.dp))
             if (isOnline) {
-                StatusPillBadge(
-                    text = if (ag.tunelActivo) "Túnel Activo" else "Conectando...",
-                    color = if (ag.tunelActivo) palette.green else palette.amber,
-                    showDot = false
-                )
+                if (ag.tunelActivo) {
+                    Row(
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(12.dp))
+                            .background(palette.green.copy(alpha = 0.12f))
+                            .border(1.dp, palette.green.copy(alpha = 0.40f), RoundedCornerShape(12.dp))
+                            .padding(horizontal = 7.dp, vertical = 2.5.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(4.dp)
+                    ) {
+                        MgVectorIcon(icon = MgIconType.SHIELD_CHECK, tint = palette.green, size = 11.dp)
+                        Text("Túnel Activo", color = palette.green, fontSize = 9.8.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+                    }
+                } else {
+                    StatusPillBadge(
+                        text = "⏳ túnel",
+                        color = palette.amber,
+                        showDot = false
+                    )
+                }
             } else {
                 StatusPillBadge(
                     text = "Sin conexión",
@@ -828,32 +908,144 @@ private fun AgentWebItemCard(palette: MgPalette, ag: AgenteItem, isOnline: Boole
 
         Row(
             modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
-            horizontalArrangement = Arrangement.spacedBy(6.dp),
+            horizontalArrangement = Arrangement.spacedBy(5.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             if (isOnline && ag.localIp.isNotEmpty()) {
-                AgentSpecChip(ag.localIp, palette.cyan, palette, icon = MgIconType.GLOBE)
+                AgentSpecChip("IP: ${ag.localIp}", palette.cyan, palette, icon = MgIconType.GLOBE, iconTint = Color(0xFF38BDF8))
             } else if (!isOnline && ag.ultimaAct.isNotEmpty()) {
-                AgentSpecChip(ag.ultimaAct.take(16), palette.red, palette, icon = MgIconType.REFRESH)
+                AgentSpecChip("Últ: ${ag.ultimaAct.take(16)}", palette.textSec, palette, icon = MgIconType.CLOCK, iconTint = palette.red)
             }
             if (ag.batteryPct >= 0) {
-                val bCol = when {
-                    ag.batteryPct < 20 && (!isOnline || !ag.charging) -> palette.red
-                    ag.batteryPct < 40 && (!isOnline || !ag.charging) -> palette.amber
-                    else -> palette.green
-                }
-                AgentSpecChip(
-                    text = "${ag.batteryPct}%",
-                    tint = bCol,
-                    palette = palette,
-                    icon = if (isOnline && ag.charging) MgIconType.ZAP else MgIconType.AGENT
+                AnimatedBatteryChip(
+                    pct = ag.batteryPct,
+                    charging = ag.charging,
+                    tempC = ag.batteryTempC,
+                    isOnline = isOnline,
+                    palette = palette
                 )
             }
             if (ag.appVersion.isNotEmpty()) {
                 val cleanVer = ag.appVersion.trim().removePrefix("v").removePrefix("V")
-                AgentSpecChip("v$cleanVer", Color(0xFFA78BFA), palette, icon = MgIconType.CHIP)
+                AgentSpecChip("v$cleanVer", Color(0xFFA78BFA), palette, icon = MgIconType.BOX_CUBE, iconTint = Color(0xFFA78BFA))
             }
         }
+    }
+}
+
+@Composable
+private fun AnimatedBatteryChip(
+    pct: Int,
+    charging: Boolean,
+    tempC: Double,
+    isOnline: Boolean,
+    palette: MgPalette
+) {
+    val isChargingLive = isOnline && charging
+    val battCol = when {
+        pct < 20 && !isChargingLive -> palette.red
+        pct < 40 && !isChargingLive -> palette.amber
+        else -> palette.green
+    }
+    val inf = rememberInfiniteTransition(label = "batt_anim")
+    val animPhase by inf.animateFloat(
+        initialValue = 0f,
+        targetValue = 1f,
+        animationSpec = infiniteRepeatable(tween(if (isChargingLive) 1800 else 1300, easing = LinearEasing), RepeatMode.Restart),
+        label = "batt_phase"
+    )
+    val lowAlpha = if (!isChargingLive && pct < 20 && isOnline) {
+        0.35f + 0.65f * kotlin.math.abs(kotlin.math.sin(animPhase * kotlin.math.PI)).toFloat()
+    } else 1f
+
+    Row(
+        modifier = Modifier
+            .clip(RoundedCornerShape(5.dp))
+            .background(palette.wellDeep)
+            .border(1.dp, battCol.copy(alpha = 0.42f), RoundedCornerShape(5.dp))
+            .padding(horizontal = 6.dp, vertical = 3.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(4.dp)
+    ) {
+        // Silueta exacta de batería horizontal (_agente_info.html viewBox 0 0 26 16) con 3 barras animadas al cargar
+        Canvas(
+            modifier = Modifier
+                .size(width = 18.dp, height = 11.dp)
+                .alpha(lowAlpha)
+        ) {
+            val sx = size.width / 26f
+            val sy = size.height / 16f
+            val strokePx = 1.7f * sx
+            // Cuerpo batería
+            drawRoundRect(
+                color = battCol,
+                topLeft = Offset(1.5f * sx, 2.5f * sy),
+                size = Size(20f * sx, 11f * sy),
+                cornerRadius = CornerRadius(2.5f * sx, 2.5f * sy),
+                style = Stroke(width = strokePx)
+            )
+            // Borne derecho
+            drawLine(
+                color = battCol,
+                start = Offset(23.6f * sx, 5.8f * sy),
+                end = Offset(23.6f * sx, 10.2f * sy),
+                strokeWidth = 2.0f * sx,
+                cap = StrokeCap.Round
+            )
+
+            // Opacidad por cada barra interna según carga o porcentaje real
+            val (b1Alpha, b2Alpha, b3Alpha, w2Scale, w3Scale) = when {
+                isChargingLive -> {
+                    val a1 = if (animPhase >= 0.16f) 1f else 0.18f
+                    val a2 = if (animPhase >= 0.44f) 1f else 0.18f
+                    val a3 = if (animPhase >= 0.70f) 1f else 0.18f
+                    listOf(a1, a2, a3, 1f, 1f)
+                }
+                pct < 20 -> listOf(1f, 0f, 0f, 1f, 1f)
+                pct < 50 -> listOf(1f, 0.85f, 0f, 0.55f, 1f)
+                pct < 67 -> listOf(1f, 1f, 0f, 1f, 1f)
+                pct < 85 -> listOf(1f, 1f, 0.85f, 1f, 0.55f)
+                else -> listOf(1f, 1f, 1f, 1f, 1f)
+            }
+
+            if (b1Alpha > 0f) {
+                drawRoundRect(
+                    color = battCol.copy(alpha = b1Alpha),
+                    topLeft = Offset(4.5f * sx, 5f * sy),
+                    size = Size(3.5f * sx, 6f * sy),
+                    cornerRadius = CornerRadius(0.8f * sx, 0.8f * sy)
+                )
+            }
+            if (b2Alpha > 0f) {
+                drawRoundRect(
+                    color = battCol.copy(alpha = b2Alpha),
+                    topLeft = Offset(9.7f * sx, 5f * sy),
+                    size = Size(3.5f * sx * w2Scale, 6f * sy),
+                    cornerRadius = CornerRadius(0.8f * sx, 0.8f * sy)
+                )
+            }
+            if (b3Alpha > 0f) {
+                drawRoundRect(
+                    color = battCol.copy(alpha = b3Alpha),
+                    topLeft = Offset(14.9f * sx, 5f * sy),
+                    size = Size(3.5f * sx * w3Scale, 6f * sy),
+                    cornerRadius = CornerRadius(0.8f * sx, 0.8f * sy)
+                )
+            }
+        }
+
+        val battTxt = buildString {
+            append("${pct}%")
+            if (tempC > 0.0) append(" · ${String.format(Locale.US, "%.1f", tempC)}°C")
+        }
+        Text(
+            text = battTxt,
+            color = battCol,
+            fontSize = 10.sp,
+            fontFamily = FontFamily.Monospace,
+            fontWeight = FontWeight.SemiBold,
+            maxLines = 1
+        )
     }
 }
 
@@ -862,19 +1054,20 @@ private fun AgentSpecChip(
     text: String,
     tint: Color,
     palette: MgPalette,
-    icon: MgIconType? = null
+    icon: MgIconType? = null,
+    iconTint: Color = tint
 ) {
     Row(
         modifier = Modifier
             .clip(RoundedCornerShape(5.dp))
             .background(palette.wellDeep)
             .border(1.dp, palette.borderSubtle, RoundedCornerShape(5.dp))
-            .padding(horizontal = 7.dp, vertical = 3.dp),
+            .padding(horizontal = 6.dp, vertical = 3.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(4.dp)
     ) {
         if (icon != null) {
-            MgVectorIcon(icon = icon, tint = tint, size = 10.dp)
+            MgVectorIcon(icon = icon, tint = iconTint, size = 10.5.dp)
         }
         Text(
             text = text,

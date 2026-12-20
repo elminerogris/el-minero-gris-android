@@ -67,7 +67,10 @@ enum class MgIconType {
     CHIP_SPEC,
     LAN_GLOBE,
     REFRESH_SYNC,
-    SHIELD_CHECK
+    SHIELD_CHECK,
+    SERVER_RACKS,
+    BOX_CUBE,
+    AGENT_NODES
 }
 
 @Composable
@@ -654,6 +657,46 @@ fun MgVectorIcon(
                     lineTo(15.3f * s, 9.7f * s)
                 }
                 drawPath(chk, tint, style = st)
+            }
+            MgIconType.SERVER_RACKS -> {
+                // Dos racks apilados con LEDs verde y cyan (_header.html & _tarjeta_granja.html)
+                drawRoundRect(tint, topLeft = p(2.5f, 3f), size = Size(19f * s, 7.2f * s), cornerRadius = CornerRadius(2f * s), style = st)
+                drawRoundRect(tint, topLeft = p(2.5f, 13.8f), size = Size(19f * s, 7.2f * s), cornerRadius = CornerRadius(2f * s), style = st)
+                drawCircle(Color(0xFF10B981), radius = 1.25f * s, center = p(6.5f, 6.6f))
+                drawLine(tint, p(10.5f, 6.6f), p(17.5f, 6.6f), strokeWidth = strokeWidth * s, cap = StrokeCap.Round)
+                drawCircle(Color(0xFF38BDF8), radius = 1.25f * s, center = p(6.5f, 17.4f))
+                drawLine(tint, p(10.5f, 17.4f), p(17.5f, 17.4f), strokeWidth = strokeWidth * s, cap = StrokeCap.Round)
+            }
+            MgIconType.BOX_CUBE -> {
+                // Cubo 3D para chip de versión App (_agente_info.html)
+                val hex = Path().apply {
+                    moveTo(12f * s, 2.6f * s)
+                    lineTo(20f * s, 7.2f * s)
+                    lineTo(20f * s, 16.8f * s)
+                    lineTo(12f * s, 21.4f * s)
+                    lineTo(4f * s, 16.8f * s)
+                    lineTo(4f * s, 7.2f * s)
+                    close()
+                }
+                drawPath(hex, tint, style = st)
+                drawLine(tint, p(4f, 7.2f), p(12f, 12f), strokeWidth = strokeWidth * s, cap = StrokeCap.Round)
+                drawLine(tint, p(20f, 7.2f), p(12f, 12f), strokeWidth = strokeWidth * s, cap = StrokeCap.Round)
+                drawLine(tint, p(12f, 12f), p(12f, 21.4f), strokeWidth = strokeWidth * s, cap = StrokeCap.Round)
+            }
+            MgIconType.AGENT_NODES -> {
+                // Topología 3 nodos (Múltiples agentes conectados)
+                drawRoundRect(tint, topLeft = p(2.5f, 3f), size = Size(7.5f * s, 6.5f * s), cornerRadius = CornerRadius(1.5f * s), style = st)
+                drawRoundRect(tint, topLeft = p(14f, 3f), size = Size(7.5f * s, 6.5f * s), cornerRadius = CornerRadius(1.5f * s), style = st)
+                drawRoundRect(tint, topLeft = p(8.2f, 14f), size = Size(7.5f * s, 6.5f * s), cornerRadius = CornerRadius(1.5f * s), style = st)
+                val link = Path().apply {
+                    moveTo(6.2f * s, 9.5f * s)
+                    lineTo(6.2f * s, 11.8f * s)
+                    lineTo(17.8f * s, 11.8f * s)
+                    lineTo(17.8f * s, 9.5f * s)
+                    moveTo(12f * s, 11.8f * s)
+                    lineTo(12f * s, 14f * s)
+                }
+                drawPath(link, tint, style = st)
             }
         }
     }
