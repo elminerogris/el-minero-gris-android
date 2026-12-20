@@ -1443,6 +1443,133 @@ class AgentService : Service() {
             .put("cred_defecto", "root / root")
     }
 
+    private fun estimarSpecsAntminer(ml: String): Pair<Int, Double> = when {
+        ml.contains("z15") -> 3 to 3.31
+        ml.contains("l9") -> 120 to 210.0
+        ml.contains("l7") -> 120 to 360.0
+        ml.contains("ks5") -> 92 to 150.0
+        ml.contains("ks3") -> 92 to 340.0
+        ml.contains("s23") -> 108 to (if (ml.contains("hyd")) 11.5 else 13.5)
+        ml.contains("s21") -> 108 to (if (ml.contains("hyd")) 16.0 else 16.5)
+        ml.contains("s19k") -> 77 to 23.0
+        ml.contains("xp") -> 110 to (if (ml.contains("hyd")) 20.8 else 21.5)
+        ml.contains("s19") -> 114 to 29.5
+        else -> 114 to 17.5
+    }
+
+    /**
+     * Respaldo cuando el socket API :4028 y stats.cgi/pools.cgi de bmminer quedan colgados
+     * pero el servidor web HTTP del Antminer (get_system_info.cgi, get_miner_conf.cgi, log.cgi) sigue activo.
+     */
+    private fun extraerRespaldoAntminerWeb(ip: String, subnet: String): JSONObject? {
+        if (!puertoTcpAbierto(ip, 80, 650)) return null
+        val infoHttp = peticionHttp(ip, "get_system_info.cgi", timeoutMs = 2500) ?: return null
+        val jSys = try { JSONObject(infoHttp) } catch (_: Exception) { return null }
+
+        val modeloStr = buscarLlave(jSys, listOf("minertype", "model", "type"), "").toString().trim()
+        var mac = buscarLlave(jSys, listOf("macaddr", "mac"), "-").toString().trim()
+        if (modeloStr.isEmpty() && !macEsValida(mac)) return null
+        val modLow = modeloStr.lowercase()
+        val fw = buscarLlave(
+            jSys,
+            listOf("system_filesystem_version", "file_system_version", "firmware_type", "CompileTime"),
+            "Desconocido"
+        ).toString().trim().ifEmpty { "Desconocido" }
+        val hostname = buscarLlave(jSys, listOf("hostname", "ipHost"), "Antminer${ip.substringAfterLast(".")}").toString().trim()
+        val pCand = buscarLlave(jSys, listOf("nettype", "conf_nettype", "ipPro"), "").toString().trim()
+        val netProto = if (pCand.lowercase().contains("dhcp") || pCand == "1") "DHCP" else "Static"
+        val netmask = buscarLlave(jSys, listOf("netmask", "conf_netmask", "ipSub"), "255.255.255.0").toString().trim()
+        val gateway = buscarLlave(jSys, listOf("gateway", "conf_gateway", "ipGateway"), "$subnet.1").toString().trim().ifEmpty { "$subnet.1" }
+        val dns = buscarLlave(jSys, listOf("dnsservers", "conf_dnsservers", "ipDns"), "8.8.8.8").toString().trim().ifEmpty { "8.8.8.8" }
+        if (!macEsValida(mac)) {
+            val macArp = obtenerMacArpIp(ip)
+            if (macArp.isNotEmpty()) mac = macArp
+        }
+
+        val poolsList = MutableList(3) { mutableListOf("", "", "123", "Dead", 0, 0) }
+        var modoSleep = false
+        val rawConf = peticionHttp(ip, "get_miner_conf.cgi", timeoutMs = 2500)
+        if (!rawConf.isNullOrEmpty()) {
+            try {
+                val jConf = JSONObject(rawConf)
+                val wm = buscarLlave(jConf, listOf("bitmain-work-mode", "miner-mode"), "0").toString().trim()
+                modoSleep = (wm == "1")
+                val arrP = jConf.optJSONArray("pools")
+                if (arrP != null) {
+                    for (idx in 0 until minOf(3, arrP.length())) {
+                        val pObj = arrP.optJSONObject(idx) ?: continue
+                        val u = pObj.optString("url", "").trim()
+                        val w = pObj.optString("user", "").trim()
+                        val pw = pObj.optString("pass", "123").trim().ifEmpty { "123" }
+                        poolsList[idx] = mutableListOf(u, w, pw, if (u.isNotEmpty()) "Alive" else "Dead", 0, 0)
+                    }
+                }
+            } catch (_: Exception) {}
+        }
+
+        val modFinal = modeloStr.ifEmpty { "Antminer" }
+        val (algoritmo, moneda) = detectarAlgoritmoYMoneda(modFinal, poolsList[0][0].toString())
+
+        var hrLog = 0.0
+        var unidadHr = when (algoritmo) {
+            "Equihash" -> "kSol/s"
+            "Scrypt", "kHeavyHash", "Blake3", "X11" -> "GH/s"
+            else -> "TH/s"
+        }
+        if (!modoSleep) {
+            val rawLog = peticionHttp(ip, "log.cgi", timeoutMs = 3000)
+            if (!rawLog.isNullOrEmpty()) {
+                val tailLog = if (rawLog.length > 16000) rawLog.takeLast(16000) else rawLog
+                val matchRate = Regex("""(\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2})\s+30m avg rate is ([\d.]+)""")
+                    .findAll(tailLog)
+                    .lastOrNull()
+                if (matchRate != null) {
+                    val tsStr = matchRate.groupValues[1]
+                    val rateGh = matchRate.groupValues[2].toDoubleOrNull() ?: 0.0
+                    val trailing = tailLog.substring(matchRate.range.last).lowercase()
+                    val detenidoDespues = listOf("stop_mining", "power_off", "bmminer exit", "fatal").any { trailing.contains(it) }
+                    val reciente = try {
+                        val df = SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.US).apply {
+                            timeZone = java.util.TimeZone.getTimeZone("UTC")
+                        }
+                        val parsedMs = df.parse(tsStr)?.time ?: 0L
+                        parsedMs > 0L && abs(System.currentTimeMillis() - parsedMs) <= 54_000_000L
+                    } catch (_: Exception) { true }
+                    if (rateGh > 0.0 && !detenidoDespues && reciente) {
+                        val norm = normalizarHashrateUniversal(rateGh, "GHS", algoritmo)
+                        hrLog = norm.first
+                        unidadHr = norm.second
+                    }
+                }
+            }
+        }
+
+        val (_, efi) = estimarSpecsAntminer(modLow)
+        val cw = if (hrLog > 0.0) hrLog * efi else 120.0
+        val esHydro = modLow.contains("hyd") || modLow.contains("hydro") || modLow.contains("water") ||
+            modLow.contains("m33") || modLow.contains("m53") || modLow.contains("m63") || modLow.contains("1566ha")
+        val fansStr = when {
+            modoSleep -> "Modo Reposo"
+            esHydro -> "💧 Hydro (API 4028 colgada)"
+            else -> "API 4028 colgada"
+        }
+        val uptimeStr = if (modoSleep) "Modo Reposo" else "API 4028 colgada (Web OK)"
+
+        return JSONObject()
+            .put("ip", ip).put("marca", "Antminer").put("modelo", modFinal)
+            .put("algoritmo", algoritmo).put("moneda", moneda).put("unidad", unidadHr)
+            .put("hashrate", hrLog).put("hashrate_30m", hrLog)
+            .put("temp", 0).put("temp_amb", 0).put("consumo", safeRoundInt(cw)).put("errores", 0)
+            .put("fans", fansStr).put("mac", mac).put("serial", "SN-${ip.replace(".", "")}")
+            .put("firmware", fw).put("cadenas", JSONArray()).put("uptime", uptimeStr)
+            .put("hostname", hostname).put("net_proto", netProto)
+            .put("netmask", netmask).put("gateway", gateway).put("dns", dns)
+            .put("pool1", poolsList[0][0]).put("worker1", poolsList[0][1]).put("pass1", poolsList[0][2]).put("status1", poolsList[0][3]).put("acc1", 0).put("rej1", 0)
+            .put("pool2", poolsList[1][0]).put("worker2", poolsList[1][1]).put("pass2", poolsList[1][2]).put("status2", poolsList[1][3]).put("acc2", 0).put("rej2", 0)
+            .put("pool3", poolsList[2][0]).put("worker3", poolsList[2][1]).put("pass3", poolsList[2][2]).put("status3", poolsList[2][3]).put("acc3", 0).put("rej3", 0)
+            .put("cred_defecto", "root / root")
+    }
+
     // ==================== EXTRACTOR FLUMINER / ALTCOINS / ASICS UNIVERSALES ====================
     private fun esFluminerOAltcoin(st: JSONObject, stSum: JSONObject, verResp: String): Boolean {
         val txt = "${st.optString("Type")} ${st.optString("Miner")} ${stSum.optString("Type")} ${stSum.optString("Miner")} $verResp".lowercase()
@@ -1641,7 +1768,9 @@ class AgentService : Service() {
             }
         }
 
-        if (st.length() == 0 && stSum.length() == 0) return null
+        if (st.length() == 0 && stSum.length() == 0) {
+            return extraerRespaldoAntminerWeb(ip, subnet)
+        }
 
         var modeloStr = buscarLlave(
             st, listOf("Type", "Miner", "Model", "minertype", "Description"),
@@ -1751,20 +1880,7 @@ class AgentService : Service() {
         if (hr30m == 0.0) hr30m = hr5s
 
         val ml = modeloStr.lowercase()
-        var chipsDef = 114
-        var efi = 17.5
-        when {
-            ml.contains("z15") -> { chipsDef = 3; efi = 3.31 }
-            ml.contains("l9") -> { chipsDef = 120; efi = 210.0 }
-            ml.contains("l7") -> { chipsDef = 120; efi = 360.0 }
-            ml.contains("ks5") -> { chipsDef = 92; efi = 150.0 }
-            ml.contains("ks3") -> { chipsDef = 92; efi = 340.0 }
-            ml.contains("s23") -> { chipsDef = 108; efi = if (ml.contains("hyd")) 11.5 else 13.5 }
-            ml.contains("s21") -> { chipsDef = 108; efi = if (ml.contains("hyd")) 16.0 else 16.5 }
-            ml.contains("s19k") -> { chipsDef = 77; efi = 23.0 }
-            ml.contains("xp") -> { chipsDef = 110; efi = if (ml.contains("hyd")) 20.8 else 21.5 }
-            ml.contains("s19") -> { chipsDef = 114; efi = 29.5 }
-        }
+        val (chipsDef, efi) = estimarSpecsAntminer(ml)
 
         var cw = aFloat(buscarLlave(st, listOf("watt", "power", "chain_power", "power_consumption", "psu_power"), buscarLlave(stSum, listOf("Power", "watt", "Power Consumption"), 0)))
         if (cw < 100.0 && hr5s > 0.0) cw = hr5s * efi else if (hr5s == 0.0) cw = 120.0
@@ -1922,6 +2038,133 @@ class AgentService : Service() {
             .put("cred_defecto", "root / root")
     }
 
+    private fun estimarSpecsAntminer(ml: String): Pair<Int, Double> = when {
+        ml.contains("z15") -> 3 to 3.31
+        ml.contains("l9") -> 120 to 210.0
+        ml.contains("l7") -> 120 to 360.0
+        ml.contains("ks5") -> 92 to 150.0
+        ml.contains("ks3") -> 92 to 340.0
+        ml.contains("s23") -> 108 to (if (ml.contains("hyd")) 11.5 else 13.5)
+        ml.contains("s21") -> 108 to (if (ml.contains("hyd")) 16.0 else 16.5)
+        ml.contains("s19k") -> 77 to 23.0
+        ml.contains("xp") -> 110 to (if (ml.contains("hyd")) 20.8 else 21.5)
+        ml.contains("s19") -> 114 to 29.5
+        else -> 114 to 17.5
+    }
+
+    /**
+     * Respaldo cuando el socket API :4028 y stats.cgi/pools.cgi de bmminer quedan colgados
+     * pero el servidor web HTTP del Antminer (get_system_info.cgi, get_miner_conf.cgi, log.cgi) sigue activo.
+     */
+    private fun extraerRespaldoAntminerWeb(ip: String, subnet: String): JSONObject? {
+        if (!puertoTcpAbierto(ip, 80, 650)) return null
+        val infoHttp = peticionHttp(ip, "get_system_info.cgi", timeoutMs = 2500) ?: return null
+        val jSys = try { JSONObject(infoHttp) } catch (_: Exception) { return null }
+
+        val modeloStr = buscarLlave(jSys, listOf("minertype", "model", "type"), "").toString().trim()
+        var mac = buscarLlave(jSys, listOf("macaddr", "mac"), "-").toString().trim()
+        if (modeloStr.isEmpty() && !macEsValida(mac)) return null
+        val modLow = modeloStr.lowercase()
+        val fw = buscarLlave(
+            jSys,
+            listOf("system_filesystem_version", "file_system_version", "firmware_type", "CompileTime"),
+            "Desconocido"
+        ).toString().trim().ifEmpty { "Desconocido" }
+        val hostname = buscarLlave(jSys, listOf("hostname", "ipHost"), "Antminer${ip.substringAfterLast(".")}").toString().trim()
+        val pCand = buscarLlave(jSys, listOf("nettype", "conf_nettype", "ipPro"), "").toString().trim()
+        val netProto = if (pCand.lowercase().contains("dhcp") || pCand == "1") "DHCP" else "Static"
+        val netmask = buscarLlave(jSys, listOf("netmask", "conf_netmask", "ipSub"), "255.255.255.0").toString().trim()
+        val gateway = buscarLlave(jSys, listOf("gateway", "conf_gateway", "ipGateway"), "$subnet.1").toString().trim().ifEmpty { "$subnet.1" }
+        val dns = buscarLlave(jSys, listOf("dnsservers", "conf_dnsservers", "ipDns"), "8.8.8.8").toString().trim().ifEmpty { "8.8.8.8" }
+        if (!macEsValida(mac)) {
+            val macArp = obtenerMacArpIp(ip)
+            if (macArp.isNotEmpty()) mac = macArp
+        }
+
+        val poolsList = MutableList(3) { mutableListOf("", "", "123", "Dead", 0, 0) }
+        var modoSleep = false
+        val rawConf = peticionHttp(ip, "get_miner_conf.cgi", timeoutMs = 2500)
+        if (!rawConf.isNullOrEmpty()) {
+            try {
+                val jConf = JSONObject(rawConf)
+                val wm = buscarLlave(jConf, listOf("bitmain-work-mode", "miner-mode"), "0").toString().trim()
+                modoSleep = (wm == "1")
+                val arrP = jConf.optJSONArray("pools")
+                if (arrP != null) {
+                    for (idx in 0 until minOf(3, arrP.length())) {
+                        val pObj = arrP.optJSONObject(idx) ?: continue
+                        val u = pObj.optString("url", "").trim()
+                        val w = pObj.optString("user", "").trim()
+                        val pw = pObj.optString("pass", "123").trim().ifEmpty { "123" }
+                        poolsList[idx] = mutableListOf(u, w, pw, if (u.isNotEmpty()) "Alive" else "Dead", 0, 0)
+                    }
+                }
+            } catch (_: Exception) {}
+        }
+
+        val modFinal = modeloStr.ifEmpty { "Antminer" }
+        val (algoritmo, moneda) = detectarAlgoritmoYMoneda(modFinal, poolsList[0][0].toString())
+
+        var hrLog = 0.0
+        var unidadHr = when (algoritmo) {
+            "Equihash" -> "kSol/s"
+            "Scrypt", "kHeavyHash", "Blake3", "X11" -> "GH/s"
+            else -> "TH/s"
+        }
+        if (!modoSleep) {
+            val rawLog = peticionHttp(ip, "log.cgi", timeoutMs = 3000)
+            if (!rawLog.isNullOrEmpty()) {
+                val tailLog = if (rawLog.length > 16000) rawLog.takeLast(16000) else rawLog
+                val matchRate = Regex("""(\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2})\s+30m avg rate is ([\d.]+)""")
+                    .findAll(tailLog)
+                    .lastOrNull()
+                if (matchRate != null) {
+                    val tsStr = matchRate.groupValues[1]
+                    val rateGh = matchRate.groupValues[2].toDoubleOrNull() ?: 0.0
+                    val trailing = tailLog.substring(matchRate.range.last).lowercase()
+                    val detenidoDespues = listOf("stop_mining", "power_off", "bmminer exit", "fatal").any { trailing.contains(it) }
+                    val reciente = try {
+                        val df = SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.US).apply {
+                            timeZone = java.util.TimeZone.getTimeZone("UTC")
+                        }
+                        val parsedMs = df.parse(tsStr)?.time ?: 0L
+                        parsedMs > 0L && abs(System.currentTimeMillis() - parsedMs) <= 54_000_000L
+                    } catch (_: Exception) { true }
+                    if (rateGh > 0.0 && !detenidoDespues && reciente) {
+                        val norm = normalizarHashrateUniversal(rateGh, "GHS", algoritmo)
+                        hrLog = norm.first
+                        unidadHr = norm.second
+                    }
+                }
+            }
+        }
+
+        val (_, efi) = estimarSpecsAntminer(modLow)
+        val cw = if (hrLog > 0.0) hrLog * efi else 120.0
+        val esHydro = modLow.contains("hyd") || modLow.contains("hydro") || modLow.contains("water") ||
+            modLow.contains("m33") || modLow.contains("m53") || modLow.contains("m63") || modLow.contains("1566ha")
+        val fansStr = when {
+            modoSleep -> "Modo Reposo"
+            esHydro -> "💧 Hydro (API 4028 colgada)"
+            else -> "API 4028 colgada"
+        }
+        val uptimeStr = if (modoSleep) "Modo Reposo" else "API 4028 colgada (Web OK)"
+
+        return JSONObject()
+            .put("ip", ip).put("marca", "Antminer").put("modelo", modFinal)
+            .put("algoritmo", algoritmo).put("moneda", moneda).put("unidad", unidadHr)
+            .put("hashrate", hrLog).put("hashrate_30m", hrLog)
+            .put("temp", 0).put("temp_amb", 0).put("consumo", safeRoundInt(cw)).put("errores", 0)
+            .put("fans", fansStr).put("mac", mac).put("serial", "SN-${ip.replace(".", "")}")
+            .put("firmware", fw).put("cadenas", JSONArray()).put("uptime", uptimeStr)
+            .put("hostname", hostname).put("net_proto", netProto)
+            .put("netmask", netmask).put("gateway", gateway).put("dns", dns)
+            .put("pool1", poolsList[0][0]).put("worker1", poolsList[0][1]).put("pass1", poolsList[0][2]).put("status1", poolsList[0][3]).put("acc1", 0).put("rej1", 0)
+            .put("pool2", poolsList[1][0]).put("worker2", poolsList[1][1]).put("pass2", poolsList[1][2]).put("status2", poolsList[1][3]).put("acc2", 0).put("rej2", 0)
+            .put("pool3", poolsList[2][0]).put("worker3", poolsList[2][1]).put("pass3", poolsList[2][2]).put("status3", poolsList[2][3]).put("acc3", 0).put("rej3", 0)
+            .put("cred_defecto", "root / root")
+    }
+
     // ==================== ESCANEO EXCLUSIVO DE ASICs ====================
     private fun puertoTcpAbierto(ip: String, puerto: Int, timeoutMs: Int): Boolean {
         return try {
@@ -2010,9 +2253,9 @@ class AgentService : Service() {
                                     }
                                     if (!esAsic && !esHtmlNoAsic) {
                                         val epsExtra = if (codeP == 401) {
-                                            listOf("stats.cgi", "summary.cgi", "get_system_info.cgi", "api/v1/info")
+                                            listOf("get_system_info.cgi", "stats.cgi", "summary.cgi", "api/v1/info")
                                         } else {
-                                            listOf("summary.cgi", "get_system_info.cgi", "api/v1/info")
+                                            listOf("get_system_info.cgi", "summary.cgi", "api/v1/info")
                                         }
                                         for (epW in epsExtra) {
                                             val cgi = peticionHttp(ip, epW, timeoutMs = 1800)
