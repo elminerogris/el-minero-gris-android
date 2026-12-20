@@ -56,7 +56,14 @@ enum class MgIconType {
     USER,
     LOCATION,
     LINE_CHART,
-    SAVE
+    SAVE,
+    ACTIVITY,
+    CLOUD_SUN,
+    ALERT_TRIANGLE,
+    PLUG,
+    COPY,
+    CLOCK,
+    POOLS_DB
 }
 
 @Composable
@@ -491,6 +498,97 @@ fun MgVectorIcon(
                 drawPath(outer, tint, style = st)
                 drawRoundRect(tint, topLeft = p(7f, 13f), size = Size(10f * s, 8f * s), cornerRadius = CornerRadius(1f * s), style = st)
                 drawRoundRect(tint, topLeft = p(7f, 3f), size = Size(8f * s, 5f * s), cornerRadius = CornerRadius(0.8f * s), style = st)
+            }
+            MgIconType.ACTIVITY -> {
+                val pulse = Path().apply {
+                    moveTo(2.5f * s, 12f * s)
+                    lineTo(6.5f * s, 12f * s)
+                    lineTo(9.5f * s, 4.8f * s)
+                    lineTo(14.5f * s, 19.2f * s)
+                    lineTo(17.5f * s, 12f * s)
+                    lineTo(21.5f * s, 12f * s)
+                }
+                drawPath(pulse, tint, style = st)
+            }
+            MgIconType.CLOUD_SUN -> {
+                drawCircle(tint, radius = 3.0f * s, center = p(9f, 8.2f), style = st)
+                drawLine(tint, p(9f, 3f), p(9f, 4.2f), strokeWidth = strokeWidth * s)
+                drawLine(tint, p(4.4f, 5f), p(5.3f, 5.9f), strokeWidth = strokeWidth * s)
+                drawLine(tint, p(3f, 8.2f), p(4.2f, 8.2f), strokeWidth = strokeWidth * s)
+                val cloud = Path().apply {
+                    moveTo(7.5f * s, 19.2f * s)
+                    lineTo(16.2f * s, 19.2f * s)
+                    cubicTo(18.5f * s, 19.2f * s, 20f * s, 17.5f * s, 20f * s, 15.6f * s)
+                    cubicTo(20f * s, 13.7f * s, 18.4f * s, 12.2f * s, 16.5f * s, 12.2f * s)
+                    cubicTo(15.8f * s, 9.8f * s, 13.4f * s, 8.8f * s, 11.2f * s, 9.8f * s)
+                    cubicTo(9.4f * s, 10.6f * s, 8.5f * s, 12.2f * s, 8.4f * s, 13.6f * s)
+                    cubicTo(6.6f * s, 13.8f * s, 5.5f * s, 15.2f * s, 5.5f * s, 16.8f * s)
+                    cubicTo(5.5f * s, 18.2f * s, 6.4f * s, 19.2f * s, 7.5f * s, 19.2f * s)
+                    close()
+                }
+                drawPath(cloud, tint, style = st)
+            }
+            MgIconType.ALERT_TRIANGLE -> {
+                val tri = Path().apply {
+                    moveTo(12f * s, 3.2f * s)
+                    lineTo(2.4f * s, 19.8f * s)
+                    lineTo(21.6f * s, 19.8f * s)
+                    close()
+                }
+                drawPath(tri, tint, style = st)
+                drawLine(tint, p(12f, 9.2f), p(12f, 13.8f), strokeWidth = strokeWidth * s, cap = StrokeCap.Round)
+                drawCircle(tint, radius = 1.0f * s, center = p(12f, 16.9f))
+            }
+            MgIconType.PLUG -> {
+                drawLine(tint, p(9f, 3.5f), p(9f, 7.5f), strokeWidth = strokeWidth * s, cap = StrokeCap.Round)
+                drawLine(tint, p(15f, 3.5f), p(15f, 7.5f), strokeWidth = strokeWidth * s, cap = StrokeCap.Round)
+                val body = Path().apply {
+                    moveTo(7f * s, 7.5f * s)
+                    lineTo(17f * s, 7.5f * s)
+                    lineTo(17f * s, 11.5f * s)
+                    cubicTo(17f * s, 14.3f * s, 14.8f * s, 16.5f * s, 12f * s, 16.5f * s)
+                    cubicTo(9.2f * s, 16.5f * s, 7f * s, 14.3f * s, 7f * s, 11.5f * s)
+                    close()
+                }
+                drawPath(body, tint, style = st)
+                drawLine(tint, p(12f, 16.5f), p(12f, 21f), strokeWidth = strokeWidth * s, cap = StrokeCap.Round)
+            }
+            MgIconType.COPY -> {
+                drawRoundRect(tint, topLeft = p(9f, 9f), size = Size(11.5f * s, 11.5f * s), cornerRadius = CornerRadius(2f * s), style = st)
+                val back = Path().apply {
+                    moveTo(5.5f * s, 15f * s)
+                    lineTo(4.5f * s, 15f * s)
+                    cubicTo(3.7f * s, 15f * s, 3f * s, 14.3f * s, 3f * s, 13.5f * s)
+                    lineTo(3f * s, 4.5f * s)
+                    cubicTo(3f * s, 3.7f * s, 3.7f * s, 3f * s, 4.5f * s, 3f * s)
+                    lineTo(13.5f * s, 3f * s)
+                    cubicTo(14.3f * s, 3f * s, 15f * s, 3.7f * s, 15f * s, 4.5f * s)
+                    lineTo(15f * s, 5.5f * s)
+                }
+                drawPath(back, tint, style = st)
+            }
+            MgIconType.CLOCK -> {
+                drawCircle(tint, radius = 8.5f * s, center = p(12f, 12f), style = st)
+                val hands = Path().apply {
+                    moveTo(12f * s, 7.2f * s)
+                    lineTo(12f * s, 12f * s)
+                    lineTo(15.4f * s, 14.2f * s)
+                }
+                drawPath(hands, tint, style = st)
+            }
+            MgIconType.POOLS_DB -> {
+                drawOval(tint, topLeft = p(4f, 3.2f), size = Size(16f * s, 5.2f * s), style = st)
+                val sides = Path().apply {
+                    moveTo(4f * s, 5.8f * s)
+                    lineTo(4f * s, 18.2f * s)
+                    cubicTo(4f * s, 19.9f * s, 7.6f * s, 21f * s, 12f * s, 21f * s)
+                    cubicTo(16.4f * s, 21f * s, 20f * s, 19.9f * s, 20f * s, 18.2f * s)
+                    lineTo(20f * s, 5.8f * s)
+                    moveTo(4f * s, 12f * s)
+                    cubicTo(4f * s, 13.7f * s, 7.6f * s, 14.8f * s, 12f * s, 14.8f * s)
+                    cubicTo(16.4f * s, 14.8f * s, 20f * s, 13.7f * s, 20f * s, 12f * s)
+                }
+                drawPath(sides, tint, style = st)
             }
         }
     }

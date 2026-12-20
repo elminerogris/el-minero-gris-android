@@ -1,17 +1,31 @@
 package com.elminerogris.agente
 
+import android.Manifest
+import android.content.Context
+import android.content.pm.PackageManager
 import android.graphics.Paint
 import android.graphics.Typeface
+import android.location.Location
+import android.location.LocationManager
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.gestures.detectHorizontalDragGestures
-import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.calculateCentroid
+import androidx.compose.foundation.gestures.calculatePan
+import androidx.compose.foundation.gestures.calculateZoom
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.*
@@ -31,17 +45,25 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.input.pointer.positionChanged
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.window.Dialog
+import androidx.core.content.ContextCompat
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
 import java.net.HttpURLConnection
 import java.net.URL
+import java.net.URLEncoder
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -64,10 +86,19 @@ private data class FarmWeatherState(
     val samples: List<WeatherSample> = emptyList()
 )
 
+private data class GeoSearchResult(
+    val name: String,
+    val admin1: String,
+    val country: String,
+    val lat: Double,
+    val lon: Double
+)
+
 private data class ChartLegendItem(
     val title: String,
     val active: Boolean,
     val accent: Color,
+    val icon: MgIconType,
     val onToggle: () -> Unit
 )
 
@@ -167,6 +198,87 @@ private suspend fun fetchOpenMeteoWeather(lat: Double, lon: Double): FarmWeather
     }
 }
 
+private suspend fun searchCitiesOpenMeteo(query: String): List<GeoSearchResult> = withContext(Dispatchers.IO) {
+    var conn: HttpURLConnection? = null
+    try {
+        val qEnc = URLEncoder.encode(query.trim(), "UTF-8")
+        val urlStr = "https://geocoding-api.open-meteo.com/v1/search?name=$qEnc&count=6&language=es&format=json"
+        conn = (URL(urlStr).openConnection() as HttpURLConnection).apply {
+            requestMethod = "GET"
+            connectTimeout = 5000
+            readTimeout = 6000
+        }
+        if (conn.responseCode !in 200..299) return@withContext emptyList()
+        val body = conn.inputStream.bufferedReader().use { it.readText() }
+        val arr = JSONObject(body).optJSONArray("results") ?: return@withContext emptyList()
+        buildList {
+            for (i in 0 until arr.length()) {
+                val o = arr.optJSONObject(i) ?: continue
+                add(
+                    GeoSearchResult(
+                        name = o.optString("name", ""),
+                        admin1 = o.optString("admin1", ""),
+                        country = o.optString("country", ""),
+                        lat = o.optDouble("latitude", 0.0),
+                        lon = o.optDouble("longitude", 0.0)
+                    )
+                )
+            }
+        }
+    } catch (_: Exception) {
+        emptyList()
+    } finally {
+        try { conn?.disconnect() } catch (_: Exception) {}
+    }
+}
+
+private suspend fun reverseGeocodeCity(lat: Double, lon: Double): Pair<String, String>? = withContext(Dispatchers.IO) {
+    var conn: HttpURLConnection? = null
+    try {
+        val latF = String.format(Locale.US, "%.5f", lat)
+        val lonF = String.format(Locale.US, "%.5f", lon)
+        val urlStr = "https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=$latF&lon=$lonF&accept-language=es"
+        conn = (URL(urlStr).openConnection() as HttpURLConnection).apply {
+            requestMethod = "GET"
+            connectTimeout = 5000
+            readTimeout = 6000
+            setRequestProperty("User-Agent", "MinerGris-Android/1.0")
+        }
+        if (conn.responseCode !in 200..299) return@withContext null
+        val root = JSONObject(conn.inputStream.bufferedReader().use { it.readText() })
+        val addr = root.optJSONObject("address") ?: return@withContext null
+        val city = addr.optString("city", "").ifEmpty {
+            addr.optString("town", "").ifEmpty {
+                addr.optString("village", "").ifEmpty {
+                    addr.optString("state", "")
+                }
+            }
+        }
+        val country = addr.optString("country", "")
+        if (city.isNotEmpty()) city to country else null
+    } catch (_: Exception) {
+        null
+    } finally {
+        try { conn?.disconnect() } catch (_: Exception) {}
+    }
+}
+
+private fun readPhoneBestLocation(ctx: Context): Pair<Double, Double>? {
+    val fineOk = ContextCompat.checkSelfPermission(ctx, Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED
+    val coarseOk = ContextCompat.checkSelfPermission(ctx, Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED
+    if (!fineOk && !coarseOk) return null
+    val lm = ctx.getSystemService(Context.LOCATION_SERVICE) as? LocationManager ?: return null
+    var best: Location? = null
+    for (prov in listOf(LocationManager.GPS_PROVIDER, LocationManager.NETWORK_PROVIDER, LocationManager.PASSIVE_PROVIDER)) {
+        try {
+            val loc = lm.getLastKnownLocation(prov) ?: continue
+            if (abs(loc.latitude) < 0.001 && abs(loc.longitude) < 0.001) continue
+            if (best == null || loc.accuracy < best.accuracy) best = loc
+        } catch (_: Exception) {}
+    }
+    return best?.let { it.latitude to it.longitude }
+}
+
 private fun lookupWeatherAtTs(samples: List<WeatherSample>, ts: Long): WeatherSample? {
     if (samples.isEmpty()) return null
     var lo = 0
@@ -195,8 +307,17 @@ fun NativeChartCanvas(
     farmCity: String = "",
     farmLat: Double = -17.7833,
     farmLon: Double = -63.1821,
+    apiKey: String = "",
+    minerIp: String = "",
+    farmId: String = "",
+    agentId: String = "",
+    onGpsSaved: (lat: Double, lon: Double, city: String) -> Unit = { _, _, _ -> },
+    onShowToast: (String) -> Unit = {},
     onRangeSelected: (String) -> Unit
 ) {
+    val ctx = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val palette = paletteFor(isLightTheme)
     val cardBg = if (isLightTheme) Color(0xFFFFFFFF) else Color(0xFF161926)
     val wellBg = if (isLightTheme) Color(0xFFF8FAFC) else Color(0xFF0A0C12)
     val wellSoftBg = if (isLightTheme) Color(0xFFF1F5F9) else Color(0xFF10131E)
@@ -225,16 +346,30 @@ fun NativeChartCanvas(
 
     var useFarmTime by remember { mutableStateOf(true) }
     var showGuideDialog by remember { mutableStateOf(false) }
+    var showGpsDialog by remember { mutableStateOf(false) }
 
-    var weatherState by remember(farmLat, farmLon) { mutableStateOf<FarmWeatherState?>(null) }
-    LaunchedEffect(farmLat, farmLon) {
-        val w = fetchOpenMeteoWeather(farmLat, farmLon)
+    var localLat by remember(farmLat) { mutableStateOf(farmLat) }
+    var localLon by remember(farmLon) { mutableStateOf(farmLon) }
+    var localCity by remember(farmCity) { mutableStateOf(farmCity) }
+
+    var weatherState by remember(localLat, localLon) { mutableStateOf<FarmWeatherState?>(null) }
+    LaunchedEffect(localLat, localLon) {
+        val w = fetchOpenMeteoWeather(localLat, localLon)
         if (w != null) weatherState = w
     }
 
     var zoomFactor by remember(rangoSeleccionado) { mutableStateOf(1f) }
     var panFraction by remember(rangoSeleccionado) { mutableStateOf(1f) }
     var selectedIndex by remember { mutableStateOf<Int?>(null) }
+
+    // Animación secuencial de 3 flechas mirando a la izquierda (< < <)
+    var arrowBlinkStep by remember { mutableStateOf(0) }
+    LaunchedEffect(Unit) {
+        while (true) {
+            delay(340L)
+            arrowBlinkStep = (arrowBlinkStep + 1) % 3
+        }
+    }
 
     val rangePoints = remember(puntos, rangoSeleccionado) {
         if (puntos.isEmpty()) {
@@ -263,7 +398,7 @@ fun NativeChartCanvas(
             val fullMin = rangePoints.first().ts
             val fullMax = max(fullMin + 60L, rangePoints.last().ts)
             val fullSpan = (fullMax - fullMin).toDouble()
-            val windowSpan = (fullSpan / zoomFactor.coerceIn(1f, 6f)).coerceAtLeast(180.0)
+            val windowSpan = (fullSpan / zoomFactor.coerceIn(1f, 8f)).coerceAtLeast(180.0)
             val maxStart = (fullMax - windowSpan).coerceAtLeast(fullMin.toDouble())
             val startD = fullMin + ((maxStart - fullMin) * panFraction.coerceIn(0f, 1f))
             val startTs = startD.toLong()
@@ -331,7 +466,7 @@ fun NativeChartCanvas(
     val inspectedWeather = selectedIndex?.let { idx -> alignedWeather.getOrNull(idx) }
     val curT = weatherState?.currentTemp
     val curS = weatherState?.currentSens
-    val cityDisp = farmCity.ifEmpty { "Santa Cruz de la Sierra" }
+    val cityDisp = localCity.ifEmpty { "Santa Cruz de la Sierra" }
     val density = LocalDensity.current
 
     if (showGuideDialog) {
@@ -343,10 +478,10 @@ fun NativeChartCanvas(
             },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Text("• Toca o desliza sobre el gráfico para inspeccionar cada minuto con precisión.", color = textMuted, fontSize = 12.sp)
-                    Text("• Haz doble toque para ampliar (zoom) y toca 'Ir a Ahora' para volver al tiempo real.", color = textMuted, fontSize = 12.sp)
-                    Text("• Las píldoras inferiores activan o esconden cada curva (incluyendo Clima Granja y Sensación Térmica).", color = textMuted, fontSize = 12.sp)
-                    Text("• Toca 'Hora Granja / Local' para alternar entre la zona horaria de tu sede y tu teléfono.", color = textMuted, fontSize = 12.sp)
+                    Text("• Pellizca con 2 dedos o usa +/- para hacer zoom y desliza horizontalmente cuando esté ampliado.", color = textMuted, fontSize = 12.sp)
+                    Text("• Toca cualquier punto del gráfico para ver los valores exactos en esa hora.", color = textMuted, fontSize = 12.sp)
+                    Text("• Desliza la fila de píldoras hacia la izquierda y tócalas para mostrar u ocultar curvas.", color = textMuted, fontSize = 12.sp)
+                    Text("• Toca 'Editar GPS' para cambiar la ciudad de la granja y sincronizar el clima exterior.", color = textMuted, fontSize = 12.sp)
                 }
             },
             confirmButton = {
@@ -357,6 +492,30 @@ fun NativeChartCanvas(
         )
     }
 
+    if (showGpsDialog) {
+        FarmLocationModalDialog(
+            initialCity = cityDisp,
+            initialLat = localLat,
+            initialLon = localLon,
+            palette = palette,
+            context = ctx,
+            apiKey = apiKey,
+            minerIp = minerIp,
+            farmId = farmId,
+            agentId = agentId,
+            onDismiss = { showGpsDialog = false },
+            onSaved = { newLat, newLon, newCity, msg ->
+                localLat = newLat
+                localLon = newLon
+                localCity = newCity
+                showGpsDialog = false
+                onGpsSaved(newLat, newLon, newCity)
+                onShowToast(msg)
+            },
+            onError = { onShowToast(it) }
+        )
+    }
+
     // Card Full-Bleed de borde a borde (paridad 100% con .chart-main-card móvil)
     Column(
         modifier = Modifier
@@ -364,194 +523,16 @@ fun NativeChartCanvas(
             .background(cardBg)
             .border(1.dp, borderCol, RoundedCornerShape(0.dp))
     ) {
-        // 1. Cabecera compacta estilo _grafico.html móvil (Título + Hydro + Hora Granja + En vivo)
+        // 1. Cabecera idéntica a _grafico.html móvil:
+        // Fila 1: Telemetría e Historial | [Modo Hydro] [Hora Granja] (SIN 'En vivo')
+        // Fila 2: Botón GPS clickable -> [📍 Ciudad: 30°C (36°C)  [Editar GPS ✎]]
         Column(
             modifier = Modifier
                 .fillMaxWidth()
                 .background(wellSoftBg)
                 .padding(horizontal = 12.dp, vertical = 9.dp),
-            verticalArrangement = Arrangement.spacedBy(6.dp)
-        ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(5.dp),
-                    modifier = Modifier.weight(1f)
-                ) {
-                    Row(
-                        modifier = Modifier.clickable { showGuideDialog = true },
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(5.dp)
-                    ) {
-                        MgVectorIcon(icon = MgIconType.LINE_CHART, tint = hrColor, size = 14.dp)
-                        Text(
-                            text = "Telemetría",
-                            color = textMain,
-                            fontSize = 13.sp,
-                            fontWeight = FontWeight.Bold,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                    }
-                    if (isHydro) {
-                        Row(
-                            modifier = Modifier
-                                .clip(RoundedCornerShape(999.dp))
-                                .background(Color(0xFF0EA5E9).copy(alpha = 0.14f))
-                                .border(1.dp, climaColor.copy(alpha = 0.40f), RoundedCornerShape(999.dp))
-                                .padding(horizontal = 6.dp, vertical = 2.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(3.dp)
-                        ) {
-                            MgVectorIcon(icon = MgIconType.WATER_DROP, tint = climaColor, size = 9.5.dp)
-                            Text("Hydro", color = climaColor, fontSize = 9.5.sp, fontWeight = FontWeight.Bold, maxLines = 1)
-                        }
-                    }
-                    Row(
-                        modifier = Modifier
-                            .clip(RoundedCornerShape(999.dp))
-                            .background(if (useFarmTime) Color(0xFF8B5CF6).copy(alpha = 0.16f) else wellBg)
-                            .border(
-                                1.dp,
-                                if (useFarmTime) Color(0xFF8B5CF6).copy(alpha = 0.50f) else borderCol,
-                                RoundedCornerShape(999.dp)
-                            )
-                            .clickable { useFarmTime = !useFarmTime }
-                            .padding(horizontal = 7.dp, vertical = 2.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(3.dp)
-                    ) {
-                        MgVectorIcon(
-                            icon = MgIconType.REFRESH,
-                            tint = if (useFarmTime) Color(0xFFC4B5FD) else textMuted,
-                            size = 9.5.dp
-                        )
-                        Text(
-                            text = if (useFarmTime) "Hora Granja" else "Hora Local",
-                            color = if (useFarmTime) Color(0xFFC4B5FD) else textMuted,
-                            fontSize = 9.5.sp,
-                            fontWeight = FontWeight.Bold,
-                            maxLines = 1
-                        )
-                    }
-                }
-
-                Spacer(modifier = Modifier.width(6.dp))
-
-                if (cargandoRango) {
-                    Text(
-                        text = "$rangoSeleccionado...",
-                        color = climaColor,
-                        fontSize = 10.sp,
-                        fontWeight = FontWeight.SemiBold,
-                        maxLines = 1
-                    )
-                } else {
-                    Row(
-                        modifier = Modifier
-                            .clip(RoundedCornerShape(999.dp))
-                            .background(greenColor.copy(alpha = 0.12f))
-                            .border(1.dp, greenColor.copy(alpha = 0.35f), RoundedCornerShape(999.dp))
-                            .padding(horizontal = 7.dp, vertical = 2.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(4.dp)
-                    ) {
-                        Box(modifier = Modifier.size(6.dp).clip(CircleShape).background(greenColor))
-                        Text("En vivo", color = greenColor, fontSize = 9.5.sp, fontWeight = FontWeight.Bold, maxLines = 1)
-                    }
-                }
-            }
-
-            // Fila 2 de cabecera: Badge GPS Clima Ciudad (_grafico.html climaUbicacionBadge)
-            val gpsTxt = if (curT != null && curS != null) "$cityDisp: ${curT}°C (${curS}°C)" else "$cityDisp · GPS Clima"
-            Row(
-                modifier = Modifier
-                    .clip(RoundedCornerShape(999.dp))
-                    .background(wellBg)
-                    .border(1.dp, borderCol, RoundedCornerShape(999.dp))
-                    .padding(horizontal = 9.dp, vertical = 3.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(5.dp)
-            ) {
-                MgVectorIcon(icon = MgIconType.LOCATION, tint = climaColor, size = 11.dp)
-                Text(
-                    text = gpsTxt,
-                    color = textMain,
-                    fontSize = 10.5.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-            }
-        }
-
-        // 2. Barra de métricas + Selector de tiempo (100% paridad _grafico.html)
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 12.dp, vertical = 8.dp),
             verticalArrangement = Arrangement.spacedBy(7.dp)
         ) {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clip(RoundedCornerShape(8.dp))
-                    .background(wellBg)
-                    .border(1.dp, borderCol, RoundedCornerShape(8.dp))
-                    .padding(horizontal = 10.dp, vertical = 7.dp),
-                verticalArrangement = Arrangement.spacedBy(4.dp)
-            ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween
-                ) {
-                    ChartStatInline("Prom:", "${String.format(Locale.US, "%.2f", avgHr)} $unidad", hrColor, textMuted)
-                    val tPairVal = if (isHydro && peakTMin != null) "${peakTemp}°/${peakTMin}°C" else "${peakTemp}°/${minTemp}°C"
-                    val tPairLbl = if (isHydro && peakTMin != null) "Chip/Salida:" else "Temp Máx/Mín:"
-                    ChartStatInline(
-                        tPairLbl,
-                        tPairVal,
-                        if (peakTemp >= corteTemp) errColor else tempColor,
-                        textMuted
-                    )
-                }
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween
-                ) {
-                    if (curT != null && curS != null) {
-                        ChartStatInline("Clima / Sens:", "${curT}° / ${curS}°C", climaColor, textMuted)
-                    } else if (isHydro) {
-                        val dCol = when {
-                            deltaTAgua == null -> textMuted
-                            deltaTAgua <= 10 -> greenColor
-                            deltaTAgua <= 13 -> tempColor
-                            else -> errColor
-                        }
-                        ChartStatInline("ΔT Agua:", deltaTAgua?.let { "${it}°C" } ?: "--°C", dCol, textMuted)
-                    } else {
-                        ChartStatInline("Clima / Sens:", "--° / --°C", climaColor, textMuted)
-                    }
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                        if (isHydro && curT != null) {
-                            val dCol = when {
-                                deltaTAgua == null -> textMuted
-                                deltaTAgua <= 10 -> greenColor
-                                deltaTAgua <= 13 -> tempColor
-                                else -> errColor
-                            }
-                            ChartStatInline("ΔT:", deltaTAgua?.let { "${it}°C" } ?: "--", dCol, textMuted)
-                        }
-                        ChartStatInline("Estab:", "$stabilityPct%", greenColor, textMuted)
-                    }
-                }
-            }
-
-            // Toolbar de rangos temporales + LOD + reset si hay zoom
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
@@ -559,21 +540,389 @@ fun NativeChartCanvas(
             ) {
                 Row(
                     modifier = Modifier
-                        .clip(RoundedCornerShape(7.dp))
-                        .background(wellBg)
-                        .border(1.dp, borderCol, RoundedCornerShape(7.dp))
-                        .padding(horizontal = 4.dp, vertical = 3.dp),
+                        .weight(1f)
+                        .clickable { showGuideDialog = true },
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(2.dp)
+                    horizontalArrangement = Arrangement.spacedBy(5.dp)
                 ) {
+                    Text(
+                        text = if (cargandoRango) "Telemetría ($rangoSeleccionado...)" else "Telemetría e Historial",
+                        color = textMain,
+                        fontSize = 13.sp,
+                        fontWeight = FontWeight.Bold,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(5.dp)
+                ) {
+                    if (isHydro) {
+                        Row(
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(999.dp))
+                                .background(Color(0xFF0EA5E9).copy(alpha = 0.14f))
+                                .border(1.dp, climaColor.copy(alpha = 0.45f), RoundedCornerShape(999.dp))
+                                .padding(horizontal = 8.dp, vertical = 3.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(4.dp)
+                        ) {
+                            Text(
+                                text = "Modo Hydro",
+                                color = climaColor,
+                                fontSize = 9.8.sp,
+                                fontWeight = FontWeight.Bold,
+                                maxLines = 1
+                            )
+                        }
+                    }
+                    Row(
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(999.dp))
+                            .background(if (useFarmTime) Color(0xFF8B5CF6).copy(alpha = 0.18f) else wellBg)
+                            .border(
+                                1.dp,
+                                if (useFarmTime) Color(0xFF8B5CF6).copy(alpha = 0.55f) else borderCol,
+                                RoundedCornerShape(999.dp)
+                            )
+                            .clickable { useFarmTime = !useFarmTime }
+                            .padding(horizontal = 8.dp, vertical = 3.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(4.dp)
+                    ) {
+                        MgVectorIcon(
+                            icon = MgIconType.CLOCK,
+                            tint = if (useFarmTime) Color(0xFFC4B5FD) else textMuted,
+                            size = 10.dp
+                        )
+                        Text(
+                            text = if (useFarmTime) "Hora Granja" else "Hora Local",
+                            color = if (useFarmTime) Color(0xFFC4B5FD) else textMuted,
+                            fontSize = 9.8.sp,
+                            fontWeight = FontWeight.Bold,
+                            maxLines = 1
+                        )
+                    }
+                }
+            }
+
+            // Botón GPS idéntico a .farm-gps-btn en _grafico.html móvil
+            Row(
+                modifier = Modifier
+                    .clip(RoundedCornerShape(999.dp))
+                    .background(wellBg)
+                    .border(1.dp, borderCol, RoundedCornerShape(999.dp))
+                    .clickable { showGpsDialog = true }
+                    .padding(start = 9.dp, end = 4.dp, top = 3.dp, bottom = 3.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(5.dp)
+            ) {
+                MgVectorIcon(icon = MgIconType.LOCATION, tint = climaColor, size = 12.dp)
+                Text(
+                    text = "$cityDisp:",
+                    color = textMain,
+                    fontSize = 10.8.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+                Text(
+                    text = if (curT != null) "${curT}°C" else "--°C",
+                    color = climaColor,
+                    fontSize = 10.8.sp,
+                    fontWeight = FontWeight.Bold,
+                    fontFamily = FontFamily.Monospace
+                )
+                if (curS != null) {
+                    Text(
+                        text = "(${curS}°C)",
+                        color = sensColor,
+                        fontSize = 10.5.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        fontFamily = FontFamily.Monospace
+                    )
+                }
+                Row(
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(999.dp))
+                        .background(hrColor.copy(alpha = 0.16f))
+                        .border(1.dp, climaColor.copy(alpha = 0.45f), RoundedCornerShape(999.dp))
+                        .padding(horizontal = 8.dp, vertical = 2.5.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    Text(
+                        text = "Editar GPS",
+                        color = climaColor,
+                        fontSize = 10.sp,
+                        fontWeight = FontWeight.Bold
+                    )
+                    MgVectorIcon(icon = MgIconType.EDIT, tint = climaColor, size = 10.dp)
+                }
+            }
+        }
+
+        // 2. Barra de métricas + Píldoras 1 sola fila con 3 flechas parpadeantes + Filtros a la derecha
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 10.dp, vertical = 8.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            // Stats Bar 2 filas idéntica a step_223_shot_1.png
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(8.dp))
+                    .background(wellBg)
+                    .border(1.dp, borderCol, RoundedCornerShape(8.dp))
+                    .padding(horizontal = 9.dp, vertical = 7.dp),
+                verticalArrangement = Arrangement.spacedBy(4.dp)
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    ChartStatInline("Prom:", "${String.format(Locale.US, "%.2f", avgHr)} $unidad", hrColor, textMuted)
+                    val tPairVal = if (isHydro && peakTMin != null) "${peakTemp}°/${peakTMin}°C" else "${peakTemp}°/${minTemp}°C"
+                    val tPairLbl = if (isHydro && peakTMin != null) "Chips/Salida:" else "Temp Máx/Mín:"
+                    ChartStatInline(
+                        tPairLbl,
+                        tPairVal,
+                        if (peakTemp >= corteTemp) errColor else tempColor,
+                        textMuted
+                    )
+                    if (isHydro) {
+                        val dCol = when {
+                            deltaTAgua == null -> textMuted
+                            deltaTAgua <= 10 -> greenColor
+                            deltaTAgua <= 13 -> tempColor
+                            else -> errColor
+                        }
+                        ChartStatInline("ΔT Agua:", deltaTAgua?.let { "${it}°C" } ?: "--°C", dCol, textMuted)
+                    }
+                }
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(3.dp)) {
+                        Text("Clima Granja / Sensación:", color = textMuted, fontSize = 10.sp)
+                        Text(
+                            text = if (curT != null) "${curT}°C" else "--°",
+                            color = climaColor,
+                            fontSize = 10.5.sp,
+                            fontWeight = FontWeight.Bold,
+                            fontFamily = FontFamily.Monospace
+                        )
+                        Text("/", color = textMuted, fontSize = 10.sp)
+                        Text(
+                            text = if (curS != null) "${curS}°C" else "--°C",
+                            color = sensColor,
+                            fontSize = 10.5.sp,
+                            fontWeight = FontWeight.Bold,
+                            fontFamily = FontFamily.Monospace
+                        )
+                    }
+                    ChartStatInline("Estabilidad:", "$stabilityPct%", greenColor, textMuted)
+                }
+            }
+
+            // Leyendas idénticas a la web en 1 SOLA FILA deslizable + 3 flechas mirando a la izquierda parpadeando secuencialmente
+            val legendItems = buildList {
+                add(ChartLegendItem("Hashrate ($unidad)", showHr, hrColor, MgIconType.ACTIVITY) { showHr = !showHr })
+                add(ChartLegendItem("Temp Máx °C", showTemp, tempColor, MgIconType.THERMO) { showTemp = !showTemp })
+                if (hasTMinData || isHydro) {
+                    add(ChartLegendItem(if (isHydro) "Agua Salida °C" else "Temp Mín (PCB) °C", showTMin, tMinColor, MgIconType.WATER_DROP) { showTMin = !showTMin })
+                }
+                if (hasAmbData || isHydro) {
+                    add(ChartLegendItem(if (isHydro) "Agua Entrada °C" else "Entrada/Amb °C", showAmb, ambColor, MgIconType.WATER_DROP) { showAmb = !showAmb })
+                }
+                add(ChartLegendItem("Clima Granja °C", showClima, climaColor, MgIconType.CLOUD_SUN) { showClima = !showClima })
+                add(ChartLegendItem("Sensación Térmica °C", showSens, sensColor, MgIconType.THERMO) { showSens = !showSens })
+                add(ChartLegendItem("Errores HW", showErr, errColor, MgIconType.ALERT_TRIANGLE) { showErr = !showErr })
+            }
+
+            val legendScrollState = rememberScrollState()
+            Box(modifier = Modifier.fillMaxWidth()) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .horizontalScroll(legendScrollState)
+                        .padding(end = 34.dp),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    legendItems.forEach { item ->
+                        WebStyleLegendPill(
+                            item = item,
+                            wellSoftBg = wellSoftBg,
+                            borderCol = borderCol,
+                            textMain = textMain,
+                            muted = textMuted
+                        )
+                    }
+                }
+
+                // 3 flechas mirando a la izquierda (< < <) parpadeando 1ra -> 2da -> 3ra -> 1ra en el borde derecho
+                if (legendScrollState.maxValue > 8) {
+                    Row(
+                        modifier = Modifier
+                            .align(Alignment.CenterEnd)
+                            .background(
+                                Brush.horizontalGradient(
+                                    colors = listOf(Color.Transparent, cardBg.copy(alpha = 0.96f), cardBg)
+                                )
+                            )
+                            .clickable {
+                                scope.launch {
+                                    val target = if (legendScrollState.value < legendScrollState.maxValue - 16) {
+                                        (legendScrollState.value + 260).coerceAtMost(legendScrollState.maxValue)
+                                    } else {
+                                        0
+                                    }
+                                    legendScrollState.animateScrollTo(target)
+                                }
+                            }
+                            .padding(start = 14.dp, end = 4.dp, top = 6.dp, bottom = 6.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(1.dp)
+                    ) {
+                        for (idxArrow in 0 until 3) {
+                            val lit = (arrowBlinkStep == idxArrow)
+                            val arrowColor = if (lit) climaColor else textMuted.copy(alpha = 0.35f)
+                            Canvas(modifier = Modifier.size(width = 7.dp, height = 12.dp)) {
+                                val p = Path().apply {
+                                    moveTo(size.width * 0.8f, size.height * 0.15f)
+                                    lineTo(size.width * 0.18f, size.height * 0.5f)
+                                    lineTo(size.width * 0.8f, size.height * 0.85f)
+                                }
+                                drawPath(
+                                    path = p,
+                                    color = arrowColor,
+                                    style = Stroke(width = 1.9.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round)
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+
+            // Toolbar alineada a la DERECHA: [100% ↺] [- +] [⚡ 3m] | [1h] [6h] [24h] [7d] [30d]
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.End,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Row(
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(8.dp))
+                        .background(wellBg)
+                        .border(1.dp, borderCol, RoundedCornerShape(8.dp))
+                        .horizontalScroll(rememberScrollState())
+                        .padding(horizontal = 5.dp, vertical = 3.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(3.dp)
+                ) {
+                    if (zoomFactor > 1.05f) {
+                        Box(
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(5.dp))
+                                .background(hrColor.copy(alpha = 0.18f))
+                                .border(1.dp, hrColor.copy(alpha = 0.5f), RoundedCornerShape(5.dp))
+                                .clickable {
+                                    zoomFactor = 1f
+                                    panFraction = 1f
+                                    selectedIndex = null
+                                }
+                                .padding(horizontal = 6.dp, vertical = 4.dp)
+                        ) {
+                            Text(
+                                text = "100%",
+                                color = Color(0xFF60A5FA),
+                                fontSize = 10.sp,
+                                fontWeight = FontWeight.Bold,
+                                fontFamily = FontFamily.Monospace
+                            )
+                        }
+                    }
+
+                    // Botones rápidos de Zoom (- / +) además del pinch-to-zoom en el lienzo
+                    Row(
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(5.dp))
+                            .background(wellSoftBg)
+                            .border(1.dp, borderCol, RoundedCornerShape(5.dp)),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = "−",
+                            color = if (zoomFactor > 1.05f) textMain else textMuted,
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.Bold,
+                            modifier = Modifier
+                                .clickable {
+                                    zoomFactor = (zoomFactor / 1.5f).coerceIn(1f, 8f)
+                                    if (zoomFactor <= 1.02f) {
+                                        zoomFactor = 1f
+                                        panFraction = 1f
+                                    }
+                                    selectedIndex = null
+                                }
+                                .padding(horizontal = 7.dp, vertical = 2.dp)
+                        )
+                        Box(modifier = Modifier.width(1.dp).height(13.dp).background(borderCol))
+                        Text(
+                            text = "+",
+                            color = if (zoomFactor < 7.8f) climaColor else textMuted,
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.Bold,
+                            modifier = Modifier
+                                .clickable {
+                                    zoomFactor = (zoomFactor * 1.5f).coerceIn(1f, 8f)
+                                    selectedIndex = null
+                                }
+                                .padding(horizontal = 7.dp, vertical = 2.dp)
+                        )
+                    }
+
+                    Row(
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(5.dp))
+                            .background(climaColor.copy(alpha = 0.11f))
+                            .border(1.dp, climaColor.copy(alpha = 0.28f), RoundedCornerShape(5.dp))
+                            .padding(horizontal = 5.dp, vertical = 3.5.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(2.dp)
+                    ) {
+                        MgVectorIcon(icon = MgIconType.ZAP, tint = climaColor, size = 9.5.dp)
+                        Text(
+                            text = lodBadgeTxt,
+                            color = climaColor,
+                            fontSize = 9.8.sp,
+                            fontWeight = FontWeight.Bold,
+                            fontFamily = FontFamily.Monospace
+                        )
+                    }
+
+                    Box(modifier = Modifier.width(1.dp).height(15.dp).background(borderCol))
+
                     listOf("1h", "6h", "24h", "7d", "30d").forEach { r ->
                         val active = r == rangoSeleccionado
                         Box(
                             modifier = Modifier
                                 .clip(RoundedCornerShape(5.dp))
-                                .background(if (active) hrColor else Color.Transparent)
+                                .background(if (active) hrColor.copy(alpha = 0.22f) else Color.Transparent)
+                                .then(
+                                    if (active) Modifier.border(1.dp, hrColor, RoundedCornerShape(5.dp))
+                                    else Modifier
+                                )
                                 .clickable { onRangeSelected(r) }
-                                .padding(horizontal = 8.dp, vertical = 4.dp),
+                                .padding(horizontal = 7.dp, vertical = 4.dp),
                             contentAlignment = Alignment.Center
                         ) {
                             Text(
@@ -586,61 +935,15 @@ fun NativeChartCanvas(
                         }
                     }
                 }
-
-                Row(
-                    horizontalArrangement = Arrangement.spacedBy(5.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    if (zoomFactor > 1.05f) {
-                        Box(
-                            modifier = Modifier
-                                .clip(RoundedCornerShape(6.dp))
-                                .background(hrColor.copy(alpha = 0.16f))
-                                .border(1.dp, hrColor.copy(alpha = 0.45f), RoundedCornerShape(6.dp))
-                                .clickable {
-                                    zoomFactor = 1f
-                                    panFraction = 1f
-                                    selectedIndex = null
-                                }
-                                .padding(horizontal = 7.dp, vertical = 4.dp)
-                        ) {
-                            Text(
-                                text = "100% ↺",
-                                color = Color(0xFF60A5FA),
-                                fontSize = 10.sp,
-                                fontWeight = FontWeight.Bold,
-                                fontFamily = FontFamily.Monospace
-                            )
-                        }
-                    }
-                    Row(
-                        modifier = Modifier
-                            .clip(RoundedCornerShape(6.dp))
-                            .background(climaColor.copy(alpha = 0.11f))
-                            .border(1.dp, climaColor.copy(alpha = 0.28f), RoundedCornerShape(6.dp))
-                            .padding(horizontal = 6.dp, vertical = 4.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(3.dp)
-                    ) {
-                        MgVectorIcon(icon = MgIconType.ZAP, tint = climaColor, size = 10.dp)
-                        Text(
-                            text = lodBadgeTxt,
-                            color = climaColor,
-                            fontSize = 10.sp,
-                            fontWeight = FontWeight.Bold,
-                            fontFamily = FontFamily.Monospace
-                        )
-                    }
-                }
             }
         }
 
-        // 3. Lienzo 100% Full-Bleed de borde izquierdo a borde derecho (padLeft=0f, padRight=0f)
+        // 3. Lienzo 100% Full-Bleed de borde izquierdo a borde derecho con Zoom Pinch + Pan + Doble toque + Crosshair
         if (visiblePoints.size < 2) {
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(245.dp)
+                    .height(255.dp)
                     .background(wellBg),
                 contentAlignment = Alignment.Center
             ) {
@@ -667,65 +970,135 @@ fun NativeChartCanvas(
 
             val errMax = (visiblePoints.maxOfOrNull { it.err } ?: 0).coerceAtLeast(6).toFloat()
 
+            // Estados actualizados para lectura limpia dentro de awaitEachGesture
+            val currentVisiblePoints by rememberUpdatedState(visiblePoints)
+            val currentMinTs by rememberUpdatedState(minTs)
+            val currentSpanTs by rememberUpdatedState(spanTs)
+            val currentZoom by rememberUpdatedState(zoomFactor)
+            val currentPan by rememberUpdatedState(panFraction)
+
+            var lastTapTimeMs by remember { mutableStateOf(0L) }
+            var lastTapX by remember { mutableStateOf(0f) }
+
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(268.dp)
+                    .height(280.dp)
                     .background(wellBg)
             ) {
                 Canvas(
                     modifier = Modifier
                         .fillMaxSize()
-                        .pointerInput(visiblePoints, minTs, spanTs) {
-                            detectTapGestures(
-                                onTap = { offset ->
-                                    val drawW = size.width.toFloat().coerceAtLeast(10f)
-                                    val frac = (offset.x / drawW).coerceIn(0f, 1f)
-                                    val targetTs = minTs + (frac * spanTs).toLong()
-                                    val hit = nearestIndexByTs(visiblePoints, targetTs)
-                                    selectedIndex = if (selectedIndex == hit) null else hit
-                                },
-                                onDoubleTap = { offset ->
-                                    if (zoomFactor > 1.05f) {
-                                        zoomFactor = 1f
-                                        panFraction = 1f
+                        .pointerInput(Unit) {
+                            val touchSlopPx = viewConfiguration.touchSlop
+                            awaitEachGesture {
+                                val firstDown = awaitFirstDown(requireUnconsumed = false)
+                                val downX = firstDown.position.x
+                                val downY = firstDown.position.y
+                                var maxPointers = 1
+                                var totalDragX = 0f
+                                var totalDragY = 0f
+                                var movedPastSlop = false
+
+                                while (true) {
+                                    val event = awaitPointerEvent()
+                                    val activeChanges = event.changes.filter { it.pressed }
+                                    if (activeChanges.isEmpty()) break
+                                    if (activeChanges.size > maxPointers) maxPointers = activeChanges.size
+
+                                    if (activeChanges.size >= 2) {
+                                        movedPastSlop = true
+                                        val zoomDelta = event.calculateZoom()
+                                        val panDelta = event.calculatePan()
+                                        val centroid = event.calculateCentroid(useCurrent = false)
+                                        val widthF = size.width.toFloat().coerceAtLeast(10f)
+
+                                        if (abs(zoomDelta - 1f) > 0.004f || abs(panDelta.x) > 0.5f) {
+                                            val oldZ = currentZoom
+                                            val newZ = (oldZ * zoomDelta).coerceIn(1f, 8f)
+                                            val cFrac = if (centroid.x.isFinite()) (centroid.x / widthF).coerceIn(0f, 1f) else 0.5f
+                                            var nextPan = currentPan
+                                            if (newZ > 1.02f) {
+                                                // Mantener anclado el centro del pellizco + desplazamiento horizontal
+                                                val panShiftFromDrag = -(panDelta.x / (widthF * newZ))
+                                                val anchorShift = if (oldZ > 1f) (cFrac - 0.5f) * ((1f / oldZ) - (1f / newZ)) else (cFrac - 0.5f) * 0.25f
+                                                nextPan = (nextPan + panShiftFromDrag + anchorShift).coerceIn(0f, 1f)
+                                            } else {
+                                                nextPan = 1f
+                                            }
+                                            zoomFactor = if (newZ <= 1.03f) 1f else newZ
+                                            panFraction = nextPan
+                                            selectedIndex = null
+                                        }
+                                        event.changes.forEach { if (it.positionChanged()) it.consume() }
                                     } else {
-                                        val frac = (offset.x / size.width.toFloat()).coerceIn(0f, 1f)
-                                        zoomFactor = 2.5f
-                                        panFraction = frac
+                                        val ch = activeChanges[0]
+                                        val dx = ch.position.x - ch.previousPosition.x
+                                        val dy = ch.position.y - ch.previousPosition.y
+                                        totalDragX += dx
+                                        totalDragY += dy
+                                        if (abs(totalDragX) > touchSlopPx || abs(totalDragY) > touchSlopPx) {
+                                            movedPastSlop = true
+                                        }
+                                        if (movedPastSlop && abs(totalDragX) > abs(totalDragY) * 0.8f) {
+                                            val widthF = size.width.toFloat().coerceAtLeast(10f)
+                                            if (currentZoom > 1.05f) {
+                                                // Con zoom activo: arrastrar 1 dedo hace paneo suave izquierda/derecha
+                                                val shift = -(dx / (widthF * currentZoom)) * 1.35f
+                                                panFraction = (currentPan + shift).coerceIn(0f, 1f)
+                                                selectedIndex = null
+                                            } else {
+                                                // Sin zoom: arrastrar mueve el crosshair interactivo
+                                                val frac = (ch.position.x / widthF).coerceIn(0f, 1f)
+                                                val pts = currentVisiblePoints
+                                                if (pts.size >= 2) {
+                                                    val targetTs = currentMinTs + (frac * currentSpanTs).toLong()
+                                                    selectedIndex = nearestIndexByTs(pts, targetTs)
+                                                }
+                                            }
+                                            ch.consume()
+                                        }
                                     }
-                                    selectedIndex = null
                                 }
-                            )
-                        }
-                        .pointerInput(visiblePoints, minTs, spanTs) {
-                            detectHorizontalDragGestures(
-                                onDragStart = { offset ->
-                                    val drawW = size.width.toFloat().coerceAtLeast(10f)
-                                    val frac = (offset.x / drawW).coerceIn(0f, 1f)
-                                    val targetTs = minTs + (frac * spanTs).toLong()
-                                    selectedIndex = nearestIndexByTs(visiblePoints, targetTs)
-                                },
-                                onHorizontalDrag = { change, _ ->
-                                    val drawW = size.width.toFloat().coerceAtLeast(10f)
-                                    val frac = (change.position.x / drawW).coerceIn(0f, 1f)
-                                    val targetTs = minTs + (frac * spanTs).toLong()
-                                    selectedIndex = nearestIndexByTs(visiblePoints, targetTs)
+
+                                // Si fue un toque rápido (sin pinch ni arrastre)
+                                if (!movedPastSlop && maxPointers == 1) {
+                                    val nowMs = System.currentTimeMillis()
+                                    val widthF = size.width.toFloat().coerceAtLeast(10f)
+                                    val isDoubleTap = (nowMs - lastTapTimeMs) < 300L && abs(downX - lastTapX) < with(density) { 42.dp.toPx() }
+                                    if (isDoubleTap) {
+                                        if (currentZoom > 1.05f) {
+                                            zoomFactor = 1f
+                                            panFraction = 1f
+                                        } else {
+                                            zoomFactor = 2.8f
+                                            panFraction = (downX / widthF).coerceIn(0f, 1f)
+                                        }
+                                        selectedIndex = null
+                                        lastTapTimeMs = 0L
+                                    } else {
+                                        lastTapTimeMs = nowMs
+                                        lastTapX = downX
+                                        val pts = currentVisiblePoints
+                                        if (pts.size >= 2) {
+                                            val frac = (downX / widthF).coerceIn(0f, 1f)
+                                            val targetTs = currentMinTs + (frac * currentSpanTs).toLong()
+                                            val hit = nearestIndexByTs(pts, targetTs)
+                                            selectedIndex = if (selectedIndex == hit) null else hit
+                                        }
+                                    }
                                 }
-                            )
+                            }
                         }
                 ) {
                     val w = size.width
                     val h = size.height
-                    // Edge-to-edge absoluto: 0f a izquierda y 0f a derecha (etiquetas flotan dentro del lienzo)
-                    val padLeft = 0f
-                    val padRight = 0f
                     val padTop = with(density) { 14.dp.toPx() }
                     val padBottom = with(density) { 22.dp.toPx() }
-                    val drawW = (w - padLeft - padRight).coerceAtLeast(10f)
+                    val drawW = w.coerceAtLeast(10f)
                     val drawH = (h - padTop - padBottom).coerceAtLeast(10f)
 
-                    val axisTextSizePx = with(density) { 9.0.sp.toPx() }
+                    val axisTextSizePx = with(density) { 9.2.sp.toPx() }
                     val shadowCol = (if (isLightTheme) Color.White else Color(0xFF0A0C12)).toArgb()
                     val hrLabelPaint = Paint().apply {
                         isAntiAlias = true
@@ -750,7 +1123,7 @@ fun NativeChartCanvas(
                         textAlign = Paint.Align.CENTER
                         typeface = Typeface.MONOSPACE
                     }
-                    val refPillTextPx = with(density) { 8.3.sp.toPx() }
+                    val refPillTextPx = with(density) { 8.5.sp.toPx() }
                     val refAvgPaint = Paint().apply {
                         isAntiAlias = true
                         textSize = refPillTextPx
@@ -766,7 +1139,7 @@ fun NativeChartCanvas(
                         typeface = Typeface.create(Typeface.MONOSPACE, Typeface.BOLD)
                     }
 
-                    fun xOf(ts: Long): Float = padLeft + (((ts - minTs).toFloat() / spanTs).coerceIn(0f, 1f) * drawW)
+                    fun xOf(ts: Long): Float = ((ts - minTs).toFloat() / spanTs).coerceIn(0f, 1f) * drawW
                     fun yHrOf(v: Double): Float {
                         val norm = ((v - hrScaleMin) / hrRange).toFloat().coerceIn(0f, 1f)
                         return padTop + drawH - (norm * drawH)
@@ -790,7 +1163,7 @@ fun NativeChartCanvas(
                         )
                     }
 
-                    // Brillo verde vertical en el borde derecho cuando estamos en vivo (edge-live-glow)
+                    // Brillo verde vertical en el borde derecho en tiempo real
                     if (panFraction >= 0.97f) {
                         val glowW = with(density) { 18.dp.toPx() }
                         drawRect(
@@ -810,7 +1183,7 @@ fun NativeChartCanvas(
                         )
                     }
 
-                    // Barras de errores HW al fondo (full-bleed)
+                    // Barras de errores HW al fondo
                     if (showErr) {
                         val barW = max(2.5f, (drawW / visiblePoints.size.toFloat()) * 0.45f).coerceAtMost(8f)
                         for (pt in visiblePoints) {
@@ -996,7 +1369,7 @@ fun NativeChartCanvas(
                         )
                     }
 
-                    // Etiquetas Y flotantes dentro del borde izquierdo y derecho (estilo Binance/Web Móvil)
+                    // Etiquetas Y flotantes dentro del borde izquierdo y derecho
                     val insetX = with(density) { 6.dp.toPx() }
                     for (step in 0..gridSteps) {
                         val frac = step / gridSteps.toFloat()
@@ -1014,7 +1387,7 @@ fun NativeChartCanvas(
                         }
                     }
 
-                    // Línea horizontal punteada de Promedio TH/s ("Prom 186.2 TH/s")
+                    // Línea Promedio TH/s
                     if (showHr && avgHr > 0.0) {
                         val yAvg = yHrOf(avgHr)
                         drawLine(
@@ -1044,7 +1417,7 @@ fun NativeChartCanvas(
                         )
                     }
 
-                    // Línea límite térmico (ej. Límite Hydro 70°C o Límite 85°C), sin tapar las etiquetas Y derechas
+                    // Línea límite térmico
                     if ((showTemp || showTMin) && corteTemp in 45..105) {
                         val yCrit = yTempOf(corteTemp)
                         drawLine(
@@ -1145,7 +1518,7 @@ fun NativeChartCanvas(
                     }
                 }
 
-                // Badge flotante "Ir a Ahora" o "En vivo (HH:mm)" en el borde derecho
+                // Pill "Ir a Ahora" cuando hay zoom y no estamos al final (igual que _grafico.html)
                 if (zoomFactor > 1.05f && panFraction < 0.97f) {
                     Text(
                         text = "Ir a Ahora ▸",
@@ -1154,18 +1527,36 @@ fun NativeChartCanvas(
                         fontWeight = FontWeight.Bold,
                         fontFamily = FontFamily.Monospace,
                         modifier = Modifier
-                            .align(Alignment.TopEnd)
-                            .padding(top = 6.dp, end = 34.dp)
+                            .align(Alignment.BottomEnd)
+                            .padding(bottom = 26.dp, end = 10.dp)
                             .clip(RoundedCornerShape(999.dp))
-                            .background(Color(0xD90A1220))
-                            .border(1.dp, greenColor.copy(alpha = 0.50f), RoundedCornerShape(999.dp))
+                            .background(Color(0xE60A1220))
+                            .border(1.dp, greenColor.copy(alpha = 0.65f), RoundedCornerShape(999.dp))
                             .clickable {
                                 panFraction = 1f
                                 selectedIndex = null
                             }
-                            .padding(horizontal = 8.dp, vertical = 3.dp)
+                            .padding(horizontal = 9.dp, vertical = 4.dp)
                     )
-                } else {
+                }
+
+                // Badge discreto "En vivo (hora)" solo dentro del lienzo cuando está al borde derecho
+                if (zoomFactor > 1.05f && panFraction <= 0.02f) {
+                    Text(
+                        text = "◂ Inicio del periodo",
+                        color = climaColor,
+                        fontSize = 8.5.sp,
+                        fontWeight = FontWeight.Bold,
+                        fontFamily = FontFamily.Monospace,
+                        modifier = Modifier
+                            .align(Alignment.TopStart)
+                            .padding(top = 6.dp, start = 34.dp)
+                            .clip(RoundedCornerShape(999.dp))
+                            .background(Color(0xCC0A1220))
+                            .border(1.dp, climaColor.copy(alpha = 0.4f), RoundedCornerShape(999.dp))
+                            .padding(horizontal = 7.dp, vertical = 2.dp)
+                    )
+                } else if (panFraction >= 0.97f) {
                     val liveTs = visiblePoints.lastOrNull()?.ts ?: (System.currentTimeMillis() / 1000L)
                     val liveClock = fmtLiveClock.format(Date(liveTs * 1000L))
                     Text(
@@ -1184,7 +1575,7 @@ fun NativeChartCanvas(
                     )
                 }
 
-                // HUD Flotante Inteligente con todas las series (incl. Clima Granja y Sensación Térmica)
+                // HUD Flotante Inteligente
                 if (inspected != null) {
                     val normX = ((inspected.ts - minTs).toFloat() / spanTs).coerceIn(0f, 1f)
                     val placeLeft = normX > 0.52f
@@ -1232,50 +1623,321 @@ fun NativeChartCanvas(
                 }
             }
         }
+    }
+}
 
-        // 4. Leyendas completas en grilla responsiva de 2 columnas (7 píldoras sin recortes)
-        val legendItems = buildList {
-            add(ChartLegendItem("Hashrate ($unidad)", showHr, hrColor) { showHr = !showHr })
-            add(ChartLegendItem("Temp Máx °C", showTemp, tempColor) { showTemp = !showTemp })
-            if (hasTMinData || isHydro) {
-                add(ChartLegendItem(if (isHydro) "Agua Salida °C" else "Temp Mín (PCB) °C", showTMin, tMinColor) { showTMin = !showTMin })
-            }
-            if (hasAmbData || isHydro) {
-                add(ChartLegendItem(if (isHydro) "Agua Entrada °C" else "Entrada/Amb °C", showAmb, ambColor) { showAmb = !showAmb })
-            }
-            add(ChartLegendItem("Clima Granja °C", showClima, climaColor) { showClima = !showClima })
-            add(ChartLegendItem("Sensación Térmica °C", showSens, sensColor) { showSens = !showSens })
-            add(ChartLegendItem("Errores HW", showErr, errColor) { showErr = !showErr })
+@Composable
+private fun WebStyleLegendPill(
+    item: ChartLegendItem,
+    wellSoftBg: Color,
+    borderCol: Color,
+    textMain: Color,
+    muted: Color
+) {
+    Row(
+        modifier = Modifier
+            .clip(RoundedCornerShape(9.dp))
+            .background(if (item.active) wellSoftBg else wellSoftBg.copy(alpha = 0.55f))
+            .border(
+                1.dp,
+                if (item.active) borderCol else borderCol.copy(alpha = 0.45f),
+                RoundedCornerShape(9.dp)
+            )
+            .clickable { item.onToggle() }
+            .padding(start = 5.dp, end = 9.dp, top = 4.dp, bottom = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(6.dp)
+    ) {
+        Box(
+            modifier = Modifier
+                .size(20.dp)
+                .clip(RoundedCornerShape(6.dp))
+                .background(if (item.active) item.accent.copy(alpha = 0.14f) else muted.copy(alpha = 0.10f))
+                .border(
+                    1.dp,
+                    if (item.active) item.accent.copy(alpha = 0.34f) else muted.copy(alpha = 0.25f),
+                    RoundedCornerShape(6.dp)
+                ),
+            contentAlignment = Alignment.Center
+        ) {
+            MgVectorIcon(
+                icon = item.icon,
+                tint = if (item.active) item.accent else muted.copy(alpha = 0.45f),
+                size = 12.dp
+            )
         }
+        Text(
+            text = item.title,
+            color = if (item.active) textMain else muted.copy(alpha = 0.55f),
+            fontSize = 11.sp,
+            fontWeight = FontWeight.SemiBold,
+            textDecoration = if (item.active) TextDecoration.None else TextDecoration.LineThrough,
+            maxLines = 1,
+            softWrap = false
+        )
+    }
+}
 
+@Composable
+private fun FarmLocationModalDialog(
+    initialCity: String,
+    initialLat: Double,
+    initialLon: Double,
+    palette: MgPalette,
+    context: Context,
+    apiKey: String,
+    minerIp: String,
+    farmId: String,
+    agentId: String,
+    onDismiss: () -> Unit,
+    onSaved: (lat: Double, lon: Double, city: String, msg: String) -> Unit,
+    onError: (String) -> Unit
+) {
+    val scope = rememberCoroutineScope()
+    var searchTxt by remember { mutableStateOf(initialCity) }
+    var searching by remember { mutableStateOf(false) }
+    var saving by remember { mutableStateOf(false) }
+    var results by remember { mutableStateOf<List<GeoSearchResult>>(emptyList()) }
+    var selectedLat by remember { mutableStateOf(initialLat) }
+    var selectedLon by remember { mutableStateOf(initialLon) }
+    var selectedCity by remember { mutableStateOf(initialCity) }
+    var selectedCountry by remember { mutableStateOf("") }
+    var statusMsg by remember { mutableStateOf("") }
+
+    Dialog(onDismissRequest = onDismiss) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .background(wellSoftBg)
-                .border(1.dp, borderCol)
-                .padding(horizontal = 10.dp, vertical = 8.dp),
-            verticalArrangement = Arrangement.spacedBy(6.dp)
+                .clip(RoundedCornerShape(14.dp))
+                .background(palette.card)
+                .border(1.dp, palette.border, RoundedCornerShape(14.dp))
+                .padding(14.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
-            legendItems.chunked(2).forEach { pair ->
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+                    MgVectorIcon(icon = MgIconType.LOCATION, tint = palette.cyan, size = 16.dp)
+                    Text("Ubicación de la Granja", color = palette.textMain, fontSize = 14.5.sp, fontWeight = FontWeight.Bold)
+                }
+                Text(
+                    text = "✕",
+                    color = palette.textMuted,
+                    fontSize = 15.sp,
+                    modifier = Modifier.clickable { onDismiss() }.padding(4.dp)
+                )
+            }
+
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(8.dp))
+                    .background(palette.blue.copy(alpha = 0.10f))
+                    .border(1.dp, palette.blue.copy(alpha = 0.30f), RoundedCornerShape(8.dp))
+                    .padding(9.dp),
+                verticalArrangement = Arrangement.spacedBy(3.dp)
+            ) {
+                Text("Actualización de toda la granja:", color = palette.cyan, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                Text(
+                    text = "Sincroniza el clima exterior, hora local y protecciones térmicas para todos los mineros de esta sede.",
+                    color = palette.textSec,
+                    fontSize = 10.5.sp,
+                    lineHeight = 14.sp
+                )
+            }
+
+            ProInputField(
+                value = searchTxt,
+                onValueChange = { searchTxt = it },
+                placeholder = "Ej: Santa Cruz, Miami, Asunción...",
+                palette = palette
+            )
+
+            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Button(
+                    onClick = {
+                        if (searchTxt.trim().length < 2 || searching) return@Button
+                        scope.launch {
+                            searching = true
+                            statusMsg = "Buscando ciudades..."
+                            results = searchCitiesOpenMeteo(searchTxt)
+                            searching = false
+                            statusMsg = if (results.isEmpty()) "Sin resultados para '${searchTxt.trim()}'" else ""
+                        }
+                    },
+                    modifier = Modifier.weight(1f).height(38.dp),
+                    shape = RoundedCornerShape(8.dp),
+                    colors = ButtonDefaults.buttonColors(containerColor = palette.blue)
                 ) {
-                    pair.forEach { item ->
-                        ChartLegendPill(
-                            title = item.title,
-                            active = item.active,
-                            accent = item.accent,
-                            wellSoftBg = wellBg,
-                            borderCol = borderCol,
-                            muted = textMuted,
-                            modifier = Modifier.weight(1f),
-                            onClick = item.onToggle
-                        )
+                    MgVectorIcon(icon = MgIconType.SEARCH, tint = Color.White, size = 13.dp)
+                    Spacer(modifier = Modifier.width(5.dp))
+                    Text(if (searching) "Buscando..." else "Buscar", color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                }
+
+                OutlinedButton(
+                    onClick = {
+                        scope.launch {
+                            val coords = readPhoneBestLocation(context)
+                            if (coords == null) {
+                                statusMsg = "Activa el permiso de ubicación en tu teléfono"
+                            } else {
+                                selectedLat = coords.first
+                                selectedLon = coords.second
+                                val rev = reverseGeocodeCity(coords.first, coords.second)
+                                if (rev != null) {
+                                    selectedCity = rev.first
+                                    selectedCountry = rev.second
+                                    searchTxt = rev.first
+                                }
+                                statusMsg = "GPS del teléfono detectado"
+                                results = emptyList()
+                            }
+                        }
+                    },
+                    modifier = Modifier.weight(1f).height(38.dp),
+                    shape = RoundedCornerShape(8.dp),
+                    contentPadding = PaddingValues(horizontal = 8.dp)
+                ) {
+                    MgVectorIcon(icon = MgIconType.LOCATION, tint = palette.cyan, size = 13.dp)
+                    Spacer(modifier = Modifier.width(5.dp))
+                    Text("Mi GPS", color = palette.cyan, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                }
+            }
+
+            if (statusMsg.isNotEmpty()) {
+                Text(statusMsg, color = palette.textSec, fontSize = 11.sp)
+            }
+
+            if (results.isNotEmpty()) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(max = 155.dp)
+                        .clip(RoundedCornerShape(8.dp))
+                        .background(palette.well)
+                        .border(1.dp, palette.borderSubtle, RoundedCornerShape(8.dp))
+                        .verticalScroll(rememberScrollState())
+                ) {
+                    results.forEach { item ->
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clickable {
+                                    selectedLat = item.lat
+                                    selectedLon = item.lon
+                                    selectedCity = item.name
+                                    selectedCountry = item.country
+                                    searchTxt = item.name
+                                    results = emptyList()
+                                    statusMsg = ""
+                                }
+                                .padding(horizontal = 10.dp, vertical = 8.dp),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(item.name, color = palette.textMain, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                                val regionTxt = listOf(item.admin1, item.country).filter { it.isNotEmpty() }.joinToString(", ")
+                                if (regionTxt.isNotEmpty()) {
+                                    Text(regionTxt, color = palette.textMuted, fontSize = 10.5.sp)
+                                }
+                            }
+                            Text(
+                                text = "${String.format(Locale.US, "%.2f", item.lat)}, ${String.format(Locale.US, "%.2f", item.lon)}",
+                                color = palette.cyan,
+                                fontSize = 10.sp,
+                                fontFamily = FontFamily.Monospace
+                            )
+                        }
                     }
-                    if (pair.size == 1) {
-                        Spacer(modifier = Modifier.weight(1f))
-                    }
+                }
+            }
+
+            // Caja resumen de ubicación seleccionada
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(8.dp))
+                    .background(palette.well)
+                    .border(1.dp, palette.border, RoundedCornerShape(8.dp))
+                    .padding(horizontal = 10.dp, vertical = 8.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text("Ubicación seleccionada:", color = palette.textMuted, fontSize = 10.sp)
+                    Text(
+                        text = if (selectedCountry.isNotEmpty()) "$selectedCity, $selectedCountry" else selectedCity,
+                        color = palette.cyan,
+                        fontSize = 12.5.sp,
+                        fontWeight = FontWeight.Bold,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+                Text(
+                    text = "${String.format(Locale.US, "%.4f", selectedLat)}, ${String.format(Locale.US, "%.4f", selectedLon)}",
+                    color = palette.textMuted,
+                    fontSize = 10.sp,
+                    fontFamily = FontFamily.Monospace
+                )
+            }
+
+            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedButton(
+                    onClick = onDismiss,
+                    modifier = Modifier.weight(0.75f).height(40.dp),
+                    shape = RoundedCornerShape(8.dp)
+                ) {
+                    Text("Cancelar", color = palette.textSec, fontSize = 12.sp)
+                }
+                Button(
+                    onClick = {
+                        if (saving) return@Button
+                        if (apiKey.isEmpty()) {
+                            onSaved(selectedLat, selectedLon, selectedCity, "Ubicación actualizada localmente")
+                            return@Button
+                        }
+                        scope.launch {
+                            saving = true
+                            val res = AppApiClient.saveFarmGps(
+                                apiKey = apiKey,
+                                ip = minerIp,
+                                farmId = farmId,
+                                agentId = agentId,
+                                lat = selectedLat,
+                                lon = selectedLon,
+                                ciudad = selectedCity,
+                                pais = selectedCountry.ifEmpty { "Bolivia" }
+                            )
+                            saving = false
+                            if (res.ok) {
+                                val nomSede = res.data?.optString("nombre_sede", "Granja") ?: "Granja"
+                                val cant = res.data?.optInt("mineros_afectados", 1) ?: 1
+                                onSaved(selectedLat, selectedLon, selectedCity, "$nomSede: $selectedCity guardado ($cant mineros)")
+                            } else {
+                                onError(res.errorMsg ?: "Error guardando ubicación GPS")
+                            }
+                        }
+                    },
+                    enabled = !saving,
+                    modifier = Modifier.weight(1.35f).height(40.dp),
+                    shape = RoundedCornerShape(8.dp),
+                    colors = ButtonDefaults.buttonColors(containerColor = palette.blue),
+                    contentPadding = PaddingValues(horizontal = 8.dp)
+                ) {
+                    MgVectorIcon(icon = MgIconType.LOCATION, tint = Color.White, size = 13.dp)
+                    Spacer(modifier = Modifier.width(5.dp))
+                    Text(
+                        text = if (saving) "Guardando..." else "Guardar para Granja",
+                        color = Color.White,
+                        fontSize = 11.5.sp,
+                        fontWeight = FontWeight.Bold,
+                        maxLines = 1
+                    )
                 }
             }
         }
@@ -1382,52 +2044,15 @@ private fun nearestIndexByTs(points: List<GrafPunto>, targetTs: Long): Int {
 
 @Composable
 private fun ChartStatInline(label: String, value: String, valueColor: Color, mutedColor: Color) {
-    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-        Text(label, color = mutedColor, fontSize = 10.5.sp)
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(3.dp)) {
+        Text(label, color = mutedColor, fontSize = 9.8.sp, maxLines = 1)
         Text(
             text = value,
             color = valueColor,
-            fontSize = 11.sp,
-            fontWeight = FontWeight.Bold,
-            fontFamily = FontFamily.Monospace
-        )
-    }
-}
-
-@Composable
-private fun ChartLegendPill(
-    title: String,
-    active: Boolean,
-    accent: Color,
-    wellSoftBg: Color,
-    borderCol: Color,
-    muted: Color,
-    modifier: Modifier = Modifier,
-    onClick: () -> Unit
-) {
-    Row(
-        modifier = modifier
-            .clip(RoundedCornerShape(999.dp))
-            .background(if (active) accent.copy(alpha = 0.14f) else wellSoftBg)
-            .border(1.dp, if (active) accent.copy(alpha = 0.45f) else borderCol, RoundedCornerShape(999.dp))
-            .clickable { onClick() }
-            .padding(horizontal = 9.dp, vertical = 6.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(6.dp)
-    ) {
-        Box(
-            modifier = Modifier
-                .size(8.dp)
-                .clip(CircleShape)
-                .background(if (active) accent else muted.copy(alpha = 0.35f))
-        )
-        Text(
-            text = title,
-            color = if (active) accent else muted,
             fontSize = 10.5.sp,
-            fontWeight = FontWeight.SemiBold,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis
+            fontWeight = FontWeight.Bold,
+            fontFamily = FontFamily.Monospace,
+            maxLines = 1
         )
     }
 }

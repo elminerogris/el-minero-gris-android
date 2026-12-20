@@ -471,4 +471,31 @@ object AppApiClient {
         val res = postJson("/api/app/granja/eliminar", apiKey, payload)
         return ApiResult(ok = res.ok, data = res.data?.optString("msg", "Granja eliminada"), errorMsg = res.errorMsg, unauthorized = res.unauthorized)
     }
+
+    suspend fun saveFarmGps(
+        apiKey: String,
+        ip: String,
+        farmId: String,
+        agentId: String,
+        lat: Double,
+        lon: Double,
+        ciudad: String,
+        pais: String
+    ): ApiResult<JSONObject> {
+        val payload = JSONObject()
+            .put("ip", ip)
+            .put("farm_id", farmId)
+            .put("agent_id", agentId)
+            .put("lat", lat)
+            .put("lon", lon)
+            .put("ciudad", ciudad)
+            .put("pais", pais)
+        val res = postJson("/api/app/guardar_gps", apiKey, payload)
+        return ApiResult(
+            ok = res.ok,
+            data = res.data,
+            errorMsg = res.errorMsg ?: res.data?.optString("msg"),
+            unauthorized = res.unauthorized
+        )
+    }
 }
