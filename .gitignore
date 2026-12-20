@@ -10,3 +10,6 @@ version.json
 ElMineroGris.apk
 ElMineroGris.aab
 ElMineroGris-Agente.apk
+gradle/
+gradlew
+gradlew.bat
