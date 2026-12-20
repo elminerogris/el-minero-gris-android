@@ -100,6 +100,8 @@ fun MinerDetailNativeScreen(
     // Placas & Bitmain Matrix Popup
     var selectedChainMatrix by remember { mutableStateOf<CadenaInfo?>(null) }
     var showBoardsGuia by remember { mutableStateOf(false) }
+    var activeTooltip by remember { mutableStateOf<InfoTipData?>(null) }
+    var manualReloadKey by remember(initialMiner.agentId, initialMiner.ip) { mutableIntStateOf(0) }
 
     // Red LAN Check / Auto IP
     var ipCheckState by remember { mutableStateOf<Pair<Boolean?, String>?>(null) } // null=checking/idle, true=occupied, false=free
@@ -151,6 +153,14 @@ fun MinerDetailNativeScreen(
     var netMask by remember(initialMiner.ip) { mutableStateOf(if (initIsDhcp) "" else initialMiner.netmask.ifEmpty { "255.255.255.0" }) }
     var netGw by remember(initialMiner.ip) { mutableStateOf(if (initIsDhcp) "" else initialMiner.gateway.ifEmpty { "192.168.0.1" }) }
     var netDns by remember(initialMiner.ip) { mutableStateOf(if (initIsDhcp) "" else initialMiner.dns.ifEmpty { "8.8.8.8" }) }
+    var initNetSnap by remember(initialMiner.ip) {
+        mutableStateOf(listOf(if (initIsDhcp) "1" else "2", netHost, netIp, netMask, netGw, netDns))
+    }
+    val netDirty = remember(isDhcp, netHost, netIp, netMask, netGw, netDns, initNetSnap) {
+        listOf(if (isDhcp) "1" else "2", netHost.trim(), netIp.trim(), netMask.trim(), netGw.trim(), netDns.trim()) !=
+            initNetSnap.map { it.trim() }
+    }
+    var netFooterNote by remember(initialMiner.ip) { mutableStateOf<Pair<String, Boolean>?>(null) } // msg to isSuccess
 
     // Consola de Diagnóstico
     var activeLogTab by remember { mutableStateOf<String?>(null) }
@@ -243,6 +253,7 @@ fun MinerDetailNativeScreen(
                     netGw = d.gateway.ifEmpty { "192.168.0.1" }
                     netDns = d.dns.ifEmpty { "8.8.8.8" }
                 }
+                initNetSnap = listOf(if (dhcpSrv) "1" else "2", netHost, netIp, netMask, netGw, netDns)
                 netSynced = true
             }
         }
@@ -389,6 +400,10 @@ fun MinerDetailNativeScreen(
     var farmLonOverride by remember(initialMiner.ip, detail?.farmLon) { mutableStateOf(detail?.farmLon ?: -63.1821) }
     val hwFormatter = remember { NumberFormat.getIntegerInstance(Locale.US) }
 
+    activeTooltip?.let { tip ->
+        SmartInfoTooltipDialog(tip = tip, palette = palette) { activeTooltip = null }
+    }
+
     Scaffold(containerColor = palette.bg) { innerPadding ->
         LazyColumn(
             modifier = Modifier
@@ -516,6 +531,13 @@ fun MinerDetailNativeScreen(
                                     .clip(RoundedCornerShape(6.dp))
                                     .background(palette.well)
                                     .border(1.dp, palette.border, RoundedCornerShape(6.dp))
+                                    .clickable {
+                                        activeTooltip = InfoTipData(
+                                            titulo = "🔲 Modelo del Equipo ASIC",
+                                            desc = "Modelo de fábrica detectado ($mod). Define su potencia máxima, consumo y sistema de enfriamiento.",
+                                            rango = "Detectado en tiempo real desde el firmware del ASIC"
+                                        )
+                                    }
                                     .padding(horizontal = 6.dp, vertical = 4.dp)
                             ) {
                                 Text(
@@ -527,7 +549,17 @@ fun MinerDetailNativeScreen(
                                     overflow = TextOverflow.Ellipsis
                                 )
                             }
-                            StatusPillBadge(badgeStatusTxt, badgeStatusCol, showDot = true)
+                            Box(
+                                modifier = Modifier.clickable {
+                                    activeTooltip = InfoTipData(
+                                        titulo = "🟢 Estado de Conexión en Vivo",
+                                        desc = "Muestra si el minero está encendido, en modo Reposo o sin respuesta. 'EN LÍNEA' indica que envía datos reales cada pocos segundos.",
+                                        rango = "Si sale SIN CONEXIÓN, revisa corriente o cable de red"
+                                    )
+                                }
+                            ) {
+                                StatusPillBadge(badgeStatusTxt, badgeStatusCol, showDot = true)
+                            }
                         }
                     }
 
@@ -556,6 +588,13 @@ fun MinerDetailNativeScreen(
                                 .clip(RoundedCornerShape(999.dp))
                                 .background((if (tunelActivo) palette.green else palette.gold).copy(alpha = 0.14f))
                                 .border(1.dp, (if (tunelActivo) palette.green else palette.gold).copy(alpha = 0.45f), RoundedCornerShape(999.dp))
+                                .clickable {
+                                    activeTooltip = InfoTipData(
+                                        titulo = "⚡ Estado del Túnel Remoto",
+                                        desc = "Puente seguro entre el agente de tu granja y la app. Cuando dice 'Túnel', puedes controlar el equipo desde cualquier lugar sin abrir puertos.",
+                                        rango = "Requiere el Agente encendido en tu red local"
+                                    )
+                                }
                                 .padding(horizontal = 7.dp, vertical = 4.dp),
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(4.dp)
@@ -697,7 +736,14 @@ fun MinerDetailNativeScreen(
                             sub = if (online && !esSleep) "Tiempo real" else "En pausa",
                             palette = palette,
                             progressFraction = if (hr > 0) 1f else 0f,
-                            progressColor = Color(0xFF3B82F6)
+                            progressColor = Color(0xFF3B82F6),
+                            onClick = {
+                                activeTooltip = InfoTipData(
+                                    titulo = "⚡ Hashrate Instantáneo (5 Segundos)",
+                                    desc = "Velocidad de minado en tiempo real. La etiqueta superior muestra la variación porcentual respecto al promedio de 30 minutos.",
+                                    rango = "Variación normal: ±3% respecto al promedio"
+                                )
+                            }
                         )
                         ProKpiCompact3Col(
                             modifier = Modifier.weight(1f).fillMaxHeight(),
@@ -710,7 +756,14 @@ fun MinerDetailNativeScreen(
                             unit = unHr,
                             valueColor = palette.cyan,
                             sub = "Placa: $hrPorPlaca",
-                            palette = palette
+                            palette = palette,
+                            onClick = {
+                                activeTooltip = InfoTipData(
+                                    titulo = "📊 Hashrate Promedio (30 Minutos)",
+                                    desc = "Media móvil oficial reportada por el firmware del equipo. Es el dato más fiable para comparar contra lo que acredita el Pool.",
+                                    rango = "Por placa promedio: $hrPorPlaca $unHr"
+                                )
+                            }
                         )
                         ProKpiCompact3Col(
                             modifier = Modifier.weight(1f).fillMaxHeight(),
@@ -725,7 +778,16 @@ fun MinerDetailNativeScreen(
                             sub = if (tAmb > 0) "Amb ${tAmb}°C" else tTxt,
                             palette = palette,
                             progressFraction = (tMax / 100f).coerceIn(0f, 1f),
-                            progressColor = tCol
+                            progressColor = tCol,
+                            onClick = {
+                                activeTooltip = InfoTipData(
+                                    titulo = "🌡️ Temperatura Pico del Silicio",
+                                    desc = if (isHydroCooling) "Lectura del chip más caliente en las placas hash refrigeradas por circuito líquido."
+                                    else "Lectura del chip más caliente entre todas las placas hash del equipo.",
+                                    rango = if (isHydroCooling) "< 62°C Óptima | 62-69°C Alerta | ≥ 70°C Crítica (Hydro)"
+                                    else "< 75°C Óptima | 75-84°C Alerta | ≥ 85°C Crítica"
+                                )
+                            }
                         )
                     }
 
@@ -746,7 +808,14 @@ fun MinerDetailNativeScreen(
                             sub = "PSU: ${if (online && !esSleep) "Activa" else "Espera"}",
                             palette = palette,
                             progressFraction = if (efi > 0) (35.0 / efi.coerceAtLeast(15.0)).toFloat().coerceIn(0.25f, 1f) else 0f,
-                            progressColor = efiCol
+                            progressColor = efiCol,
+                            onClick = {
+                                activeTooltip = InfoTipData(
+                                    titulo = "🔌 Potencia Eléctrica y Eficiencia",
+                                    desc = "Consumo estimado en Kilovatios (kW) de la fuente (PSU) y eficiencia energética (${String.format(Locale.US, "%.2f", efi)} $unEfi).",
+                                    rango = "< 22 J/TH Vanguardia | 22–31 Óptima | > 42 Alta"
+                                )
+                            }
                         )
                         ProKpiCompact3Col(
                             modifier = Modifier.weight(1f).fillMaxHeight(),
@@ -759,7 +828,14 @@ fun MinerDetailNativeScreen(
                             unit = "",
                             valueColor = errCol,
                             sub = uptime.ifEmpty { "-" },
-                            palette = palette
+                            palette = palette,
+                            onClick = {
+                                activeTooltip = InfoTipData(
+                                    titulo = "⚠️ Contador Acumulado de Errores HW",
+                                    desc = "Total de nonces defectuosos desde que el equipo se encendió. En el gráfico inferior puedes ver los ocurridos por intervalo.",
+                                    rango = "Se reinicia a 0 al reiniciar el equipo"
+                                )
+                            }
                         )
                         val hydroPair = remember(fans, isHydroCooling) { if (isHydroCooling) parseHydroTemps(fans) else null }
                         val fanFormatted = remember(fans, isHydroCooling) {
@@ -782,6 +858,17 @@ fun MinerDetailNativeScreen(
                             valueColor = palette.textMain,
                             sub = "",
                             palette = palette,
+                            onClick = {
+                                activeTooltip = if (isHydroCooling) InfoTipData(
+                                    titulo = "💧 Refrigeración Líquida (Hydro)",
+                                    desc = "Mide el refrigerante que entra al bloque frío (Entrada) y el agua caliente que sale hacia el radiador (Salida).",
+                                    rango = "Entrada segura: 20°C–42°C | Salida saludable: < 58°C | ΔT sano: ≤ 12°C"
+                                ) else InfoTipData(
+                                    titulo = "🌀 Velocidad de Ventiladores (RPM)",
+                                    desc = "Velocidad en revoluciones por minuto (RPM) de cada turbina de enfriamiento del ASIC.",
+                                    rango = "Rango normal fans: 3.500 a 6.200 RPM"
+                                )
+                            },
                             customBody = {
                                 if (isHydroCooling && hydroPair != null) {
                                     Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
@@ -828,6 +915,9 @@ fun MinerDetailNativeScreen(
                     minerIp = initialMiner.ip,
                     farmId = fidActual,
                     agentId = agIdActual,
+                    liveCadenas = detail?.cadenas.orEmpty(),
+                    stepSec = detail?.pasoSeg ?: 180,
+                    reloadKey = manualReloadKey,
                     onGpsSaved = { lat, lon, city ->
                         farmCityOverride = city
                         farmLatOverride = lat
@@ -955,12 +1045,36 @@ fun MinerDetailNativeScreen(
                         verticalArrangement = Arrangement.spacedBy(4.dp)
                     ) {
                         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                            MiniInlineStat("Chips:", "$chipsTot ASICs", palette.green, palette)
-                            MiniInlineStat("Freq Prom:", "$freqProm MHz", palette.blue, palette)
+                            MiniInlineStat("Chips:", "$chipsTot ASICs", palette.green, palette) {
+                                activeTooltip = InfoTipData(
+                                    titulo = "🔲 Total de Chips Detectados",
+                                    desc = "Suma de procesadores ASIC activos detectados en todas las placas hash del equipo.",
+                                    rango = "Si falta algún chip en una cadena, aparecerá marcado en rojo"
+                                )
+                            }
+                            MiniInlineStat("Freq Prom:", "$freqProm MHz", palette.blue, palette) {
+                                activeTooltip = InfoTipData(
+                                    titulo = "⚡ Frecuencia Promedio (Clock)",
+                                    desc = "Frecuencia de reloj en MHz a la que están operando los chips en promedio.",
+                                    rango = "Valores típicos Bitmain: 450 a 650 MHz según perfil"
+                                )
+                            }
                         }
                         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                            MiniInlineStat("Disipación:", "+${dtProm}°C", palette.cyan, palette)
-                            MiniInlineStat("Errores Placas:", "$hwTot", if (hwTot > 50) palette.red else palette.textMain, palette)
+                            MiniInlineStat("Disipación:", "+${dtProm}°C", palette.cyan, palette) {
+                                activeTooltip = InfoTipData(
+                                    titulo = "🌡️ Diferencial Térmico (ΔT Chip − PCB)",
+                                    desc = "Diferencia entre el silicio del chip y la placa PCB. Mide qué tan bien transfiere el calor.",
+                                    rango = "Normal: ≤ 20°C | > 22°C sugiere revisar pasta térmica o flujo"
+                                )
+                            }
+                            MiniInlineStat("Errores Placas:", "$hwTot", if (hwTot > 50) palette.red else palette.textMain, palette) {
+                                activeTooltip = InfoTipData(
+                                    titulo = "⚠️ Errores de Hardware por Placas",
+                                    desc = "Suma acumulada de errores HW reportados por cada placa individualmente.",
+                                    rango = "Si una sola placa concentra casi todos los errores, revisa esa cadena"
+                                )
+                            }
                         }
                     }
 
@@ -991,30 +1105,13 @@ fun MinerDetailNativeScreen(
                             modifier = Modifier.padding(14.dp)
                         )
                     } else {
-                        // Hint de scroll igual a móvil web
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .background(palette.blue.copy(alpha = 0.08f))
-                                .padding(horizontal = 12.dp, vertical = 5.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.Center
-                        ) {
-                            Text(
-                                text = "↔ Desliza la tabla hacia la derecha para ver Temps, Chips y Errores",
-                                color = palette.cyan,
-                                fontSize = 10.sp,
-                                fontWeight = FontWeight.SemiBold,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                        }
-
-                        Column(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .horizontalScroll(rememberScrollState())
-                        ) {
+                        val placasScrollState = rememberScrollState()
+                        Box(modifier = Modifier.fillMaxWidth()) {
+                            Column(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .horizontalScroll(placasScrollState)
+                            ) {
                             // Cabecera de tabla
                             Row(
                                 modifier = Modifier
@@ -1158,6 +1255,14 @@ fun MinerDetailNativeScreen(
                                     }
                                 }
                             }
+                            }
+                            BlinkingLeftChevrons(
+                                scrollState = placasScrollState,
+                                reloadKey = manualReloadKey,
+                                fadeBg = palette.wellDeep,
+                                tint = palette.cyan,
+                                modifier = Modifier.align(Alignment.TopEnd).padding(top = 4.dp)
+                            )
                         }
                     }
                 }
@@ -1290,31 +1395,14 @@ fun MinerDetailNativeScreen(
                         }
                     }
 
-                    // Hint deslizamiento tabla horizontal igual a móvil web
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .background(palette.blue.copy(alpha = 0.08f))
-                            .padding(horizontal = 12.dp, vertical = 5.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.Center
-                    ) {
-                        Text(
-                            text = "↔ Desliza la tabla hacia la derecha para ver Worker, Pass y Estado",
-                            color = palette.cyan,
-                            fontSize = 10.sp,
-                            fontWeight = FontWeight.SemiBold,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                    }
-
-                    // Tabla horizontal 100% igual a _pools.html versión celular
-                    Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .horizontalScroll(rememberScrollState())
-                    ) {
+                    val poolsScrollState = rememberScrollState()
+                    Box(modifier = Modifier.fillMaxWidth()) {
+                        // Tabla horizontal 100% igual a _pools.html versión celular
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .horizontalScroll(poolsScrollState)
+                        ) {
                         // Header de columnas
                         Row(
                             modifier = Modifier
@@ -1377,6 +1465,14 @@ fun MinerDetailNativeScreen(
                             palette = palette,
                             hwFormatter = hwFormatter,
                             onCopy = { txt -> copyText(txt, "Copiado al portapapeles") }
+                        )
+                        }
+                        BlinkingLeftChevrons(
+                            scrollState = poolsScrollState,
+                            reloadKey = manualReloadKey,
+                            fadeBg = palette.wellDeep,
+                            tint = palette.cyan,
+                            modifier = Modifier.align(Alignment.TopEnd).padding(top = 4.dp)
                         )
                     }
 
@@ -1455,37 +1551,65 @@ fun MinerDetailNativeScreen(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.SpaceBetween
                     ) {
-                        Text("Identidad y Especificaciones", color = palette.textMain, fontSize = 14.sp, fontWeight = FontWeight.Bold)
-                        StatusPillBadge("OEM", palette.cyan, showDot = false)
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(7.dp), modifier = Modifier.weight(1f)) {
+                            MgVectorIcon(icon = MgIconType.CHIP_SPEC, tint = palette.cyan, size = 17.dp)
+                            Text("Identidad y Especificaciones del ASIC", color = palette.textMain, fontSize = 13.5.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        }
+                        Box(modifier = Modifier.clickable {
+                            activeTooltip = InfoTipData(
+                                titulo = "🏭 Especificaciones de Fábrica",
+                                desc = "Datos físicos extraídos directamente de la tarjeta de control y las placas hash del minero.",
+                                rango = "Toca cualquier fila para ver qué significa o copia datos al portapapeles"
+                            )
+                        }) {
+                            StatusPillBadge("OEM", palette.cyan, showDot = false)
+                        }
                     }
 
                     Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        InfoPairRow("Fabricante / Marca", marca, palette, valueColor = palette.textMain)
-                        InfoPairRow("Modelo Exacto", mod, palette, valueColor = palette.textMain)
-                        InfoPairRow("Algoritmo / Moneda", "${detail?.moneda ?: initialMiner.moneda} (${detail?.algoritmo ?: initialMiner.algoritmo})", palette, valueColor = palette.textMain)
-                        InfoPairRow("Acceso Web", "$credU / $credP", palette, valueColor = palette.textMain)
+                        Box(modifier = Modifier.clickable {
+                            activeTooltip = InfoTipData("🏭 Fabricante / Marca del Equipo", "Compañía que diseñó y ensambló este minero ASIC.", "Detectado automáticamente según hardware y API")
+                        }) { InfoPairRow("Fabricante / Marca", marca, palette, valueColor = palette.textMain) }
+                        Box(modifier = Modifier.clickable {
+                            activeTooltip = InfoTipData("🖥️ Modelo y Algoritmo del Minero", "Serie comercial detectada por el firmware.", "Determina el perfil de eficiencia nominal")
+                        }) { InfoPairRow("Modelo Exacto", mod, palette, valueColor = palette.textMain) }
+                        Box(modifier = Modifier.clickable {
+                            activeTooltip = InfoTipData("⚙️ Algoritmo Criptográfico y Moneda", "Algoritmo matemático que procesa el hardware.", "Solo puedes conectar pools compatibles con este algoritmo")
+                        }) { InfoPairRow("Algoritmo y Moneda", "${detail?.moneda ?: initialMiner.moneda} (${detail?.algoritmo ?: initialMiner.algoritmo})", palette, valueColor = palette.textMain) }
+                        Box(modifier = Modifier.clickable {
+                            activeTooltip = InfoTipData("🔑 Credenciales del Portal Web Local", "Usuario y contraseña para iniciar sesión en el panel original vía Web Local.", "Estándar de fábrica: root / root o admin / admin")
+                        }) { InfoPairRow("Acceso Web", "$credU / $credP", palette, valueColor = palette.textMain) }
 
-                        InfoPairRow("Firmware", fwVal, palette)
+                        InfoPairRow("Versión Firmware", fwVal, palette)
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Text("MAC", color = palette.textMuted, fontSize = 12.sp)
+                            Text(
+                                "Dirección MAC",
+                                color = palette.textMuted,
+                                fontSize = 12.sp,
+                                modifier = Modifier.clickable {
+                                    activeTooltip = InfoTipData("🏷️ Dirección Física MAC", "Identificador único de la tarjeta Ethernet del minero.", "Úsala para reservar IP en el router")
+                                }
+                            )
                             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                                Text(macVal, color = palette.textMain, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, fontFamily = FontFamily.Monospace)
+                                Text(macVal, color = palette.textMain, fontSize = 11.5.sp, fontWeight = FontWeight.SemiBold, fontFamily = FontFamily.Monospace)
                                 if (macVal.isNotEmpty() && macVal != "-") {
-                                    Text(
-                                        text = "Copiar",
-                                        color = palette.blue,
-                                        fontSize = 10.sp,
-                                        fontWeight = FontWeight.Bold,
+                                    Row(
                                         modifier = Modifier
-                                            .clip(RoundedCornerShape(4.dp))
+                                            .clip(RoundedCornerShape(5.dp))
                                             .background(palette.blue.copy(alpha = 0.14f))
+                                            .border(1.dp, palette.blue.copy(alpha = 0.4f), RoundedCornerShape(5.dp))
                                             .clickable { copyText(macVal, "MAC copiada") }
-                                            .padding(horizontal = 6.dp, vertical = 2.dp)
-                                    )
+                                            .padding(horizontal = 7.dp, vertical = 3.dp),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(4.dp)
+                                    ) {
+                                        MgVectorIcon(icon = MgIconType.COPY, tint = palette.blue, size = 11.dp)
+                                        Text("Copiar", color = palette.blue, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                                    }
                                 }
                             }
                         }
@@ -1494,29 +1618,44 @@ fun MinerDetailNativeScreen(
                             horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Text("N° Serie", color = palette.textMuted, fontSize = 12.sp)
+                            Text(
+                                "N° de Serie",
+                                color = palette.textMuted,
+                                fontSize = 12.sp,
+                                modifier = Modifier.clickable {
+                                    activeTooltip = InfoTipData("🔢 Número de Serie", "Código de serie grabado en las placas/equipo para garantía e inventario.", "Registro único de fábrica")
+                                }
+                            )
                             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                                Text(serVal, color = palette.textMain, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, fontFamily = FontFamily.Monospace)
+                                Text(serVal, color = palette.textMain, fontSize = 11.5.sp, fontWeight = FontWeight.SemiBold, fontFamily = FontFamily.Monospace)
                                 if (serVal.isNotEmpty() && serVal != "-") {
-                                    Text(
-                                        text = "Copiar",
-                                        color = palette.blue,
-                                        fontSize = 10.sp,
-                                        fontWeight = FontWeight.Bold,
+                                    Row(
                                         modifier = Modifier
-                                            .clip(RoundedCornerShape(4.dp))
+                                            .clip(RoundedCornerShape(5.dp))
                                             .background(palette.blue.copy(alpha = 0.14f))
+                                            .border(1.dp, palette.blue.copy(alpha = 0.4f), RoundedCornerShape(5.dp))
                                             .clickable { copyText(serVal, "Serial copiado") }
-                                            .padding(horizontal = 6.dp, vertical = 2.dp)
-                                    )
+                                            .padding(horizontal = 7.dp, vertical = 3.dp),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(4.dp)
+                                    ) {
+                                        MgVectorIcon(icon = MgIconType.COPY, tint = palette.blue, size = 11.dp)
+                                        Text("Copiar", color = palette.blue, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                                    }
                                 }
                             }
                         }
-                        InfoPairRow("Eficiencia", "$efi $unEfi", palette, valueColor = palette.purple)
+                        Box(modifier = Modifier.clickable {
+                            activeTooltip = InfoTipData("⚡ Eficiencia Energética Real", "Relación entre vatios consumidos y potencia de minado en este instante.", "S21: ~16.5 J/TH | S19 Hydro: ~29.5 J/TH")
+                        }) { InfoPairRow("Eficiencia Energética", "$efi $unEfi", palette, valueColor = palette.purple) }
                         if (isHydroCooling) {
                             val hydroSp = parseHydroTemps(fans)
                             Row(
-                                modifier = Modifier.fillMaxWidth(),
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clickable {
+                                        activeTooltip = InfoTipData("💧 Circuito de Refrigeración Hydro", "Muestra la temperatura del refrigerante en Entrada (Inlet) y Salida (Outlet) de las placas.", "Entrada segura: 20°C–42°C | Salida saludable: < 58°C")
+                                    },
                                 horizontalArrangement = Arrangement.SpaceBetween,
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
@@ -1535,33 +1674,35 @@ fun MinerDetailNativeScreen(
                         } else {
                             InfoPairRow("Ventiladores", fans, palette, valueColor = palette.textMain)
                         }
+                        Box(modifier = Modifier.fillMaxWidth().height(1.dp).background(palette.borderSubtle))
                         Row(
-                            modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
+                            modifier = Modifier.fillMaxWidth().padding(top = 2.dp),
                             horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Text("Uptime: $uptime", color = palette.textMuted, fontSize = 11.sp, fontFamily = FontFamily.Monospace)
-                            Text(
-                                text = "Copiar Ficha",
-                                color = palette.blue,
-                                fontSize = 11.sp,
-                                fontWeight = FontWeight.Bold,
+                            Text("Tiempo activo: $uptime", color = palette.textMuted, fontSize = 11.sp, fontFamily = FontFamily.Monospace)
+                            Row(
                                 modifier = Modifier
                                     .clip(RoundedCornerShape(6.dp))
                                     .background(palette.blue.copy(alpha = 0.14f))
                                     .border(1.dp, palette.blue.copy(alpha = 0.4f), RoundedCornerShape(6.dp))
                                     .clickable {
-                                        val ficha = "Fabricante: $marca\nEquipo: $nom ($mod)\nIP: ${initialMiner.ip}\nMAC: $macVal\nSerial: $serVal\nFirmware: $fwVal\nHashrate: $hr $unHr | Temp: $tMax°C"
+                                        val ficha = "Modelo: $mod\nIP: ${initialMiner.ip}\nMAC: $macVal\nSerie: $serVal\nFirmware: $fwVal"
                                         copyText(ficha, "Ficha técnica copiada")
                                     }
-                                    .padding(horizontal = 9.dp, vertical = 4.dp)
-                            )
+                                    .padding(horizontal = 9.dp, vertical = 5.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(5.dp)
+                            ) {
+                                MgVectorIcon(icon = MgIconType.COPY, tint = palette.blue, size = 12.dp)
+                                Text("Copiar Datos", color = palette.blue, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                            }
                         }
                     }
                 }
             }
 
-            // 6B. CONFIGURACIÓN REMOTA DE RED LAN INLINE (_red_info.html tarjeta 2)
+            // 6B. CONFIGURACIÓN DE RED LAN (_red_info.html móvil 100% + iconos desde 0)
             item {
                 Column(
                     modifier = Modifier
@@ -1571,6 +1712,7 @@ fun MinerDetailNativeScreen(
                         .background(palette.card)
                         .border(1.dp, palette.border, RoundedCornerShape(10.dp))
                 ) {
+                    // Cabecera: [LAN_GLOBE] Configuración de Red LAN  [● Modo IP Fija / DHCP]
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -1579,47 +1721,54 @@ fun MinerDetailNativeScreen(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.SpaceBetween
                     ) {
-                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(7.dp)) {
-                            MgVectorIcon(icon = MgIconType.GLOBE, tint = palette.cyan, size = 16.dp)
-                            Text("Red LAN", color = palette.textMain, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(7.dp),
+                            modifier = Modifier.weight(1f)
+                        ) {
+                            MgVectorIcon(icon = MgIconType.LAN_GLOBE, tint = palette.cyan, size = 17.dp)
+                            Text(
+                                text = "Configuración de Red LAN",
+                                color = palette.textMain,
+                                fontSize = 13.8.sp,
+                                fontWeight = FontWeight.Bold,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
+                        Box(
+                            modifier = Modifier.clickable {
+                                activeTooltip = InfoTipData(
+                                    titulo = "🌐 Protocolo de Asignación IP",
+                                    desc = "En granjas profesionales se recomienda IP Fija (Static) para que el minero nunca cambie de dirección tras un corte de luz.",
+                                    rango = "Static = IP fija permanente | DHCP = Asignada por router"
+                                )
+                            }
+                        ) {
                             StatusPillBadge(
-                                text = if (isDhcp) "DHCP" else "IP Fija",
+                                text = if (isDhcp) "Modo DHCP" else "Modo IP Fija",
                                 color = if (isDhcp) palette.purple else palette.cyan,
                                 showDot = true
                             )
                         }
-                        Box(
-                            modifier = Modifier
-                                .clip(RoundedCornerShape(7.dp))
-                                .background(palette.amber.copy(alpha = 0.14f))
-                                .border(1.dp, palette.amber.copy(alpha = 0.45f), RoundedCornerShape(7.dp))
-                                .clickable {
-                                    isDhcp = false
-                                    val prefix = initialMiner.ip.substringBeforeLast('.', "192.168.0")
-                                    val oct = initialMiner.ip.substringAfterLast('.', "50").toIntOrNull()?.coerceIn(35, 244) ?: 50
-                                    if (netHost.isEmpty() || netHost == "Antminer") netHost = "Antminer-$oct"
-                                    if (netIp.isBlank()) netIp = initialMiner.ip
-                                    netMask = "255.255.255.0"
-                                    netGw = "$prefix.1"
-                                    netDns = "8.8.8.8"
-                                    scope.launch {
-                                        checkingIp = true
-                                        val r = AppApiClient.verifyIpOccupied(apiKey, netIp.trim(), initialMiner.ip, agIdActual, fidActual, netGw.trim())
-                                        checkingIp = false
-                                        if (r.ok && r.data != null) {
-                                            ipCheckState = r.data
-                                            onShowToast(if (r.data.first) r.data.second else "✨ Router $netGw configurado. Presiona Guardar Red.")
-                                        }
-                                    }
-                                }
-                                .padding(horizontal = 8.dp, vertical = 4.dp)
-                        ) {
-                            Text("✨ Auto IP Fija", color = palette.amber, fontSize = 10.5.sp, fontWeight = FontWeight.Bold)
-                        }
                     }
 
                     Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
-                        // Selector segmentado IP Fija / DHCP
+                        Text(
+                            text = "PROTOCOLO IP (TOCA PARA CAMBIAR)",
+                            color = palette.textMuted,
+                            fontSize = 10.sp,
+                            fontWeight = FontWeight.Bold,
+                            modifier = Modifier.clickable {
+                                activeTooltip = InfoTipData(
+                                    titulo = "🔀 IP Fija (Static) vs Automática (DHCP)",
+                                    desc = "Toca IP Fija para conservar siempre la misma dirección o Automática (DHCP) para que tu router la asigne.",
+                                    rango = "Recomendado para minería: IP Fija (Static)"
+                                )
+                            }
+                        )
+
+                        // Selector segmentado IP Fija / Automática (DHCP) con iconos vectoriales propios
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
@@ -1629,18 +1778,20 @@ fun MinerDetailNativeScreen(
                                 .padding(4.dp),
                             horizontalArrangement = Arrangement.spacedBy(5.dp)
                         ) {
-                            listOf(false to "IP Fija (Static)", true to "Automática (DHCP)").forEach { (dhcpOpt, lblOpt) ->
+                            listOf(
+                                Triple(false, "IP Fija (Static)", MgIconType.LOCK),
+                                Triple(true, "Automática (DHCP)", MgIconType.REFRESH_SYNC)
+                            ).forEach { (dhcpOpt, lblOpt, icoOpt) ->
                                 val activeOpt = (isDhcp == dhcpOpt)
                                 val optCol = if (dhcpOpt) palette.purple else palette.cyan
-                                Box(
+                                Row(
                                     modifier = Modifier
                                         .weight(1f)
                                         .clip(RoundedCornerShape(6.dp))
-                                        .background(if (activeOpt) optCol.copy(alpha = 0.22f) else Color.Transparent)
-                                        .border(1.dp, if (activeOpt) optCol else Color.Transparent, RoundedCornerShape(6.dp))
+                                        .background(if (activeOpt) optCol.copy(alpha = 0.20f) else Color.Transparent)
+                                        .border(1.dp, if (activeOpt) optCol.copy(alpha = 0.65f) else Color.Transparent, RoundedCornerShape(6.dp))
                                         .clickable {
                                             if (!dhcpOpt && isDhcp) {
-                                                // Al cambiar manualmente de DHCP a IP Fija, abrir espacios vacíos
                                                 netIp = ""
                                                 netMask = ""
                                                 netGw = ""
@@ -1648,128 +1799,306 @@ fun MinerDetailNativeScreen(
                                                 ipCheckState = null
                                             }
                                             isDhcp = dhcpOpt
+                                            netFooterNote = null
                                         }
-                                        .padding(vertical = 8.dp),
-                                    contentAlignment = Alignment.Center
+                                        .padding(horizontal = 6.dp, vertical = 8.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.Center
                                 ) {
+                                    MgVectorIcon(icon = icoOpt, tint = if (activeOpt) optCol else palette.textMuted, size = 13.dp)
+                                    Spacer(modifier = Modifier.width(5.dp))
                                     Text(
                                         text = lblOpt,
                                         color = if (activeOpt) optCol else palette.textMuted,
-                                        fontSize = 11.5.sp,
-                                        fontWeight = FontWeight.Bold
+                                        fontSize = 11.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
                                     )
                                 }
                             }
                         }
 
-                        Text(
-                            text = if (isDhcp) {
-                                "🔄 Modo Automático (DHCP): El router asignará IP, máscara y DNS automáticamente."
-                            } else {
-                                "📌 IP Fija: Completa los datos o toca ✨ Auto IP Fija arriba para rellenarlos."
-                            },
-                            color = palette.textSec,
-                            fontSize = 11.sp,
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clip(RoundedCornerShape(7.dp))
-                                .background(palette.well)
-                                .padding(horizontal = 10.dp, vertical = 7.dp)
-                        )
+                        // Descripción corta fija (paridad .proto-helper-hint de _red_info.html)
+                        Row(
+                            modifier = Modifier.fillMaxWidth().padding(horizontal = 2.dp),
+                            verticalAlignment = Alignment.Top,
+                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            MgVectorIcon(
+                                icon = if (isDhcp) MgIconType.REFRESH_SYNC else MgIconType.LOCK,
+                                tint = if (isDhcp) palette.purple else palette.cyan,
+                                size = 13.dp
+                            )
+                            Text(
+                                text = if (isDhcp) {
+                                    "Modo Automático (DHCP): El router asignará IP, máscara y DNS automáticamente. Presiona \"Guardar Red\" abajo para aplicar."
+                                } else {
+                                    "Recomendado: El minero conservará siempre esta misma IP fija permanente aunque se corte la luz o se reinicie el router."
+                                },
+                                color = palette.textMuted,
+                                fontSize = 10.5.sp,
+                                lineHeight = 14.sp
+                            )
+                        }
 
                         ProInputField(netHost, { netHost = it }, "Antminer", palette, "Nombre del Equipo (Hostname)")
 
-                        if (!isDhcp) {
-                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                ProInputField(
-                                    value = netIp,
-                                    onValueChange = {
-                                        netIp = it
-                                        ipCheckState = null
-                                    },
-                                    placeholder = "Ej: ${initialMiner.ip}",
-                                    palette = palette,
-                                    label = "Dirección IPv4",
-                                    modifier = Modifier.weight(1f)
-                                )
-                                ProInputField(netMask, { netMask = it }, "255.255.255.0", palette, "Máscara de Subred", modifier = Modifier.weight(1f))
-                            }
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.SpaceBetween,
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                val stIp = ipCheckState
-                                val msgIp = when {
-                                    checkingIp -> "Verificando IP en LAN..."
-                                    stIp != null -> stIp.second
-                                    else -> "Verifica si la nueva IP está libre en el router"
+                        // Contenedor estable para IP Fija vs DHCP (altura consistente sin saltos bruscos)
+                        Box(modifier = Modifier.fillMaxWidth().defaultMinSize(minHeight = 142.dp)) {
+                            if (!isDhcp) {
+                                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                        ProInputField(
+                                            value = netIp,
+                                            onValueChange = {
+                                                netIp = it
+                                                ipCheckState = null
+                                            },
+                                            placeholder = "Ej: ${initialMiner.ip}",
+                                            palette = palette,
+                                            label = "Dirección IPv4",
+                                            modifier = Modifier.weight(1f)
+                                        )
+                                        ProInputField(netMask, { netMask = it }, "255.255.255.0", palette, "Máscara de Subred", modifier = Modifier.weight(1f))
+                                    }
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        horizontalArrangement = Arrangement.SpaceBetween,
+                                        verticalAlignment = Alignment.CenterVertically
+                                    ) {
+                                        val stIp = ipCheckState
+                                        val msgIp = when {
+                                            checkingIp -> "Comprobando IP en red LAN..."
+                                            stIp != null -> stIp.second
+                                            else -> "Verifica si la nueva IP está libre en el router"
+                                        }
+                                        val colIp = when {
+                                            checkingIp -> palette.cyan
+                                            stIp?.first == true -> palette.red
+                                            stIp?.first == false -> palette.green
+                                            else -> palette.textMuted
+                                        }
+                                        Text(msgIp, color = colIp, fontSize = 10.2.sp, modifier = Modifier.weight(1f))
+                                        Text(
+                                            text = if (checkingIp) "..." else "Verificar IP",
+                                            color = palette.cyan,
+                                            fontSize = 10.2.sp,
+                                            fontWeight = FontWeight.Bold,
+                                            modifier = Modifier
+                                                .clip(RoundedCornerShape(5.dp))
+                                                .background(palette.cyan.copy(alpha = 0.14f))
+                                                .border(1.dp, palette.cyan.copy(alpha = 0.4f), RoundedCornerShape(5.dp))
+                                                .clickable {
+                                                    if (checkingIp || !isValidIpv4Addr(netIp)) return@clickable
+                                                    scope.launch {
+                                                        checkingIp = true
+                                                        val r = AppApiClient.verifyIpOccupied(apiKey, netIp.trim(), initialMiner.ip, agIdActual, fidActual, netGw.trim())
+                                                        checkingIp = false
+                                                        if (r.ok && r.data != null) ipCheckState = r.data
+                                                    }
+                                                }
+                                                .padding(horizontal = 8.dp, vertical = 3.dp)
+                                        )
+                                    }
+                                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                        ProInputField(netGw, { netGw = it }, "192.168.0.1", palette, "Puerta de Enlace (Router)", modifier = Modifier.weight(1f))
+                                        ProInputField(netDns, { netDns = it }, "8.8.8.8", palette, "Servidor DNS", modifier = Modifier.weight(1f))
+                                    }
+                                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                                        Text("DNS rápido:", color = palette.textMuted, fontSize = 10.2.sp)
+                                        FilterPill("8.8.8.8", netDns.trim() == "8.8.8.8", palette, palette.cyan) { netDns = "8.8.8.8" }
+                                        FilterPill("1.1.1.1", netDns.trim() == "1.1.1.1", palette, palette.cyan) { netDns = "1.1.1.1" }
+                                    }
                                 }
-                                val colIp = when {
-                                    checkingIp -> palette.amber
-                                    stIp?.first == true -> palette.red
-                                    stIp?.first == false -> palette.green
-                                    else -> palette.textMuted
-                                }
-                                Text(msgIp, color = colIp, fontSize = 10.5.sp, modifier = Modifier.weight(1f))
-                                Text(
-                                    text = if (checkingIp) "..." else "Verificar IP",
-                                    color = palette.cyan,
-                                    fontSize = 10.5.sp,
-                                    fontWeight = FontWeight.Bold,
+                            } else {
+                                Column(
                                     modifier = Modifier
-                                        .clip(RoundedCornerShape(5.dp))
-                                        .background(palette.cyan.copy(alpha = 0.14f))
-                                        .border(1.dp, palette.cyan.copy(alpha = 0.4f), RoundedCornerShape(5.dp))
-                                        .clickable {
-                                            if (checkingIp) return@clickable
-                                            scope.launch {
-                                                checkingIp = true
-                                                val r = AppApiClient.verifyIpOccupied(apiKey, netIp.trim(), initialMiner.ip, agIdActual, fidActual, netGw.trim())
-                                                checkingIp = false
-                                                if (r.ok && r.data != null) ipCheckState = r.data
+                                        .fillMaxWidth()
+                                        .defaultMinSize(minHeight = 142.dp)
+                                        .clip(RoundedCornerShape(8.dp))
+                                        .background(palette.wellDeep)
+                                        .border(1.dp, palette.purple.copy(alpha = 0.35f), RoundedCornerShape(8.dp))
+                                        .padding(11.dp),
+                                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                                ) {
+                                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                        MgVectorIcon(icon = MgIconType.REFRESH_SYNC, tint = palette.purple, size = 14.dp)
+                                        Text(
+                                            text = "Asignación automática por Router (DHCP)",
+                                            color = palette.purple,
+                                            fontSize = 11.5.sp,
+                                            fontWeight = FontWeight.Bold
+                                        )
+                                    }
+                                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                        Box(
+                                            modifier = Modifier
+                                                .weight(1f)
+                                                .clip(RoundedCornerShape(6.dp))
+                                                .background(palette.well)
+                                                .border(1.dp, palette.borderSubtle, RoundedCornerShape(6.dp))
+                                                .padding(horizontal = 8.dp, vertical = 5.dp)
+                                        ) {
+                                            Text("IP / Máscara: Automática", color = palette.textSec, fontSize = 10.sp)
+                                        }
+                                        Box(
+                                            modifier = Modifier
+                                                .weight(1f)
+                                                .clip(RoundedCornerShape(6.dp))
+                                                .background(palette.well)
+                                                .border(1.dp, palette.borderSubtle, RoundedCornerShape(6.dp))
+                                                .padding(horizontal = 8.dp, vertical = 5.dp)
+                                        ) {
+                                            Text("Gateway / DNS: Por router", color = palette.textSec, fontSize = 10.sp)
+                                        }
+                                    }
+                                    Text(
+                                        text = "El router asignará la dirección al iniciar el ASIC. Si quieres evitar cambios de IP tras cortes de luz, usa IP Fija.",
+                                        color = palette.textMuted,
+                                        fontSize = 10.5.sp,
+                                        lineHeight = 14.sp
+                                    )
+                                }
+                            }
+                        }
+                    }
+
+                    Box(modifier = Modifier.fillMaxWidth().height(1.dp).background(palette.borderSubtle))
+
+                    // Footer móvil idéntico a _red_info.html (@media <= 768px): 2 botones 50%/50% + mensaje escudo abajo
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 12.dp, vertical = 10.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            // Botón izquierdo: Auto-Configurar IP Fija (estilo verde glow)
+                            Row(
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .height(38.dp)
+                                    .clip(RoundedCornerShape(7.dp))
+                                    .background(palette.green.copy(alpha = 0.14f))
+                                    .border(1.dp, palette.green.copy(alpha = 0.55f), RoundedCornerShape(7.dp))
+                                    .clickable(enabled = !sendingCmd) {
+                                        isDhcp = false
+                                        val prefix = initialMiner.ip.substringBeforeLast('.', "192.168.0")
+                                        val gwDetected = detail?.gateway?.takeIf { it.startsWith("$prefix.") } ?: "$prefix.1"
+                                        if (netIp.isBlank()) netIp = initialMiner.ip
+                                        netMask = "255.255.255.0"
+                                        netGw = gwDetected
+                                        netDns = "8.8.8.8"
+                                        scope.launch {
+                                            checkingIp = true
+                                            val r = AppApiClient.verifyIpOccupied(apiKey, netIp.trim(), initialMiner.ip, agIdActual, fidActual, netGw.trim())
+                                            checkingIp = false
+                                            if (r.ok && r.data != null) {
+                                                ipCheckState = r.data
+                                                netFooterNote = if (r.data.first) {
+                                                    r.data.second to false
+                                                } else {
+                                                    "Router $netGw detectado. ¡Presiona Guardar Red!" to true
+                                                }
                                             }
                                         }
-                                        .padding(horizontal = 8.dp, vertical = 3.dp)
+                                    }
+                                    .padding(horizontal = 6.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.Center
+                            ) {
+                                MgVectorIcon(icon = MgIconType.ZAP, tint = palette.green, size = 13.dp)
+                                Spacer(modifier = Modifier.width(4.dp))
+                                Text(
+                                    text = "Auto-Configurar IP Fija",
+                                    color = palette.green,
+                                    fontSize = 10.5.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
                                 )
                             }
-                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                ProInputField(netGw, { netGw = it }, "192.168.0.1", palette, "Gateway (Router)", modifier = Modifier.weight(1f))
-                                ProInputField(netDns, { netDns = it }, "8.8.8.8", palette, "Servidor DNS", modifier = Modifier.weight(1f))
-                            }
-                            Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-                                Text("DNS rápido:", color = palette.textMuted, fontSize = 10.5.sp)
-                                FilterPill("8.8.8.8 Google", netDns.trim() == "8.8.8.8", palette, palette.cyan) { netDns = "8.8.8.8" }
-                                FilterPill("1.1.1.1 Cloudflare", netDns.trim() == "1.1.1.1", palette, palette.cyan) { netDns = "1.1.1.1" }
+
+                            // Botón derecho: Guardar Red (brilla en azul sólido cuando hay cambios pendientes)
+                            Row(
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .height(38.dp)
+                                    .clip(RoundedCornerShape(7.dp))
+                                    .background(if (netDirty) palette.blue else palette.blue.copy(alpha = 0.18f))
+                                    .border(1.dp, if (netDirty) palette.cyan else palette.blue.copy(alpha = 0.6f), RoundedCornerShape(7.dp))
+                                    .clickable(enabled = !sendingCmd) {
+                                        if (!isDhcp) {
+                                            if (!isValidIpv4Addr(netIp) || !isValidIpv4Addr(netMask) || !isValidIpv4Addr(netGw)) {
+                                                onShowToast("Completa IPv4, Máscara y Gateway válidos (o usa Auto-Configurar IP Fija)")
+                                                return@clickable
+                                            }
+                                        }
+                                        initNetSnap = listOf(if (isDhcp) "1" else "2", netHost, netIp, netMask, netGw, netDns)
+                                        netFooterNote = if (isDhcp) {
+                                            "Modo DHCP enviado al minero..." to true
+                                        } else {
+                                            "Configuración IP Fija enviada al minero." to true
+                                        }
+                                        executeCommand(
+                                            "set_network",
+                                            mapOf(
+                                                "hostname" to netHost.trim().ifEmpty { "Antminer" },
+                                                "proto" to (if (isDhcp) "1" else "2"),
+                                                "nip" to (if (isDhcp) "" else netIp.trim()),
+                                                "mask" to (if (isDhcp) "" else netMask.trim().ifEmpty { "255.255.255.0" }),
+                                                "gw" to (if (isDhcp) "" else netGw.trim()),
+                                                "dns" to (if (isDhcp) "" else netDns.trim().ifEmpty { "8.8.8.8" })
+                                            )
+                                        )
+                                    }
+                                    .padding(horizontal = 6.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.Center
+                            ) {
+                                MgVectorIcon(icon = MgIconType.SAVE, tint = if (netDirty) Color.White else palette.cyan, size = 13.dp)
+                                Spacer(modifier = Modifier.width(5.dp))
+                                Text(
+                                    text = "Guardar Red",
+                                    color = if (netDirty) Color.White else palette.cyan,
+                                    fontSize = 11.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
                             }
                         }
 
-                        Button(
-                            onClick = {
-                                if (!isDhcp) {
-                                    if (!isValidIpv4Addr(netIp) || !isValidIpv4Addr(netMask) || !isValidIpv4Addr(netGw)) {
-                                        onShowToast("Completa IPv4, Máscara y Gateway válidos (o usa ✨ Auto IP Fija)")
-                                        return@Button
-                                    }
-                                }
-                                executeCommand(
-                                    "set_network",
-                                    mapOf(
-                                        "hostname" to netHost.trim().ifEmpty { "Antminer" },
-                                        "proto" to (if (isDhcp) "1" else "2"),
-                                        "nip" to (if (isDhcp) "" else netIp.trim()),
-                                        "mask" to (if (isDhcp) "" else netMask.trim().ifEmpty { "255.255.255.0" }),
-                                        "gw" to (if (isDhcp) "" else netGw.trim()),
-                                        "dns" to (if (isDhcp) "" else netDns.trim().ifEmpty { "8.8.8.8" })
-                                    )
-                                )
-                            },
-                            enabled = !sendingCmd,
-                            modifier = Modifier.fillMaxWidth().height(40.dp),
-                            shape = RoundedCornerShape(8.dp),
-                            colors = ButtonDefaults.buttonColors(containerColor = palette.blue)
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(5.dp)
                         ) {
-                            Text(if (isDhcp) "Aplicar Modo DHCP" else "Guardar Red", color = Color.White, fontSize = 12.5.sp, fontWeight = FontWeight.Bold)
+                            val fn = netFooterNote
+                            MgVectorIcon(
+                                icon = if (fn?.second == true) MgIconType.ZAP else MgIconType.SHIELD_CHECK,
+                                tint = when {
+                                    fn == null -> palette.textMuted
+                                    fn.second -> palette.green
+                                    else -> palette.red
+                                },
+                                size = 12.dp
+                            )
+                            Text(
+                                text = fn?.first ?: "Evita duplicar IPs en la misma subred",
+                                color = when {
+                                    fn == null -> palette.textMuted
+                                    fn.second -> palette.green
+                                    else -> palette.red
+                                },
+                                fontSize = 10.5.sp,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
                         }
                     }
                 }
@@ -2007,8 +2336,21 @@ private fun HeaderMiniSwitch(
 }
 
 @Composable
-private fun MiniInlineStat(label: String, value: String, color: Color, palette: MgPalette) {
-    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+private fun MiniInlineStat(
+    label: String,
+    value: String,
+    color: Color,
+    palette: MgPalette,
+    onClick: (() -> Unit)? = null
+) {
+    Row(
+        modifier = Modifier
+            .clip(RoundedCornerShape(4.dp))
+            .then(if (onClick != null) Modifier.clickable { onClick() } else Modifier)
+            .padding(horizontal = 2.dp, vertical = 1.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(4.dp)
+    ) {
         Text(label, color = palette.textMuted, fontSize = 11.sp)
         Text(value, color = color, fontSize = 11.sp, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Monospace)
     }
@@ -2384,6 +2726,7 @@ private fun ProKpiCompact3Col(
     palette: MgPalette,
     progressFraction: Float? = null,
     progressColor: Color = iconTint,
+    onClick: (() -> Unit)? = null,
     customBody: (@Composable () -> Unit)? = null
 ) {
     Column(
@@ -2391,6 +2734,7 @@ private fun ProKpiCompact3Col(
             .clip(RoundedCornerShape(10.dp))
             .background(palette.card)
             .border(1.dp, palette.border, RoundedCornerShape(10.dp))
+            .then(if (onClick != null) Modifier.clickable { onClick() } else Modifier)
             .padding(horizontal = 8.dp, vertical = 8.dp),
         verticalArrangement = Arrangement.SpaceBetween
     ) {

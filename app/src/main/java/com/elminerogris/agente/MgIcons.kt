@@ -63,7 +63,11 @@ enum class MgIconType {
     PLUG,
     COPY,
     CLOCK,
-    POOLS_DB
+    POOLS_DB,
+    CHIP_SPEC,
+    LAN_GLOBE,
+    REFRESH_SYNC,
+    SHIELD_CHECK
 }
 
 @Composable
@@ -589,6 +593,67 @@ fun MgVectorIcon(
                     cubicTo(16.4f * s, 14.8f * s, 20f * s, 13.7f * s, 20f * s, 12f * s)
                 }
                 drawPath(sides, tint, style = st)
+            }
+            MgIconType.CHIP_SPEC -> {
+                // Frame del chip + núcleo interno + 3 pines por lado (_red_info.html)
+                drawRoundRect(tint.copy(alpha = 0.14f), topLeft = p(6f, 6f), size = Size(12f * s, 12f * s), cornerRadius = CornerRadius(2.4f * s))
+                drawRoundRect(tint, topLeft = p(6f, 6f), size = Size(12f * s, 12f * s), cornerRadius = CornerRadius(2.4f * s), style = st)
+                drawRoundRect(tint.copy(alpha = 0.35f), topLeft = p(9.5f, 9.5f), size = Size(5f * s, 5f * s), cornerRadius = CornerRadius(1f * s))
+                drawRoundRect(tint, topLeft = p(9.5f, 9.5f), size = Size(5f * s, 5f * s), cornerRadius = CornerRadius(1f * s), style = Stroke(width = 1.2f * s))
+                listOf(9f, 12f, 15f).forEach { coord ->
+                    drawLine(tint, p(coord, 2.5f), p(coord, 5.5f), strokeWidth = 1.5f * s, cap = StrokeCap.Round)
+                    drawLine(tint, p(coord, 18.5f), p(coord, 21.5f), strokeWidth = 1.5f * s, cap = StrokeCap.Round)
+                    drawLine(tint, p(2.5f, coord), p(5.5f, coord), strokeWidth = 1.5f * s, cap = StrokeCap.Round)
+                    drawLine(tint, p(18.5f, coord), p(21.5f, coord), strokeWidth = 1.5f * s, cap = StrokeCap.Round)
+                }
+            }
+            MgIconType.LAN_GLOBE -> {
+                // Globo LAN profesional (_red_info.html emgLanGlobGrad)
+                drawCircle(tint.copy(alpha = 0.12f), radius = 9f * s, center = p(12f, 12f))
+                drawCircle(tint, radius = 9f * s, center = p(12f, 12f), style = st)
+                drawOval(tint, topLeft = p(7.8f, 3f), size = Size(8.4f * s, 18f * s), style = Stroke(width = 1.4f * s))
+                drawLine(tint, p(3.4f, 9.2f), p(20.6f, 9.2f), strokeWidth = 1.35f * s)
+                drawLine(tint, p(3.4f, 14.8f), p(20.6f, 14.8f), strokeWidth = 1.35f * s)
+            }
+            MgIconType.REFRESH_SYNC -> {
+                // Doble flecha circular (DHCP)
+                val arc1 = Path().apply {
+                    moveTo(20.5f * s, 11.5f * s)
+                    cubicTo(20.2f * s, 6.8f * s, 16.4f * s, 3.5f * s, 11.8f * s, 3.5f * s)
+                    cubicTo(8.5f * s, 3.5f * s, 5.6f * s, 5.4f * s, 4.1f * s, 8.2f * s)
+                    moveTo(3.5f * s, 4.2f * s)
+                    lineTo(4.0f * s, 8.4f * s)
+                    lineTo(8.2f * s, 7.9f * s)
+                }
+                drawPath(arc1, tint, style = st)
+                val arc2 = Path().apply {
+                    moveTo(3.5f * s, 12.5f * s)
+                    cubicTo(3.8f * s, 17.2f * s, 7.6f * s, 20.5f * s, 12.2f * s, 20.5f * s)
+                    cubicTo(15.5f * s, 20.5f * s, 18.4f * s, 18.6f * s, 19.9f * s, 15.8f * s)
+                    moveTo(20.5f * s, 19.8f * s)
+                    lineTo(20.0f * s, 15.6f * s)
+                    lineTo(15.8f * s, 16.1f * s)
+                }
+                drawPath(arc2, tint, style = st)
+            }
+            MgIconType.SHIELD_CHECK -> {
+                val shield = Path().apply {
+                    moveTo(12f * s, 21.5f * s)
+                    cubicTo(16.5f * s, 19.5f * s, 19.5f * s, 15.6f * s, 19.5f * s, 10.5f * s)
+                    lineTo(19.5f * s, 5.2f * s)
+                    lineTo(12f * s, 2.5f * s)
+                    lineTo(4.5f * s, 5.2f * s)
+                    lineTo(4.5f * s, 10.5f * s)
+                    cubicTo(4.5f * s, 15.6f * s, 7.5f * s, 19.5f * s, 12f * s, 21.5f * s)
+                    close()
+                }
+                drawPath(shield, tint, style = st)
+                val chk = Path().apply {
+                    moveTo(9f * s, 12f * s)
+                    lineTo(11.1f * s, 14.1f * s)
+                    lineTo(15.3f * s, 9.7f * s)
+                }
+                drawPath(chk, tint, style = st)
             }
         }
     }

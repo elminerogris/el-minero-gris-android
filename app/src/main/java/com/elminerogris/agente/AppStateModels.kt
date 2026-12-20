@@ -155,13 +155,20 @@ data class AppDashboardData(
     val desdeCache: Boolean = false
 )
 
+data class PlacaTempPoint(
+    val id: Int,
+    val tempChip: Int,
+    val tempSec: Int
+)
+
 data class GrafPunto(
     val ts: Long,
     val hr: Double,
     val temp: Int,
     val amb: Int?,
     val err: Int,
-    val tempMin: Int? = null
+    val tempMin: Int? = null,
+    val placas: List<PlacaTempPoint> = emptyList()
 )
 
 data class CadenaInfo(
@@ -559,6 +566,22 @@ object AppJsonParser {
                     if (pt.length() < 5) continue
                     val ambVal = if (pt.isNull(3)) null else pt.optInt(3)
                     val tMinVal = if (pt.length() > 5 && !pt.isNull(5)) pt.optInt(5) else null
+                    val cadsArrPt = if (pt.length() > 6) pt.optJSONArray(6) else null
+                    val placasPt = if (cadsArrPt != null) {
+                        buildList {
+                            for (j in 0 until cadsArrPt.length()) {
+                                val rowP = cadsArrPt.optJSONArray(j)
+                                if (rowP != null && rowP.length() >= 3) {
+                                    add(PlacaTempPoint(rowP.optInt(0, j), rowP.optInt(1, 0), rowP.optInt(2, 0)))
+                                } else {
+                                    val objP = cadsArrPt.optJSONObject(j)
+                                    if (objP != null) {
+                                        add(PlacaTempPoint(objP.optInt("id", j), objP.optInt("temp_c", 0), objP.optInt("temp_p", 0)))
+                                    }
+                                }
+                            }
+                        }
+                    } else emptyList()
                     add(
                         GrafPunto(
                             ts = pt.optLong(0, 0L),
@@ -566,7 +589,8 @@ object AppJsonParser {
                             temp = pt.optInt(2, 0),
                             amb = ambVal,
                             err = pt.optInt(4, 0),
-                            tempMin = tMinVal
+                            tempMin = tMinVal,
+                            placas = placasPt
                         )
                     )
                 }

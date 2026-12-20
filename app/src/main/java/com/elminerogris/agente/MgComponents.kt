@@ -1,5 +1,7 @@
 package com.elminerogris.agente
 
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -12,13 +14,18 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
-import androidx.compose.runtime.Composable
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
@@ -29,6 +36,9 @@ import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.window.Dialog
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 
 data class MgPalette(
     val bg: Color,
@@ -508,6 +518,157 @@ fun ProInputField(
                 keyboardActions = KeyboardActions(onDone = { onDone?.invoke() }),
                 modifier = Modifier.fillMaxWidth()
             )
+        }
+    }
+}
+
+data class InfoTipData(
+    val titulo: String,
+    val desc: String,
+    val rango: String = "",
+    val accion: String = ""
+)
+
+@Composable
+fun SmartInfoTooltipDialog(
+    tip: InfoTipData,
+    palette: MgPalette,
+    onDismiss: () -> Unit
+) {
+    Dialog(onDismissRequest = onDismiss) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(12.dp))
+                .background(palette.card)
+                .border(1.dp, palette.cyan.copy(alpha = 0.45f), RoundedCornerShape(12.dp))
+                .padding(14.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = tip.titulo,
+                    color = palette.textMain,
+                    fontSize = 14.sp,
+                    fontWeight = FontWeight.ExtraBold,
+                    modifier = Modifier.weight(1f)
+                )
+                Text(
+                    text = "✕",
+                    color = palette.textMuted,
+                    fontSize = 14.sp,
+                    modifier = Modifier.clickable { onDismiss() }.padding(start = 8.dp, top = 2.dp, bottom = 2.dp)
+                )
+            }
+            Text(
+                text = tip.desc,
+                color = palette.textSec,
+                fontSize = 12.sp,
+                lineHeight = 16.5.sp
+            )
+            if (tip.rango.isNotEmpty()) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(7.dp))
+                        .background(palette.blue.copy(alpha = 0.10f))
+                        .border(1.dp, palette.blue.copy(alpha = 0.30f), RoundedCornerShape(7.dp))
+                        .padding(horizontal = 9.dp, vertical = 6.dp)
+                ) {
+                    Text(
+                        text = tip.rango,
+                        color = palette.cyan,
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        lineHeight = 15.sp
+                    )
+                }
+            }
+            if (tip.accion.isNotEmpty()) {
+                Text(
+                    text = tip.accion,
+                    color = palette.green,
+                    fontSize = 10.8.sp,
+                    fontWeight = FontWeight.SemiBold
+                )
+            }
+            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+                TextButton(onClick = onDismiss) {
+                    Text("Entendido", color = palette.cyan, fontWeight = FontWeight.Bold)
+                }
+            }
+        }
+    }
+}
+
+/**
+ * Indicador de deslizamiento horizontal: 3 flechas mirando a la izquierda (< < <)
+ * encendiéndose en ola derecha -> izquierda: 3ra -> 2da -> 1ra -> 3ra.
+ * Desaparece en cuanto el usuario recorre la fila hacia la derecha y vuelve a aparecer al recargar.
+ */
+@Composable
+fun BlinkingLeftChevrons(
+    scrollState: ScrollState,
+    reloadKey: Any,
+    fadeBg: Color,
+    tint: Color,
+    modifier: Modifier = Modifier
+) {
+    val scope = rememberCoroutineScope()
+    var dismissed by remember(reloadKey) { mutableStateOf(false) }
+    LaunchedEffect(scrollState.value) {
+        if (scrollState.value > 12) {
+            dismissed = true
+        }
+    }
+    var blinkStep by remember(reloadKey) { mutableStateOf(0) }
+    LaunchedEffect(dismissed) {
+        if (dismissed) return@LaunchedEffect
+        while (true) {
+            delay(320L)
+            blinkStep = (blinkStep + 1) % 3
+        }
+    }
+
+    if (!dismissed && scrollState.maxValue > 8) {
+        val litIdx = 2 - blinkStep // 2 (3ra) -> 1 (2da) -> 0 (1ra) -> 2 (3ra)
+        Row(
+            modifier = modifier
+                .background(
+                    Brush.horizontalGradient(
+                        colors = listOf(Color.Transparent, fadeBg.copy(alpha = 0.94f), fadeBg)
+                    )
+                )
+                .clickable {
+                    scope.launch {
+                        val target = (scrollState.value + 240).coerceAtMost(scrollState.maxValue)
+                        scrollState.animateScrollTo(target)
+                    }
+                }
+                .padding(start = 14.dp, end = 4.dp, top = 5.dp, bottom = 5.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(1.5.dp)
+        ) {
+            for (idxArrow in 0 until 3) {
+                val isLit = (litIdx == idxArrow)
+                val arrowCol = if (isLit) tint else tint.copy(alpha = 0.28f)
+                Canvas(modifier = Modifier.size(width = 7.dp, height = 12.dp)) {
+                    val p = Path().apply {
+                        moveTo(size.width * 0.8f, size.height * 0.15f)
+                        lineTo(size.width * 0.18f, size.height * 0.5f)
+                        lineTo(size.width * 0.8f, size.height * 0.85f)
+                    }
+                    drawPath(
+                        path = p,
+                        color = arrowCol,
+                        style = Stroke(width = if (isLit) 2.1.dp.toPx() else 1.7.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round)
+                    )
+                }
+            }
         }
     }
 }

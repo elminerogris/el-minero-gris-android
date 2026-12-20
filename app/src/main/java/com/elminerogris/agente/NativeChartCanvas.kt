@@ -8,9 +8,11 @@ import android.graphics.Typeface
 import android.location.Location
 import android.location.LocationManager
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.calculateCentroid
@@ -99,6 +101,7 @@ private data class ChartLegendItem(
     val active: Boolean,
     val accent: Color,
     val icon: MgIconType,
+    val tip: InfoTipData,
     val onToggle: () -> Unit
 )
 
@@ -295,6 +298,7 @@ private fun lookupWeatherAtTs(samples: List<WeatherSample>, ts: Long): WeatherSa
     return if (abs(cand.ts - ts) <= 10800L) cand else null
 }
 
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun NativeChartCanvas(
     puntos: List<GrafPunto>,
@@ -311,6 +315,9 @@ fun NativeChartCanvas(
     minerIp: String = "",
     farmId: String = "",
     agentId: String = "",
+    liveCadenas: List<CadenaInfo> = emptyList(),
+    stepSec: Int = 180,
+    reloadKey: Int = 0,
     onGpsSaved: (lat: Double, lon: Double, city: String) -> Unit = { _, _, _ -> },
     onShowToast: (String) -> Unit = {},
     onRangeSelected: (String) -> Unit
@@ -347,6 +354,7 @@ fun NativeChartCanvas(
     var useFarmTime by remember { mutableStateOf(true) }
     var showGuideDialog by remember { mutableStateOf(false) }
     var showGpsDialog by remember { mutableStateOf(false) }
+    var activeChartTip by remember { mutableStateOf<InfoTipData?>(null) }
 
     var localLat by remember(farmLat) { mutableStateOf(farmLat) }
     var localLon by remember(farmLon) { mutableStateOf(farmLon) }
@@ -361,15 +369,6 @@ fun NativeChartCanvas(
     var zoomFactor by remember(rangoSeleccionado) { mutableStateOf(1f) }
     var panFraction by remember(rangoSeleccionado) { mutableStateOf(1f) }
     var selectedIndex by remember { mutableStateOf<Int?>(null) }
-
-    // Animación secuencial de 3 flechas mirando a la izquierda (< < <)
-    var arrowBlinkStep by remember { mutableStateOf(0) }
-    LaunchedEffect(Unit) {
-        while (true) {
-            delay(340L)
-            arrowBlinkStep = (arrowBlinkStep + 1) % 3
-        }
-    }
 
     val rangePoints = remember(puntos, rangoSeleccionado) {
         if (puntos.isEmpty()) {
@@ -474,14 +473,18 @@ fun NativeChartCanvas(
             onDismissRequest = { showGuideDialog = false },
             containerColor = cardBg,
             title = {
-                Text("Telemetría e Historial", color = textMain, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+                Text("📖 Cómo leer el gráfico", color = textMain, fontSize = 15.sp, fontWeight = FontWeight.Bold)
             },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Text("• Pellizca con 2 dedos o usa +/- para hacer zoom y desliza horizontalmente cuando esté ampliado.", color = textMuted, fontSize = 12.sp)
-                    Text("• Toca cualquier punto del gráfico para ver los valores exactos en esa hora.", color = textMuted, fontSize = 12.sp)
-                    Text("• Desliza la fila de píldoras hacia la izquierda y tócalas para mostrar u ocultar curvas.", color = textMuted, fontSize = 12.sp)
-                    Text("• Toca 'Editar GPS' para cambiar la ciudad de la granja y sincronizar el clima exterior.", color = textMuted, fontSize = 12.sp)
+                    Text("• Línea Azul: Potencia del minero ($unidad). Línea Amarilla: Calor de los chips.", color = textMuted, fontSize = 12.sp)
+                    if (isHydro) {
+                        Text("• Naranja / Verde: Agua Salida vs. Agua Entrada. Si ΔT supera 12°C, revisa bomba o aire.", color = textMuted, fontSize = 12.sp)
+                    } else {
+                        Text("• Barras Rojas: Errores HW por intervalo.", color = textMuted, fontSize = 12.sp)
+                    }
+                    Text("• Zoom: Pellizca con 2 dedos o usa +/- y desliza horizontalmente.", color = textMuted, fontSize = 12.sp)
+                    Text("• Toca cualquier métrica (Prom, Chips/Salida, ΔT, Clima, Estabilidad) para ver su explicación; mantén presionada una píldora para ver detalle de esa curva.", color = textMuted, fontSize = 12.sp)
                 }
             },
             confirmButton = {
@@ -490,6 +493,10 @@ fun NativeChartCanvas(
                 }
             }
         )
+    }
+
+    activeChartTip?.let { tip ->
+        SmartInfoTooltipDialog(tip = tip, palette = palette) { activeChartTip = null }
     }
 
     if (showGpsDialog) {
@@ -565,6 +572,13 @@ fun NativeChartCanvas(
                                 .clip(RoundedCornerShape(999.dp))
                                 .background(Color(0xFF0EA5E9).copy(alpha = 0.14f))
                                 .border(1.dp, climaColor.copy(alpha = 0.45f), RoundedCornerShape(999.dp))
+                                .clickable {
+                                    activeChartTip = InfoTipData(
+                                        titulo = "💧 Refrigeración Líquida (Modo Hydro)",
+                                        desc = "Visualización adaptada para mineros enfriados por agua: monitorea chips, Agua de Salida (Outlet), Agua de Entrada (Inlet) y ΔT térmico.",
+                                        rango = "Saludable: Chips < 62°C | Salida < 60°C | ΔT ≤ 10°C"
+                                    )
+                                }
                                 .padding(horizontal = 8.dp, vertical = 3.dp),
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(4.dp)
@@ -671,29 +685,52 @@ fun NativeChartCanvas(
                 .padding(horizontal = 10.dp, vertical = 8.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            // Stats Bar 2 filas idéntica a step_223_shot_1.png
-            Column(
+            // Stats Bar en 1 SOLA FILA deslizable + 3 flechas mirando a la izquierda (3ra->2da->1ra) que desaparecen al recorrer
+            val statsScrollState = rememberScrollState()
+            Box(
                 modifier = Modifier
                     .fillMaxWidth()
                     .clip(RoundedCornerShape(8.dp))
                     .background(wellBg)
                     .border(1.dp, borderCol, RoundedCornerShape(8.dp))
-                    .padding(horizontal = 9.dp, vertical = 7.dp),
-                verticalArrangement = Arrangement.spacedBy(4.dp)
             ) {
                 Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .horizontalScroll(statsScrollState)
+                        .padding(start = 10.dp, end = 34.dp, top = 7.dp, bottom = 7.dp),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    ChartStatInline("Prom:", "${String.format(Locale.US, "%.2f", avgHr)} $unidad", hrColor, textMuted)
+                    ChartStatInline(
+                        label = "Prom:",
+                        value = "${String.format(Locale.US, "%.2f", avgHr)} $unidad",
+                        valueColor = hrColor,
+                        mutedColor = textMuted,
+                        onClick = {
+                            activeChartTip = InfoTipData(
+                                titulo = "⚡ Promedio de Potencia",
+                                desc = "Velocidad media real a la que trabajó el minero en el periodo visible (sin contar momentos apagados). Se marca con la línea azul punteada.",
+                                rango = "Ideal: mantenerse cerca de la potencia de fábrica del equipo"
+                            )
+                        }
+                    )
                     val tPairVal = if (isHydro && peakTMin != null) "${peakTemp}°/${peakTMin}°C" else "${peakTemp}°/${minTemp}°C"
                     val tPairLbl = if (isHydro && peakTMin != null) "Chips/Salida:" else "Temp Máx/Mín:"
                     ChartStatInline(
-                        tPairLbl,
-                        tPairVal,
-                        if (peakTemp >= corteTemp) errColor else tempColor,
-                        textMuted
+                        label = tPairLbl,
+                        value = tPairVal,
+                        valueColor = if (peakTemp >= corteTemp) errColor else tempColor,
+                        mutedColor = textMuted,
+                        onClick = {
+                            activeChartTip = InfoTipData(
+                                titulo = if (isHydro) "💧 Calor Máximo y Agua Salida" else "🌡️ Calor Máximo y Mínimo",
+                                desc = if (isHydro) "Muestra el pico de temperatura en chips y el máximo de agua de salida registrado en el periodo."
+                                else "Muestra la temperatura más caliente que alcanzaron los chips y la más fresca registrada en las placas durante este periodo.",
+                                rango = if (isHydro) "Saludable Hydro: < 62°C | Protección térmica: ~${corteTemp}°C"
+                                else "Saludable: 60°C a 75°C | Corte automático: ${corteTemp}°C"
+                            )
+                        }
                     )
                     if (isHydro) {
                         val dCol = when {
@@ -702,49 +739,184 @@ fun NativeChartCanvas(
                             deltaTAgua <= 13 -> tempColor
                             else -> errColor
                         }
-                        ChartStatInline("ΔT Agua:", deltaTAgua?.let { "${it}°C" } ?: "--°C", dCol, textMuted)
+                        ChartStatInline(
+                            label = "ΔT Agua:",
+                            value = deltaTAgua?.let { "${it}°C" } ?: "--°C",
+                            valueColor = dCol,
+                            mutedColor = textMuted,
+                            onClick = {
+                                activeChartTip = InfoTipData(
+                                    titulo = "💧 ΔT del Agua (Salida − Entrada)",
+                                    desc = "Diferencia entre el agua caliente que sale del minero y el agua fría que entra. Mide qué tan bien retira el calor el circuito líquido.",
+                                    rango = (if (deltaTAgua != null) "Estado actual: ${deltaTAgua}°C • " else "") + "Óptimo: 6°C a 10°C | Alerta: > 12°C (revisar bomba o purgar aire)"
+                                )
+                            }
+                        )
                     }
-                }
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(3.dp)) {
-                        Text("Clima Granja / Sensación:", color = textMuted, fontSize = 10.sp)
+                    Row(
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(4.dp))
+                            .clickable {
+                                activeChartTip = InfoTipData(
+                                    titulo = "🌤️ Clima Exterior y Sensación Térmica",
+                                    desc = "Temperatura ambiente exterior y sensación térmica por humedad actuales en $cityDisp.",
+                                    rango = "Se actualiza según la ubicación elegida en 'Editar GPS' arriba"
+                                )
+                            }
+                            .padding(horizontal = 2.dp, vertical = 1.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(3.dp)
+                    ) {
+                        Text("Clima Granja / Sensación:", color = textMuted, fontSize = 9.8.sp, maxLines = 1, softWrap = false)
                         Text(
                             text = if (curT != null) "${curT}°C" else "--°",
                             color = climaColor,
                             fontSize = 10.5.sp,
                             fontWeight = FontWeight.Bold,
-                            fontFamily = FontFamily.Monospace
+                            fontFamily = FontFamily.Monospace,
+                            softWrap = false
                         )
-                        Text("/", color = textMuted, fontSize = 10.sp)
+                        Text("/", color = textMuted, fontSize = 9.8.sp)
                         Text(
                             text = if (curS != null) "${curS}°C" else "--°C",
                             color = sensColor,
                             fontSize = 10.5.sp,
                             fontWeight = FontWeight.Bold,
-                            fontFamily = FontFamily.Monospace
+                            fontFamily = FontFamily.Monospace,
+                            softWrap = false
                         )
                     }
-                    ChartStatInline("Estabilidad:", "$stabilityPct%", greenColor, textMuted)
+                    ChartStatInline(
+                        label = "Estabilidad:",
+                        value = "$stabilityPct%",
+                        valueColor = greenColor,
+                        mutedColor = textMuted,
+                        onClick = {
+                            activeChartTip = InfoTipData(
+                                titulo = "🟢 Estabilidad (Tiempo Activo)",
+                                desc = "Porcentaje del tiempo que el minero estuvo trabajando sin cortes ni caídas en este rango.",
+                                rango = "Excelente: > 99% | Si baja, revisa luz o internet"
+                            )
+                        }
+                    )
                 }
+
+                BlinkingLeftChevrons(
+                    scrollState = statsScrollState,
+                    reloadKey = reloadKey,
+                    fadeBg = wellBg,
+                    tint = climaColor,
+                    modifier = Modifier.align(Alignment.CenterEnd)
+                )
             }
 
-            // Leyendas idénticas a la web en 1 SOLA FILA deslizable + 3 flechas mirando a la izquierda parpadeando secuencialmente
+            // Leyendas idénticas a la web en 1 SOLA FILA deslizable + 3 flechas mirando a la izquierda (3ra->2da->1ra)
             val legendItems = buildList {
-                add(ChartLegendItem("Hashrate ($unidad)", showHr, hrColor, MgIconType.ACTIVITY) { showHr = !showHr })
-                add(ChartLegendItem("Temp Máx °C", showTemp, tempColor, MgIconType.THERMO) { showTemp = !showTemp })
+                add(
+                    ChartLegendItem(
+                        title = "Hashrate ($unidad)",
+                        active = showHr,
+                        accent = hrColor,
+                        icon = MgIconType.ACTIVITY,
+                        tip = InfoTipData(
+                            titulo = "Hashrate (Potencia de Minado)",
+                            desc = "Fuerza con la que trabaja tu minero. Mientras más alta y pareja sea la línea azul, más estable está produciendo.",
+                            rango = "Bueno: línea recta cerca del promedio | Malo: caídas a 0",
+                            accion = "Toca la píldora para ocultar/mostrar; mantén presionado para info"
+                        )
+                    ) { showHr = !showHr }
+                )
+                add(
+                    ChartLegendItem(
+                        title = "Temp Máx °C",
+                        active = showTemp,
+                        accent = tempColor,
+                        icon = MgIconType.THERMO,
+                        tip = InfoTipData(
+                            titulo = "Temperatura Máxima (Chips)",
+                            desc = "Muestra qué tan calientes están los chips internos del equipo. Es el dato más importante para cuidar su vida útil.",
+                            rango = if (isHydro) "< 62°C Normal | 62–69°C Calor | Corte Hydro: ~${corteTemp}°C"
+                            else "< 75°C Normal | 75–${corteTemp - 1}°C Calor | Corte: ${corteTemp}°C"
+                        )
+                    ) { showTemp = !showTemp }
+                )
                 if (hasTMinData || isHydro) {
-                    add(ChartLegendItem(if (isHydro) "Agua Salida °C" else "Temp Mín (PCB) °C", showTMin, tMinColor, MgIconType.WATER_DROP) { showTMin = !showTMin })
+                    add(
+                        ChartLegendItem(
+                            title = if (isHydro) "Agua Salida °C" else "Temp Mín (PCB) °C",
+                            active = showTMin,
+                            accent = tMinColor,
+                            icon = MgIconType.WATER_DROP,
+                            tip = if (isHydro) InfoTipData(
+                                titulo = "Agua Salida (Outlet)",
+                                desc = "Temperatura del refrigerante al salir de las placas hash. Si supera los 70°C el firmware Hydro detiene el minado por seguridad.",
+                                rango = "Ideal: < 60°C | ΔT sano vs Entrada: 5°C a 10°C"
+                            ) else InfoTipData(
+                                titulo = "Temperatura Mínima (Entrada de Placa)",
+                                desc = "Temperatura en la parte más fresca de la placa. Compararla con la máxima indica si el aire circula bien.",
+                                rango = "Ideal: 10°C a 18°C por debajo de la Temp Máx"
+                            )
+                        ) { showTMin = !showTMin }
+                    )
                 }
                 if (hasAmbData || isHydro) {
-                    add(ChartLegendItem(if (isHydro) "Agua Entrada °C" else "Entrada/Amb °C", showAmb, ambColor, MgIconType.WATER_DROP) { showAmb = !showAmb })
+                    add(
+                        ChartLegendItem(
+                            title = if (isHydro) "Agua Entrada °C" else "Entrada/Amb °C",
+                            active = showAmb,
+                            accent = ambColor,
+                            icon = MgIconType.WATER_DROP,
+                            tip = if (isHydro) InfoTipData(
+                                titulo = "Agua Entrada (Inlet)",
+                                desc = "Temperatura del agua que entra al minero desde el radiador o intercambiador. Si baja de 20°C evita condensación deteniendo arranque.",
+                                rango = "Rango seguro Hydro: 20°C a 40°C (Ideal: 25°C–35°C)"
+                            ) else InfoTipData(
+                                titulo = "Aire de Entrada (Ambiente)",
+                                desc = "Temperatura del aire que absorbe el minero por los ventiladores frontales.",
+                                rango = "Recomendado en sala: 15°C a 35°C"
+                            )
+                        ) { showAmb = !showAmb }
+                    )
                 }
-                add(ChartLegendItem("Clima Granja °C", showClima, climaColor, MgIconType.CLOUD_SUN) { showClima = !showClima })
-                add(ChartLegendItem("Sensación Térmica °C", showSens, sensColor, MgIconType.THERMO) { showSens = !showSens })
-                add(ChartLegendItem("Errores HW", showErr, errColor, MgIconType.ALERT_TRIANGLE) { showErr = !showErr })
+                add(
+                    ChartLegendItem(
+                        title = "Clima Granja °C",
+                        active = showClima,
+                        accent = climaColor,
+                        icon = MgIconType.CLOUD_SUN,
+                        tip = InfoTipData(
+                            titulo = "Clima Exterior de la Granja",
+                            desc = "Temperatura real afuera en $cityDisp. Te ayuda a ver si el equipo se calentó por el clima del día o por un fallo propio.",
+                            rango = "Usa 'Editar GPS' arriba si deseas cambiar la ubicación"
+                        )
+                    ) { showClima = !showClima }
+                )
+                add(
+                    ChartLegendItem(
+                        title = "Sensación Térmica °C",
+                        active = showSens,
+                        accent = sensColor,
+                        icon = MgIconType.THERMO,
+                        tip = InfoTipData(
+                            titulo = "Sensación Térmica Exterior",
+                            desc = "Combina calor, viento y humedad en $cityDisp. Cuando hay mucha humedad cuesta más disipar calor.",
+                            rango = "Atención en días muy húmedos: ≥ 36°C"
+                        )
+                    ) { showSens = !showSens }
+                )
+                add(
+                    ChartLegendItem(
+                        title = "Errores HW",
+                        active = showErr,
+                        accent = errColor,
+                        icon = MgIconType.ALERT_TRIANGLE,
+                        tip = InfoTipData(
+                            titulo = "Errores de Hardware (Barras Rojas)",
+                            desc = "Pequeños fallos de cálculo que descarta el equipo. Pocos es normal; barras altas seguidas indican calor o placa a revisar.",
+                            rango = "Normal: 0 a 5 /min | Revisar: > 30 /min"
+                        )
+                    ) { showErr = !showErr }
+                )
             }
 
             val legendScrollState = rememberScrollState()
@@ -763,53 +935,19 @@ fun NativeChartCanvas(
                             wellSoftBg = wellSoftBg,
                             borderCol = borderCol,
                             textMain = textMain,
-                            muted = textMuted
+                            muted = textMuted,
+                            onLongPress = { activeChartTip = item.tip }
                         )
                     }
                 }
 
-                // 3 flechas mirando a la izquierda (< < <) parpadeando 1ra -> 2da -> 3ra -> 1ra en el borde derecho
-                if (legendScrollState.maxValue > 8) {
-                    Row(
-                        modifier = Modifier
-                            .align(Alignment.CenterEnd)
-                            .background(
-                                Brush.horizontalGradient(
-                                    colors = listOf(Color.Transparent, cardBg.copy(alpha = 0.96f), cardBg)
-                                )
-                            )
-                            .clickable {
-                                scope.launch {
-                                    val target = if (legendScrollState.value < legendScrollState.maxValue - 16) {
-                                        (legendScrollState.value + 260).coerceAtMost(legendScrollState.maxValue)
-                                    } else {
-                                        0
-                                    }
-                                    legendScrollState.animateScrollTo(target)
-                                }
-                            }
-                            .padding(start = 14.dp, end = 4.dp, top = 6.dp, bottom = 6.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(1.dp)
-                    ) {
-                        for (idxArrow in 0 until 3) {
-                            val lit = (arrowBlinkStep == idxArrow)
-                            val arrowColor = if (lit) climaColor else textMuted.copy(alpha = 0.35f)
-                            Canvas(modifier = Modifier.size(width = 7.dp, height = 12.dp)) {
-                                val p = Path().apply {
-                                    moveTo(size.width * 0.8f, size.height * 0.15f)
-                                    lineTo(size.width * 0.18f, size.height * 0.5f)
-                                    lineTo(size.width * 0.8f, size.height * 0.85f)
-                                }
-                                drawPath(
-                                    path = p,
-                                    color = arrowColor,
-                                    style = Stroke(width = 1.9.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round)
-                                )
-                            }
-                        }
-                    }
-                }
+                BlinkingLeftChevrons(
+                    scrollState = legendScrollState,
+                    reloadKey = reloadKey,
+                    fadeBg = cardBg,
+                    tint = climaColor,
+                    modifier = Modifier.align(Alignment.CenterEnd)
+                )
             }
 
             // Toolbar alineada a la DERECHA: [100% ↺] [- +] [⚡ 3m] | [1h] [6h] [24h] [7d] [30d]
@@ -895,6 +1033,13 @@ fun NativeChartCanvas(
                             .clip(RoundedCornerShape(5.dp))
                             .background(climaColor.copy(alpha = 0.11f))
                             .border(1.dp, climaColor.copy(alpha = 0.28f), RoundedCornerShape(5.dp))
+                            .clickable {
+                                activeChartTip = InfoTipData(
+                                    titulo = "⚡ Nivel de Detalle del Gráfico",
+                                    desc = "Indica cada cuántos minutos se agrupa cada punto para que el gráfico sea rápido y limpio. Al hacer zoom muestra detalle más fino.",
+                                    rango = "Pellizca o toca + para acercar cualquier momento"
+                                )
+                            }
                             .padding(horizontal = 5.dp, vertical = 3.5.dp),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(2.dp)
@@ -1575,11 +1720,25 @@ fun NativeChartCanvas(
                     )
                 }
 
-                // HUD Flotante Inteligente
+                // HUD Flotante Inteligente con Placas 0..3, ΔT y Errores HW/s (paridad total _grafico.html)
                 if (inspected != null) {
                     val normX = ((inspected.ts - minTs).toFloat() / spanTs).coerceIn(0f, 1f)
                     val placeLeft = normX > 0.52f
                     val timeLabel = fmtTime.format(Date(inspected.ts * 1000L))
+                    val cadsTooltip = remember(inspected, liveCadenas, selectedIndex, visiblePoints.size) {
+                        if (inspected.placas.isNotEmpty()) {
+                            inspected.placas
+                        } else if (liveCadenas.isNotEmpty() && selectedIndex == visiblePoints.lastIndex) {
+                            liveCadenas.map { PlacaTempPoint(it.id, it.tempChip, it.tempPcb) }
+                        } else if (liveCadenas.isNotEmpty() && inspected.hr > 0.0) {
+                            // Si el historial antiguo no guardó detalle de placas, usar la distribución actual de IDs de placas solo para referencia visual si el minero está minando
+                            liveCadenas.map { PlacaTempPoint(it.id, it.tempChip, it.tempPcb) }
+                        } else emptyList()
+                    }
+                    val dtAir = if (!isHydro && inspected.temp > 0) {
+                        val refA = inspected.amb ?: inspectedWeather?.temp
+                        if (refA != null && refA > -20) inspected.temp - refA else null
+                    } else null
                     Column(
                         modifier = Modifier
                             .align(if (placeLeft) Alignment.TopStart else Alignment.TopEnd)
@@ -1588,36 +1747,86 @@ fun NativeChartCanvas(
                                 start = if (placeLeft) 36.dp else 8.dp,
                                 end = if (placeLeft) 8.dp else 36.dp
                             )
+                            .widthIn(min = 165.dp, max = 228.dp)
                             .clip(RoundedCornerShape(8.dp))
                             .background(if (isLightTheme) Color(0xF5FFFFFF) else Color(0xED0B0E17))
                             .border(1.dp, borderCol, RoundedCornerShape(8.dp))
                             .clickable { selectedIndex = null }
-                            .padding(horizontal = 9.dp, vertical = 6.dp),
+                            .padding(horizontal = 9.dp, vertical = 7.dp),
                         verticalArrangement = Arrangement.spacedBy(2.dp)
                     ) {
-                        Text(
-                            text = timeLabel,
-                            color = textMain,
-                            fontSize = 10.sp,
-                            fontWeight = FontWeight.Bold,
-                            fontFamily = FontFamily.Monospace
-                        )
-                        ChartHudMetricRow(hrColor, "${String.format(Locale.US, "%.2f", inspected.hr)} $unidad", Color(0xFF60A5FA))
-                        if (inspected.temp > 5) {
-                            ChartHudMetricRow(tempColor, "Temp Máx: ${inspected.temp}°C", tempColor)
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                text = timeLabel,
+                                color = textMain,
+                                fontSize = 10.sp,
+                                fontWeight = FontWeight.Bold,
+                                fontFamily = FontFamily.Monospace
+                            )
+                            if (dtAir != null) {
+                                Text(
+                                    text = "ΔT ${if (dtAir >= 0) "+" else ""}${dtAir}°C",
+                                    color = textMuted,
+                                    fontSize = 9.sp,
+                                    fontFamily = FontFamily.Monospace
+                                )
+                            }
                         }
-                        inspected.tempMin?.takeIf { it > 10 }?.let { tm ->
-                            ChartHudMetricRow(tMinColor, "${if (isHydro) "Salida" else "PCB"}: ${tm}°C", tMinColor)
-                        }
-                        inspected.amb?.takeIf { it > 0 }?.let { am ->
-                            ChartHudMetricRow(ambColor, "${if (isHydro) "Entrada" else "Amb"}: ${am}°C", ambColor)
-                        }
-                        inspectedWeather?.let { ws ->
-                            ChartHudMetricRow(climaColor, "Clima: ${ws.temp}°C", climaColor)
-                            ChartHudMetricRow(sensColor, "Sensación: ${ws.sensacion}°C", sensColor)
-                        }
-                        if (inspected.err > 0) {
-                            ChartHudMetricRow(errColor, "HW Err: ${inspected.err}", errColor)
+                        if (inspected.hr <= 0.0) {
+                            ChartHudMetricRow(errColor, "Hashrate: 0 $unidad (Detenido)", errColor)
+                            if (inspected.temp > 5) {
+                                ChartHudMetricRow(tempColor, "Temp Máx: ${inspected.temp}°C", tempColor)
+                            }
+                            inspectedWeather?.let { ws ->
+                                if (showSens) ChartHudMetricRow(sensColor, "Sensación: ${ws.sensacion}°C", sensColor)
+                                if (showClima) ChartHudMetricRow(climaColor, "Clima: ${ws.temp}°C", climaColor)
+                            }
+                            Text(
+                                text = "⚠️ Encendido sin minar",
+                                color = errColor,
+                                fontSize = 9.2.sp,
+                                fontWeight = FontWeight.Bold,
+                                modifier = Modifier
+                                    .padding(top = 2.dp)
+                                    .clip(RoundedCornerShape(4.dp))
+                                    .background(errColor.copy(alpha = 0.16f))
+                                    .padding(horizontal = 6.dp, vertical = 2.dp)
+                            )
+                        } else {
+                            ChartHudMetricRow(hrColor, "${String.format(Locale.US, "%.2f", inspected.hr)} $unidad", Color(0xFF60A5FA))
+                            if (inspected.temp > 5) {
+                                ChartHudMetricRow(tempColor, "Temp Máx: ${inspected.temp}°C", tempColor)
+                                cadsTooltip.forEach { pl ->
+                                    val tcTxt = if (pl.tempChip in 1..149) "${pl.tempChip}°C" else "--"
+                                    val tpTxt = if (pl.tempSec in 1..149) "${pl.tempSec}°C" else "--"
+                                    if (tcTxt != "--" || tpTxt != "--") {
+                                        val secLbl = if (isHydro) "Salida" else "PCB"
+                                        Text(
+                                            text = "Placa ${pl.id}: $tcTxt | $secLbl: $tpTxt",
+                                            color = textMuted,
+                                            fontSize = 8.8.sp,
+                                            fontFamily = FontFamily.Monospace,
+                                            modifier = Modifier.padding(start = 11.dp)
+                                        )
+                                    }
+                                }
+                            }
+                            inspected.tempMin?.takeIf { it > 10 }?.let { tm ->
+                                ChartHudMetricRow(tMinColor, "${if (isHydro) "Agua Salida" else "Temp Mín (PCB)"}: ${tm}°C", tMinColor)
+                            }
+                            inspected.amb?.takeIf { it > 0 }?.let { am ->
+                                ChartHudMetricRow(ambColor, "${if (isHydro) "Agua Entrada" else "Entrada/Amb"}: ${am}°C", ambColor)
+                            }
+                            inspectedWeather?.let { ws ->
+                                if (showSens) ChartHudMetricRow(sensColor, "Sensación: ${ws.sensacion}°C", sensColor)
+                                if (showClima) ChartHudMetricRow(climaColor, "Clima: ${ws.temp}°C", climaColor)
+                            }
+                            val perSec = if (stepSec > 0) String.format(Locale.US, "%.2f", inspected.err.toDouble() / stepSec.toDouble()) else "0.00"
+                            ChartHudMetricRow(errColor, "Errores HW: ${inspected.err} ($perSec/s)", errColor)
                         }
                     }
                 }
@@ -1626,13 +1835,15 @@ fun NativeChartCanvas(
     }
 }
 
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun WebStyleLegendPill(
     item: ChartLegendItem,
     wellSoftBg: Color,
     borderCol: Color,
     textMain: Color,
-    muted: Color
+    muted: Color,
+    onLongPress: () -> Unit
 ) {
     Row(
         modifier = Modifier
@@ -1643,7 +1854,10 @@ private fun WebStyleLegendPill(
                 if (item.active) borderCol else borderCol.copy(alpha = 0.45f),
                 RoundedCornerShape(9.dp)
             )
-            .clickable { item.onToggle() }
+            .combinedClickable(
+                onClick = { item.onToggle() },
+                onLongClick = onLongPress
+            )
             .padding(start = 5.dp, end = 9.dp, top = 4.dp, bottom = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(6.dp)
@@ -2043,16 +2257,30 @@ private fun nearestIndexByTs(points: List<GrafPunto>, targetTs: Long): Int {
 }
 
 @Composable
-private fun ChartStatInline(label: String, value: String, valueColor: Color, mutedColor: Color) {
-    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(3.dp)) {
-        Text(label, color = mutedColor, fontSize = 9.8.sp, maxLines = 1)
+private fun ChartStatInline(
+    label: String,
+    value: String,
+    valueColor: Color,
+    mutedColor: Color,
+    onClick: (() -> Unit)? = null
+) {
+    Row(
+        modifier = Modifier
+            .clip(RoundedCornerShape(4.dp))
+            .then(if (onClick != null) Modifier.clickable { onClick() } else Modifier)
+            .padding(horizontal = 2.dp, vertical = 1.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(3.dp)
+    ) {
+        Text(label, color = mutedColor, fontSize = 9.8.sp, maxLines = 1, softWrap = false)
         Text(
             text = value,
             color = valueColor,
             fontSize = 10.5.sp,
             fontWeight = FontWeight.Bold,
             fontFamily = FontFamily.Monospace,
-            maxLines = 1
+            maxLines = 1,
+            softWrap = false
         )
     }
 }
