@@ -1728,12 +1728,12 @@ fun NativeChartCanvas(
                     val cadsTooltip = remember(inspected, liveCadenas, selectedIndex, visiblePoints.size) {
                         if (inspected.placas.isNotEmpty()) {
                             inspected.placas
-                        } else if (liveCadenas.isNotEmpty() && selectedIndex == visiblePoints.lastIndex) {
-                            liveCadenas.map { PlacaTempPoint(it.id, it.tempChip, it.tempPcb) }
-                        } else if (liveCadenas.isNotEmpty() && inspected.hr > 0.0) {
-                            // Si el historial antiguo no guardó detalle de placas, usar la distribución actual de IDs de placas solo para referencia visual si el minero está minando
+                        } else if (liveCadenas.isNotEmpty() && (selectedIndex == visiblePoints.lastIndex || inspected.hr > 0.0 || inspected.temp > 5)) {
                             liveCadenas.map { PlacaTempPoint(it.id, it.tempChip, it.tempPcb) }
                         } else emptyList()
+                    }
+                    val hasValidCadsTooltip = remember(cadsTooltip) {
+                        cadsTooltip.any { it.tempChip in 1..149 || it.tempSec in 1..149 }
                     }
                     val dtAir = if (!isHydro && inspected.temp > 0) {
                         val refA = inspected.amb ?: inspectedWeather?.temp
@@ -1747,7 +1747,7 @@ fun NativeChartCanvas(
                                 start = if (placeLeft) 36.dp else 8.dp,
                                 end = if (placeLeft) 8.dp else 36.dp
                             )
-                            .widthIn(min = 165.dp, max = 228.dp)
+                            .widthIn(max = 228.dp)
                             .clip(RoundedCornerShape(8.dp))
                             .background(if (isLightTheme) Color(0xF5FFFFFF) else Color(0xED0B0E17))
                             .border(1.dp, borderCol, RoundedCornerShape(8.dp))
@@ -1756,8 +1756,7 @@ fun NativeChartCanvas(
                         verticalArrangement = Arrangement.spacedBy(2.dp)
                     ) {
                         Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
+                            horizontalArrangement = Arrangement.spacedBy(10.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Text(
@@ -1781,6 +1780,22 @@ fun NativeChartCanvas(
                             if (inspected.temp > 5) {
                                 ChartHudMetricRow(tempColor, "Temp Máx: ${inspected.temp}°C", tempColor)
                             }
+                            if (hasValidCadsTooltip && (inspected.temp > 5 || selectedIndex == visiblePoints.lastIndex)) {
+                                cadsTooltip.forEach { pl ->
+                                    val tcTxt = if (pl.tempChip in 1..149) "${pl.tempChip}°C" else "--"
+                                    val tpTxt = if (pl.tempSec in 1..149) "${pl.tempSec}°C" else "--"
+                                    if (tcTxt != "--" || tpTxt != "--") {
+                                        val secLbl = if (isHydro) "Salida" else "PCB"
+                                        Text(
+                                            text = "Placa ${pl.id}: $tcTxt | $secLbl: $tpTxt",
+                                            color = textMuted,
+                                            fontSize = 8.8.sp,
+                                            fontFamily = FontFamily.Monospace,
+                                            modifier = Modifier.padding(start = 11.dp)
+                                        )
+                                    }
+                                }
+                            }
                             inspectedWeather?.let { ws ->
                                 if (showSens) ChartHudMetricRow(sensColor, "Sensación: ${ws.sensacion}°C", sensColor)
                                 if (showClima) ChartHudMetricRow(climaColor, "Clima: ${ws.temp}°C", climaColor)
@@ -1798,8 +1813,10 @@ fun NativeChartCanvas(
                             )
                         } else {
                             ChartHudMetricRow(hrColor, "${String.format(Locale.US, "%.2f", inspected.hr)} $unidad", Color(0xFF60A5FA))
-                            if (inspected.temp > 5) {
-                                ChartHudMetricRow(tempColor, "Temp Máx: ${inspected.temp}°C", tempColor)
+                            if (inspected.temp > 5 || hasValidCadsTooltip) {
+                                if (inspected.temp > 5) {
+                                    ChartHudMetricRow(tempColor, "Temp Máx: ${inspected.temp}°C", tempColor)
+                                }
                                 cadsTooltip.forEach { pl ->
                                     val tcTxt = if (pl.tempChip in 1..149) "${pl.tempChip}°C" else "--"
                                     val tpTxt = if (pl.tempSec in 1..149) "${pl.tempSec}°C" else "--"

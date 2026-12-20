@@ -18,17 +18,22 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalClipboardManager
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.delay
@@ -47,6 +52,15 @@ private val POOL_PRESETS_BTC = listOf(
 
 private fun passOficialParaPreset(presetNombre: String): String =
     if (presetNombre.equals("AntPool", ignoreCase = true)) "123" else "x"
+
+private fun normalizarPoolCampo(esUrl: Boolean, raw: String): String {
+    val clean = raw.replace(Regex("\\s+"), "").trim()
+    return if (esUrl) {
+        clean.replace(Regex("^stratum\\+tcp://", RegexOption.IGNORE_CASE), "").lowercase()
+    } else {
+        clean
+    }
+}
 
 private fun detectarPresetDesdeUrls(u1: String, u2: String, u3: String): String {
     val all = "$u1 $u2 $u3".lowercase()
@@ -136,12 +150,29 @@ fun MinerDetailNativeScreen(
     var url3 by remember(initialMiner.ip) { mutableStateOf(initialMiner.pool3.takeIf { it != "-" } ?: "") }
     var wk3 by remember(initialMiner.ip) { mutableStateOf("") }
     var pw3 by remember(initialMiner.ip) { mutableStateOf("123") }
+    var focusedWorkerRow by remember(initialMiner.ip) { mutableStateOf<Int?>(null) }
+    val focusManager = LocalFocusManager.current
     var initPoolSnap by remember(initialMiner.ip) {
         mutableStateOf(listOf(url1, wk1, pw1, url2, wk2, pw2, url3, wk3, pw3))
     }
     val poolsChanged = remember(url1, wk1, pw1, url2, wk2, pw2, url3, wk3, pw3, initPoolSnap) {
-        listOf(url1.trim(), wk1.trim(), pw1.trim(), url2.trim(), wk2.trim(), pw2.trim(), url3.trim(), wk3.trim(), pw3.trim()) !=
-            initPoolSnap.map { it.trim() }
+        val curNorm = listOf(
+            normalizarPoolCampo(true, url1), normalizarPoolCampo(false, wk1), normalizarPoolCampo(false, pw1),
+            normalizarPoolCampo(true, url2), normalizarPoolCampo(false, wk2), normalizarPoolCampo(false, pw2),
+            normalizarPoolCampo(true, url3), normalizarPoolCampo(false, wk3), normalizarPoolCampo(false, pw3)
+        )
+        val baseNorm = listOf(
+            normalizarPoolCampo(true, initPoolSnap.getOrElse(0) { "" }),
+            normalizarPoolCampo(false, initPoolSnap.getOrElse(1) { "" }),
+            normalizarPoolCampo(false, initPoolSnap.getOrElse(2) { "" }),
+            normalizarPoolCampo(true, initPoolSnap.getOrElse(3) { "" }),
+            normalizarPoolCampo(false, initPoolSnap.getOrElse(4) { "" }),
+            normalizarPoolCampo(false, initPoolSnap.getOrElse(5) { "" }),
+            normalizarPoolCampo(true, initPoolSnap.getOrElse(6) { "" }),
+            normalizarPoolCampo(false, initPoolSnap.getOrElse(7) { "" }),
+            normalizarPoolCampo(false, initPoolSnap.getOrElse(8) { "" })
+        )
+        curNorm != baseNorm
     }
 
     // Red LAN inline
@@ -525,9 +556,9 @@ fun MinerDetailNativeScreen(
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(5.dp)
                         ) {
-                            Box(
+                            Row(
                                 modifier = Modifier
-                                    .widthIn(max = 126.dp)
+                                    .widthIn(max = 132.dp)
                                     .clip(RoundedCornerShape(6.dp))
                                     .background(palette.well)
                                     .border(1.dp, palette.border, RoundedCornerShape(6.dp))
@@ -538,8 +569,11 @@ fun MinerDetailNativeScreen(
                                             rango = "Detectado en tiempo real desde el firmware del ASIC"
                                         )
                                     }
-                                    .padding(horizontal = 6.dp, vertical = 4.dp)
+                                    .padding(horizontal = 6.dp, vertical = 4.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(4.dp)
                             ) {
+                                MgVectorIcon(icon = MgIconType.CHIP, tint = palette.cyan, size = 10.dp)
                                 Text(
                                     text = mod,
                                     color = palette.textSec,
@@ -567,7 +601,7 @@ fun MinerDetailNativeScreen(
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                        horizontalArrangement = Arrangement.spacedBy(5.dp)
                     ) {
                         Row(
                             modifier = Modifier
@@ -575,12 +609,12 @@ fun MinerDetailNativeScreen(
                                 .background(palette.well)
                                 .border(1.dp, palette.border, RoundedCornerShape(999.dp))
                                 .clickable { copyText(initialMiner.ip, "IP ${initialMiner.ip} copiada") }
-                                .padding(horizontal = 7.dp, vertical = 4.dp),
+                                .padding(horizontal = 6.dp, vertical = 4.dp),
                             verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(4.dp)
+                            horizontalArrangement = Arrangement.spacedBy(3.dp)
                         ) {
-                            MgVectorIcon(icon = MgIconType.GLOBE, tint = palette.cyan, size = 10.dp)
-                            Text(initialMiner.ip, color = palette.textMain, fontSize = 10.sp, fontFamily = FontFamily.Monospace, fontWeight = FontWeight.SemiBold, maxLines = 1)
+                            MgVectorIcon(icon = MgIconType.GLOBE, tint = palette.cyan, size = 9.5.dp)
+                            Text(initialMiner.ip, color = palette.textMain, fontSize = 9.5.sp, fontFamily = FontFamily.Monospace, fontWeight = FontWeight.SemiBold, maxLines = 1)
                         }
 
                         Row(
@@ -591,19 +625,19 @@ fun MinerDetailNativeScreen(
                                 .clickable {
                                     activeTooltip = InfoTipData(
                                         titulo = "⚡ Estado del Túnel Remoto",
-                                        desc = "Puente seguro entre el agente de tu granja y la app. Cuando dice 'Túnel', puedes controlar el equipo desde cualquier lugar sin abrir puertos.",
+                                        desc = "Puente seguro entre el agente de tu granja y la app. Cuando dice 'Túnel Activo', puedes controlar el equipo desde cualquier lugar sin abrir puertos.",
                                         rango = "Requiere el Agente encendido en tu red local"
                                     )
                                 }
-                                .padding(horizontal = 7.dp, vertical = 4.dp),
+                                .padding(horizontal = 6.dp, vertical = 4.dp),
                             verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(4.dp)
+                            horizontalArrangement = Arrangement.spacedBy(3.dp)
                         ) {
-                            MgVectorIcon(icon = MgIconType.ZAP, tint = if (tunelActivo) palette.green else palette.gold, size = 10.dp)
+                            MgVectorIcon(icon = MgIconType.ZAP, tint = if (tunelActivo) palette.green else palette.gold, size = 9.5.dp)
                             Text(
-                                text = if (tunelActivo) "Túnel" else "Sin Túnel",
+                                text = if (tunelActivo) "Túnel Activo" else "Sin Túnel",
                                 color = if (tunelActivo) palette.green else palette.gold,
-                                fontSize = 10.sp,
+                                fontSize = 9.5.sp,
                                 fontWeight = FontWeight.Bold,
                                 maxLines = 1
                             )
@@ -618,16 +652,16 @@ fun MinerDetailNativeScreen(
                                 .clickable {
                                     onOpenWebPage("/proxy/${initialMiner.ip}/?scheme=http&agent_id=$agIdActual&farm_id=$fidActual")
                                 }
-                                .padding(horizontal = 8.dp, vertical = 4.dp),
+                                .padding(horizontal = 6.dp, vertical = 4.dp),
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.Center
                         ) {
-                            MgVectorIcon(icon = MgIconType.GLOBE, tint = palette.cyan, size = 10.dp)
-                            Spacer(modifier = Modifier.width(4.dp))
+                            MgVectorIcon(icon = MgIconType.GLOBE, tint = palette.cyan, size = 9.5.dp)
+                            Spacer(modifier = Modifier.width(3.dp))
                             Text(
-                                text = "Web Local ↗",
+                                text = "Abrir Web Local ↗",
                                 color = palette.cyan,
-                                fontSize = 10.sp,
+                                fontSize = 9.5.sp,
                                 fontWeight = FontWeight.Bold,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis
@@ -687,11 +721,12 @@ fun MinerDetailNativeScreen(
                             .border(1.dp, palette.red.copy(alpha = 0.45f), RoundedCornerShape(8.dp))
                             .padding(horizontal = 12.dp, vertical = 10.dp),
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.SpaceBetween
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
+                        MgVectorIcon(icon = MgIconType.ALERT_TRIANGLE, tint = palette.red, size = 20.dp)
                         Column(modifier = Modifier.weight(1f)) {
                             Text("Este minero no responde en la red local", color = palette.red, fontSize = 12.sp, fontWeight = FontWeight.Bold)
-                            Text("Mostrando los últimos registros guardados. Revisa energía o cable Ethernet.", color = palette.textSec, fontSize = 11.sp)
+                            Text("Mostrando los últimos registros guardados. Revisa energía o cable Ethernet.", color = palette.amber, fontSize = 11.sp)
                         }
                     }
                 }
@@ -944,11 +979,9 @@ fun MinerDetailNativeScreen(
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = 12.dp)
-                        .clip(RoundedCornerShape(10.dp))
                         .background(palette.card)
-                        .border(1.dp, palette.border, RoundedCornerShape(10.dp))
                 ) {
+                    Box(modifier = Modifier.fillMaxWidth().height(1.dp).background(palette.border))
                     // Header con Corte Térmico inline (toca el título para ver guía rápida, sin icono ?)
                     Row(
                         modifier = Modifier
@@ -1036,45 +1069,43 @@ fun MinerDetailNativeScreen(
                         }
                     }
 
-                    // Sub-barra métricas placas en 2 filas balanceadas (cero recortes)
-                    Column(
+                    // Sub-barra métricas placas edge-to-edge en 1 sola fila horizontal (_placas_hash.html móvil)
+                    Row(
                         modifier = Modifier
                             .fillMaxWidth()
                             .background(palette.well)
-                            .padding(horizontal = 12.dp, vertical = 8.dp),
-                        verticalArrangement = Arrangement.spacedBy(4.dp)
+                            .horizontalScroll(rememberScrollState())
+                            .padding(horizontal = 10.dp, vertical = 8.dp),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                        verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                            MiniInlineStat("Chips:", "$chipsTot ASICs", palette.green, palette) {
-                                activeTooltip = InfoTipData(
-                                    titulo = "🔲 Total de Chips Detectados",
-                                    desc = "Suma de procesadores ASIC activos detectados en todas las placas hash del equipo.",
-                                    rango = "Si falta algún chip en una cadena, aparecerá marcado en rojo"
-                                )
-                            }
-                            MiniInlineStat("Freq Prom:", "$freqProm MHz", palette.blue, palette) {
-                                activeTooltip = InfoTipData(
-                                    titulo = "⚡ Frecuencia Promedio (Clock)",
-                                    desc = "Frecuencia de reloj en MHz a la que están operando los chips en promedio.",
-                                    rango = "Valores típicos Bitmain: 450 a 650 MHz según perfil"
-                                )
-                            }
+                        MiniInlineStat("Chips:", "$chipsTot", palette.green, palette) {
+                            activeTooltip = InfoTipData(
+                                titulo = "🔲 Total de Chips Detectados",
+                                desc = "Suma de procesadores ASIC activos detectados en todas las placas hash del equipo.",
+                                rango = "Si falta algún chip en una cadena, aparecerá marcado en rojo"
+                            )
                         }
-                        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                            MiniInlineStat("Disipación:", "+${dtProm}°C", palette.cyan, palette) {
-                                activeTooltip = InfoTipData(
-                                    titulo = "🌡️ Diferencial Térmico (ΔT Chip − PCB)",
-                                    desc = "Diferencia entre el silicio del chip y la placa PCB. Mide qué tan bien transfiere el calor.",
-                                    rango = "Normal: ≤ 20°C | > 22°C sugiere revisar pasta térmica o flujo"
-                                )
-                            }
-                            MiniInlineStat("Errores Placas:", "$hwTot", if (hwTot > 50) palette.red else palette.textMain, palette) {
-                                activeTooltip = InfoTipData(
-                                    titulo = "⚠️ Errores de Hardware por Placas",
-                                    desc = "Suma acumulada de errores HW reportados por cada placa individualmente.",
-                                    rango = "Si una sola placa concentra casi todos los errores, revisa esa cadena"
-                                )
-                            }
+                        MiniInlineStat("Freq Prom:", "$freqProm MHz", palette.blue, palette) {
+                            activeTooltip = InfoTipData(
+                                titulo = "⚡ Frecuencia Promedio (Clock)",
+                                desc = "Frecuencia de reloj en MHz a la que están operando los chips en promedio.",
+                                rango = "Valores típicos Bitmain: 450 a 650 MHz según perfil"
+                            )
+                        }
+                        MiniInlineStat("Disipación:", "+${dtProm}°C", palette.cyan, palette) {
+                            activeTooltip = InfoTipData(
+                                titulo = "🌡️ Diferencial Térmico (ΔT Chip − PCB)",
+                                desc = "Diferencia entre el silicio del chip y la placa PCB. Mide qué tan bien transfiere el calor.",
+                                rango = "Normal: ≤ 20°C | > 22°C sugiere revisar pasta térmica o flujo"
+                            )
+                        }
+                        MiniInlineStat("Errores Placas:", "$hwTot", if (hwTot > 50) palette.red else palette.textMain, palette) {
+                            activeTooltip = InfoTipData(
+                                titulo = "⚠️ Errores de Hardware por Placas",
+                                desc = "Suma acumulada de errores HW reportados por cada placa individualmente.",
+                                rango = "Si una sola placa concentra casi todos los errores, revisa esa cadena"
+                            )
                         }
                     }
 
@@ -1289,11 +1320,9 @@ fun MinerDetailNativeScreen(
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = 12.dp)
-                        .clip(RoundedCornerShape(10.dp))
                         .background(palette.card)
-                        .border(1.dp, palette.border, RoundedCornerShape(10.dp))
                 ) {
+                    Box(modifier = Modifier.fillMaxWidth().height(1.dp).background(palette.border))
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -1368,14 +1397,34 @@ fun MinerDetailNativeScreen(
                                     )
                                     .clickable {
                                         val passOficial = passOficialParaPreset(nombrePreset)
+                                        val presetBaseline = detectarPresetDesdeUrls(
+                                            initPoolSnap.getOrElse(0) { "" },
+                                            initPoolSnap.getOrElse(3) { "" },
+                                            initPoolSnap.getOrElse(6) { "" }
+                                        )
+                                        val isBackToBaselinePreset = presetBaseline.isNotEmpty() && presetBaseline.equals(nombrePreset, ignoreCase = true)
+                                        fun nextPassFor(idxSnap: Int, curPw: String, aplicarDefault: Boolean): String {
+                                            val trimCur = curPw.trim()
+                                            val isStd = trimCur.isEmpty() || trimCur == "x" || trimCur == "123"
+                                            if (isBackToBaselinePreset && isStd) {
+                                                return initPoolSnap.getOrElse(idxSnap) { "" }
+                                            }
+                                            return if (aplicarDefault && isStd) passOficial else curPw
+                                        }
                                         url1 = urlsPreset[0]
                                         url2 = urlsPreset[1]
                                         url3 = urlsPreset[2]
-                                        pw1 = passOficial
-                                        pw2 = passOficial
-                                        if (autoSyncWorker && wk1.isNotEmpty()) {
-                                            wk2 = wk1
-                                            wk3 = wk1
+                                        pw1 = nextPassFor(2, pw1, true)
+                                        pw2 = nextPassFor(5, pw2, true)
+                                        pw3 = nextPassFor(8, pw3, false)
+                                        if (autoSyncWorker) {
+                                            if (wk1.isNotEmpty()) {
+                                                wk2 = wk1
+                                                wk3 = wk1
+                                            } else if (isBackToBaselinePreset) {
+                                                wk2 = initPoolSnap.getOrElse(4) { "" }
+                                                wk3 = initPoolSnap.getOrElse(7) { "" }
+                                            }
                                         }
                                         onShowToast("Plantilla $nombrePreset aplicada (Pass: $passOficial)")
                                     }
@@ -1395,9 +1444,21 @@ fun MinerDetailNativeScreen(
                         }
                     }
 
+                    val textMeasurer = rememberTextMeasurer()
+                    val density = LocalDensity.current
+                    val monoUrlStyle = remember { TextStyle(fontSize = 11.sp, fontFamily = FontFamily.Monospace) }
+                    val stratumColWidth = remember(url1, url2, url3) {
+                        val candidates = listOf(url1, url2, url3, "stratum+tcp://btc.viabtc.io:3333")
+                        val maxPx = candidates.maxOf { txt ->
+                            val sample = txt.ifEmpty { "stratum+tcp://..." }
+                            textMeasurer.measure(sample, style = monoUrlStyle).size.width
+                        }
+                        with(density) { maxPx.toDp() + 20.dp }.coerceIn(190.dp, 385.dp)
+                    }
+                    val totalPoolsTableWidth = 24.dp + stratumColWidth + 8.dp + 166.dp + 8.dp + 74.dp + 8.dp + 84.dp + 8.dp + 90.dp + 8.dp + 96.dp
                     val poolsScrollState = rememberScrollState()
                     Box(modifier = Modifier.fillMaxWidth()) {
-                        // Tabla horizontal 100% igual a _pools.html versión celular
+                        // Tabla horizontal 100% igual a _pools.html versión celular (sin botones copiar y ancho URL exacto)
                         Column(
                             modifier = Modifier
                                 .fillMaxWidth()
@@ -1410,14 +1471,14 @@ fun MinerDetailNativeScreen(
                                 .padding(horizontal = 12.dp, vertical = 8.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Text("DIRECCIÓN STRATUM (POOL URL)", color = palette.textMuted, fontSize = 9.5.sp, fontWeight = FontWeight.Bold, modifier = Modifier.width(230.dp))
-                            Text("WORKER (USUARIO)", color = palette.textMuted, fontSize = 9.5.sp, fontWeight = FontWeight.Bold, modifier = Modifier.width(172.dp).padding(start = 8.dp))
-                            Text("PASS", color = palette.textMuted, fontSize = 9.5.sp, fontWeight = FontWeight.Bold, modifier = Modifier.width(78.dp).padding(start = 8.dp))
-                            Text("ESTADO", color = palette.textMuted, fontSize = 9.5.sp, fontWeight = FontWeight.Bold, modifier = Modifier.width(86.dp).padding(start = 8.dp), textAlign = TextAlign.Center)
-                            Text("ACEPTADOS", color = palette.textMuted, fontSize = 9.5.sp, fontWeight = FontWeight.Bold, modifier = Modifier.width(92.dp).padding(start = 8.dp), textAlign = TextAlign.End)
-                            Text("RECHAZADOS", color = palette.textMuted, fontSize = 9.5.sp, fontWeight = FontWeight.Bold, modifier = Modifier.width(96.dp).padding(start = 8.dp), textAlign = TextAlign.End)
+                            Text("DIRECCIÓN STRATUM (POOL URL)", color = palette.textMuted, fontSize = 9.5.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.width(stratumColWidth))
+                            Text("WORKER (USUARIO)", color = palette.textMuted, fontSize = 9.5.sp, fontWeight = FontWeight.Bold, maxLines = 1, modifier = Modifier.width(166.dp).padding(start = 8.dp))
+                            Text("PASS", color = palette.textMuted, fontSize = 9.5.sp, fontWeight = FontWeight.Bold, maxLines = 1, modifier = Modifier.width(74.dp).padding(start = 8.dp))
+                            Text("ESTADO", color = palette.textMuted, fontSize = 9.5.sp, fontWeight = FontWeight.Bold, maxLines = 1, modifier = Modifier.width(84.dp).padding(start = 8.dp), textAlign = TextAlign.Center)
+                            Text("ACEPTADOS", color = palette.textMuted, fontSize = 9.5.sp, fontWeight = FontWeight.Bold, maxLines = 1, modifier = Modifier.width(90.dp).padding(start = 8.dp), textAlign = TextAlign.End)
+                            Text("RECHAZADOS", color = palette.textMuted, fontSize = 9.5.sp, fontWeight = FontWeight.Bold, maxLines = 1, modifier = Modifier.width(96.dp).padding(start = 8.dp), textAlign = TextAlign.End)
                         }
-                        Box(modifier = Modifier.width(778.dp).height(1.dp).background(palette.borderSubtle))
+                        Box(modifier = Modifier.width(totalPoolsTableWidth).height(1.dp).background(palette.borderSubtle))
 
                         MobilePoolsTableRow(
                             prio = 1,
@@ -1436,9 +1497,12 @@ fun MinerDetailNativeScreen(
                             poolInfo = pools.getOrNull(0),
                             palette = palette,
                             hwFormatter = hwFormatter,
-                            onCopy = { txt -> copyText(txt, "Copiado al portapapeles") }
+                            stratumColWidth = stratumColWidth,
+                            onWorkerFocusChanged = { hasF ->
+                                if (hasF) focusedWorkerRow = 1 else if (focusedWorkerRow == 1) focusedWorkerRow = null
+                            }
                         )
-                        Box(modifier = Modifier.width(778.dp).height(1.dp).background(palette.borderSubtle.copy(alpha = 0.7f)))
+                        Box(modifier = Modifier.width(totalPoolsTableWidth).height(1.dp).background(palette.borderSubtle.copy(alpha = 0.7f)))
                         MobilePoolsTableRow(
                             prio = 2,
                             url = url2,
@@ -1450,9 +1514,12 @@ fun MinerDetailNativeScreen(
                             poolInfo = pools.getOrNull(1),
                             palette = palette,
                             hwFormatter = hwFormatter,
-                            onCopy = { txt -> copyText(txt, "Copiado al portapapeles") }
+                            stratumColWidth = stratumColWidth,
+                            onWorkerFocusChanged = { hasF ->
+                                if (hasF) focusedWorkerRow = 2 else if (focusedWorkerRow == 2) focusedWorkerRow = null
+                            }
                         )
-                        Box(modifier = Modifier.width(778.dp).height(1.dp).background(palette.borderSubtle.copy(alpha = 0.7f)))
+                        Box(modifier = Modifier.width(totalPoolsTableWidth).height(1.dp).background(palette.borderSubtle.copy(alpha = 0.7f)))
                         MobilePoolsTableRow(
                             prio = 3,
                             url = url3,
@@ -1464,7 +1531,10 @@ fun MinerDetailNativeScreen(
                             poolInfo = pools.getOrNull(2),
                             palette = palette,
                             hwFormatter = hwFormatter,
-                            onCopy = { txt -> copyText(txt, "Copiado al portapapeles") }
+                            stratumColWidth = stratumColWidth,
+                            onWorkerFocusChanged = { hasF ->
+                                if (hasF) focusedWorkerRow = 3 else if (focusedWorkerRow == 3) focusedWorkerRow = null
+                            }
                         )
                         }
                         BlinkingLeftChevrons(
@@ -1476,53 +1546,88 @@ fun MinerDetailNativeScreen(
                         )
                     }
 
-                    // Chips de sugerencia de worker libre (igual a web)
-                    if (sugeridos.isNotEmpty()) {
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .background(palette.well.copy(alpha = 0.55f))
-                                .horizontalScroll(rememberScrollState())
-                                .padding(horizontal = 12.dp, vertical = 8.dp),
-                            horizontalArrangement = Arrangement.spacedBy(6.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            sugeridos.forEach { sug ->
-                                val isSame = wk1.trim().equals(sug, ignoreCase = true)
-                                Text(
-                                    text = if (isSame) "✓ $sug" else "Usar $sug (libre)",
-                                    color = if (isSame) palette.green else palette.cyan,
-                                    fontSize = 10.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    fontFamily = FontFamily.Monospace,
-                                    modifier = Modifier
-                                        .clip(RoundedCornerShape(999.dp))
-                                        .background(if (isSame) palette.green.copy(alpha = 0.14f) else palette.card)
-                                        .border(1.dp, if (isSame) palette.green else palette.cyan.copy(alpha = 0.45f), RoundedCornerShape(999.dp))
-                                        .clickable {
-                                            wk1 = sug
-                                            if (autoSyncWorker) { wk2 = sug; wk3 = sug }
-                                        }
-                                        .padding(horizontal = 9.dp, vertical = 4.dp)
-                                )
-                            }
-                        }
+                    // Popover sugerencia de worker libre cuando el campo Worker está vacío y enfocado (paridad _pools.html)
+                    val activeEmptyWorkerText = when (focusedWorkerRow) {
+                        1 -> wk1.trim().isEmpty()
+                        2 -> wk2.trim().isEmpty()
+                        3 -> wk3.trim().isEmpty()
+                        else -> false
                     }
-
-                    if (poolsChanged) {
-                        Button(
-                            onClick = { guardarPoolsDesdeTarjeta() },
-                            enabled = !sendingCmd,
+                    if (sugeridos.isNotEmpty() && focusedWorkerRow != null && activeEmptyWorkerText) {
+                        Column(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .padding(horizontal = 12.dp, vertical = 10.dp)
-                                .height(40.dp),
-                            shape = RoundedCornerShape(9.dp),
-                            colors = ButtonDefaults.buttonColors(containerColor = palette.blue)
+                                .padding(horizontal = 10.dp, vertical = 8.dp)
+                                .clip(RoundedCornerShape(9.dp))
+                                .background(palette.wellDeep)
+                                .border(1.dp, palette.cyan.copy(alpha = 0.55f), RoundedCornerShape(9.dp))
+                                .padding(horizontal = 10.dp, vertical = 8.dp),
+                            verticalArrangement = Arrangement.spacedBy(6.dp)
                         ) {
-                            MgVectorIcon(icon = MgIconType.SAVE, tint = Color.White, size = 14.dp)
-                            Spacer(modifier = Modifier.width(6.dp))
-                            Text("Guardar Cambios Pendientes", color = Color.White, fontSize = 12.5.sp, fontWeight = FontWeight.Bold)
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text(
+                                    text = "💡 Cuentas disponibles de tu granja",
+                                    color = palette.textMain,
+                                    fontSize = 11.sp,
+                                    fontWeight = FontWeight.Bold
+                                )
+                                Box(
+                                    modifier = Modifier
+                                        .clip(RoundedCornerShape(5.dp))
+                                        .clickable {
+                                            focusedWorkerRow = null
+                                            focusManager.clearFocus()
+                                        }
+                                        .padding(4.dp)
+                                ) {
+                                    MgVectorIcon(icon = MgIconType.CLOSE, tint = palette.textMuted, size = 12.dp)
+                                }
+                            }
+                            sugeridos.forEach { sug ->
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .clip(RoundedCornerShape(7.dp))
+                                        .background(palette.card)
+                                        .border(1.dp, palette.green.copy(alpha = 0.45f), RoundedCornerShape(7.dp))
+                                        .clickable {
+                                            when (focusedWorkerRow) {
+                                                1 -> {
+                                                    wk1 = sug
+                                                    if (autoSyncWorker) { wk2 = sug; wk3 = sug }
+                                                }
+                                                2 -> wk2 = sug
+                                                3 -> wk3 = sug
+                                            }
+                                            focusedWorkerRow = null
+                                            focusManager.clearFocus()
+                                        }
+                                        .padding(horizontal = 9.dp, vertical = 7.dp),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                        MgVectorIcon(icon = MgIconType.USER, tint = palette.cyan, size = 12.dp)
+                                        Text(
+                                            text = sug,
+                                            color = palette.textMain,
+                                            fontSize = 11.sp,
+                                            fontWeight = FontWeight.Bold,
+                                            fontFamily = FontFamily.Monospace
+                                        )
+                                    }
+                                    Text(
+                                        text = "✓ libre para usarlo",
+                                        color = palette.green,
+                                        fontSize = 10.sp,
+                                        fontWeight = FontWeight.SemiBold
+                                    )
+                                }
+                            }
                         }
                     }
                 }
@@ -1538,11 +1643,9 @@ fun MinerDetailNativeScreen(
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = 12.dp)
-                        .clip(RoundedCornerShape(10.dp))
                         .background(palette.card)
-                        .border(1.dp, palette.border, RoundedCornerShape(10.dp))
                 ) {
+                    Box(modifier = Modifier.fillMaxWidth().height(1.dp).background(palette.border))
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -1570,17 +1673,22 @@ fun MinerDetailNativeScreen(
                         Box(modifier = Modifier.clickable {
                             activeTooltip = InfoTipData("🏭 Fabricante / Marca del Equipo", "Compañía que diseñó y ensambló este minero ASIC.", "Detectado automáticamente según hardware y API")
                         }) { InfoPairRow("Fabricante / Marca", marca, palette, valueColor = palette.textMain) }
+                        Box(modifier = Modifier.fillMaxWidth().height(1.dp).background(palette.borderSubtle.copy(alpha = 0.45f)))
                         Box(modifier = Modifier.clickable {
                             activeTooltip = InfoTipData("🖥️ Modelo y Algoritmo del Minero", "Serie comercial detectada por el firmware.", "Determina el perfil de eficiencia nominal")
                         }) { InfoPairRow("Modelo Exacto", mod, palette, valueColor = palette.textMain) }
+                        Box(modifier = Modifier.fillMaxWidth().height(1.dp).background(palette.borderSubtle.copy(alpha = 0.45f)))
                         Box(modifier = Modifier.clickable {
                             activeTooltip = InfoTipData("⚙️ Algoritmo Criptográfico y Moneda", "Algoritmo matemático que procesa el hardware.", "Solo puedes conectar pools compatibles con este algoritmo")
                         }) { InfoPairRow("Algoritmo y Moneda", "${detail?.moneda ?: initialMiner.moneda} (${detail?.algoritmo ?: initialMiner.algoritmo})", palette, valueColor = palette.textMain) }
+                        Box(modifier = Modifier.fillMaxWidth().height(1.dp).background(palette.borderSubtle.copy(alpha = 0.45f)))
                         Box(modifier = Modifier.clickable {
                             activeTooltip = InfoTipData("🔑 Credenciales del Portal Web Local", "Usuario y contraseña para iniciar sesión en el panel original vía Web Local.", "Estándar de fábrica: root / root o admin / admin")
                         }) { InfoPairRow("Acceso Web", "$credU / $credP", palette, valueColor = palette.textMain) }
 
+                        Box(modifier = Modifier.fillMaxWidth().height(1.dp).background(palette.borderSubtle.copy(alpha = 0.45f)))
                         InfoPairRow("Versión Firmware", fwVal, palette)
+                        Box(modifier = Modifier.fillMaxWidth().height(1.dp).background(palette.borderSubtle.copy(alpha = 0.45f)))
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.SpaceBetween,
@@ -1707,11 +1815,9 @@ fun MinerDetailNativeScreen(
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = 12.dp)
-                        .clip(RoundedCornerShape(10.dp))
                         .background(palette.card)
-                        .border(1.dp, palette.border, RoundedCornerShape(10.dp))
                 ) {
+                    Box(modifier = Modifier.fillMaxWidth().height(1.dp).background(palette.border))
                     // Cabecera: [LAN_GLOBE] Configuración de Red LAN  [● Modo IP Fija / DHCP]
                     Row(
                         modifier = Modifier
@@ -1842,25 +1948,49 @@ fun MinerDetailNativeScreen(
                             )
                         }
 
-                        ProInputField(netHost, { netHost = it }, "Antminer", palette, "Nombre del Equipo (Hostname)")
+                        ProInputField(netHost, { netHost = it }, "Antminer", palette, "NOMBRE DEL EQUIPO (HOSTNAME)")
 
                         // Contenedor estable para IP Fija vs DHCP (altura consistente sin saltos bruscos)
                         Box(modifier = Modifier.fillMaxWidth().defaultMinSize(minHeight = 142.dp)) {
                             if (!isDhcp) {
                                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                        ProInputField(
-                                            value = netIp,
-                                            onValueChange = {
-                                                netIp = it
-                                                ipCheckState = null
-                                            },
-                                            placeholder = "Ej: ${initialMiner.ip}",
-                                            palette = palette,
-                                            label = "Dirección IPv4",
-                                            modifier = Modifier.weight(1f)
-                                        )
-                                        ProInputField(netMask, { netMask = it }, "255.255.255.0", palette, "Máscara de Subred", modifier = Modifier.weight(1f))
+                                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.Bottom) {
+                                        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                            Row(
+                                                modifier = Modifier.fillMaxWidth(),
+                                                horizontalArrangement = Arrangement.SpaceBetween,
+                                                verticalAlignment = Alignment.CenterVertically
+                                            ) {
+                                                Text("DIRECCIÓN IPV4", color = palette.textMuted, fontSize = 10.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+                                                val badgeCheck = ipCheckState
+                                                if (!checkingIp && badgeCheck != null) {
+                                                    val isOcc = badgeCheck.first == true
+                                                    val bCol = if (isOcc) palette.red else palette.green
+                                                    Text(
+                                                        text = if (isOcc) "✗ EN USO" else "✓ IP LIBRE",
+                                                        color = bCol,
+                                                        fontSize = 9.sp,
+                                                        fontWeight = FontWeight.Bold,
+                                                        modifier = Modifier
+                                                            .clip(RoundedCornerShape(4.dp))
+                                                            .background(bCol.copy(alpha = 0.14f))
+                                                            .border(1.dp, bCol.copy(alpha = 0.4f), RoundedCornerShape(4.dp))
+                                                            .padding(horizontal = 5.dp, vertical = 1.dp)
+                                                    )
+                                                }
+                                            }
+                                            ProInputField(
+                                                value = netIp,
+                                                onValueChange = {
+                                                    netIp = it
+                                                    ipCheckState = null
+                                                },
+                                                placeholder = "Ej: ${initialMiner.ip}",
+                                                palette = palette,
+                                                label = null
+                                            )
+                                        }
+                                        ProInputField(netMask, { netMask = it }, "255.255.255.0", palette, "MÁSCARA DE SUBRED", modifier = Modifier.weight(1f))
                                     }
                                     Row(
                                         modifier = Modifier.fillMaxWidth(),
@@ -1902,8 +2032,8 @@ fun MinerDetailNativeScreen(
                                         )
                                     }
                                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                        ProInputField(netGw, { netGw = it }, "192.168.0.1", palette, "Puerta de Enlace (Router)", modifier = Modifier.weight(1f))
-                                        ProInputField(netDns, { netDns = it }, "8.8.8.8", palette, "Servidor DNS", modifier = Modifier.weight(1f))
+                                        ProInputField(netGw, { netGw = it }, "192.168.0.1", palette, "PUERTA DE ENLACE (ROUTER)", modifier = Modifier.weight(1f))
+                                        ProInputField(netDns, { netDns = it }, "8.8.8.8", palette, "SERVIDOR DNS", modifier = Modifier.weight(1f))
                                     }
                                     Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
                                         Text("DNS rápido:", color = palette.textMuted, fontSize = 10.2.sp)
@@ -2125,6 +2255,17 @@ fun MinerDetailNativeScreen(
                             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                                 MgVectorIcon(icon = MgIconType.RESTART, tint = palette.blue, size = 15.dp)
                                 Text("Watchdog Individual", color = palette.textMain, fontSize = 13.5.sp, fontWeight = FontWeight.Bold)
+                                Text(
+                                    text = "IP: ${initialMiner.ip}",
+                                    color = palette.textSec,
+                                    fontSize = 9.5.sp,
+                                    fontFamily = FontFamily.Monospace,
+                                    modifier = Modifier
+                                        .clip(RoundedCornerShape(4.dp))
+                                        .background(palette.well)
+                                        .border(1.dp, palette.borderSubtle, RoundedCornerShape(4.dp))
+                                        .padding(horizontal = 5.dp, vertical = 2.dp)
+                                )
                                 if (wdCuar) StatusPillBadge("CUARENTENA", palette.red, showDot = false)
                             }
                             Text(
@@ -2184,7 +2325,7 @@ fun MinerDetailNativeScreen(
                         modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
                         horizontalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
-                        listOf("get_log" to "Kernel Log", "hlog" to "hlog (Placas)", "clog" to "clog (Control)", "dlog" to "dlog").forEach { (cmd, lbl) ->
+                        listOf("get_log" to "Kernel Log", "hlog" to "hlog (Placas)", "clog" to "clog (Control)", "dlog" to "dlog (Debug)").forEach { (cmd, lbl) ->
                             FilterPill(lbl, activeLogTab == cmd, palette, palette.cyan) { requestDiagLog(cmd) }
                         }
                     }
@@ -2843,7 +2984,8 @@ private fun MobilePoolsTableRow(
     poolInfo: PoolInfo?,
     palette: MgPalette,
     hwFormatter: NumberFormat,
-    onCopy: (String) -> Unit
+    stratumColWidth: Dp,
+    onWorkerFocusChanged: (Boolean) -> Unit
 ) {
     val alive = poolInfo?.status?.equals("Alive", ignoreCase = true) == true || poolInfo?.status?.equals("Active", ignoreCase = true) == true
     val acc = poolInfo?.acc ?: 0
@@ -2856,25 +2998,22 @@ private fun MobilePoolsTableRow(
         modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        // 1. Stratum URL + Copy
+        // 1. Stratum URL (sin botón copiar, tamaño exacto dinámico)
         MobilePoolCompactField(
             value = url,
             onValueChange = onUrl,
             placeholder = if (prio == 1) "stratum+tcp://..." else "Pool respaldo $prio...",
             palette = palette,
-            showCopy = true,
-            onCopy = { if (url.isNotEmpty()) onCopy(url) },
-            modifier = Modifier.width(230.dp)
+            modifier = Modifier.width(stratumColWidth)
         )
-        // 2. Worker + Copy
+        // 2. Worker (sin botón copiar, con foco para sugerencias si está vacío)
         MobilePoolCompactField(
             value = worker,
             onValueChange = onWorker,
             placeholder = "Cuenta.001",
             palette = palette,
-            showCopy = true,
-            onCopy = { if (worker.isNotEmpty()) onCopy(worker) },
-            modifier = Modifier.width(172.dp).padding(start = 8.dp)
+            onFocusChanged = onWorkerFocusChanged,
+            modifier = Modifier.width(166.dp).padding(start = 8.dp)
         )
         // 3. Pass
         MobilePoolCompactField(
@@ -2882,17 +3021,15 @@ private fun MobilePoolsTableRow(
             onValueChange = onPass,
             placeholder = "x",
             palette = palette,
-            showCopy = false,
-            onCopy = {},
-            modifier = Modifier.width(78.dp).padding(start = 8.dp)
+            modifier = Modifier.width(74.dp).padding(start = 8.dp)
         )
         // 4. Estado
-        Box(modifier = Modifier.width(86.dp).padding(start = 8.dp), contentAlignment = Alignment.Center) {
+        Box(modifier = Modifier.width(84.dp).padding(start = 8.dp), contentAlignment = Alignment.Center) {
             StatusPillBadge(poolInfo?.status ?: "Dead", if (alive) palette.green else palette.red, showDot = true)
         }
         // 5. Aceptados + bar
         Column(
-            modifier = Modifier.width(92.dp).padding(start = 8.dp),
+            modifier = Modifier.width(90.dp).padding(start = 8.dp),
             horizontalAlignment = Alignment.End,
             verticalArrangement = Arrangement.spacedBy(3.dp)
         ) {
@@ -2937,8 +3074,7 @@ private fun MobilePoolCompactField(
     onValueChange: (String) -> Unit,
     placeholder: String,
     palette: MgPalette,
-    showCopy: Boolean,
-    onCopy: () -> Unit,
+    onFocusChanged: ((Boolean) -> Unit)? = null,
     modifier: Modifier = Modifier
 ) {
     Row(
@@ -2947,9 +3083,8 @@ private fun MobilePoolCompactField(
             .clip(RoundedCornerShape(6.dp))
             .background(palette.wellDeep)
             .border(1.dp, palette.border, RoundedCornerShape(6.dp))
-            .padding(start = 8.dp, end = if (showCopy) 4.dp else 8.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(4.dp)
+            .padding(horizontal = 8.dp),
+        verticalAlignment = Alignment.CenterVertically
     ) {
         Box(modifier = Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {
             if (value.isEmpty()) {
@@ -2965,21 +3100,14 @@ private fun MobilePoolCompactField(
                     fontFamily = FontFamily.Monospace
                 ),
                 cursorBrush = SolidColor(palette.cyan),
-                modifier = Modifier.fillMaxWidth()
-            )
-        }
-        if (showCopy) {
-            Box(
                 modifier = Modifier
-                    .clip(RoundedCornerShape(4.dp))
-                    .background(palette.card)
-                    .border(1.dp, palette.borderSubtle, RoundedCornerShape(4.dp))
-                    .clickable { onCopy() }
-                    .padding(4.dp),
-                contentAlignment = Alignment.Center
-            ) {
-                MgVectorIcon(icon = MgIconType.COPY, tint = palette.textSec, size = 11.dp)
-            }
+                    .fillMaxWidth()
+                    .then(
+                        if (onFocusChanged != null) {
+                            Modifier.onFocusChanged { st -> onFocusChanged(st.isFocused) }
+                        } else Modifier
+                    )
+            )
         }
     }
 }
