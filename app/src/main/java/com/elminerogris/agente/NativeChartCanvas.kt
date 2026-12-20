@@ -64,6 +64,13 @@ private data class FarmWeatherState(
     val samples: List<WeatherSample> = emptyList()
 )
 
+private data class ChartLegendItem(
+    val title: String,
+    val active: Boolean,
+    val accent: Color,
+    val onToggle: () -> Unit
+)
+
 private fun calcularSensacionTermicaNOAA(tempC: Double, humedadPct: Double, apparentFallback: Double?): Int {
     if (tempC >= 26.5 && humedadPct >= 40.0) {
         val t = (tempC * 9.0 / 5.0) + 32.0
@@ -322,6 +329,9 @@ fun NativeChartCanvas(
 
     val inspected = selectedIndex?.let { idx -> visiblePoints.getOrNull(idx) }
     val inspectedWeather = selectedIndex?.let { idx -> alignedWeather.getOrNull(idx) }
+    val curT = weatherState?.currentTemp
+    val curS = weatherState?.currentSens
+    val cityDisp = farmCity.ifEmpty { "Santa Cruz de la Sierra" }
     val density = LocalDensity.current
 
     if (showGuideDialog) {
@@ -457,9 +467,6 @@ fun NativeChartCanvas(
             }
 
             // Fila 2 de cabecera: Badge GPS Clima Ciudad (_grafico.html climaUbicacionBadge)
-            val cityDisp = farmCity.ifEmpty { "Santa Cruz de la Sierra" }
-            val curT = weatherState?.currentTemp
-            val curS = weatherState?.currentSens
             val gpsTxt = if (curT != null && curS != null) "$cityDisp: ${curT}°C (${curS}°C)" else "$cityDisp · GPS Clima"
             Row(
                 modifier = Modifier
@@ -1227,18 +1234,18 @@ fun NativeChartCanvas(
         }
 
         // 4. Leyendas completas en grilla responsiva de 2 columnas (7 píldoras sin recortes)
-        val legendItems = buildList<Triple<String, Pair<Boolean, Color>, () -> Unit>> {
-            add(Triple("Hashrate ($unidad)", showHr to hrColor) { showHr = !showHr })
-            add(Triple("Temp Máx °C", showTemp to tempColor) { showTemp = !showTemp })
+        val legendItems = buildList {
+            add(ChartLegendItem("Hashrate ($unidad)", showHr, hrColor) { showHr = !showHr })
+            add(ChartLegendItem("Temp Máx °C", showTemp, tempColor) { showTemp = !showTemp })
             if (hasTMinData || isHydro) {
-                add(Triple(if (isHydro) "Agua Salida °C" else "Temp Mín (PCB) °C", showTMin to tMinColor) { showTMin = !showTMin })
+                add(ChartLegendItem(if (isHydro) "Agua Salida °C" else "Temp Mín (PCB) °C", showTMin, tMinColor) { showTMin = !showTMin })
             }
             if (hasAmbData || isHydro) {
-                add(Triple(if (isHydro) "Agua Entrada °C" else "Entrada/Amb °C", showAmb to ambColor) { showAmb = !showAmb })
+                add(ChartLegendItem(if (isHydro) "Agua Entrada °C" else "Entrada/Amb °C", showAmb, ambColor) { showAmb = !showAmb })
             }
-            add(Triple("Clima Granja °C", showClima to climaColor) { showClima = !showClima })
-            add(Triple("Sensación Térmica °C", showSens to sensColor) { showSens = !showSens })
-            add(Triple("Errores HW", showErr to errColor) { showErr = !showErr })
+            add(ChartLegendItem("Clima Granja °C", showClima, climaColor) { showClima = !showClima })
+            add(ChartLegendItem("Sensación Térmica °C", showSens, sensColor) { showSens = !showSens })
+            add(ChartLegendItem("Errores HW", showErr, errColor) { showErr = !showErr })
         }
 
         Column(
@@ -1254,16 +1261,16 @@ fun NativeChartCanvas(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
-                    pair.forEach { (lbl, statePair, onToggle) ->
+                    pair.forEach { item ->
                         ChartLegendPill(
-                            title = lbl,
-                            active = statePair.first,
-                            accent = statePair.second,
+                            title = item.title,
+                            active = item.active,
+                            accent = item.accent,
                             wellSoftBg = wellBg,
                             borderCol = borderCol,
                             muted = textMuted,
                             modifier = Modifier.weight(1f),
-                            onClick = onToggle
+                            onClick = item.onToggle
                         )
                     }
                     if (pair.size == 1) {
