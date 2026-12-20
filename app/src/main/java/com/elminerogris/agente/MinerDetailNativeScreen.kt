@@ -390,7 +390,7 @@ fun MinerDetailNativeScreen(
                 .fillMaxSize()
                 .padding(innerPadding)
                 .background(palette.bg),
-            contentPadding = PaddingValues(12.dp),
+            contentPadding = PaddingValues(vertical = 12.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             // 1. CABECERA DEL DISPOSITIVO (.top-miner-header)
@@ -398,6 +398,7 @@ fun MinerDetailNativeScreen(
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
+                        .padding(horizontal = 12.dp)
                         .clip(RoundedCornerShape(10.dp))
                         .background(palette.card)
                         .border(1.dp, palette.border, RoundedCornerShape(10.dp))
@@ -502,7 +503,7 @@ fun MinerDetailNativeScreen(
                         StatusPillBadge(badgeStatusTxt, badgeStatusCol, showDot = true)
                     }
 
-                    // Fila 2A: IP [Copiar] · Modelo Exacto (sin recorte horizontal)
+                    // Fila 2A: IP (toca para copiar) · Modelo Exacto (sin recorte horizontal)
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         verticalAlignment = Alignment.CenterVertically,
@@ -510,25 +511,16 @@ fun MinerDetailNativeScreen(
                     ) {
                         Row(
                             modifier = Modifier
-                                .clip(RoundedCornerShape(6.dp))
+                                .clip(RoundedCornerShape(999.dp))
                                 .background(palette.well)
-                                .border(1.dp, palette.border, RoundedCornerShape(6.dp))
+                                .border(1.dp, palette.border, RoundedCornerShape(999.dp))
                                 .clickable { copyText(initialMiner.ip, "IP ${initialMiner.ip} copiada") }
-                                .padding(horizontal = 7.dp, vertical = 4.dp),
+                                .padding(horizontal = 9.dp, vertical = 4.dp),
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(5.dp)
                         ) {
-                            Text(initialMiner.ip, color = palette.textMain, fontSize = 11.sp, fontFamily = FontFamily.Monospace)
-                            Text(
-                                text = "Copiar",
-                                color = palette.blue,
-                                fontSize = 10.sp,
-                                fontWeight = FontWeight.Bold,
-                                modifier = Modifier
-                                    .clip(RoundedCornerShape(4.dp))
-                                    .background(palette.blue.copy(alpha = 0.14f))
-                                    .padding(horizontal = 5.dp, vertical = 1.dp)
-                            )
+                            MgVectorIcon(icon = MgIconType.GLOBE, tint = palette.cyan, size = 11.dp)
+                            Text(initialMiner.ip, color = palette.textMain, fontSize = 11.sp, fontFamily = FontFamily.Monospace, fontWeight = FontWeight.SemiBold)
                         }
 
                         Spacer(modifier = Modifier.width(6.dp))
@@ -627,6 +619,7 @@ fun MinerDetailNativeScreen(
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
+                            .padding(horizontal = 12.dp)
                             .clip(RoundedCornerShape(8.dp))
                             .background(palette.red.copy(alpha = 0.12f))
                             .border(1.dp, palette.red.copy(alpha = 0.45f), RoundedCornerShape(8.dp))
@@ -659,7 +652,10 @@ fun MinerDetailNativeScreen(
                 }
                 val errCol = if (erroresHw > 100) palette.red else if (erroresHw > 15) palette.amber else palette.green
 
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Column(
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
                     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         ProKpiCard(
                             modifier = Modifier.weight(1f),
@@ -704,7 +700,7 @@ fun MinerDetailNativeScreen(
                             iconTint = palette.purple,
                             title = "CONSUMO",
                             value = "$consKw kW",
-                            sub = "${String.format(Locale.US, "%.1f", efi)} $unEfi",
+                            sub = "${String.format(Locale.US, "%.2f", efi)} $unEfi · ${if (online && !esSleep) "Activa" else "En espera"}",
                             valueColor = palette.purple,
                             palette = palette,
                             progressFraction = if (efi > 0) (35.0 / efi.coerceAtLeast(15.0)).toFloat().coerceIn(0.25f, 1f) else 0f,
@@ -775,7 +771,7 @@ fun MinerDetailNativeScreen(
                 }
             }
 
-            // 3. GRÁFICO HISTÓRICO (_grafico.html -> NativeChartCanvas)
+            // 3. GRÁFICO HISTÓRICO FULL-BLEED (_grafico.html -> NativeChartCanvas)
             item {
                 NativeChartCanvas(
                     puntos = detail?.puntos ?: emptyList(),
@@ -786,6 +782,8 @@ fun MinerDetailNativeScreen(
                     isHydro = isHydroCooling,
                     corteTemp = corteTempTxt.toIntOrNull() ?: (if (isHydroCooling) 70 else 85),
                     farmCity = detail?.farmCity.orEmpty(),
+                    farmLat = detail?.farmLat ?: -17.7833,
+                    farmLon = detail?.farmLon ?: -63.1821,
                     onRangeSelected = { nuevo -> rango = nuevo }
                 )
             }
@@ -805,6 +803,7 @@ fun MinerDetailNativeScreen(
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
+                        .padding(horizontal = 12.dp)
                         .clip(RoundedCornerShape(10.dp))
                         .background(palette.card)
                         .border(1.dp, palette.border, RoundedCornerShape(10.dp))
@@ -1066,6 +1065,7 @@ fun MinerDetailNativeScreen(
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
+                        .padding(horizontal = 12.dp)
                         .clip(RoundedCornerShape(10.dp))
                         .background(palette.card)
                         .border(1.dp, palette.border, RoundedCornerShape(10.dp))
@@ -1262,6 +1262,7 @@ fun MinerDetailNativeScreen(
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
+                        .padding(horizontal = 12.dp)
                         .clip(RoundedCornerShape(10.dp))
                         .background(palette.card)
                         .border(1.dp, palette.border, RoundedCornerShape(10.dp))
@@ -1385,6 +1386,7 @@ fun MinerDetailNativeScreen(
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
+                        .padding(horizontal = 12.dp)
                         .clip(RoundedCornerShape(10.dp))
                         .background(palette.card)
                         .border(1.dp, palette.border, RoundedCornerShape(10.dp))
@@ -1598,6 +1600,7 @@ fun MinerDetailNativeScreen(
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
+                        .padding(horizontal = 12.dp)
                         .clip(RoundedCornerShape(10.dp))
                         .background(palette.card)
                         .border(1.dp, if (wdCuar) palette.red.copy(alpha = 0.6f) else palette.border, RoundedCornerShape(10.dp))
@@ -1663,7 +1666,7 @@ fun MinerDetailNativeScreen(
 
             // 8. CONSOLA DE DIAGNÓSTICO Y PERFILES OVERCLOCK (_panel_control.html al final)
             item {
-                SectionCard(palette = palette) {
+                SectionCard(palette = palette, modifier = Modifier.padding(horizontal = 12.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         MgVectorIcon(icon = MgIconType.TERMINAL, tint = palette.green, size = 16.dp)
                         Text("CONSOLA DE DIAGNÓSTICO", color = palette.textMain, fontSize = 12.5.sp, fontWeight = FontWeight.Bold)

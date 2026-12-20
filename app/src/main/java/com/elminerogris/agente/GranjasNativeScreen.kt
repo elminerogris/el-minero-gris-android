@@ -435,8 +435,13 @@ private fun FarmWebCard(
                 horizontalArrangement = Arrangement.spacedBy(5.dp)
             ) {
                 MgVectorIcon(icon = MgIconType.LOCATION, tint = palette.cyan, size = 11.dp)
+                val cleanSub = g.subred.trim().removeSuffix(".x").trimEnd('.')
+                val locSubText = buildString {
+                    append(g.ciudad.ifEmpty { "Configurar ubicación" })
+                    if (cleanSub.isNotEmpty()) append(" · $cleanSub.x")
+                }
                 Text(
-                    text = g.ciudad.ifEmpty { "Configurar ubicación" } + (if (g.subred.isNotEmpty()) " · ${g.subred}.x" else ""),
+                    text = locSubText,
                     color = palette.textSec,
                     fontSize = 10.5.sp,
                     fontWeight = FontWeight.SemiBold,
@@ -768,22 +773,17 @@ private fun FarmKpiCell(
 
 @Composable
 private fun AgentWebItemCard(palette: MgPalette, ag: AgenteItem, isOnline: Boolean) {
-    val isPhone = ag.deviceType.lowercase().contains("celular") ||
-        ag.runMode.lowercase().contains("apk") ||
-        ag.runMode.lowercase().contains("android") ||
-        ag.runMode.lowercase().contains("play")
-    val displayRunMode = when {
-        ag.runMode.contains("apk", ignoreCase = true) -> "App Android"
-        else -> ag.runMode
-    }
+    // Paridad exacta con _agente_info.html (@media max-width: 640px):
+    // En app Android se oculta el badge redundante "App Android" y en Fila 1 va:
+    // [Dispositivo] [● En línea] ... [Túnel Activo], y Fila 2: [IP] [Batería %] [vX.XX].
     Column(
         modifier = Modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(8.dp))
             .background(palette.card)
             .border(1.dp, if (isOnline) palette.borderSubtle else palette.red.copy(alpha = 0.35f), RoundedCornerShape(8.dp))
-            .padding(horizontal = 9.dp, vertical = 8.dp),
-        verticalArrangement = Arrangement.spacedBy(6.dp)
+            .padding(horizontal = 10.dp, vertical = 8.dp),
+        verticalArrangement = Arrangement.spacedBy(7.dp)
     ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -795,46 +795,46 @@ private fun AgentWebItemCard(palette: MgPalette, ag: AgenteItem, isOnline: Boole
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(6.dp)
             ) {
-                MgVectorIcon(
-                    icon = if (isPhone) MgIconType.AGENT else MgIconType.MINERS,
-                    tint = if (isOnline) palette.cyan else palette.red,
-                    size = 14.dp
-                )
                 Text(
                     text = ag.device,
                     color = palette.textMain,
-                    fontSize = 12.sp,
+                    fontSize = 12.5.sp,
                     fontWeight = FontWeight.Bold,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f, fill = false)
                 )
+                StatusPillBadge(
+                    text = if (isOnline) "En línea" else "Offline",
+                    color = if (isOnline) palette.green else palette.red,
+                    showDot = true
+                )
             }
             Spacer(modifier = Modifier.width(6.dp))
-            StatusPillBadge(
-                text = if (isOnline) "En línea" else "Offline",
-                color = if (isOnline) palette.green else palette.red,
-                showDot = true
-            )
+            if (isOnline) {
+                StatusPillBadge(
+                    text = if (ag.tunelActivo) "Túnel Activo" else "Conectando...",
+                    color = if (ag.tunelActivo) palette.green else palette.amber,
+                    showDot = false
+                )
+            } else {
+                StatusPillBadge(
+                    text = "Sin conexión",
+                    color = palette.red,
+                    showDot = false
+                )
+            }
         }
 
         Row(
             modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
-            horizontalArrangement = Arrangement.spacedBy(5.dp),
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            if (isOnline) {
-                StatusPillBadge(
-                    text = if (ag.tunelActivo) "Túnel Activo" else "Túnel...",
-                    color = if (ag.tunelActivo) palette.green else palette.amber,
-                    showDot = false
-                )
-            }
-            StatusPillBadge(displayRunMode, palette.cyan, showDot = false)
             if (isOnline && ag.localIp.isNotEmpty()) {
-                AgentSpecChip("IP: ${ag.localIp}", palette.cyan, palette)
+                AgentSpecChip(ag.localIp, palette.cyan, palette, icon = MgIconType.GLOBE)
             } else if (!isOnline && ag.ultimaAct.isNotEmpty()) {
-                AgentSpecChip("Últ: ${ag.ultimaAct.take(16)}", palette.red, palette)
+                AgentSpecChip(ag.ultimaAct.take(16), palette.red, palette, icon = MgIconType.REFRESH)
             }
             if (ag.batteryPct >= 0) {
                 val bCol = when {
@@ -842,29 +842,40 @@ private fun AgentWebItemCard(palette: MgPalette, ag: AgenteItem, isOnline: Boole
                     ag.batteryPct < 40 && (!isOnline || !ag.charging) -> palette.amber
                     else -> palette.green
                 }
-                val bTxt = buildString {
-                    if (isOnline && ag.charging) append("⚡ ")
-                    append("${ag.batteryPct}%")
-                    if (ag.batteryTempC > 0) append(" · ${String.format(Locale.US, "%.1f", ag.batteryTempC)}°C")
-                }
-                AgentSpecChip(bTxt, bCol, palette)
+                AgentSpecChip(
+                    text = "${ag.batteryPct}%",
+                    tint = bCol,
+                    palette = palette,
+                    icon = if (isOnline && ag.charging) MgIconType.ZAP else MgIconType.AGENT
+                )
             }
             if (ag.appVersion.isNotEmpty()) {
-                AgentSpecChip("v${ag.appVersion}", palette.textSec, palette)
+                val cleanVer = ag.appVersion.trim().removePrefix("v").removePrefix("V")
+                AgentSpecChip("v$cleanVer", Color(0xFFA78BFA), palette, icon = MgIconType.CHIP)
             }
         }
     }
 }
 
 @Composable
-private fun AgentSpecChip(text: String, tint: Color, palette: MgPalette) {
-    Box(
+private fun AgentSpecChip(
+    text: String,
+    tint: Color,
+    palette: MgPalette,
+    icon: MgIconType? = null
+) {
+    Row(
         modifier = Modifier
             .clip(RoundedCornerShape(5.dp))
             .background(palette.wellDeep)
             .border(1.dp, palette.borderSubtle, RoundedCornerShape(5.dp))
-            .padding(horizontal = 7.dp, vertical = 3.dp)
+            .padding(horizontal = 7.dp, vertical = 3.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(4.dp)
     ) {
+        if (icon != null) {
+            MgVectorIcon(icon = icon, tint = tint, size = 10.dp)
+        }
         Text(
             text = text,
             color = tint,

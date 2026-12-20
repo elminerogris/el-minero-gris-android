@@ -290,11 +290,12 @@ fun ProKpiCard(
 @Composable
 fun SectionCard(
     palette: MgPalette,
+    modifier: Modifier = Modifier,
     borderColor: Color? = null,
     content: @Composable ColumnScope.() -> Unit
 ) {
     Column(
-        modifier = Modifier
+        modifier = modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(14.dp))
             .background(palette.card)

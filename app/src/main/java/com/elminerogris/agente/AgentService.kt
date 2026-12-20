@@ -492,7 +492,7 @@ class AgentService : Service() {
             val verApp = obtenerVersionApp()
 
             info.put("device_type", if (esTvBox) "TV Box" else "Celular")
-            info.put("run_mode", "APK Directo")
+            info.put("run_mode", "App Android")
             info.put("brand", marca)
             info.put("model", modelo)
             info.put("local_ip", obtenerIpLocalDispositivo())

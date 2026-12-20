@@ -1485,9 +1485,9 @@ private fun CuentaTabScreen(
                 Text("Copiar", color = palette.blue, fontSize = 11.5.sp, fontWeight = FontWeight.Bold)
             }
             ProSwitchRow(
-                title = if (isLightTheme) "Tema Claro" else "Tema Oscuro",
-                subtitle = "Cambia el tema visual de toda la aplicación",
-                checked = isLightTheme,
+                title = "Tema Oscuro",
+                subtitle = if (isLightTheme) "Modo claro activo · Toca para modo oscuro" else "Modo oscuro activo · Toca para modo claro",
+                checked = !isLightTheme,
                 palette = palette
             ) { onToggleTheme() }
         }
