@@ -31,6 +31,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
@@ -1034,9 +1035,10 @@ private fun AnimatedBatteryChip(
             }
         }
 
+        val isNarrowPhone = LocalConfiguration.current.screenWidthDp < 480
         val battTxt = buildString {
             append("${pct}%")
-            if (tempC > 0.0) append(" · ${String.format(Locale.US, "%.1f", tempC)}°C")
+            if (tempC > 0.0 && !isNarrowPhone) append(" · ${String.format(Locale.US, "%.1f", tempC)}°C")
         }
         Text(
             text = battTxt,
