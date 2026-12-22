@@ -32,6 +32,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
@@ -54,25 +55,48 @@ fun GranjasNativeScreen(
     onUnauthorized: () -> Unit,
     onShowToast: (String) -> Unit
 ) {
+    val ctx = LocalContext.current
     val scope = rememberCoroutineScope()
-    var editingFarm by remember { mutableStateOf<GranjaItem?>(null) }
+    var renamingFarm by remember { mutableStateOf<GranjaItem?>(null) }
+    var gpsFarm by remember { mutableStateOf<Pair<GranjaItem, List<MineroItem>>?>(null) }
     var deletingFarm by remember { mutableStateOf<GranjaItem?>(null) }
     var poolsFarm by remember { mutableStateOf<Pair<GranjaItem, List<MineroItem>>?>(null) }
     var confirmFarmCmd by remember { mutableStateOf<Triple<GranjaItem, String, List<String>>?>(null) }
     var busyAction by remember { mutableStateOf(false) }
 
-    editingFarm?.let { farmEd ->
-        EditarGranjaModal(
+    renamingFarm?.let { farmRen ->
+        RenombrarGranjaModal(
             palette = palette,
             apiKey = apiKey,
-            granja = farmEd,
-            onDismiss = { editingFarm = null },
+            granja = farmRen,
+            onDismiss = { renamingFarm = null },
             onSaved = {
-                editingFarm = null
+                renamingFarm = null
                 onRefresh()
             },
             onUnauthorized = onUnauthorized,
             onShowToast = onShowToast
+        )
+    }
+
+    gpsFarm?.let { (farmGps, minersGps) ->
+        FarmLocationModalDialog(
+            initialCity = farmGps.ciudad,
+            initialLat = farmGps.lat,
+            initialLon = farmGps.lon,
+            palette = palette,
+            context = ctx,
+            apiKey = apiKey,
+            minerIp = minersGps.firstOrNull()?.ip.orEmpty(),
+            farmId = farmGps.farmId,
+            agentId = farmGps.agentId.ifEmpty { farmGps.agentes.firstOrNull()?.agentId ?: minersGps.firstOrNull()?.agentId.orEmpty() },
+            onDismiss = { gpsFarm = null },
+            onSaved = { _, _, _, msg ->
+                gpsFarm = null
+                onShowToast(msg)
+                onRefresh()
+            },
+            onError = { msg -> onShowToast(msg) }
         )
     }
 
@@ -278,7 +302,8 @@ fun GranjasNativeScreen(
                     palette = palette,
                     g = g,
                     farmMiners = farmMiners,
-                    onEditFarm = { editingFarm = g },
+                    onRenameFarm = { renamingFarm = g },
+                    onEditGps = { gpsFarm = g to farmMiners },
                     onDeleteFarm = { deletingFarm = g },
                     onOpenMiner = onOpenMiner,
                     onOpenAgenteLocal = onOpenAgenteLocal,
@@ -325,7 +350,8 @@ private fun FarmWebCard(
     palette: MgPalette,
     g: GranjaItem,
     farmMiners: List<MineroItem>,
-    onEditFarm: () -> Unit,
+    onRenameFarm: () -> Unit,
+    onEditGps: () -> Unit,
     onDeleteFarm: () -> Unit,
     onOpenMiner: (MineroItem) -> Unit,
     onOpenAgenteLocal: () -> Unit,
@@ -394,7 +420,7 @@ private fun FarmWebCard(
                         .clip(RoundedCornerShape(5.dp))
                         .background(palette.well)
                         .border(1.dp, palette.border, RoundedCornerShape(5.dp))
-                        .clickable { onEditFarm() }
+                        .clickable { onRenameFarm() }
                         .padding(4.dp)
                 ) {
                     MgVectorIcon(icon = MgIconType.EDIT, tint = palette.textMuted, size = 10.5.dp)
@@ -405,7 +431,7 @@ private fun FarmWebCard(
                         .clip(RoundedCornerShape(999.dp))
                         .background(palette.well)
                         .border(1.dp, palette.borderSubtle, RoundedCornerShape(999.dp))
-                        .clickable { onEditFarm() }
+                        .clickable { onEditGps() }
                         .padding(horizontal = 7.dp, vertical = 3.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(4.dp)
@@ -460,6 +486,23 @@ private fun FarmWebCard(
         Box(modifier = Modifier.fillMaxWidth().height(1.dp).background(palette.borderSubtle))
 
         // 2. KPIs Principales en 1 fila de 4 columnas (.farm-kpis)
+        val granjaGanDia = if (g.gananciaDiaUsd != 0.0 || farmMiners.isEmpty()) {
+            g.gananciaDiaUsd
+        } else {
+            farmMiners.sumOf { it.gananciaDiaUsd }
+        }
+        val ganStr = if (granjaGanDia < 0.0) {
+            "-$${String.format(Locale.US, "%.2f", kotlin.math.abs(granjaGanDia))}"
+        } else {
+            "$${String.format(Locale.US, "%.2f", granjaGanDia)}"
+        }
+        val ganCol = when {
+            granjaGanDia > 0.0 -> palette.green
+            granjaGanDia < 0.0 -> palette.red
+            else -> palette.textMuted
+        }
+        val screenWidthDp = LocalConfiguration.current.screenWidthDp
+        val ganLbl = if (screenWidthDp < 355) "GANAN./DÍA" else "GANANCIA/DÍA"
         Row(
             modifier = Modifier
                 .fillMaxWidth()
@@ -469,7 +512,7 @@ private fun FarmWebCard(
             FarmKpiCell("HASHRATE", "${String.format(Locale.US, "%.1f", g.hashrateTh)} TH", Color(0xFF3B82F6), palette, Modifier.weight(1f))
             FarmKpiCell("CONSUMO", "${String.format(Locale.US, "%.2f", g.consumoKw)} kW", palette.purple, palette, Modifier.weight(1f))
             FarmKpiCell("TEMP MÁX", "${maxTemp}°C", tempColor, palette, Modifier.weight(1f))
-            FarmKpiCell("LUZ / DÍA", "$${String.format(Locale.US, "%.2f", g.costoDiaUsd)}", palette.cyan, palette, Modifier.weight(1f))
+            FarmKpiCell(ganLbl, ganStr, ganCol, palette, Modifier.weight(1f))
         }
 
         Box(modifier = Modifier.fillMaxWidth().height(1.dp).background(palette.borderSubtle))
@@ -776,10 +819,18 @@ private fun FarmKpiCell(
             .clip(RoundedCornerShape(6.dp))
             .background(palette.well)
             .border(1.dp, palette.borderSubtle, RoundedCornerShape(6.dp))
-            .padding(horizontal = 5.dp, vertical = 6.dp),
+            .padding(horizontal = 3.dp, vertical = 6.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        Text(label, color = palette.textMuted, fontSize = 8.5.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+        Text(
+            text = label,
+            color = palette.textMuted,
+            fontSize = 8.sp,
+            fontWeight = FontWeight.Bold,
+            letterSpacing = (-0.2).sp,
+            maxLines = 1,
+            softWrap = false
+        )
         Spacer(modifier = Modifier.height(2.dp))
         Text(
             text = value,
@@ -1173,7 +1224,7 @@ private fun FarmBarBtn(
 }
 
 @Composable
-private fun EditarGranjaModal(
+private fun RenombrarGranjaModal(
     palette: MgPalette,
     apiKey: String,
     granja: GranjaItem,
@@ -1183,38 +1234,27 @@ private fun EditarGranjaModal(
     onShowToast: (String) -> Unit
 ) {
     var nombre by remember(granja.farmId) { mutableStateOf(granja.nombre) }
-    var ciudad by remember(granja.farmId) { mutableStateOf(granja.ciudad) }
-    var capKw by remember(granja.farmId) { mutableStateOf(granja.capKw.toString()) }
-    var tarifa by remember(granja.farmId) { mutableStateOf(granja.tarifaKwh.toString()) }
-    var gateway by remember(granja.farmId) { mutableStateOf(granja.gateway) }
-    var notas by remember(granja.farmId) { mutableStateOf(granja.notas) }
     var saving by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
 
     AlertDialog(
         onDismissRequest = onDismiss,
         containerColor = palette.card,
-        title = { Text("Editar Granja / Sede", color = palette.textMain, fontSize = 16.sp, fontWeight = FontWeight.Bold) },
+        title = { Text("Cambiar Nombre de Granja", color = palette.textMain, fontSize = 15.5.sp, fontWeight = FontWeight.Bold) },
         text = {
             Column(
-                modifier = Modifier.fillMaxWidth().verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(10.dp)
+                modifier = Modifier.fillMaxWidth(),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                ProInputField(nombre, { nombre = it }, "Granja Principal", palette, "Nombre (máx 15)")
-                ProInputField(ciudad, { ciudad = it }, "Santa Cruz de la Sierra", palette, "Ciudad / Ubicación")
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    ProInputField(capKw, { capKw = it }, "50", palette, "Capacidad (kW)", keyboardType = KeyboardType.Decimal, modifier = Modifier.weight(1f))
-                    ProInputField(tarifa, { tarifa = it }, "0.06", palette, "Tarifa $/kWh", keyboardType = KeyboardType.Decimal, modifier = Modifier.weight(1f))
-                }
-                ProInputField(gateway, { gateway = it }, "192.168.0.1", palette, "IP del Router (Gateway)")
-                ProInputField(notas, { notas = it }, "Notas operativas", palette, "Notas")
+                ProInputField(nombre, { if (it.length <= 20) nombre = it }, "Granja Principal", palette, "Nombre de la granja")
             }
         },
         confirmButton = {
             TextButton(
                 enabled = !saving,
                 onClick = {
-                    if (nombre.trim().isEmpty()) {
+                    val nomClean = nombre.trim()
+                    if (nomClean.isEmpty()) {
                         onShowToast("Ingresa un nombre")
                         return@TextButton
                     }
@@ -1223,19 +1263,19 @@ private fun EditarGranjaModal(
                         val res = AppApiClient.saveFarm(
                             apiKey = apiKey,
                             farmId = granja.farmId,
-                            nombre = nombre.trim(),
-                            ciudad = ciudad.trim(),
-                            capKw = capKw.replace(',', '.').toDoubleOrNull() ?: granja.capKw,
-                            tarifaKwh = tarifa.replace(',', '.').toDoubleOrNull() ?: granja.tarifaKwh,
-                            gateway = gateway.trim(),
-                            notas = notas.trim()
+                            nombre = nomClean,
+                            ciudad = granja.ciudad,
+                            capKw = granja.capKw,
+                            tarifaKwh = granja.tarifaKwh,
+                            gateway = granja.gateway,
+                            notas = granja.notas
                         )
                         saving = false
                         if (res.unauthorized) {
                             onUnauthorized()
                             return@launch
                         }
-                        onShowToast(if (res.ok) (res.data ?: "Guardado") else (res.errorMsg ?: "Error"))
+                        onShowToast(if (res.ok) "Nombre actualizado" else (res.errorMsg ?: "Error"))
                         if (res.ok) onSaved()
                     }
                 }

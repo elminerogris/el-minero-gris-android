@@ -95,6 +95,7 @@ class MainActivity : AppCompatActivity() {
     // Estado reactivo 100% nativo para Compose UI
     private val nativeUserState = mutableStateOf("")
     private val nativeApiKeyState = mutableStateOf("")
+    private val nativeThemeModeState = mutableStateOf("auto")
     private val nativeLightThemeState = mutableStateOf(false)
     private val nativeAgentSnapshotState = mutableStateOf(AgentLocalSnapshot())
     private val nativeTabState = mutableStateOf(AppTab.RESUMEN)
@@ -192,7 +193,7 @@ class MainActivity : AppCompatActivity() {
 
         val prefs = getSharedPreferences("emg_prefs", Context.MODE_PRIVATE)
         obtenerOCrearAgentId(prefs)
-        esTemaClaro = (prefs.getString("emg_theme", "dark") == "light")
+        esTemaClaro = resolverTemaClaro(prefs.getString("emg_theme", "auto") ?: "auto")
 
         val dp = resources.displayMetrics.density
         fun Int.dp(): Int = (this * dp).toInt()
@@ -1058,12 +1059,14 @@ class MainActivity : AppCompatActivity() {
                     username = nativeUserState.value,
                     apiKey = nativeApiKeyState.value,
                     isLightTheme = nativeLightThemeState.value,
+                    themeMode = nativeThemeModeState.value,
                     agentSnapshot = nativeAgentSnapshotState.value,
                     selectedTab = nativeTabState.value,
                     selectedMiner = nativeSelectedMinerState.value,
                     onSelectTab = { nativeTabState.value = it },
                     onSelectMiner = { nativeSelectedMinerState.value = it },
                     onToggleTheme = { alternarTemaDesdeNativo() },
+                    onSetThemeMode = { modo -> setTemaDesdeNativo(modo) },
                     onLoginSuccess = { resObj -> manejarLoginNativoExitoso(resObj) },
                     onOpenAgenteLocal = { nativeTabState.value = AppTab.CUENTA },
                     onToggleAgenteService = { activar -> alternarServicioAgenteNativo(activar) },
@@ -1387,7 +1390,7 @@ class MainActivity : AppCompatActivity() {
         if (::webView.isInitialized) webView.onResume()
         asegurarGuardiaSiCorresponde()
         val prefs = getSharedPreferences("emg_prefs", Context.MODE_PRIVATE)
-        esTemaClaro = (prefs.getString("emg_theme", "dark") == "light")
+        esTemaClaro = resolverTemaClaro(prefs.getString("emg_theme", "auto") ?: "auto")
         aplicarTemaNativo()
         refrescarEstadoCompose()
         if (mostrandoAgente) {
@@ -1624,9 +1627,20 @@ class MainActivity : AppCompatActivity() {
         txtFooterMarca.setTextColor(Color.parseColor(txtMuted))
     }
 
+    override fun onConfigurationChanged(newConfig: android.content.res.Configuration) {
+        super.onConfigurationChanged(newConfig)
+        val prefs = getSharedPreferences("emg_prefs", Context.MODE_PRIVATE)
+        val modo = prefs.getString("emg_theme", "auto") ?: "auto"
+        if (modo == "auto") {
+            esTemaClaro = (newConfig.uiMode and android.content.res.Configuration.UI_MODE_NIGHT_MASK) != android.content.res.Configuration.UI_MODE_NIGHT_YES
+            aplicarTemaNativo(forzar = true)
+            refrescarEstadoCompose()
+        }
+    }
+
     private fun actualizarTodoUI() {
         val prefs = getSharedPreferences("emg_prefs", Context.MODE_PRIVATE)
-        esTemaClaro = (prefs.getString("emg_theme", "dark") == "light")
+        esTemaClaro = resolverTemaClaro(prefs.getString("emg_theme", "auto") ?: "auto")
         aplicarTemaNativo()
 
         val user = prefs.getString("username", "") ?: ""
@@ -1828,11 +1842,23 @@ class MainActivity : AppCompatActivity() {
             .start()
     }
 
+    private fun resolverTemaClaro(modo: String): Boolean {
+        return when (modo) {
+            "light" -> true
+            "dark" -> false
+            else -> {
+                val mask = resources.configuration.uiMode and android.content.res.Configuration.UI_MODE_NIGHT_MASK
+                mask != android.content.res.Configuration.UI_MODE_NIGHT_YES
+            }
+        }
+    }
+
     private fun refrescarEstadoCompose() {
         val prefs = getSharedPreferences("emg_prefs", Context.MODE_PRIVATE)
         val u = prefs.getString("username", "") ?: ""
         val k = prefs.getString("api_key", "") ?: ""
-        val light = (prefs.getString("emg_theme", "dark") == "light")
+        val modoTema = prefs.getString("emg_theme", "auto") ?: "auto"
+        val light = resolverTemaClaro(modoTema)
         val running = prefs.getBoolean("service_running", false)
         val tunel = prefs.getBoolean("tunnel_connected", false)
         val count = prefs.getInt("miners_count", 0)
@@ -1847,6 +1873,7 @@ class MainActivity : AppCompatActivity() {
 
         nativeUserState.value = u
         nativeApiKeyState.value = k
+        nativeThemeModeState.value = modoTema
         nativeLightThemeState.value = light
         nativeAgentSnapshotState.value = AgentLocalSnapshot(
             running = running,
@@ -1886,13 +1913,22 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    private fun alternarTemaDesdeNativo() {
-        val prefs = getSharedPreferences("emg_prefs", Context.MODE_PRIVATE)
-        val nuevoClaro = !esTemaClaro
-        prefs.edit().putString("emg_theme", if (nuevoClaro) "light" else "dark").apply()
-        esTemaClaro = nuevoClaro
+    private fun setTemaDesdeNativo(modo: String) {
+        val clean = when (modo.lowercase()) {
+            "light", "claro" -> "light"
+            "dark", "oscuro" -> "dark"
+            else -> "auto"
+        }
+        getSharedPreferences("emg_prefs", Context.MODE_PRIVATE)
+            .edit().putString("emg_theme", clean).apply()
+        esTemaClaro = resolverTemaClaro(clean)
         aplicarTemaNativo(forzar = true)
         refrescarEstadoCompose()
+    }
+
+    private fun alternarTemaDesdeNativo() {
+        val nuevoModo = if (esTemaClaro) "dark" else "light"
+        setTemaDesdeNativo(nuevoModo)
     }
 
     private fun manejarLoginNativoExitoso(res: JSONObject) {
@@ -2045,11 +2081,15 @@ class MainActivity : AppCompatActivity() {
 
         @JavascriptInterface
         fun setTema(tema: String) {
-            val clean = if (tema == "light") "light" else "dark"
+            val clean = when (tema.lowercase()) {
+                "light" -> "light"
+                "auto" -> "auto"
+                else -> "dark"
+            }
             getSharedPreferences("emg_prefs", Context.MODE_PRIVATE)
                 .edit().putString("emg_theme", clean).apply()
             runOnUiThread {
-                esTemaClaro = (clean == "light")
+                esTemaClaro = resolverTemaClaro(clean)
                 aplicarTemaNativo()
                 refrescarEstadoCompose()
             }

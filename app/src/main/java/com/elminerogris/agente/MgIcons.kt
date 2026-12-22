@@ -71,7 +71,8 @@ enum class MgIconType {
     SHIELD_CHECK,
     SERVER_RACKS,
     BOX_CUBE,
-    AGENT_NODES
+    AGENT_NODES,
+    CAMERA
 }
 
 @Composable
@@ -708,6 +709,23 @@ fun MgVectorIcon(
                     lineTo(12f * s, 14f * s)
                 }
                 drawPath(link, tint, style = st)
+            }
+            MgIconType.CAMERA -> {
+                // Cámara limpia profesional para captura del gráfico
+                val body = Path().apply {
+                    moveTo(3.5f * s, 7.5f * s)
+                    lineTo(7.2f * s, 7.5f * s)
+                    lineTo(9f * s, 4.8f * s)
+                    lineTo(15f * s, 4.8f * s)
+                    lineTo(16.8f * s, 7.5f * s)
+                    lineTo(20.5f * s, 7.5f * s)
+                    lineTo(20.5f * s, 19.2f * s)
+                    lineTo(3.5f * s, 19.2f * s)
+                    close()
+                }
+                drawPath(body, tint, style = st)
+                drawCircle(tint, radius = 3.6f * s, center = p(12f, 13.2f), style = st)
+                drawCircle(tint, radius = 0.9f * s, center = p(17.6f, 10.2f))
             }
         }
     }

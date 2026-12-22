@@ -1,5 +1,8 @@
 package com.elminerogris.agente
 
+import android.graphics.BitmapFactory
+import android.util.Base64
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -21,6 +24,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.TextStyle
@@ -1937,4 +1941,572 @@ fun NetworkConfigModal(
             TextButton(onClick = onDismiss) { Text("Cancelar", color = palette.textMuted) }
         }
     )
+}
+
+@Composable
+fun PlanesSuscripcionDialog(
+    palette: MgPalette,
+    apiKey: String,
+    usuario: UsuarioInfo,
+    minerosUsados: Int,
+    granjasUsadas: Int,
+    onDismiss: () -> Unit,
+    onPlanUpdated: () -> Unit,
+    onShowToast: (String) -> Unit
+) {
+    val scope = rememberCoroutineScope()
+    val clipboard = LocalClipboardManager.current
+    val planActual = usuario.planDetalle.ifEmpty { usuario.plan }
+    val granjasMax = usuario.granjasMax.coerceAtLeast(1)
+    val minerosMax = usuario.limiteEfectivo.coerceAtLeast(3)
+
+    var customAsics by remember { mutableStateOf(30) }
+    var busyPlan by remember { mutableStateOf(false) }
+    var cuponTxt by remember { mutableStateOf("PRO10") }
+    var busyCupon by remember { mutableStateOf(false) }
+
+    var showRechargeBox by remember { mutableStateOf(false) }
+    var montoUsdt by remember { mutableStateOf(6) }
+    var redUsdt by remember { mutableStateOf("usdttrc20") }
+    var creatingUsdt by remember { mutableStateOf(false) }
+    var activeOrder by remember { mutableStateOf<JSONObject?>(null) }
+    var checkingPago by remember { mutableStateOf(false) }
+
+    Dialog(
+        onDismissRequest = onDismiss,
+        properties = DialogProperties(usePlatformDefaultWidth = false)
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 14.dp, vertical = 22.dp)
+                .widthIn(max = 520.dp)
+                .clip(RoundedCornerShape(16.dp))
+                .background(palette.card)
+                .border(1.dp, palette.border, RoundedCornerShape(16.dp))
+        ) {
+            // Cabecera modal
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .background(palette.topBar)
+                    .padding(horizontal = 16.dp, vertical = 13.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = "PLANES Y CAPACIDAD",
+                        color = palette.cyan,
+                        fontSize = 10.sp,
+                        fontWeight = FontWeight.Bold,
+                        fontFamily = FontFamily.Monospace
+                    )
+                    Text(
+                        text = "Plan actual: $planActual",
+                        color = palette.textMain,
+                        fontSize = 16.sp,
+                        fontWeight = FontWeight.ExtraBold
+                    )
+                    if (!usuario.proHasta.isNullOrEmpty() && (usuario.proDias ?: 0) > 0) {
+                        Text(
+                            text = "${usuario.proDias} días activos · vence ${usuario.proHasta}",
+                            color = palette.green,
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.SemiBold
+                        )
+                    }
+                }
+                if (!BuildConfig.ES_GOOGLE_PLAY) {
+                    Column(
+                        horizontalAlignment = Alignment.End,
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(10.dp))
+                            .background(palette.well)
+                            .border(1.dp, palette.borderSubtle, RoundedCornerShape(10.dp))
+                            .clickable { showRechargeBox = !showRechargeBox }
+                            .padding(horizontal = 10.dp, vertical = 6.dp)
+                    ) {
+                        Text("SALDO USDT", color = palette.textMuted, fontSize = 8.5.sp, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Monospace)
+                        Text(
+                            text = "$${String.format(Locale.US, "%.2f", usuario.saldoUsdt)}",
+                            color = palette.green,
+                            fontSize = 13.sp,
+                            fontWeight = FontWeight.ExtraBold,
+                            fontFamily = FontFamily.Monospace
+                        )
+                    }
+                }
+                Spacer(modifier = Modifier.width(8.dp))
+                Text(
+                    text = "✕",
+                    color = palette.textMuted,
+                    fontSize = 16.sp,
+                    modifier = Modifier.clickable { onDismiss() }.padding(6.dp)
+                )
+            }
+            Box(modifier = Modifier.fillMaxWidth().height(1.dp).background(palette.borderSubtle))
+
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .weight(1f, fill = false)
+                    .verticalScroll(rememberScrollState())
+                    .padding(14.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                // Barras de Uso Actual
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(palette.well)
+                        .border(1.dp, palette.borderSubtle, RoundedCornerShape(12.dp))
+                        .padding(12.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Text("TU USO ACTUAL", color = palette.textMuted, fontSize = 10.sp, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Monospace)
+                    PlanUsageBar(
+                        label = "Granjas activas",
+                        used = granjasUsadas,
+                        max = granjasMax,
+                        accent = palette.cyan,
+                        palette = palette
+                    )
+                    PlanUsageBar(
+                        label = "Equipos ASIC",
+                        used = minerosUsados,
+                        max = minerosMax,
+                        accent = palette.blue,
+                        palette = palette
+                    )
+                }
+
+                // Tarjetas de los 4 planes (Gratis, Inicio, Pro, Personalizado)
+                PlanTierNativeCard(
+                    title = "Gratis",
+                    priceTxt = "$0",
+                    tag = null,
+                    isCurrent = usuario.limiteEfectivo <= 4 && !usuario.esPro,
+                    accent = palette.textSec,
+                    features = listOf("1 granja / sede", "Hasta 3 mineros ASIC", "Telemetría en vivo y alertas Telegram"),
+                    palette = palette,
+                    actionLabel = if (usuario.limiteEfectivo <= 4 && !usuario.esPro) "✓ Plan actual" else "Plan Base",
+                    actionEnabled = false,
+                    onSelect = {}
+                )
+
+                PlanTierNativeCard(
+                    title = "Inicio",
+                    priceTxt = "$3",
+                    tag = null,
+                    isCurrent = planActual.equals("Inicio", ignoreCase = true),
+                    accent = palette.cyan,
+                    features = listOf("2 granjas", "Hasta 10 mineros ASIC", "Todo en Gratis + Watchdog automático"),
+                    palette = palette,
+                    actionLabel = if (BuildConfig.ES_GOOGLE_PLAY) "Capacidad: 10 ASICs · 2 Granjas" else if (planActual.equals("Inicio", ignoreCase = true)) "Renovar Inicio ($3)" else "Activar Inicio ($3/mes)",
+                    actionEnabled = !BuildConfig.ES_GOOGLE_PLAY && !busyPlan,
+                    onSelect = {
+                        scope.launch {
+                            busyPlan = true
+                            val res = AppApiClient.activarPlan(apiKey, "inicio", 10, 1)
+                            busyPlan = false
+                            val faltaSaldo = res.data?.optBoolean("saldo_insuficiente", false) == true
+                            if (faltaSaldo) {
+                                montoUsdt = 3
+                                showRechargeBox = true
+                            }
+                            onShowToast(res.data?.optString("msg") ?: res.errorMsg ?: "Error")
+                            if (res.ok) onPlanUpdated()
+                        }
+                    }
+                )
+
+                PlanTierNativeCard(
+                    title = "Pro",
+                    priceTxt = "$6",
+                    tag = "POPULAR",
+                    isCurrent = planActual.equals("Pro", ignoreCase = true),
+                    accent = palette.green,
+                    features = listOf("5 granjas", "Hasta 20 mineros ASIC", "Todo en Inicio + Mapa Racks y Hosting"),
+                    palette = palette,
+                    actionLabel = if (BuildConfig.ES_GOOGLE_PLAY) "Capacidad: 20 ASICs · 5 Granjas" else if (planActual.equals("Pro", ignoreCase = true)) "Renovar Pro ($6)" else "Activar Pro ($6/mes)",
+                    actionEnabled = !BuildConfig.ES_GOOGLE_PLAY && !busyPlan,
+                    onSelect = {
+                        scope.launch {
+                            busyPlan = true
+                            val res = AppApiClient.activarPlan(apiKey, "pro", 20, 1)
+                            busyPlan = false
+                            val faltaSaldo = res.data?.optBoolean("saldo_insuficiente", false) == true
+                            if (faltaSaldo) {
+                                montoUsdt = 6
+                                showRechargeBox = true
+                            }
+                            onShowToast(res.data?.optString("msg") ?: res.errorMsg ?: "Error")
+                            if (res.ok) onPlanUpdated()
+                        }
+                    }
+                )
+
+                val customPrice = (customAsics / 10) * 3
+                PlanTierNativeCard(
+                    title = "Personalizado",
+                    priceTxt = "$$customPrice",
+                    tag = "A MEDIDA",
+                    isCurrent = planActual.contains("Personalizado", ignoreCase = true),
+                    accent = palette.purple,
+                    features = listOf("Granjas ilimitadas", "Hasta $customAsics mineros ASIC", "Alertas críticas y soporte prioritario"),
+                    palette = palette,
+                    extraContent = {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(RoundedCornerShape(9.dp))
+                                .background(palette.wellDeep)
+                                .border(1.dp, palette.borderSubtle, RoundedCornerShape(9.dp))
+                                .padding(horizontal = 10.dp, vertical = 7.dp),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text("Capacidad ($3 / 10 ASICs):", color = palette.textSec, fontSize = 11.sp, fontWeight = FontWeight.Medium)
+                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                Box(
+                                    modifier = Modifier
+                                        .size(28.dp)
+                                        .clip(RoundedCornerShape(7.dp))
+                                        .background(palette.card)
+                                        .border(1.dp, palette.border, RoundedCornerShape(7.dp))
+                                        .clickable { if (customAsics > 30) customAsics -= 10 },
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Text("−", color = palette.textMain, fontWeight = FontWeight.Bold, fontSize = 14.sp)
+                                }
+                                Text("$customAsics", color = palette.cyan, fontWeight = FontWeight.ExtraBold, fontFamily = FontFamily.Monospace, fontSize = 13.sp)
+                                Box(
+                                    modifier = Modifier
+                                        .size(28.dp)
+                                        .clip(RoundedCornerShape(7.dp))
+                                        .background(palette.card)
+                                        .border(1.dp, palette.border, RoundedCornerShape(7.dp))
+                                        .clickable { if (customAsics < 500) customAsics += 10 },
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Text("+", color = palette.textMain, fontWeight = FontWeight.Bold, fontSize = 14.sp)
+                                }
+                            }
+                        }
+                    },
+                    actionLabel = if (BuildConfig.ES_GOOGLE_PLAY) "Granjas ilimitadas ($customAsics+ ASICs)" else "Activar A Medida ($$customPrice/mes)",
+                    actionEnabled = !BuildConfig.ES_GOOGLE_PLAY && !busyPlan,
+                    onSelect = {
+                        scope.launch {
+                            busyPlan = true
+                            val res = AppApiClient.activarPlan(apiKey, "custom", customAsics, 1)
+                            busyPlan = false
+                            val faltaSaldo = res.data?.optBoolean("saldo_insuficiente", false) == true
+                            if (faltaSaldo) {
+                                montoUsdt = customPrice
+                                showRechargeBox = true
+                            }
+                            onShowToast(res.data?.optString("msg") ?: res.errorMsg ?: "Error")
+                            if (res.ok) onPlanUpdated()
+                        }
+                    }
+                )
+
+                if (!BuildConfig.ES_GOOGLE_PLAY) {
+                    // Barra de cupón promocional
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(12.dp))
+                            .background(palette.well)
+                            .border(1.dp, palette.green.copy(alpha = 0.35f), RoundedCornerShape(12.dp))
+                            .padding(12.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Text("CUPÓN PROMOCIONAL", color = palette.green, fontSize = 10.sp, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Monospace)
+                        Text("Usa PRO10 para activar hasta 10 máquinas gratis.", color = palette.textSec, fontSize = 11.5.sp)
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                            ProInputField(
+                                value = cuponTxt,
+                                onValueChange = { cuponTxt = it.uppercase() },
+                                placeholder = "PRO10",
+                                palette = palette,
+                                modifier = Modifier.weight(1f)
+                            )
+                            Button(
+                                onClick = {
+                                    if (busyCupon || cuponTxt.isBlank()) return@Button
+                                    scope.launch {
+                                        busyCupon = true
+                                        val res = AppApiClient.canjearCupon(apiKey, cuponTxt)
+                                        busyCupon = false
+                                        onShowToast(if (res.ok) (res.data ?: "Cupón aplicado") else (res.errorMsg ?: "Cupón inválido"))
+                                        if (res.ok) onPlanUpdated()
+                                    }
+                                },
+                                enabled = !busyCupon,
+                                shape = RoundedCornerShape(8.dp),
+                                colors = ButtonDefaults.buttonColors(containerColor = palette.green)
+                            ) {
+                                Text(if (busyCupon) "..." else "Aplicar", color = Color(0xFF042F2E), fontSize = 12.sp, fontWeight = FontWeight.ExtraBold)
+                            }
+                        }
+                    }
+
+                    // Recarga rápida USDT dentro de la app
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(12.dp))
+                            .background(palette.well)
+                            .border(1.dp, palette.border, RoundedCornerShape(12.dp))
+                            .padding(12.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth().clickable { showRechargeBox = !showRechargeBox },
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text("RECARGAR SALDO CON USDT", color = palette.cyan, fontSize = 10.5.sp, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Monospace)
+                            Text(if (showRechargeBox) "Ocultar" else "Abrir ▾", color = palette.cyan, fontSize = 11.5.sp, fontWeight = FontWeight.Bold)
+                        }
+                        if (showRechargeBox) {
+                            Row(modifier = Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                listOf(3, 6, 9, 15, 30, 50).forEach { m ->
+                                    FilterPill("$$m", montoUsdt == m, palette, palette.green) { montoUsdt = m }
+                                }
+                            }
+                            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                FilterPill("TRC20", redUsdt == "usdttrc20", palette, palette.cyan) { redUsdt = "usdttrc20" }
+                                FilterPill("BEP20", redUsdt == "usdtbsc", palette, palette.cyan) { redUsdt = "usdtbsc" }
+                                FilterPill("Solana", redUsdt == "usdtsol", palette, palette.cyan) { redUsdt = "usdtsol" }
+                            }
+                            Button(
+                                onClick = {
+                                    if (creatingUsdt) return@Button
+                                    scope.launch {
+                                        creatingUsdt = true
+                                        val res = AppApiClient.crearPagoUsdt(apiKey, montoUsdt.toDouble(), redUsdt)
+                                        creatingUsdt = false
+                                        if (res.ok && res.data != null) {
+                                            activeOrder = res.data
+                                        } else {
+                                            onShowToast(res.errorMsg ?: "No se pudo generar dirección USDT")
+                                        }
+                                    }
+                                },
+                                enabled = !creatingUsdt,
+                                modifier = Modifier.fillMaxWidth().height(40.dp),
+                                shape = RoundedCornerShape(9.dp),
+                                colors = ButtonDefaults.buttonColors(containerColor = palette.blue)
+                            ) {
+                                Text(
+                                    if (creatingUsdt) "Generando orden USDT..." else "Generar Dirección de Pago ($$montoUsdt USDT)",
+                                    color = Color.White,
+                                    fontSize = 12.sp,
+                                    fontWeight = FontWeight.Bold
+                                )
+                            }
+                            activeOrder?.let { ord ->
+                                val orderId = ord.optString("order_id")
+                                val addr = ord.optString("pay_address")
+                                val amt = ord.optDouble("pay_amount", montoUsdt.toDouble())
+                                val qrB64 = ord.optString("qr_b64")
+                                val bmpQr = remember(qrB64) {
+                                    try {
+                                        val cleanB64 = qrB64.substringAfter("base64,", qrB64)
+                                        val bytes = Base64.decode(cleanB64, Base64.DEFAULT)
+                                        BitmapFactory.decodeByteArray(bytes, 0, bytes.size)?.asImageBitmap()
+                                    } catch (_: Exception) { null }
+                                }
+                                Column(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .clip(RoundedCornerShape(10.dp))
+                                        .background(palette.wellDeep)
+                                        .border(1.dp, palette.blue.copy(alpha = 0.45f), RoundedCornerShape(10.dp))
+                                        .padding(10.dp),
+                                    horizontalAlignment = Alignment.CenterHorizontally,
+                                    verticalArrangement = Arrangement.spacedBy(7.dp)
+                                ) {
+                                    Text("Envía exacto: $amt USDT (${ord.optString("red_label")})", color = palette.textMain, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                                    if (bmpQr != null) {
+                                        Image(
+                                            bitmap = bmpQr,
+                                            contentDescription = "QR USDT",
+                                            modifier = Modifier.size(135.dp).clip(RoundedCornerShape(8.dp)).background(Color.White).padding(6.dp)
+                                        )
+                                    }
+                                    Text(
+                                        text = addr,
+                                        color = palette.green,
+                                        fontSize = 10.5.sp,
+                                        fontFamily = FontFamily.Monospace,
+                                        textAlign = TextAlign.Center,
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .clickable {
+                                                clipboard.setText(AnnotatedString(addr))
+                                                onShowToast("Dirección USDT copiada")
+                                            }
+                                            .padding(4.dp)
+                                    )
+                                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                                        OutlinedButton(
+                                            onClick = {
+                                                clipboard.setText(AnnotatedString(addr))
+                                                onShowToast("Dirección USDT copiada")
+                                            },
+                                            modifier = Modifier.weight(1f).height(36.dp),
+                                            shape = RoundedCornerShape(8.dp)
+                                        ) {
+                                            Text("Copiar Dirección", color = palette.cyan, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                                        }
+                                        Button(
+                                            onClick = {
+                                                if (checkingPago || orderId.isEmpty()) return@Button
+                                                scope.launch {
+                                                    checkingPago = true
+                                                    val stRes = AppApiClient.consultarEstadoPagoUsdt(apiKey, orderId)
+                                                    checkingPago = false
+                                                    val est = stRes.data?.optString("estado", "") ?: ""
+                                                    if (est == "pagado") {
+                                                        onShowToast("¡Pago USDT confirmado y acreditado!")
+                                                        activeOrder = null
+                                                        onPlanUpdated()
+                                                    } else {
+                                                        onShowToast("Estado actual: ${est.ifEmpty { "esperando confirmación" }}")
+                                                    }
+                                                }
+                                            },
+                                            modifier = Modifier.weight(1f).height(36.dp),
+                                            shape = RoundedCornerShape(8.dp),
+                                            colors = ButtonDefaults.buttonColors(containerColor = palette.green)
+                                        ) {
+                                            Text(if (checkingPago) "Revisando..." else "Verificar Pago", color = Color(0xFF042F2E), fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun PlanUsageBar(label: String, used: Int, max: Int, accent: Color, palette: MgPalette) {
+    val safeMax = max.coerceAtLeast(1)
+    val frac = if (max >= 999) 0.12f else (used.toFloat() / safeMax.toFloat()).coerceIn(0.03f, 1f)
+    Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+            Text(label, color = palette.textSec, fontSize = 11.5.sp)
+            Text(
+                text = "$used / ${if (max >= 999) "Ilimitado" else max}",
+                color = palette.textMain,
+                fontSize = 11.5.sp,
+                fontWeight = FontWeight.Bold,
+                fontFamily = FontFamily.Monospace
+            )
+        }
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(6.dp)
+                .clip(RoundedCornerShape(999.dp))
+                .background(palette.wellDeep)
+        ) {
+            Box(
+                modifier = Modifier
+                    .fillMaxHeight()
+                    .fillMaxWidth(frac)
+                    .clip(RoundedCornerShape(999.dp))
+                    .background(accent)
+            )
+        }
+    }
+}
+
+@Composable
+private fun PlanTierNativeCard(
+    title: String,
+    priceTxt: String,
+    tag: String?,
+    isCurrent: Boolean,
+    accent: Color,
+    features: List<String>,
+    palette: MgPalette,
+    extraContent: (@Composable () -> Unit)? = null,
+    actionLabel: String,
+    actionEnabled: Boolean,
+    onSelect: () -> Unit
+) {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(13.dp))
+            .background(palette.well)
+            .border(
+                width = if (isCurrent) 1.5.dp else 1.dp,
+                color = if (isCurrent) accent else palette.border,
+                shape = RoundedCornerShape(13.dp)
+            )
+            .padding(13.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(title, color = palette.textMain, fontSize = 15.sp, fontWeight = FontWeight.ExtraBold)
+                if (!tag.isNullOrEmpty()) {
+                    Text(
+                        text = tag,
+                        color = Color(0xFF05070C),
+                        fontSize = 9.sp,
+                        fontWeight = FontWeight.ExtraBold,
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(999.dp))
+                            .background(accent)
+                            .padding(horizontal = 7.dp, vertical = 2.dp)
+                    )
+                }
+            }
+            Row(verticalAlignment = Alignment.Bottom) {
+                Text(priceTxt, color = accent, fontSize = 18.sp, fontWeight = FontWeight.ExtraBold, fontFamily = FontFamily.Monospace)
+                Text(" /mes", color = palette.textMuted, fontSize = 11.sp, modifier = Modifier.padding(bottom = 2.dp))
+            }
+        }
+        features.forEach { feat ->
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                Box(modifier = Modifier.size(5.dp).clip(CircleShape).background(accent))
+                Text(feat, color = palette.textSec, fontSize = 11.5.sp)
+            }
+        }
+        extraContent?.invoke()
+        Button(
+            onClick = onSelect,
+            enabled = actionEnabled,
+            modifier = Modifier.fillMaxWidth().height(38.dp),
+            shape = RoundedCornerShape(9.dp),
+            colors = ButtonDefaults.buttonColors(
+                containerColor = if (actionEnabled) accent else palette.card,
+                disabledContainerColor = palette.card
+            )
+        ) {
+            Text(
+                text = actionLabel,
+                color = if (actionEnabled) Color(0xFF05070C) else accent,
+                fontSize = 12.sp,
+                fontWeight = FontWeight.Bold
+            )
+        }
+    }
 }

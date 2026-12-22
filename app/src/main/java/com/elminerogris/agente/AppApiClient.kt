@@ -498,4 +498,57 @@ object AppApiClient {
             unauthorized = res.unauthorized
         )
     }
+
+    suspend fun activarPlan(
+        apiKey: String,
+        plan: String,
+        asics: Int,
+        meses: Int = 1
+    ): ApiResult<JSONObject> {
+        val payload = JSONObject()
+            .put("plan", plan)
+            .put("asics", asics)
+            .put("meses", meses)
+        val res = postJson("/api/plan/activar_plan", apiKey, payload)
+        return ApiResult(
+            ok = res.ok,
+            data = res.data,
+            errorMsg = res.errorMsg ?: res.data?.optString("msg"),
+            unauthorized = res.unauthorized
+        )
+    }
+
+    suspend fun canjearCupon(apiKey: String, codigo: String): ApiResult<String> {
+        val payload = JSONObject().put("codigo", codigo.trim())
+        val res = postJson("/api/plan/canjear_cupon", apiKey, payload)
+        return ApiResult(
+            ok = res.ok,
+            data = res.data?.optString("msg", "Cupón aplicado"),
+            errorMsg = res.errorMsg ?: res.data?.optString("msg"),
+            unauthorized = res.unauthorized
+        )
+    }
+
+    suspend fun crearPagoUsdt(apiKey: String, monto: Double, red: String): ApiResult<JSONObject> {
+        val payload = JSONObject()
+            .put("monto", monto)
+            .put("red", red)
+        val res = postJson("/api/pagos/crear_usdt", apiKey, payload)
+        return ApiResult(
+            ok = res.ok,
+            data = res.data,
+            errorMsg = res.errorMsg ?: res.data?.optString("msg"),
+            unauthorized = res.unauthorized
+        )
+    }
+
+    suspend fun consultarEstadoPagoUsdt(apiKey: String, orderId: String): ApiResult<JSONObject> {
+        val res = getJson("/api/pagos/estado/$orderId", apiKey)
+        return ApiResult(
+            ok = res.ok,
+            data = res.data,
+            errorMsg = res.errorMsg ?: res.data?.optString("msg"),
+            unauthorized = res.unauthorized
+        )
+    }
 }

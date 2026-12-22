@@ -1,12 +1,23 @@
 package com.elminerogris.agente
 
 import android.Manifest
+import android.annotation.SuppressLint
+import android.content.ContentValues
 import android.content.Context
 import android.content.pm.PackageManager
+import android.graphics.Bitmap
 import android.graphics.Paint
 import android.graphics.Typeface
 import android.location.Location
 import android.location.LocationManager
+import android.os.Build
+import android.os.Environment
+import android.provider.MediaStore
+import android.webkit.JavascriptInterface
+import android.webkit.WebChromeClient
+import android.webkit.WebSettings
+import android.webkit.WebView
+import android.webkit.WebViewClient
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
@@ -56,7 +67,9 @@ import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.viewinterop.AndroidView
 import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
 import androidx.core.content.ContextCompat
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -369,6 +382,8 @@ fun NativeChartCanvas(
     var zoomFactor by remember(rangoSeleccionado) { mutableStateOf(1f) }
     var panFraction by remember(rangoSeleccionado) { mutableStateOf(1f) }
     var selectedIndex by remember { mutableStateOf<Int?>(null) }
+    var selectedTouchY by remember { mutableStateOf<Float?>(null) }
+    var savingPhoto by remember { mutableStateOf(false) }
 
     val rangePoints = remember(puntos, rangoSeleccionado) {
         if (puntos.isEmpty()) {
@@ -376,7 +391,6 @@ fun NativeChartCanvas(
         } else {
             val maxTs = puntos.maxOf { it.ts }
             val spanSec = when (rangoSeleccionado) {
-                "1h" -> 3600L
                 "6h" -> 6L * 3600L
                 "24h" -> 24L * 3600L
                 "7d" -> 7L * 86400L
@@ -416,6 +430,7 @@ fun NativeChartCanvas(
 
     LaunchedEffect(rangoSeleccionado, rangePoints.size) {
         selectedIndex = null
+        selectedTouchY = null
     }
 
     val hrPos = visiblePoints.mapNotNull { if (it.hr > 0.0) it.hr else null }
@@ -1059,7 +1074,7 @@ fun NativeChartCanvas(
 
                     Box(modifier = Modifier.width(1.dp).height(15.dp).background(borderCol))
 
-                    listOf("1h", "6h", "24h", "7d", "30d").forEach { r ->
+                    listOf("6h", "24h", "7d", "30d").forEach { r ->
                         val active = r == rangoSeleccionado
                         Box(
                             modifier = Modifier
@@ -1081,6 +1096,68 @@ fun NativeChartCanvas(
                                 fontFamily = FontFamily.Monospace
                             )
                         }
+                    }
+
+                    Box(modifier = Modifier.width(1.dp).height(15.dp).background(borderCol))
+
+                    Box(
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(5.dp))
+                            .background(if (savingPhoto) climaColor.copy(alpha = 0.22f) else wellSoftBg)
+                            .border(1.dp, borderCol, RoundedCornerShape(5.dp))
+                            .combinedClickable(
+                                onClick = {
+                                    if (savingPhoto || visiblePoints.size < 2) {
+                                        if (visiblePoints.size < 2) onShowToast("Sin suficientes datos para capturar")
+                                        return@combinedClickable
+                                    }
+                                    scope.launch {
+                                        savingPhoto = true
+                                        val savedOk = saveTelemetryChartPhotoToGallery(
+                                            context = ctx,
+                                            points = visiblePoints,
+                                            weather = alignedWeather,
+                                            unidad = unidad,
+                                            rango = rangoSeleccionado,
+                                            minerIp = minerIp,
+                                            cityDisp = cityDisp,
+                                            isLightTheme = isLightTheme,
+                                            isHydro = isHydro,
+                                            corteTemp = corteTemp,
+                                            avgHr = avgHr,
+                                            peakTemp = peakTemp,
+                                            showHr = showHr,
+                                            showTemp = showTemp,
+                                            showTMin = showTMin,
+                                            showAmb = showAmb,
+                                            showClima = showClima,
+                                            showSens = showSens,
+                                            showErr = showErr,
+                                            fmtAxisTime = fmtAxisTime
+                                        )
+                                        savingPhoto = false
+                                        onShowToast(
+                                            if (savedOk) "Foto guardada en Galería (Pictures/MinerGris)"
+                                            else "No se pudo guardar la foto en el dispositivo"
+                                        )
+                                    }
+                                },
+                                onLongClick = {
+                                    activeChartTip = InfoTipData(
+                                        titulo = "Guardar Foto del Gráfico",
+                                        desc = "Exporta una imagen limpia (PNG) de la telemetría visible directamente a la galería del teléfono.",
+                                        rango = "Se guarda en Pictures/MinerGris"
+                                    )
+                                }
+                            )
+                            .padding(horizontal = 6.dp, vertical = 4.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        MgVectorIcon(
+                            icon = MgIconType.CAMERA,
+                            tint = if (savingPhoto) climaColor else textMain,
+                            size = 13.dp
+                        )
                     }
                 }
             }
@@ -1124,9 +1201,44 @@ fun NativeChartCanvas(
             val currentSpanTs by rememberUpdatedState(spanTs)
             val currentZoom by rememberUpdatedState(zoomFactor)
             val currentPan by rememberUpdatedState(panFraction)
+            val currentSelectedIndex by rememberUpdatedState(selectedIndex)
 
             var lastTapTimeMs by remember { mutableStateOf(0L) }
             var lastTapX by remember { mutableStateOf(0f) }
+            var lastTapY by remember { mutableStateOf(0f) }
+
+            val padTopPrePx = with(density) { 14.dp.toPx() }
+            val padBotPrePx = with(density) { 22.dp.toPx() }
+            val totalCanvasHPx = with(density) { 280.dp.toPx() }
+            val drawHPrePx = (totalCanvasHPx - padTopPrePx - padBotPrePx).coerceAtLeast(10f)
+            val focusThresholdPx = with(density) { 36.dp.toPx() }
+            val focusRes = remember(
+                inspected, inspectedWeather, selectedTouchY,
+                showHr, showTemp, showTMin, showAmb, showClima, showSens, showErr,
+                hrScaleMin, hrRange, tempScaleMin, tempScaleMax, errMax, drawHPrePx
+            ) {
+                detectFocusedChartSeries(
+                    touchY = selectedTouchY,
+                    padTop = padTopPrePx,
+                    drawH = drawHPrePx,
+                    pt = inspected,
+                    ws = inspectedWeather,
+                    showHr = showHr,
+                    showTemp = showTemp,
+                    showTMin = showTMin,
+                    showAmb = showAmb,
+                    showClima = showClima,
+                    showSens = showSens,
+                    showErr = showErr,
+                    hrScaleMin = hrScaleMin,
+                    hrRange = hrRange,
+                    tempScaleMin = tempScaleMin,
+                    tempScaleMax = tempScaleMax,
+                    errMax = errMax,
+                    thresholdPx = focusThresholdPx
+                )
+            }
+            val focusedSeriesId = focusRes?.first
 
             Box(
                 modifier = Modifier
@@ -1177,6 +1289,7 @@ fun NativeChartCanvas(
                                             zoomFactor = if (newZ <= 1.03f) 1f else newZ
                                             panFraction = nextPan
                                             selectedIndex = null
+                                            selectedTouchY = null
                                         }
                                         event.changes.forEach { if (it.positionChanged()) it.consume() }
                                     } else {
@@ -1188,20 +1301,25 @@ fun NativeChartCanvas(
                                         if (abs(totalDragX) > touchSlopPx || abs(totalDragY) > touchSlopPx) {
                                             movedPastSlop = true
                                         }
-                                        if (movedPastSlop && abs(totalDragX) > abs(totalDragY) * 0.8f) {
+                                        val inspectingNow = currentSelectedIndex != null
+                                        val axisHorizontal = abs(totalDragX) > abs(totalDragY) * 0.55f
+                                        if (movedPastSlop && (axisHorizontal || inspectingNow)) {
                                             val widthF = size.width.toFloat().coerceAtLeast(10f)
-                                            if (currentZoom > 1.05f) {
+                                            val heightF = size.height.toFloat().coerceAtLeast(10f)
+                                            if (currentZoom > 1.05f && axisHorizontal) {
                                                 // Con zoom activo: arrastrar 1 dedo hace paneo suave izquierda/derecha
                                                 val shift = -(dx / (widthF * currentZoom)) * 1.35f
                                                 panFraction = (currentPan + shift).coerceIn(0f, 1f)
                                                 selectedIndex = null
+                                                selectedTouchY = null
                                             } else {
-                                                // Sin zoom: arrastrar mueve el crosshair interactivo
+                                                // Crosshair interactivo en X e Y (sube/baja para apuntar a cada curva)
                                                 val frac = (ch.position.x / widthF).coerceIn(0f, 1f)
                                                 val pts = currentVisiblePoints
                                                 if (pts.size >= 2) {
                                                     val targetTs = currentMinTs + (frac * currentSpanTs).toLong()
                                                     selectedIndex = nearestIndexByTs(pts, targetTs)
+                                                    selectedTouchY = ch.position.y.coerceIn(0f, heightF)
                                                 }
                                             }
                                             ch.consume()
@@ -1213,6 +1331,7 @@ fun NativeChartCanvas(
                                 if (!movedPastSlop && maxPointers == 1) {
                                     val nowMs = System.currentTimeMillis()
                                     val widthF = size.width.toFloat().coerceAtLeast(10f)
+                                    val heightF = size.height.toFloat().coerceAtLeast(10f)
                                     val isDoubleTap = (nowMs - lastTapTimeMs) < 300L && abs(downX - lastTapX) < with(density) { 42.dp.toPx() }
                                     if (isDoubleTap) {
                                         if (currentZoom > 1.05f) {
@@ -1223,17 +1342,26 @@ fun NativeChartCanvas(
                                             panFraction = (downX / widthF).coerceIn(0f, 1f)
                                         }
                                         selectedIndex = null
+                                        selectedTouchY = null
                                         lastTapTimeMs = 0L
                                     } else {
-                                        lastTapTimeMs = nowMs
-                                        lastTapX = downX
                                         val pts = currentVisiblePoints
                                         if (pts.size >= 2) {
                                             val frac = (downX / widthF).coerceIn(0f, 1f)
                                             val targetTs = currentMinTs + (frac * currentSpanTs).toLong()
                                             val hit = nearestIndexByTs(pts, targetTs)
-                                            selectedIndex = if (selectedIndex == hit) null else hit
+                                            val sameVertical = abs(downY - lastTapY) < with(density) { 26.dp.toPx() }
+                                            if (currentSelectedIndex == hit && sameVertical) {
+                                                selectedIndex = null
+                                                selectedTouchY = null
+                                            } else {
+                                                selectedIndex = hit
+                                                selectedTouchY = downY.coerceIn(0f, heightF)
+                                            }
                                         }
+                                        lastTapTimeMs = nowMs
+                                        lastTapX = downX
+                                        lastTapY = downY
                                     }
                                 }
                             }
@@ -1663,6 +1791,42 @@ fun NativeChartCanvas(
                                 drawCircle(Color.White, radius = 1.8f, center = Offset(cx, cyS))
                             }
                         }
+                        // Indicador visual de flecha apuntando directo a la línea seleccionada en Y
+                        if (focusedSeriesId != null && focusRes != null) {
+                            val fy = focusRes.second.coerceIn(padTop + 4f, padTop + drawH - 4f)
+                            val fCol = when (focusedSeriesId) {
+                                "hr" -> hrColor
+                                "tmax" -> tempColor
+                                "tmin" -> tMinColor
+                                "amb" -> ambColor
+                                "clima" -> climaColor
+                                "sens" -> sensColor
+                                else -> errColor
+                            }
+                            drawLine(
+                                color = fCol.copy(alpha = 0.42f),
+                                start = Offset(0f, fy),
+                                end = Offset(w, fy),
+                                strokeWidth = 1.3f,
+                                pathEffect = dashEffect
+                            )
+                            drawCircle(fCol.copy(alpha = 0.34f), radius = 12f, center = Offset(cx, fy))
+                            drawCircle(fCol, radius = 6.2f, center = Offset(cx, fy))
+                            drawCircle(Color.White, radius = 2.6f, center = Offset(cx, fy))
+
+                            // Triángulo-flecha apuntando al punto de la línea enfocada
+                            val tipDir = if (cx > w * 0.55f) -1f else 1f
+                            val tipX = cx + tipDir * with(density) { 10.dp.toPx() }
+                            val tailX = cx + tipDir * with(density) { 21.dp.toPx() }
+                            val arrowHalfH = with(density) { 5.5.dp.toPx() }
+                            val ptr = Path().apply {
+                                moveTo(tipX, fy)
+                                lineTo(tailX, fy - arrowHalfH)
+                                lineTo(tailX, fy + arrowHalfH)
+                                close()
+                            }
+                            drawPath(ptr, fCol)
+                        }
                     }
                 }
 
@@ -1742,6 +1906,9 @@ fun NativeChartCanvas(
                         val refA = inspected.amb ?: inspectedWeather?.temp
                         if (refA != null && refA > -20) inspected.temp - refA else null
                     } else null
+                    val hasFocus = focusedSeriesId != null
+                    fun fRow(id: String) = focusedSeriesId == id
+                    fun dRow(id: String) = hasFocus && focusedSeriesId != id
                     Column(
                         modifier = Modifier
                             .align(if (placeLeft) Alignment.TopStart else Alignment.TopEnd)
@@ -1754,7 +1921,10 @@ fun NativeChartCanvas(
                             .clip(RoundedCornerShape(8.dp))
                             .background(if (isLightTheme) Color(0xF5FFFFFF) else Color(0xED0B0E17))
                             .border(1.dp, borderCol, RoundedCornerShape(8.dp))
-                            .clickable { selectedIndex = null }
+                            .clickable {
+                                selectedIndex = null
+                                selectedTouchY = null
+                            }
                             .padding(horizontal = 9.dp, vertical = 7.dp),
                         verticalArrangement = Arrangement.spacedBy(2.dp)
                     ) {
@@ -1779,9 +1949,9 @@ fun NativeChartCanvas(
                             }
                         }
                         if (inspected.hr <= 0.0) {
-                            ChartHudMetricRow(errColor, "Hashrate: 0 $unidad (Detenido)", errColor)
+                            ChartHudMetricRow(errColor, "Hashrate: 0 $unidad (Detenido)", errColor, fRow("hr"), dRow("hr"))
                             if (inspected.temp > 5) {
-                                ChartHudMetricRow(tempColor, "Temp Máx: ${inspected.temp}°C", tempColor)
+                                ChartHudMetricRow(tempColor, "Temp Máx: ${inspected.temp}°C", tempColor, fRow("tmax"), dRow("tmax"))
                             }
                             if (hasValidCadsTooltip && (inspected.temp > 5 || selectedIndex == visiblePoints.lastIndex)) {
                                 cadsTooltip.forEach { pl ->
@@ -1800,8 +1970,8 @@ fun NativeChartCanvas(
                                 }
                             }
                             inspectedWeather?.let { ws ->
-                                if (showSens) ChartHudMetricRow(sensColor, "Sensación: ${ws.sensacion}°C", sensColor)
-                                if (showClima) ChartHudMetricRow(climaColor, "Clima: ${ws.temp}°C", climaColor)
+                                if (showSens) ChartHudMetricRow(sensColor, "Sensación: ${ws.sensacion}°C", sensColor, fRow("sens"), dRow("sens"))
+                                if (showClima) ChartHudMetricRow(climaColor, "Clima: ${ws.temp}°C", climaColor, fRow("clima"), dRow("clima"))
                             }
                             Text(
                                 text = "⚠️ Encendido sin minar",
@@ -1815,10 +1985,10 @@ fun NativeChartCanvas(
                                     .padding(horizontal = 6.dp, vertical = 2.dp)
                             )
                         } else {
-                            ChartHudMetricRow(hrColor, "${String.format(Locale.US, "%.2f", inspected.hr)} $unidad", Color(0xFF60A5FA))
+                            ChartHudMetricRow(hrColor, "${String.format(Locale.US, "%.2f", inspected.hr)} $unidad", Color(0xFF60A5FA), fRow("hr"), dRow("hr"))
                             if (inspected.temp > 5 || hasValidCadsTooltip) {
                                 if (inspected.temp > 5) {
-                                    ChartHudMetricRow(tempColor, "Temp Máx: ${inspected.temp}°C", tempColor)
+                                    ChartHudMetricRow(tempColor, "Temp Máx: ${inspected.temp}°C", tempColor, fRow("tmax"), dRow("tmax"))
                                 }
                                 cadsTooltip.forEach { pl ->
                                     val tcTxt = if (pl.tempChip in 1..149) "${pl.tempChip}°C" else "--"
@@ -1836,17 +2006,17 @@ fun NativeChartCanvas(
                                 }
                             }
                             inspected.tempMin?.takeIf { it > 10 }?.let { tm ->
-                                ChartHudMetricRow(tMinColor, "${if (isHydro) "Agua Salida" else "Temp Mín (PCB)"}: ${tm}°C", tMinColor)
+                                ChartHudMetricRow(tMinColor, "${if (isHydro) "Agua Salida" else "Temp Mín (PCB)"}: ${tm}°C", tMinColor, fRow("tmin"), dRow("tmin"))
                             }
                             inspected.amb?.takeIf { it > 0 }?.let { am ->
-                                ChartHudMetricRow(ambColor, "${if (isHydro) "Agua Entrada" else "Entrada/Amb"}: ${am}°C", ambColor)
+                                ChartHudMetricRow(ambColor, "${if (isHydro) "Agua Entrada" else "Entrada/Amb"}: ${am}°C", ambColor, fRow("amb"), dRow("amb"))
                             }
                             inspectedWeather?.let { ws ->
-                                if (showSens) ChartHudMetricRow(sensColor, "Sensación: ${ws.sensacion}°C", sensColor)
-                                if (showClima) ChartHudMetricRow(climaColor, "Clima: ${ws.temp}°C", climaColor)
+                                if (showSens) ChartHudMetricRow(sensColor, "Sensación: ${ws.sensacion}°C", sensColor, fRow("sens"), dRow("sens"))
+                                if (showClima) ChartHudMetricRow(climaColor, "Clima: ${ws.temp}°C", climaColor, fRow("clima"), dRow("clima"))
                             }
                             val perSec = if (stepSec > 0) String.format(Locale.US, "%.2f", inspected.err.toDouble() / stepSec.toDouble()) else "0.00"
-                            ChartHudMetricRow(errColor, "Errores HW: ${inspected.err} ($perSec/s)", errColor)
+                            ChartHudMetricRow(errColor, "Errores HW: ${inspected.err} ($perSec/s)", errColor, fRow("err"), dRow("err"))
                         }
                     }
                 }
@@ -1912,8 +2082,9 @@ private fun WebStyleLegendPill(
     }
 }
 
+@SuppressLint("SetJavaScriptEnabled")
 @Composable
-private fun FarmLocationModalDialog(
+fun FarmLocationModalDialog(
     initialCity: String,
     initialLat: Double,
     initialLon: Double,
@@ -1928,25 +2099,34 @@ private fun FarmLocationModalDialog(
     onError: (String) -> Unit
 ) {
     val scope = rememberCoroutineScope()
+    val safeLat = if (abs(initialLat) > 0.001) initialLat else -17.7833
+    val safeLon = if (abs(initialLon) > 0.001) initialLon else -63.1821
     var searchTxt by remember { mutableStateOf(initialCity) }
     var searching by remember { mutableStateOf(false) }
     var saving by remember { mutableStateOf(false) }
+    var mapLayer by remember { mutableStateOf("satelite") }
     var results by remember { mutableStateOf<List<GeoSearchResult>>(emptyList()) }
-    var selectedLat by remember { mutableStateOf(initialLat) }
-    var selectedLon by remember { mutableStateOf(initialLon) }
-    var selectedCity by remember { mutableStateOf(initialCity) }
+    var selectedLat by remember { mutableStateOf(safeLat) }
+    var selectedLon by remember { mutableStateOf(safeLon) }
+    var selectedCity by remember { mutableStateOf(initialCity.ifEmpty { "Santa Cruz de la Sierra" }) }
     var selectedCountry by remember { mutableStateOf("") }
-    var statusMsg by remember { mutableStateOf("") }
+    var statusMsg by remember { mutableStateOf("Toca el mapa de Google o arrastra el pin") }
+    var webMapView by remember { mutableStateOf<WebView?>(null) }
 
-    Dialog(onDismissRequest = onDismiss) {
+    Dialog(
+        onDismissRequest = onDismiss,
+        properties = DialogProperties(usePlatformDefaultWidth = false)
+    ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .clip(RoundedCornerShape(14.dp))
+                .padding(horizontal = 14.dp)
+                .widthIn(max = 500.dp)
+                .clip(RoundedCornerShape(16.dp))
                 .background(palette.card)
-                .border(1.dp, palette.border, RoundedCornerShape(14.dp))
+                .border(1.dp, palette.border, RoundedCornerShape(16.dp))
                 .padding(14.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp)
+            verticalArrangement = Arrangement.spacedBy(9.dp)
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -1955,101 +2135,88 @@ private fun FarmLocationModalDialog(
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(7.dp)) {
                     MgVectorIcon(icon = MgIconType.LOCATION, tint = palette.cyan, size = 16.dp)
-                    Text("Ubicación de la Granja", color = palette.textMain, fontSize = 14.5.sp, fontWeight = FontWeight.Bold)
+                    Text("Mapa GPS de la Granja", color = palette.textMain, fontSize = 15.sp, fontWeight = FontWeight.Bold)
                 }
                 Text(
                     text = "✕",
                     color = palette.textMuted,
-                    fontSize = 15.sp,
+                    fontSize = 16.sp,
                     modifier = Modifier.clickable { onDismiss() }.padding(4.dp)
                 )
             }
 
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clip(RoundedCornerShape(8.dp))
-                    .background(palette.blue.copy(alpha = 0.10f))
-                    .border(1.dp, palette.blue.copy(alpha = 0.30f), RoundedCornerShape(8.dp))
-                    .padding(9.dp),
-                verticalArrangement = Arrangement.spacedBy(3.dp)
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                verticalAlignment = Alignment.CenterVertically
             ) {
-                Text("Actualización de toda la granja:", color = palette.cyan, fontSize = 11.sp, fontWeight = FontWeight.Bold)
-                Text(
-                    text = "Sincroniza el clima exterior, hora local y protecciones térmicas para todos los mineros de esta sede.",
-                    color = palette.textSec,
-                    fontSize = 10.5.sp,
-                    lineHeight = 14.sp
+                ProInputField(
+                    value = searchTxt,
+                    onValueChange = { searchTxt = it },
+                    placeholder = "Buscar ciudad o dirección...",
+                    palette = palette,
+                    modifier = Modifier.weight(1f)
                 )
-            }
-
-            ProInputField(
-                value = searchTxt,
-                onValueChange = { searchTxt = it },
-                placeholder = "Ej: Santa Cruz, Miami, Asunción...",
-                palette = palette
-            )
-
-            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Button(
-                    onClick = {
-                        if (searchTxt.trim().length < 2 || searching) return@Button
-                        scope.launch {
-                            searching = true
-                            statusMsg = "Buscando ciudades..."
-                            results = searchCitiesOpenMeteo(searchTxt)
-                            searching = false
-                            statusMsg = if (results.isEmpty()) "Sin resultados para '${searchTxt.trim()}'" else ""
-                        }
-                    },
-                    modifier = Modifier.weight(1f).height(38.dp),
-                    shape = RoundedCornerShape(8.dp),
-                    colors = ButtonDefaults.buttonColors(containerColor = palette.blue)
+                Box(
+                    modifier = Modifier
+                        .size(38.dp)
+                        .clip(RoundedCornerShape(9.dp))
+                        .background(palette.blue)
+                        .clickable {
+                            if (searchTxt.trim().length < 2 || searching) return@clickable
+                            scope.launch {
+                                searching = true
+                                statusMsg = "Buscando en el mapa..."
+                                results = searchCitiesOpenMeteo(searchTxt)
+                                searching = false
+                                if (results.isEmpty()) statusMsg = "Sin resultados para '${searchTxt.trim()}'"
+                                else statusMsg = "Selecciona una ciudad o toca el mapa"
+                            }
+                        },
+                    contentAlignment = Alignment.Center
                 ) {
-                    MgVectorIcon(icon = MgIconType.SEARCH, tint = Color.White, size = 13.dp)
-                    Spacer(modifier = Modifier.width(5.dp))
-                    Text(if (searching) "Buscando..." else "Buscar", color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                    MgVectorIcon(icon = MgIconType.SEARCH, tint = Color.White, size = 16.dp)
                 }
-
-                OutlinedButton(
-                    onClick = {
-                        scope.launch {
-                            val coords = readPhoneBestLocation(context)
-                            if (coords == null) {
-                                statusMsg = "Activa el permiso de ubicación en tu teléfono"
-                            } else {
-                                selectedLat = coords.first
-                                selectedLon = coords.second
-                                val rev = reverseGeocodeCity(coords.first, coords.second)
-                                if (rev != null) {
-                                    selectedCity = rev.first
-                                    selectedCountry = rev.second
-                                    searchTxt = rev.first
+                Row(
+                    modifier = Modifier
+                        .height(38.dp)
+                        .clip(RoundedCornerShape(9.dp))
+                        .background(palette.well)
+                        .border(1.dp, palette.cyan.copy(alpha = 0.45f), RoundedCornerShape(9.dp))
+                        .clickable {
+                            scope.launch {
+                                val coords = readPhoneBestLocation(context)
+                                if (coords == null) {
+                                    statusMsg = "Activa permiso GPS o toca directo en el mapa"
+                                } else {
+                                    selectedLat = coords.first
+                                    selectedLon = coords.second
+                                    webMapView?.evaluateJavascript("window.moverPin(${coords.first}, ${coords.second}, 15);", null)
+                                    val rev = reverseGeocodeCity(coords.first, coords.second)
+                                    if (rev != null) {
+                                        selectedCity = rev.first
+                                        selectedCountry = rev.second
+                                        searchTxt = rev.first
+                                    }
+                                    statusMsg = "GPS del teléfono detectado"
+                                    results = emptyList()
                                 }
-                                statusMsg = "GPS del teléfono detectado"
-                                results = emptyList()
                             }
                         }
-                    },
-                    modifier = Modifier.weight(1f).height(38.dp),
-                    shape = RoundedCornerShape(8.dp),
-                    contentPadding = PaddingValues(horizontal = 8.dp)
+                        .padding(horizontal = 9.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
                     MgVectorIcon(icon = MgIconType.LOCATION, tint = palette.cyan, size = 13.dp)
-                    Spacer(modifier = Modifier.width(5.dp))
-                    Text("Mi GPS", color = palette.cyan, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                    Text("Mi GPS", color = palette.cyan, fontSize = 11.sp, fontWeight = FontWeight.Bold)
                 }
-            }
-
-            if (statusMsg.isNotEmpty()) {
-                Text(statusMsg, color = palette.textSec, fontSize = 11.sp)
             }
 
             if (results.isNotEmpty()) {
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .heightIn(max = 155.dp)
+                        .heightIn(max = 120.dp)
                         .clip(RoundedCornerShape(8.dp))
                         .background(palette.well)
                         .border(1.dp, palette.borderSubtle, RoundedCornerShape(8.dp))
@@ -2066,19 +2233,21 @@ private fun FarmLocationModalDialog(
                                     selectedCountry = item.country
                                     searchTxt = item.name
                                     results = emptyList()
-                                    statusMsg = ""
+                                    statusMsg = "${item.name}, ${item.country}"
+                                    webMapView?.evaluateJavascript("window.moverPin(${item.lat}, ${item.lon}, 13);", null)
                                 }
-                                .padding(horizontal = 10.dp, vertical = 8.dp),
+                                .padding(horizontal = 10.dp, vertical = 7.dp),
                             horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Column(modifier = Modifier.weight(1f)) {
-                                Text(item.name, color = palette.textMain, fontSize = 12.sp, fontWeight = FontWeight.Bold)
-                                val regionTxt = listOf(item.admin1, item.country).filter { it.isNotEmpty() }.joinToString(", ")
-                                if (regionTxt.isNotEmpty()) {
-                                    Text(regionTxt, color = palette.textMuted, fontSize = 10.5.sp)
-                                }
-                            }
+                            Text(
+                                text = listOf(item.name, item.admin1, item.country).filter { it.isNotEmpty() }.joinToString(", "),
+                                color = palette.textMain,
+                                fontSize = 11.5.sp,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.weight(1f)
+                            )
                             Text(
                                 text = "${String.format(Locale.US, "%.2f", item.lat)}, ${String.format(Locale.US, "%.2f", item.lon)}",
                                 color = palette.cyan,
@@ -2090,19 +2259,95 @@ private fun FarmLocationModalDialog(
                 }
             }
 
-            // Caja resumen de ubicación seleccionada
+            // Mapa interactivo Google Maps (Satélite Híbrido / Mapa Calles)
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(255.dp)
+                    .clip(RoundedCornerShape(12.dp))
+                    .background(palette.wellDeep)
+                    .border(1.dp, palette.border, RoundedCornerShape(12.dp))
+            ) {
+                AndroidView(
+                    factory = { ctxWv ->
+                        WebView(ctxWv).apply {
+                            webChromeClient = WebChromeClient()
+                            webViewClient = WebViewClient()
+                            settings.javaScriptEnabled = true
+                            settings.domStorageEnabled = true
+                            settings.mixedContentMode = WebSettings.MIXED_CONTENT_COMPATIBILITY_MODE
+                            settings.userAgentString = "Mozilla/5.0 (Linux; Android 13) AppleWebKit/537.36 Chrome/120.0.0.0 Mobile Safari/537.36"
+                            addJavascriptInterface(object {
+                                @JavascriptInterface
+                                fun onMapPick(latVal: Double, lonVal: Double) {
+                                    scope.launch {
+                                        selectedLat = latVal
+                                        selectedLon = lonVal
+                                        statusMsg = "Detectando ciudad..."
+                                        val rev = reverseGeocodeCity(latVal, lonVal)
+                                        if (rev != null) {
+                                            selectedCity = rev.first
+                                            selectedCountry = rev.second
+                                            searchTxt = rev.first
+                                            statusMsg = "${rev.first}, ${rev.second}"
+                                        } else {
+                                            statusMsg = "${String.format(Locale.US, "%.4f", latVal)}, ${String.format(Locale.US, "%.4f", lonVal)}"
+                                        }
+                                    }
+                                }
+                            }, "AndroidMapBridge")
+
+                            val htmlMapa = buildGoogleMapsLeafletHtml(safeLat, safeLon)
+                            loadDataWithBaseURL("https://elminerogris.com/", htmlMapa, "text/html", "UTF-8", null)
+                            webMapView = this
+                        }
+                    },
+                    modifier = Modifier.fillMaxSize()
+                )
+
+                // Conmutador Satélite / Mapa Google arriba a la derecha
+                Row(
+                    modifier = Modifier
+                        .align(Alignment.TopEnd)
+                        .padding(8.dp)
+                        .clip(RoundedCornerShape(8.dp))
+                        .background(Color(0xD90A0E17))
+                        .border(1.dp, Color(0x4D38BDF8), RoundedCornerShape(8.dp))
+                        .padding(2.dp),
+                    horizontalArrangement = Arrangement.spacedBy(2.dp)
+                ) {
+                    listOf("satelite" to "Satélite", "mapa" to "Mapa").forEach { (id, lbl) ->
+                        val active = mapLayer == id
+                        Text(
+                            text = lbl,
+                            color = if (active) Color(0xFF05070C) else Color(0xFFE2E8F0),
+                            fontSize = 10.sp,
+                            fontWeight = FontWeight.Bold,
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(6.dp))
+                                .background(if (active) palette.cyan else Color.Transparent)
+                                .clickable {
+                                    mapLayer = id
+                                    webMapView?.evaluateJavascript("window.cambiarCapa('$id');", null)
+                                }
+                                .padding(horizontal = 8.dp, vertical = 4.dp)
+                        )
+                    }
+                }
+            }
+
+            // Solo resumen limpio de la ubicación seleccionada
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clip(RoundedCornerShape(8.dp))
+                    .clip(RoundedCornerShape(9.dp))
                     .background(palette.well)
-                    .border(1.dp, palette.border, RoundedCornerShape(8.dp))
+                    .border(1.dp, palette.borderSubtle, RoundedCornerShape(9.dp))
                     .padding(horizontal = 10.dp, vertical = 8.dp),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Column(modifier = Modifier.weight(1f)) {
-                    Text("Ubicación seleccionada:", color = palette.textMuted, fontSize = 10.sp)
                     Text(
                         text = if (selectedCountry.isNotEmpty()) "$selectedCity, $selectedCountry" else selectedCity,
                         color = palette.cyan,
@@ -2111,6 +2356,7 @@ private fun FarmLocationModalDialog(
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
+                    Text(statusMsg, color = palette.textMuted, fontSize = 10.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
                 Text(
                     text = "${String.format(Locale.US, "%.4f", selectedLat)}, ${String.format(Locale.US, "%.4f", selectedLon)}",
@@ -2132,7 +2378,7 @@ private fun FarmLocationModalDialog(
                     onClick = {
                         if (saving) return@Button
                         if (apiKey.isEmpty()) {
-                            onSaved(selectedLat, selectedLon, selectedCity, "Ubicación actualizada localmente")
+                            onSaved(selectedLat, selectedLon, selectedCity, "Ubicación actualizada")
                             return@Button
                         }
                         scope.launch {
@@ -2150,8 +2396,7 @@ private fun FarmLocationModalDialog(
                             saving = false
                             if (res.ok) {
                                 val nomSede = res.data?.optString("nombre_sede", "Granja") ?: "Granja"
-                                val cant = res.data?.optInt("mineros_afectados", 1) ?: 1
-                                onSaved(selectedLat, selectedLon, selectedCity, "$nomSede: $selectedCity guardado ($cant mineros)")
+                                onSaved(selectedLat, selectedLon, selectedCity, "$nomSede: $selectedCity guardado")
                             } else {
                                 onError(res.errorMsg ?: "Error guardando ubicación GPS")
                             }
@@ -2166,7 +2411,7 @@ private fun FarmLocationModalDialog(
                     MgVectorIcon(icon = MgIconType.LOCATION, tint = Color.White, size = 13.dp)
                     Spacer(modifier = Modifier.width(5.dp))
                     Text(
-                        text = if (saving) "Guardando..." else "Guardar para Granja",
+                        text = if (saving) "Guardando..." else "Guardar Ubicación",
                         color = Color.White,
                         fontSize = 11.5.sp,
                         fontWeight = FontWeight.Bold,
@@ -2179,16 +2424,59 @@ private fun FarmLocationModalDialog(
 }
 
 @Composable
-private fun ChartHudMetricRow(dotColor: Color, label: String, textColor: Color) {
-    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-        Box(modifier = Modifier.size(6.dp).clip(CircleShape).background(dotColor))
-        Text(
-            text = label,
-            color = textColor,
-            fontSize = 10.sp,
-            fontWeight = FontWeight.SemiBold,
-            fontFamily = FontFamily.Monospace
-        )
+private fun ChartHudMetricRow(
+    dotColor: Color,
+    label: String,
+    textColor: Color,
+    focused: Boolean = false,
+    dimmed: Boolean = false
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .then(
+                if (focused) {
+                    Modifier
+                        .clip(RoundedCornerShape(4.dp))
+                        .background(dotColor.copy(alpha = 0.16f))
+                        .padding(horizontal = 4.dp, vertical = 1.dp)
+                } else {
+                    Modifier
+                }
+            ),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.SpaceBetween
+    ) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(5.dp),
+            modifier = Modifier.weight(1f, fill = false)
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(if (focused) 7.dp else 6.dp)
+                    .clip(CircleShape)
+                    .background(if (dimmed) dotColor.copy(alpha = 0.45f) else dotColor)
+            )
+            Text(
+                text = label,
+                color = if (dimmed) textColor.copy(alpha = 0.52f) else textColor,
+                fontSize = 10.sp,
+                fontWeight = if (focused) FontWeight.ExtraBold else FontWeight.SemiBold,
+                fontFamily = FontFamily.Monospace,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+        }
+        if (focused) {
+            Spacer(modifier = Modifier.width(6.dp))
+            Text(
+                text = "◀",
+                color = dotColor,
+                fontSize = 10.sp,
+                fontWeight = FontWeight.ExtraBold
+            )
+        }
     }
 }
 
@@ -2302,5 +2590,300 @@ private fun ChartStatInline(
             maxLines = 1,
             softWrap = false
         )
+    }
+}
+
+private fun detectFocusedChartSeries(
+    touchY: Float?,
+    padTop: Float,
+    drawH: Float,
+    pt: GrafPunto?,
+    ws: WeatherSample?,
+    showHr: Boolean,
+    showTemp: Boolean,
+    showTMin: Boolean,
+    showAmb: Boolean,
+    showClima: Boolean,
+    showSens: Boolean,
+    showErr: Boolean,
+    hrScaleMin: Double,
+    hrRange: Double,
+    tempScaleMin: Float,
+    tempScaleMax: Float,
+    errMax: Float,
+    thresholdPx: Float
+): Pair<String, Float>? {
+    if (touchY == null || pt == null) return null
+    fun yHr(v: Double): Float {
+        val norm = ((v - hrScaleMin) / hrRange).toFloat().coerceIn(0f, 1f)
+        return padTop + drawH - (norm * drawH)
+    }
+    fun yTmp(v: Int): Float {
+        val norm = ((v.toFloat() - tempScaleMin) / (tempScaleMax - tempScaleMin)).coerceIn(0f, 1f)
+        return padTop + drawH - (norm * drawH)
+    }
+    val bottomY = padTop + drawH
+    if (showErr && pt.err > 0) {
+        val barH = ((pt.err.toFloat() / errMax) * (drawH * 0.28f)).coerceAtLeast(18f)
+        if (touchY >= (bottomY - barH - 10f) && touchY <= bottomY + 6f) {
+            return "err" to (bottomY - barH * 0.5f)
+        }
+    }
+    val candidates = mutableListOf<Pair<String, Float>>()
+    if (showHr && pt.hr > 0.0) candidates.add("hr" to yHr(pt.hr))
+    if (showTemp && pt.temp > 5) candidates.add("tmax" to yTmp(pt.temp))
+    if (showTMin && (pt.tempMin ?: 0) > 10) candidates.add("tmin" to yTmp(pt.tempMin!!))
+    if (showAmb && (pt.amb ?: 0) > 0) candidates.add("amb" to yTmp(pt.amb!!))
+    if (showClima && ws != null) candidates.add("clima" to yTmp(ws.temp))
+    if (showSens && ws != null) candidates.add("sens" to yTmp(ws.sensacion))
+
+    var best: Pair<String, Float>? = null
+    var bestDist = Float.MAX_VALUE
+    for ((id, sy) in candidates) {
+        val d = abs(sy - touchY)
+        if (d <= thresholdPx && d < bestDist) {
+            bestDist = d
+            best = id to sy
+        }
+    }
+    return best
+}
+
+private fun buildGoogleMapsLeafletHtml(lat: Double, lon: Double): String {
+    val latStr = String.format(Locale.US, "%.6f", lat)
+    val lonStr = String.format(Locale.US, "%.6f", lon)
+    return """
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no" />
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<style>
+  html,body,#map { margin:0; padding:0; width:100%; height:100%; background:#080b12; overflow:hidden; }
+  .leaflet-control-attribution { font-size:9px !important; opacity:0.65; }
+</style>
+</head>
+<body>
+<div id="map"></div>
+<script>
+  var latIni = $latStr;
+  var lonIni = $lonStr;
+  var map = L.map('map', { zoomControl: true }).setView([latIni, lonIni], 13);
+  var layerSat = L.tileLayer('https://mt0.google.com/vt/lyrs=y&hl=es&x={x}&y={y}&z={z}', { maxZoom: 20, attribution: 'Google' });
+  var layerCalle = L.tileLayer('https://mt0.google.com/vt/lyrs=m&hl=es&x={x}&y={y}&z={z}', { maxZoom: 20, attribution: 'Google' });
+  layerSat.addTo(map);
+  var pin = L.marker([latIni, lonIni], { draggable: true }).addTo(map);
+  function emitPick(la, lo) {
+    if (window.AndroidMapBridge && window.AndroidMapBridge.onMapPick) {
+      window.AndroidMapBridge.onMapPick(la, lo);
+    }
+  }
+  pin.on('dragend', function() {
+    var p = pin.getLatLng();
+    emitPick(p.lat, p.lng);
+  });
+  map.on('click', function(ev) {
+    pin.setLatLng(ev.latlng);
+    map.panTo(ev.latlng);
+    emitPick(ev.latlng.lat, ev.latlng.lng);
+  });
+  window.moverPin = function(la, lo, z) {
+    pin.setLatLng([la, lo]);
+    map.setView([la, lo], z || 14);
+  };
+  window.cambiarCapa = function(m) {
+    if (m === 'satelite') {
+      if (map.hasLayer(layerCalle)) map.removeLayer(layerCalle);
+      if (!map.hasLayer(layerSat)) layerSat.addTo(map);
+    } else {
+      if (map.hasLayer(layerSat)) map.removeLayer(layerSat);
+      if (!map.hasLayer(layerCalle)) layerCalle.addTo(map);
+    }
+  };
+</script>
+</body>
+</html>
+""".trimIndent()
+}
+
+private suspend fun saveTelemetryChartPhotoToGallery(
+    context: Context,
+    points: List<GrafPunto>,
+    weather: List<WeatherSample?>,
+    unidad: String,
+    rango: String,
+    minerIp: String,
+    cityDisp: String,
+    isLightTheme: Boolean,
+    isHydro: Boolean,
+    corteTemp: Int,
+    avgHr: Double,
+    peakTemp: Int,
+    showHr: Boolean,
+    showTemp: Boolean,
+    showTMin: Boolean,
+    showAmb: Boolean,
+    showClima: Boolean,
+    showSens: Boolean,
+    showErr: Boolean,
+    fmtAxisTime: SimpleDateFormat
+): Boolean = withContext(Dispatchers.IO) {
+    try {
+        if (points.size < 2) return@withContext false
+        val w = 1440
+        val h = 840
+        val bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
+        val c = android.graphics.Canvas(bmp)
+        c.drawColor(if (isLightTheme) 0xFFF8FAFC.toInt() else 0xFF06080F.toInt())
+
+        val padL = 86f
+        val padR = 86f
+        val padT = 110f
+        val padB = 96f
+        val chartW = (w - padL - padR)
+        val chartH = (h - padT - padB)
+
+        val textMainCol = if (isLightTheme) 0xFF0F172A.toInt() else 0xFFF8FAFC.toInt()
+        val textMutedCol = if (isLightTheme) 0xFF64748B.toInt() else 0xFF94A3B8.toInt()
+        val gridPaint = Paint().apply {
+            color = if (isLightTheme) 0x220F172A else 0x22FFFFFF
+            strokeWidth = 1.5f
+        }
+        val titlePaint = Paint().apply {
+            isAntiAlias = true
+            textSize = 34f
+            color = textMainCol
+            typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
+        }
+        val subPaint = Paint().apply {
+            isAntiAlias = true
+            textSize = 21f
+            color = textMutedCol
+            typeface = Typeface.MONOSPACE
+        }
+        c.drawText("El Minero Gris · Telemetría ${minerIp.ifEmpty { "ASIC" }} ($rango)", 44f, 52f, titlePaint)
+        c.drawText(
+            "Prom: ${String.format(Locale.US, "%.2f", avgHr)} $unidad  |  Temp Máx: ${peakTemp}°C  |  $cityDisp",
+            44f,
+            84f,
+            subPaint
+        )
+
+        val minTs = points.first().ts
+        val maxTs = max(minTs + 60L, points.last().ts)
+        val spanTs = (maxTs - minTs).toFloat().coerceAtLeast(1f)
+        val maxHr = (points.maxOf { it.hr } * 1.12).coerceAtLeast(2.0)
+        val maxTemp = if ((points.maxOfOrNull { it.temp } ?: 80) > 95) 110f else 100f
+        val errMax = (points.maxOfOrNull { it.err } ?: 0).coerceAtLeast(6).toFloat()
+
+        fun xP(ts: Long) = padL + (((ts - minTs).toFloat() / spanTs).coerceIn(0f, 1f) * chartW)
+        fun yHrP(hr: Double) = padT + chartH - ((hr / maxHr).toFloat().coerceIn(0f, 1f) * chartH)
+        fun yTmpP(t: Int) = padT + chartH - ((t.toFloat() / maxTemp).coerceIn(0f, 1f) * chartH)
+
+        val lblPaintL = Paint(subPaint).apply { color = 0xFF60A5FA.toInt(); textAlign = Paint.Align.RIGHT; textSize = 18f }
+        val lblPaintR = Paint(subPaint).apply { color = 0xFFFFB300.toInt(); textAlign = Paint.Align.LEFT; textSize = 18f }
+        for (i in 0..5) {
+            val f = i / 5f
+            val y = padT + chartH - f * chartH
+            c.drawLine(padL, y, w - padR, y, gridPaint)
+            if (showHr) c.drawText(String.format(Locale.US, "%.0f", f * maxHr), padL - 10f, y + 6f, lblPaintL)
+            if (showTemp) c.drawText("${(f * maxTemp).roundToInt()}°", w - padR + 10f, y + 6f, lblPaintR)
+        }
+
+        if (showErr) {
+            val errP = Paint().apply { color = 0x99FF5252.toInt(); style = Paint.Style.FILL }
+            val bw = max(4f, chartW / points.size.toFloat() * 0.4f).coerceAtMost(10f)
+            points.forEach { pt ->
+                if (pt.err > 0) {
+                    val x = xP(pt.ts)
+                    val bh = ((pt.err.toFloat() / errMax) * (chartH * 0.25f)).coerceAtLeast(4f)
+                    c.drawRect(x - bw / 2f, padT + chartH - bh, x + bw / 2f, padT + chartH, errP)
+                }
+            }
+        }
+
+        fun drawNativeCurve(colHex: Int, widthPx: Float, getter: (Int) -> Float?) {
+            val p = android.graphics.Path()
+            val lp = Paint().apply {
+                isAntiAlias = true
+                color = colHex
+                strokeWidth = widthPx
+                style = Paint.Style.STROKE
+                strokeCap = Paint.Cap.ROUND
+                strokeJoin = Paint.Join.ROUND
+            }
+            var open = false
+            for (idx in points.indices) {
+                val yv = getter(idx)
+                if (yv == null) {
+                    open = false
+                    continue
+                }
+                val xv = xP(points[idx].ts)
+                if (!open) {
+                    p.moveTo(xv, yv)
+                    open = true
+                } else {
+                    p.lineTo(xv, yv)
+                }
+            }
+            c.drawPath(p, lp)
+        }
+
+        if (showHr) drawNativeCurve(0xFF3366FF.toInt(), 4.2f) { i -> yHrP(points[i].hr) }
+        if (showTemp) drawNativeCurve(0xFFFFB300.toInt(), 3.6f) { i -> points[i].temp.takeIf { it > 5 }?.let(::yTmpP) }
+        if (showTMin) drawNativeCurve(0xFFFB923C.toInt(), 3.0f) { i -> points[i].tempMin?.takeIf { it > 10 }?.let(::yTmpP) }
+        if (showAmb) drawNativeCurve(0xFF00E676.toInt(), 3.0f) { i -> points[i].amb?.takeIf { it > 0 }?.let(::yTmpP) }
+        if (showClima && weather.size == points.size) drawNativeCurve(0xFF38BDF8.toInt(), 2.8f) { i -> weather[i]?.temp?.let(::yTmpP) }
+        if (showSens && weather.size == points.size) drawNativeCurve(0xFFC084FC.toInt(), 2.8f) { i -> weather[i]?.sensacion?.let(::yTmpP) }
+
+        if ((showTemp || showTMin) && corteTemp in 45..105) {
+            val yCut = yTmpP(corteTemp)
+            val cutP = Paint().apply {
+                color = 0xAAFF5252.toInt()
+                strokeWidth = 2f
+                pathEffect = android.graphics.DashPathEffect(floatArrayOf(12f, 8f), 0f)
+            }
+            c.drawLine(padL, yCut, w - padR, yCut, cutP)
+            val cutTxtP = Paint(subPaint).apply { color = 0xFFFCA5A5.toInt(); textAlign = Paint.Align.RIGHT; textSize = 18f }
+            c.drawText(if (isHydro) "Límite Hydro ${corteTemp}°C" else "Límite ${corteTemp}°C", w - padR - 8f, yCut - 8f, cutTxtP)
+        }
+
+        val timeP = Paint(subPaint).apply { textAlign = Paint.Align.CENTER; textSize = 19f }
+        for (i in 0..4) {
+            val f = i / 4f
+            val tsTick = minTs + (f * spanTs).toLong()
+            c.drawText(fmtAxisTime.format(Date(tsTick * 1000L)), padL + f * chartW, h - 42f, timeP)
+        }
+
+        val cleanIp = minerIp.replace("[^0-9A-Za-z._-]".toRegex(), "_").ifEmpty { "miner" }
+        val fileName = "MinerGris_${cleanIp}_${rango}_${System.currentTimeMillis() / 1000}.png"
+        val resolver = context.contentResolver
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            val cv = ContentValues().apply {
+                put(MediaStore.Images.Media.DISPLAY_NAME, fileName)
+                put(MediaStore.Images.Media.MIME_TYPE, "image/png")
+                put(MediaStore.Images.Media.RELATIVE_PATH, "${Environment.DIRECTORY_PICTURES}/MinerGris")
+                put(MediaStore.Images.Media.IS_PENDING, 1)
+            }
+            val uri = resolver.insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, cv) ?: return@withContext false
+            resolver.openOutputStream(uri)?.use { out ->
+                bmp.compress(Bitmap.CompressFormat.PNG, 100, out)
+            }
+            cv.clear()
+            cv.put(MediaStore.Images.Media.IS_PENDING, 0)
+            resolver.update(uri, cv, null, null)
+            true
+        } else {
+            val dir = java.io.File(context.getExternalFilesDir(Environment.DIRECTORY_PICTURES), "MinerGris")
+            dir.mkdirs()
+            val outFile = java.io.File(dir, fileName)
+            outFile.outputStream().use { out -> bmp.compress(Bitmap.CompressFormat.PNG, 100, out) }
+            true
+        }
+    } catch (_: Exception) {
+        false
     }
 }
