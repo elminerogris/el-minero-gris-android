@@ -268,38 +268,53 @@ fun MinerGrisAppRoot(
             }
         },
         bottomBar = {
-            Row(
+            Column(
                 modifier = Modifier
                     .fillMaxWidth()
                     .background(p.topBar)
-                    .border(1.dp, p.border)
-                    .padding(vertical = 6.dp, horizontal = 4.dp),
-                horizontalArrangement = Arrangement.SpaceEvenly
             ) {
-                AppTab.entries.forEach { tab ->
-                    val active = tab == selectedTab
-                    Column(
-                        modifier = Modifier
-                            .weight(1f)
-                            .clip(RoundedCornerShape(10.dp))
-                            .background(if (active) p.blue.copy(alpha = 0.14f) else Color.Transparent)
-                            .clickable { onSelectTab(tab) }
-                            .padding(vertical = 6.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally
-                    ) {
-                        MgVectorIcon(
-                            icon = tab.iconType,
-                            tint = if (active) p.blue else p.textMuted,
-                            size = 18.dp
-                        )
-                        Spacer(modifier = Modifier.height(3.dp))
-                        Text(
-                            text = tab.label,
-                            color = if (active) p.blue else p.textMuted,
-                            fontSize = 10.5.sp,
-                            fontWeight = if (active) FontWeight.Bold else FontWeight.Medium,
-                            maxLines = 1
-                        )
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(1.dp)
+                        .background(p.borderSubtle)
+                )
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(vertical = 6.dp, horizontal = 6.dp),
+                    horizontalArrangement = Arrangement.SpaceEvenly
+                ) {
+                    AppTab.entries.forEach { tab ->
+                        val active = tab == selectedTab
+                        Column(
+                            modifier = Modifier
+                                .weight(1f)
+                                .clip(RoundedCornerShape(10.dp))
+                                .background(if (active) p.blue.copy(alpha = 0.14f) else Color.Transparent)
+                                .border(
+                                    width = 1.dp,
+                                    color = if (active) p.cyan.copy(alpha = 0.28f) else Color.Transparent,
+                                    shape = RoundedCornerShape(10.dp)
+                                )
+                                .clickable { onSelectTab(tab) }
+                                .padding(vertical = 6.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally
+                        ) {
+                            MgVectorIcon(
+                                icon = tab.iconType,
+                                tint = if (active) p.cyan else p.textMuted,
+                                size = 18.dp
+                            )
+                            Spacer(modifier = Modifier.height(3.dp))
+                            Text(
+                                text = tab.label,
+                                color = if (active) p.textMain else p.textMuted,
+                                fontSize = 10.5.sp,
+                                fontWeight = if (active) FontWeight.Bold else FontWeight.Medium,
+                                maxLines = 1
+                            )
+                        }
                     }
                 }
             }
@@ -348,8 +363,10 @@ fun MinerGrisAppRoot(
                         agentSnapshot = agentSnapshot,
                         onOpenMiner = { onSelectMiner(it) },
                         onGoToMineros = { onSelectTab(AppTab.MINEROS) },
+                        onGoToGranjas = { onSelectTab(AppTab.GRANJAS) },
                         onGoToAlertas = { onSelectTab(AppTab.ALERTAS) },
                         onGoToCuenta = { onSelectTab(AppTab.CUENTA) },
+                        onOpenScanner = { showScannerModal = true },
                         onRefresh = { refreshTrigger++ },
                         onShowToast = onShowToast
                     )
@@ -467,10 +484,26 @@ private fun LoginNativeScreen(
             modifier = Modifier.size(84.dp)
         )
         Spacer(modifier = Modifier.height(12.dp))
-        Text("MinerGris", color = palette.textMain, fontSize = 24.sp, fontWeight = FontWeight.ExtraBold)
+        Text("El Minero Gris", color = palette.textMain, fontSize = 25.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = (-0.5).sp)
         Text("Telemetría Industrial ASIC · Gris Systems", color = palette.textMuted, fontSize = 12.sp)
+        Spacer(modifier = Modifier.height(8.dp))
+        Box(
+            modifier = Modifier
+                .clip(RoundedCornerShape(999.dp))
+                .background(palette.card)
+                .border(1.dp, palette.border, RoundedCornerShape(999.dp))
+                .padding(horizontal = 12.dp, vertical = 4.dp)
+        ) {
+            Text(
+                text = "Antminer · WhatsMiner · Avalon · Braiins / VNISH",
+                color = palette.cyan,
+                fontSize = 10.5.sp,
+                fontWeight = FontWeight.SemiBold,
+                fontFamily = FontFamily.Monospace
+            )
+        }
 
-        Spacer(modifier = Modifier.height(24.dp))
+        Spacer(modifier = Modifier.height(20.dp))
 
         SectionCard(palette = palette) {
             Text("Iniciar Sesión", color = palette.textMain, fontSize = 17.sp, fontWeight = FontWeight.Bold)
@@ -526,19 +559,13 @@ private fun LoginNativeScreen(
                 Text(errorMsg!!, color = palette.red, fontSize = 12.5.sp, fontWeight = FontWeight.Medium)
             }
 
-            Button(
+            ProMetallicButton(
+                text = if (loading) "Conectando al Panel..." else "Entrar al Panel",
                 onClick = { submit() },
-                enabled = !loading,
-                modifier = Modifier.fillMaxWidth().height(48.dp),
-                shape = RoundedCornerShape(10.dp),
-                colors = ButtonDefaults.buttonColors(containerColor = palette.blue)
-            ) {
-                if (loading) {
-                    CircularProgressIndicator(color = Color.White, modifier = Modifier.size(20.dp), strokeWidth = 2.dp)
-                } else {
-                    Text("Entrar al Panel", color = Color.White, fontSize = 14.5.sp, fontWeight = FontWeight.Bold)
-                }
-            }
+                palette = palette,
+                loading = loading,
+                enabled = !loading
+            )
 
             OutlinedButton(
                 onClick = { onOpenWebPage("/register") },
@@ -576,24 +603,36 @@ private fun ResumenNativeScreen(
     agentSnapshot: AgentLocalSnapshot,
     onOpenMiner: (MineroItem) -> Unit,
     onGoToMineros: () -> Unit,
+    onGoToGranjas: () -> Unit,
     onGoToAlertas: () -> Unit,
     onGoToCuenta: () -> Unit,
+    onOpenScanner: () -> Unit,
     onRefresh: () -> Unit,
     onShowToast: (String) -> Unit
 ) {
     val r = dash.resumen
     val btc = dash.red
     val allAlertas = remember(dash.mineros) {
-        dash.mineros.filter { !it.online || it.tempMax >= 78 || it.errores > 50 || it.wdCuarentena }
+        dash.mineros.filter { !it.online || it.tempMax >= 80 || it.wdCuarentena }
     }
     val criticosOnline = remember(dash.mineros) {
-        dash.mineros.filter { it.online && (it.tempMax >= 78 || it.errores > 50 || it.wdCuarentena) }
+        dash.mineros.filter { it.online && (it.tempMax >= 80 || it.wdCuarentena) }
     }
     val onlineActivos = remember(dash.mineros) {
         dash.mineros.filter { it.online }.sortedByDescending { it.hashrate }
     }
+    var userChoseVista by remember { mutableStateOf(false) }
     var vistaResumenLista by remember {
         mutableStateOf(if (onlineActivos.isNotEmpty() && criticosOnline.isEmpty()) "online" else "alertas")
+    }
+    LaunchedEffect(onlineActivos.size, criticosOnline.size, allAlertas.size) {
+        if (!userChoseVista) {
+            vistaResumenLista = when {
+                onlineActivos.isNotEmpty() && criticosOnline.isEmpty() -> "online"
+                allAlertas.isNotEmpty() -> "alertas"
+                else -> "online"
+            }
+        }
     }
     val alertas = remember(allAlertas) { allAlertas.take(5) }
 
@@ -813,6 +852,27 @@ private fun ResumenNativeScreen(
             }
         }
 
+        item {
+            HairlineQuickActionRail(
+                items = listOf(
+                    QuickRailItem("01", "Escanear", MgIconType.RADAR, palette.cyan, onOpenScanner),
+                    QuickRailItem("02", "Mineros", MgIconType.MINERS, palette.blue, onGoToMineros),
+                    QuickRailItem("03", "Granjas", MgIconType.FARMS, palette.green, onGoToGranjas),
+                    QuickRailItem("04", "Alertas", MgIconType.ALERTS, palette.amber, onGoToAlertas)
+                ),
+                palette = palette
+            )
+        }
+
+        item {
+            FleetPowerTelemetryCard(
+                palette = palette,
+                dash = dash,
+                onOpenMiner = onOpenMiner,
+                onGoToMineros = onGoToMineros
+            )
+        }
+
         // Estado compacto de Agente / Blindaje 24/7 sin interrumpir la vista principal
         if (!agentSnapshot.running || !agentSnapshot.blindado) {
             item {
@@ -853,9 +913,11 @@ private fun ResumenNativeScreen(
                 ) {
                     Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         FilterPill("Online (${onlineActivos.size})", vistaResumenLista == "online", palette, palette.green) {
+                            userChoseVista = true
                             vistaResumenLista = "online"
                         }
                         FilterPill("Alertas (${allAlertas.size})", vistaResumenLista == "alertas", palette, palette.amber) {
+                            userChoseVista = true
                             vistaResumenLista = "alertas"
                         }
                     }

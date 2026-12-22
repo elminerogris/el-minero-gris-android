@@ -11,6 +11,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
@@ -19,6 +20,9 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
@@ -39,6 +43,7 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import java.util.Locale
 
 data class MgPalette(
     val bg: Color,
@@ -82,16 +87,16 @@ fun paletteFor(light: Boolean): MgPalette = if (light) {
     )
 } else {
     MgPalette(
-        bg = Color(0xFF0D0F17),
-        topBar = Color(0xFF12141F),
-        card = Color(0xFF161926),
-        well = Color(0xFF0A0C12),
-        wellDeep = Color(0xFF07090F),
-        border = Color(0xFF25283A),
-        borderSubtle = Color(0xFF1E2233),
-        textMain = Color(0xFFFFFFFF),
+        bg = Color(0xFF06080F),
+        topBar = Color(0xFF0A0D16),
+        card = Color(0xFF0E131E),
+        well = Color(0xFF080B12),
+        wellDeep = Color(0xFF05070C),
+        border = Color(0xFF1C2436),
+        borderSubtle = Color(0xFF131926),
+        textMain = Color(0xFFF8FAFC),
         textSec = Color(0xFFCBD5E1),
-        textMuted = Color(0xFF9499B0),
+        textMuted = Color(0xFF94A3B8),
         blue = Color(0xFF3366FF),
         cyan = Color(0xFF38BDF8),
         green = Color(0xFF00E676),
@@ -307,9 +312,9 @@ fun SectionCard(
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(14.dp))
+            .clip(RoundedCornerShape(15.dp))
             .background(palette.card)
-            .border(1.dp, borderColor ?: palette.border, RoundedCornerShape(14.dp))
+            .border(1.dp, borderColor ?: palette.border, RoundedCornerShape(15.dp))
             .padding(14.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp),
         content = content
@@ -675,6 +680,369 @@ fun BlinkingLeftChevrons(
                         color = arrowCol,
                         style = Stroke(width = if (isLit) 2.1.dp.toPx() else 1.7.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round)
                     )
+                }
+            }
+        }
+    }
+}
+
+data class QuickRailItem(
+    val indexTag: String,
+    val label: String,
+    val icon: MgIconType,
+    val tint: Color,
+    val onClick: () -> Unit
+)
+
+@Composable
+fun HairlineQuickActionRail(
+    items: List<QuickRailItem>,
+    palette: MgPalette,
+    modifier: Modifier = Modifier
+) {
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .height(IntrinsicSize.Min)
+            .clip(RoundedCornerShape(14.dp))
+            .background(palette.card)
+            .border(1.dp, palette.border, RoundedCornerShape(14.dp))
+    ) {
+        items.forEachIndexed { idx, item ->
+            if (idx > 0) {
+                Box(
+                    modifier = Modifier
+                        .width(1.dp)
+                        .fillMaxHeight()
+                        .background(palette.borderSubtle)
+                )
+            }
+            Column(
+                modifier = Modifier
+                    .weight(1f)
+                    .clickable { item.onClick() }
+                    .padding(horizontal = 6.dp, vertical = 10.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(5.dp)
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = item.indexTag,
+                        color = palette.cyan.copy(alpha = 0.85f),
+                        fontSize = 9.sp,
+                        fontWeight = FontWeight.Bold,
+                        fontFamily = FontFamily.Monospace
+                    )
+                    Box(
+                        modifier = Modifier
+                            .size(20.dp)
+                            .clip(RoundedCornerShape(6.dp))
+                            .background(item.tint.copy(alpha = 0.14f)),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        MgVectorIcon(icon = item.icon, tint = item.tint, size = 12.dp)
+                    }
+                }
+                Text(
+                    text = item.label,
+                    color = palette.textMain,
+                    fontSize = 11.sp,
+                    fontWeight = FontWeight.Bold,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+        }
+    }
+}
+
+@Composable
+fun ProMetallicButton(
+    text: String,
+    onClick: () -> Unit,
+    palette: MgPalette,
+    modifier: Modifier = Modifier,
+    loading: Boolean = false,
+    enabled: Boolean = true
+) {
+    val active = enabled && !loading
+    val borderBrush = Brush.horizontalGradient(
+        colors = listOf(palette.blue, palette.cyan, Color(0xFF818CF8), palette.blue)
+    )
+    val surfaceBrush = Brush.horizontalGradient(
+        colors = listOf(Color(0xFF0A1328), Color(0xFF102042), Color(0xFF0B152A))
+    )
+    Box(
+        modifier = modifier
+            .fillMaxWidth()
+            .height(50.dp)
+            .clip(RoundedCornerShape(999.dp))
+            .background(borderBrush)
+            .padding(1.2.dp)
+            .clip(RoundedCornerShape(999.dp))
+            .background(surfaceBrush)
+            .clickable(enabled = active) { onClick() }
+            .padding(start = 20.dp, end = 7.dp),
+        contentAlignment = Alignment.Center
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween
+        ) {
+            Text(
+                text = text,
+                color = if (active) Color.White else Color.White.copy(alpha = 0.7f),
+                fontSize = 14.5.sp,
+                fontWeight = FontWeight.ExtraBold,
+                letterSpacing = 0.2.sp,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+            Box(
+                modifier = Modifier
+                    .size(34.dp)
+                    .clip(CircleShape)
+                    .background(
+                        Brush.linearGradient(
+                            colors = listOf(palette.cyan, palette.blue)
+                        )
+                    ),
+                contentAlignment = Alignment.Center
+            ) {
+                if (loading) {
+                    CircularProgressIndicator(
+                        color = Color(0xFF05070C),
+                        modifier = Modifier.size(16.dp),
+                        strokeWidth = 2.dp
+                    )
+                } else {
+                    Canvas(modifier = Modifier.size(15.dp)) {
+                        val cy = size.height * 0.5f
+                        drawLine(
+                            color = Color(0xFF05070C),
+                            start = Offset(size.width * 0.16f, cy),
+                            end = Offset(size.width * 0.82f, cy),
+                            strokeWidth = 2.dp.toPx(),
+                            cap = StrokeCap.Round
+                        )
+                        val head = Path().apply {
+                            moveTo(size.width * 0.56f, size.height * 0.22f)
+                            lineTo(size.width * 0.84f, cy)
+                            lineTo(size.width * 0.56f, size.height * 0.78f)
+                        }
+                        drawPath(
+                            path = head,
+                            color = Color(0xFF05070C),
+                            style = Stroke(width = 2.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round)
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+fun FleetPowerTelemetryCard(
+    palette: MgPalette,
+    dash: AppDashboardData,
+    onOpenMiner: (MineroItem) -> Unit,
+    onGoToMineros: () -> Unit
+) {
+    val r = dash.resumen
+    val allMiners = dash.mineros
+    val onlineList = remember(allMiners) { allMiners.filter { it.online }.sortedByDescending { it.hashrate } }
+    val warnList = remember(onlineList) { onlineList.filter { it.tempMax >= 78 || it.wdCuarentena } }
+    val optimalCount = (onlineList.size - warnList.size).coerceAtLeast(0)
+    val warnCount = warnList.size
+    val offlineCount = (allMiners.size - onlineList.size).coerceAtLeast(0)
+    val totalCount = allMiners.size.coerceAtLeast(1)
+    val effJTh = if (r.hashrateTh > 0.1) (r.consumoKw * 1000.0) / r.hashrateTh else 0.0
+    val maxTempOnline = onlineList.maxOfOrNull { it.tempMax } ?: 0
+    val avgTempOnline = if (onlineList.isNotEmpty()) onlineList.map { it.tempMax }.average().toInt() else 0
+    val maxMinerHr = (onlineList.firstOrNull()?.hashrate ?: 1.0).coerceAtLeast(1.0)
+
+    SectionCard(palette = palette) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = "TELEMETRÍA DE FLOTA EN VIVO",
+                    color = palette.cyan,
+                    fontSize = 10.sp,
+                    fontWeight = FontWeight.Bold,
+                    fontFamily = FontFamily.Monospace,
+                    letterSpacing = 0.6.sp
+                )
+                Text(
+                    text = "Salud térmica y carga por ASIC",
+                    color = palette.textMain,
+                    fontSize = 14.sp,
+                    fontWeight = FontWeight.Bold
+                )
+            }
+            StatusPillBadge(
+                text = "${r.online}/${r.total} ACTIVOS",
+                color = if (r.online > 0) palette.green else palette.red
+            )
+        }
+
+        // Segmented Fleet Distribution Canvas Bar
+        Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
+            Canvas(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(10.dp)
+                    .clip(RoundedCornerShape(999.dp))
+                    .background(palette.wellDeep)
+            ) {
+                val w = size.width
+                val h = size.height
+                if (allMiners.isEmpty()) {
+                    drawRoundRect(
+                        color = palette.border,
+                        cornerRadius = CornerRadius(h / 2f, h / 2f)
+                    )
+                } else {
+                    var xCursor = 0f
+                    val segs = listOf(
+                        optimalCount to palette.green,
+                        warnCount to palette.amber,
+                        offlineCount to palette.red.copy(alpha = 0.45f)
+                    )
+                    segs.forEach { (count, col) ->
+                        if (count > 0) {
+                            val segW = (w * (count.toFloat() / totalCount.toFloat())).coerceAtLeast(4f)
+                            drawRect(
+                                color = col,
+                                topLeft = Offset(xCursor, 0f),
+                                size = Size(segW.coerceAtMost(w - xCursor), h)
+                            )
+                            xCursor += segW
+                        }
+                    }
+                }
+            }
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                Text("Óptimos: $optimalCount", color = palette.green, fontSize = 10.5.sp, fontWeight = FontWeight.SemiBold)
+                Text("Alerta térmica: $warnCount", color = if (warnCount > 0) palette.amber else palette.textMuted, fontSize = 10.5.sp)
+                Text("Offline: $offlineCount", color = if (offlineCount > 0) palette.red else palette.textMuted, fontSize = 10.5.sp)
+            }
+        }
+
+        if (onlineList.isNotEmpty()) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(10.dp))
+                    .background(palette.well)
+                    .border(1.dp, palette.borderSubtle, RoundedCornerShape(10.dp))
+                    .padding(horizontal = 10.dp, vertical = 8.dp),
+                verticalArrangement = Arrangement.spacedBy(7.dp)
+            ) {
+                onlineList.take(4).forEach { m ->
+                    val frac = (m.hashrate / maxMinerHr).toFloat().coerceIn(0.08f, 1f)
+                    val tempCol = when {
+                        m.tempMax >= 80 -> palette.red
+                        m.tempMax >= 72 -> palette.amber
+                        else -> palette.green
+                    }
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable { onOpenMiner(m) },
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Text(
+                            text = m.nombre.ifBlank { m.ip },
+                            color = palette.textMain,
+                            fontSize = 11.5.sp,
+                            fontWeight = FontWeight.Bold,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.width(64.dp)
+                        )
+                        Box(
+                            modifier = Modifier
+                                .weight(1f)
+                                .height(6.dp)
+                                .clip(RoundedCornerShape(999.dp))
+                                .background(palette.wellDeep)
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxHeight()
+                                    .fillMaxWidth(frac)
+                                    .clip(RoundedCornerShape(999.dp))
+                                    .background(
+                                        Brush.horizontalGradient(listOf(palette.blue, palette.cyan))
+                                    )
+                            )
+                        }
+                        Text(
+                            text = "${String.format(Locale.US, "%.1f", m.hashrate)} TH",
+                            color = palette.cyan,
+                            fontSize = 10.5.sp,
+                            fontWeight = FontWeight.Bold,
+                            fontFamily = FontFamily.Monospace
+                        )
+                        Text(
+                            text = "${m.tempMax}°C",
+                            color = tempCol,
+                            fontSize = 10.5.sp,
+                            fontWeight = FontWeight.Bold,
+                            fontFamily = FontFamily.Monospace
+                        )
+                    }
+                }
+                if (onlineList.size > 4) {
+                    Text(
+                        text = "+ ${onlineList.size - 4} mineros activos más ›",
+                        color = palette.cyan,
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        modifier = Modifier.clickable { onGoToMineros() }
+                    )
+                }
+            }
+        }
+
+        // Hairline 3-col technical readout
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(IntrinsicSize.Min)
+                .clip(RoundedCornerShape(10.dp))
+                .background(palette.well)
+                .border(1.dp, palette.borderSubtle, RoundedCornerShape(10.dp))
+        ) {
+            listOf(
+                Triple("POTENCIA", "${String.format(Locale.US, "%.2f", r.consumoKw)} kW", palette.purple),
+                Triple("EFICIENCIA", if (effJTh > 0.0) "${String.format(Locale.US, "%.1f", effJTh)} J/TH" else "-- J/TH", palette.cyan),
+                Triple("TEMP MED/MÁX", "${avgTempOnline}°/${maxTempOnline}°C", if (maxTempOnline >= 80) palette.red else palette.green)
+            ).forEachIndexed { idx, (k, v, c) ->
+                if (idx > 0) {
+                    Box(modifier = Modifier.width(1.dp).fillMaxHeight().background(palette.borderSubtle))
+                }
+                Column(
+                    modifier = Modifier.weight(1f).padding(horizontal = 8.dp, vertical = 8.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally
+                ) {
+                    Text(k, color = palette.textMuted, fontSize = 9.sp, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Monospace)
+                    Spacer(modifier = Modifier.height(2.dp))
+                    Text(v, color = c, fontSize = 12.sp, fontWeight = FontWeight.ExtraBold, fontFamily = FontFamily.Monospace, maxLines = 1)
                 }
             }
         }
