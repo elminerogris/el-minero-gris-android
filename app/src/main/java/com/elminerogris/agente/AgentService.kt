@@ -521,7 +521,7 @@ class AgentService : Service() {
         )
         val sb = StringBuilder()
         val fmt = SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.getDefault())
-        sb.append("=== DIAGNÓSTICO DE RED DESDE APK (${fmt.format(Date())}) ===\n")
+        sb.append("=== DIAGNÓSTICO DE RED APP MÓVIL (${fmt.format(Date())}) ===\n")
         for ((nombre, host, puerto) in destinos) {
             val t0 = System.currentTimeMillis()
             val res = try {

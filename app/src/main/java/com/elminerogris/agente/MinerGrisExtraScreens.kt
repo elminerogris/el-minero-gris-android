@@ -32,6 +32,7 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -1956,21 +1957,35 @@ fun PlanesSuscripcionDialog(
 ) {
     val scope = rememberCoroutineScope()
     val clipboard = LocalClipboardManager.current
+    val isPlayStore = BuildConfig.ES_GOOGLE_PLAY
     val planActual = usuario.planDetalle.ifEmpty { usuario.plan }
     val granjasMax = usuario.granjasMax.coerceAtLeast(1)
     val minerosMax = usuario.limiteEfectivo.coerceAtLeast(3)
+    val pctAsics = ((minerosUsados.toFloat() / minerosMax.toFloat()) * 100f).toInt().coerceIn(0, 100)
 
-    var customAsics by remember { mutableStateOf(30) }
+    // Enfoque Tinder Gold: Pro (indice 2) preseleccionado como centro de atención
+    var selectedTier by remember { mutableIntStateOf(2) }
+    var cicloMeses by remember { mutableIntStateOf(6) }
+    var customAsics by remember { mutableIntStateOf(30) }
     var busyPlan by remember { mutableStateOf(false) }
     var cuponTxt by remember { mutableStateOf("PRO10") }
     var busyCupon by remember { mutableStateOf(false) }
 
     var showRechargeBox by remember { mutableStateOf(false) }
-    var montoUsdt by remember { mutableStateOf(6) }
+    var montoUsdt by remember { mutableStateOf(30) }
     var redUsdt by remember { mutableStateOf("usdttrc20") }
     var creatingUsdt by remember { mutableStateOf(false) }
     var activeOrder by remember { mutableStateOf<JSONObject?>(null) }
     var checkingPago by remember { mutableStateOf(false) }
+
+    val goldAccent = Color(0xFFF59E0B)
+    val goldBright = Color(0xFFFDE047)
+    val factorCiclo = when (cicloMeses) {
+        3 -> 0.90
+        6 -> 0.82
+        12 -> 0.75
+        else -> 1.00
+    }
 
     Dialog(
         onDismissRequest = onDismiss,
@@ -1979,31 +1994,39 @@ fun PlanesSuscripcionDialog(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 14.dp, vertical = 22.dp)
+                .padding(horizontal = 12.dp, vertical = 18.dp)
                 .widthIn(max = 520.dp)
-                .clip(RoundedCornerShape(16.dp))
+                .clip(RoundedCornerShape(18.dp))
                 .background(palette.card)
-                .border(1.dp, palette.border, RoundedCornerShape(16.dp))
+                .border(1.5.dp, goldAccent.copy(alpha = 0.45f), RoundedCornerShape(18.dp))
         ) {
-            // Cabecera modal
+            // Cabecera modal estilo Tinder Gold / TradingView
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .background(palette.topBar)
+                    .background(
+                        Brush.horizontalGradient(
+                            listOf(
+                                palette.topBar,
+                                goldAccent.copy(alpha = 0.14f),
+                                palette.topBar
+                            )
+                        )
+                    )
                     .padding(horizontal = 16.dp, vertical = 13.dp),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = if (BuildConfig.ES_GOOGLE_PLAY) "CAPACIDAD DE CUENTA" else "PLANES Y CAPACIDAD",
-                        color = palette.cyan,
+                        text = if (isPlayStore) "NIVELES Y CAPACIDAD DE FLOTA" else "PLANES Y CAPACIDAD DE FLOTA",
+                        color = goldAccent,
                         fontSize = 10.sp,
-                        fontWeight = FontWeight.Bold,
+                        fontWeight = FontWeight.ExtraBold,
                         fontFamily = FontFamily.Monospace
                     )
                     Text(
-                        text = if (BuildConfig.ES_GOOGLE_PLAY) "Nivel actual: $planActual" else "Plan actual: $planActual",
+                        text = "Nivel actual: $planActual",
                         color = palette.textMain,
                         fontSize = 16.sp,
                         fontWeight = FontWeight.ExtraBold
@@ -2017,7 +2040,7 @@ fun PlanesSuscripcionDialog(
                         )
                     }
                 }
-                if (!BuildConfig.ES_GOOGLE_PLAY) {
+                if (!isPlayStore) {
                     Column(
                         horizontalAlignment = Alignment.End,
                         modifier = Modifier
@@ -2041,7 +2064,7 @@ fun PlanesSuscripcionDialog(
                 Text(
                     text = "✕",
                     color = palette.textMuted,
-                    fontSize = 16.sp,
+                    fontSize = 17.sp,
                     modifier = Modifier.clickable { onDismiss() }.padding(6.dp)
                 )
             }
@@ -2055,118 +2078,289 @@ fun PlanesSuscripcionDialog(
                     .padding(14.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                // Barras de Uso Actual
+                // Barras de Uso Actual + Alerta de Capacidad (Aversión a la pérdida)
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
                         .clip(RoundedCornerShape(12.dp))
                         .background(palette.well)
-                        .border(1.dp, palette.borderSubtle, RoundedCornerShape(12.dp))
+                        .border(1.dp, if (pctAsics >= 66) goldAccent.copy(alpha = 0.5f) else palette.borderSubtle, RoundedCornerShape(12.dp))
                         .padding(12.dp),
                     verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    Text("TU USO ACTUAL", color = palette.textMuted, fontSize = 10.sp, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Monospace)
-                    PlanUsageBar(
-                        label = "Granjas activas",
-                        used = granjasUsadas,
-                        max = granjasMax,
-                        accent = palette.cyan,
-                        palette = palette
-                    )
-                    PlanUsageBar(
-                        label = "Equipos ASIC",
-                        used = minerosUsados,
-                        max = minerosMax,
-                        accent = palette.blue,
-                        palette = palette
-                    )
+                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                        Text("TU USO ACTUAL", color = palette.textMuted, fontSize = 10.sp, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Monospace)
+                        if (pctAsics >= 66) {
+                            Text(
+                                text = "⚠ Flota al $pctAsics%",
+                                color = goldAccent,
+                                fontSize = 10.sp,
+                                fontWeight = FontWeight.ExtraBold,
+                                modifier = Modifier
+                                    .clip(RoundedCornerShape(999.dp))
+                                    .background(goldAccent.copy(alpha = 0.14f))
+                                    .padding(horizontal = 8.dp, vertical = 2.dp)
+                            )
+                        }
+                    }
+                    PlanUsageBar("Granjas activas", granjasUsadas, granjasMax, palette.cyan, palette)
+                    PlanUsageBar("Equipos ASIC", minerosUsados, minerosMax, if (pctAsics >= 75) goldAccent else palette.blue, palette)
                 }
 
-                // Tarjetas de los 4 niveles (en Google Play solo muestra capacidad técnica sin precios ni pagos)
-                val isPlayStore = BuildConfig.ES_GOOGLE_PLAY
-                PlanTierNativeCard(
-                    title = "Gratis",
-                    priceTxt = if (isPlayStore) "3 ASICs" else "$0",
-                    priceUnit = if (isPlayStore) "" else " /mes",
-                    tag = if (isPlayStore && usuario.limiteEfectivo <= 4 && !usuario.esPro) "ACTUAL" else null,
-                    isCurrent = usuario.limiteEfectivo <= 4 && !usuario.esPro,
-                    accent = palette.textSec,
-                    features = listOf("1 granja / sede", "Hasta 3 mineros ASIC", "Telemetría en vivo y alertas Telegram"),
-                    palette = palette,
-                    actionLabel = if (isPlayStore) "" else if (usuario.limiteEfectivo <= 4 && !usuario.esPro) "✓ Plan actual" else "Plan Base",
-                    actionEnabled = false,
-                    onSelect = {}
-                )
-
-                PlanTierNativeCard(
-                    title = "Inicio",
-                    priceTxt = if (isPlayStore) "10 ASICs" else "$3",
-                    priceUnit = if (isPlayStore) "" else " /mes",
-                    tag = if (isPlayStore && planActual.equals("Inicio", ignoreCase = true)) "ACTUAL" else null,
-                    isCurrent = planActual.equals("Inicio", ignoreCase = true),
-                    accent = palette.cyan,
-                    features = listOf("2 granjas", "Hasta 10 mineros ASIC", "Todo en Gratis + Watchdog automático"),
-                    palette = palette,
-                    actionLabel = if (isPlayStore) "" else if (planActual.equals("Inicio", ignoreCase = true)) "Renovar Inicio ($3)" else "Activar Inicio ($3/mes)",
-                    actionEnabled = !isPlayStore && !busyPlan,
-                    onSelect = {
-                        scope.launch {
-                            busyPlan = true
-                            val res = AppApiClient.activarPlan(apiKey, "inicio", 10, 1)
-                            busyPlan = false
-                            val faltaSaldo = res.data?.optBoolean("saldo_insuficiente", false) == true
-                            if (faltaSaldo) {
-                                montoUsdt = 3
-                                showRechargeBox = true
-                            }
-                            onShowToast(res.data?.optString("msg") ?: res.errorMsg ?: "Error")
-                            if (res.ok) onPlanUpdated()
+                // Selector horizontal estilo Tinder de los 4 niveles (Pro pre-seleccionado)
+                val tierLabels = listOf("Base 3", "Inicio 10", "★ Pro 20", "30+")
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(palette.wellDeep)
+                        .border(1.dp, palette.borderSubtle, RoundedCornerShape(12.dp))
+                        .padding(4.dp),
+                    horizontalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    tierLabels.forEachIndexed { idx, lbl ->
+                        val active = selectedTier == idx
+                        val isProTab = idx == 2
+                        val pillBg = when {
+                            active && isProTab -> Brush.horizontalGradient(listOf(goldAccent, goldBright))
+                            active -> Brush.horizontalGradient(listOf(palette.blue, palette.cyan))
+                            else -> SolidColor(Color.Transparent)
+                        }
+                        Box(
+                            modifier = Modifier
+                                .weight(1f)
+                                .clip(RoundedCornerShape(9.dp))
+                                .background(pillBg)
+                                .clickable { selectedTier = idx }
+                                .padding(vertical = 8.dp),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text(
+                                text = lbl,
+                                color = if (active) Color(0xFF05070C) else (if (isProTab) goldAccent else palette.textSec),
+                                fontSize = 11.sp,
+                                fontWeight = if (active || isProTab) FontWeight.ExtraBold else FontWeight.SemiBold,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
                         }
                     }
-                )
+                }
 
-                PlanTierNativeCard(
-                    title = "Pro",
-                    priceTxt = if (isPlayStore) "20 ASICs" else "$6",
-                    priceUnit = if (isPlayStore) "" else " /mes",
-                    tag = if (isPlayStore) (if (planActual.equals("Pro", ignoreCase = true)) "ACTUAL" else "ESTÁNDAR") else "POPULAR",
-                    isCurrent = planActual.equals("Pro", ignoreCase = true),
-                    accent = palette.green,
-                    features = listOf("5 granjas", "Hasta 20 mineros ASIC", "Todo en Inicio + Mapa Racks y Hosting"),
-                    palette = palette,
-                    actionLabel = if (isPlayStore) "" else if (planActual.equals("Pro", ignoreCase = true)) "Renovar Pro ($6)" else "Activar Pro ($6/mes)",
-                    actionEnabled = !isPlayStore && !busyPlan,
-                    onSelect = {
-                        scope.launch {
-                            busyPlan = true
-                            val res = AppApiClient.activarPlan(apiKey, "pro", 20, 1)
-                            busyPlan = false
-                            val faltaSaldo = res.data?.optBoolean("saldo_insuficiente", false) == true
-                            if (faltaSaldo) {
-                                montoUsdt = 6
-                                showRechargeBox = true
+                // Selector de Ciclo solo en versión directa (!isPlayStore)
+                if (!isPlayStore) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(10.dp))
+                            .background(palette.well)
+                            .border(1.dp, palette.borderSubtle, RoundedCornerShape(10.dp))
+                            .padding(4.dp),
+                        horizontalArrangement = Arrangement.spacedBy(4.dp)
+                    ) {
+                        listOf(1 to "1m", 3 to "3m -10%", 6 to "★ 6m -18%", 12 to "12m -25%").forEach { (m, txt) ->
+                            val active = cicloMeses == m
+                            Box(
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .clip(RoundedCornerShape(8.dp))
+                                    .background(if (active) goldAccent else Color.Transparent)
+                                    .clickable { cicloMeses = m }
+                                    .padding(vertical = 6.dp),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Text(
+                                    text = txt,
+                                    color = if (active) Color(0xFF05070C) else palette.textSec,
+                                    fontSize = 10.sp,
+                                    fontWeight = FontWeight.ExtraBold,
+                                    maxLines = 1
+                                )
                             }
-                            onShowToast(res.data?.optString("msg") ?: res.errorMsg ?: "Error")
-                            if (res.ok) onPlanUpdated()
                         }
                     }
-                )
+                }
 
-                val customPrice = (customAsics / 10) * 3
-                PlanTierNativeCard(
-                    title = "Personalizado",
-                    priceTxt = if (isPlayStore) "30+ ASICs" else "$$customPrice",
-                    priceUnit = if (isPlayStore) "" else " /mes",
-                    tag = if (isPlayStore) (if (planActual.contains("Personalizado", ignoreCase = true)) "ACTUAL" else "ESCALABLE") else "A MEDIDA",
-                    isCurrent = planActual.contains("Personalizado", ignoreCase = true),
-                    accent = palette.purple,
-                    features = listOf(
-                        "Granjas ilimitadas",
-                        if (isPlayStore) "Capacidad ampliada para 30 o más equipos ASIC" else "Hasta $customAsics mineros ASIC",
-                        "Alertas críticas y soporte prioritario"
-                    ),
-                    palette = palette,
-                    extraContent = if (isPlayStore) null else ({
+                // Tarjeta Focal Elevada (Estilo Tinder Gold Center-Stage)
+                val tierTitle: String
+                val tierTag: String
+                val tierCapText: String
+                val tierAccent: Color
+                val tierBaseCost: Double
+                val tierAsics: Int
+                val tierPlanKey: String
+                val tierFeatures: List<Pair<String, Boolean>>
+                when (selectedTier) {
+                    0 -> {
+                        tierTitle = "Gratis"
+                        tierTag = if (usuario.limiteEfectivo <= 4 && !usuario.esPro) "NIVEL ACTUAL" else "NIVEL BASE"
+                        tierCapText = "3 ASICs · 1 sede"
+                        tierAccent = palette.textSec
+                        tierBaseCost = 0.0
+                        tierAsics = 3
+                        tierPlanKey = "free"
+                        tierFeatures = listOf(
+                            "1 granja / hasta 3 equipos ASIC" to true,
+                            "Telemetría en vivo y alertas Telegram" to true,
+                            "Watchdog de reinicio automático 24/7" to false,
+                            "Mapa de Racks y Links Hosting" to false
+                        )
+                    }
+                    1 -> {
+                        tierTitle = "Inicio"
+                        tierTag = if (planActual.equals("Inicio", ignoreCase = true)) "NIVEL ACTUAL" else "ESCALÓN INICIAL"
+                        tierCapText = "10 ASICs · 2 sedes"
+                        tierAccent = palette.cyan
+                        tierBaseCost = 3.0
+                        tierAsics = 10
+                        tierPlanKey = "inicio"
+                        tierFeatures = listOf(
+                            "2 granjas / hasta 10 mineros ASIC" to true,
+                            "Watchdog automático de reinicio 24/7" to true,
+                            "Historial de telemetría 7 días" to true,
+                            "Mapa de Racks y Links Hosting" to false
+                        )
+                    }
+                    3 -> {
+                        tierTitle = "Personalizado"
+                        tierTag = if (planActual.contains("Personalizado", ignoreCase = true)) "NIVEL ACTUAL" else "ESCALA INDUSTRIAL"
+                        tierCapText = if (isPlayStore) "30+ ASICs · Sedes ∞" else "$customAsics ASICs · Sedes ∞"
+                        tierAccent = palette.purple
+                        tierBaseCost = (customAsics / 10.0) * 3.0
+                        tierAsics = customAsics
+                        tierPlanKey = "custom"
+                        tierFeatures = listOf(
+                            "Granjas ilimitadas / 30 a 1,000+ ASICs" to true,
+                            "Watchdog + Corte Térmico Hydro automático" to true,
+                            "Mapa de Racks, Hosting y Roles de Técnicos" to true,
+                            "Historial completo 30 días+ y soporte VIP" to true
+                        )
+                    }
+                    else -> {
+                        tierTitle = "Pro"
+                        tierTag = if (planActual.equals("Pro", ignoreCase = true)) "★ ACTUAL · FAVORITO" else "★ MÁS POPULAR · FAVORITO"
+                        tierCapText = "20 ASICs · 5 sedes"
+                        tierAccent = goldAccent
+                        tierBaseCost = 6.0
+                        tierAsics = 20
+                        tierPlanKey = "pro"
+                        tierFeatures = listOf(
+                            "5 granjas / hasta 20 mineros ASIC" to true,
+                            "Watchdog 24/7 y Corte Térmico Hydro" to true,
+                            "Mapa de Racks y Enlaces públicos Hosting" to true,
+                            "Historial térmico completo de 30 días" to true
+                        )
+                    }
+                }
+
+                val isHeroPro = selectedTier == 2
+                val heroBorderBrush = if (isHeroPro) {
+                    Brush.linearGradient(listOf(goldAccent, goldBright, Color(0xFFD97706)))
+                } else {
+                    SolidColor(tierAccent.copy(alpha = 0.65f))
+                }
+                val effMensual = tierBaseCost * factorCiclo
+                val totalNeto = kotlin.math.round(tierBaseCost * cicloMeses * factorCiclo * 100.0) / 100.0
+                val ahorro = kotlin.math.max(0.0, (tierBaseCost * cicloMeses) - totalNeto)
+
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(15.dp))
+                        .background(
+                            if (isHeroPro) {
+                                Brush.verticalGradient(listOf(goldAccent.copy(alpha = 0.16f), palette.well))
+                            } else {
+                                SolidColor(palette.well)
+                            }
+                        )
+                        .border(if (isHeroPro) 2.dp else 1.dp, heroBorderBrush, RoundedCornerShape(15.dp))
+                        .padding(14.dp),
+                    verticalArrangement = Arrangement.spacedBy(9.dp)
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            Text(
+                                text = tierTag,
+                                color = Color(0xFF05070C),
+                                fontSize = 9.sp,
+                                fontWeight = FontWeight.ExtraBold,
+                                modifier = Modifier
+                                    .clip(RoundedCornerShape(999.dp))
+                                    .background(if (isHeroPro) goldBright else tierAccent)
+                                    .padding(horizontal = 8.dp, vertical = 2.dp)
+                            )
+                            Text(
+                                text = tierTitle,
+                                color = if (isHeroPro) palette.gold else palette.textMain,
+                                fontSize = 20.sp,
+                                fontWeight = FontWeight.ExtraBold
+                            )
+                        }
+                        Column(horizontalAlignment = Alignment.End) {
+                            if (isPlayStore) {
+                                Text(
+                                    text = tierCapText,
+                                    color = tierAccent,
+                                    fontSize = 16.sp,
+                                    fontWeight = FontWeight.ExtraBold,
+                                    fontFamily = FontFamily.Monospace
+                                )
+                                Text("Capacidad técnica", color = palette.textMuted, fontSize = 10.sp)
+                            } else if (tierBaseCost <= 0.0) {
+                                Text("$0 /mes", color = palette.textMain, fontSize = 18.sp, fontWeight = FontWeight.ExtraBold, fontFamily = FontFamily.Monospace)
+                                Text(tierCapText, color = palette.textMuted, fontSize = 10.5.sp)
+                            } else {
+                                Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                    if (factorCiclo < 1.0) {
+                                        Text(
+                                            text = "$${String.format(Locale.US, "%.2f", tierBaseCost)}",
+                                            color = palette.textMuted,
+                                            fontSize = 11.5.sp,
+                                            textDecoration = TextDecoration.LineThrough,
+                                            fontFamily = FontFamily.Monospace
+                                        )
+                                    }
+                                    Text(
+                                        text = "$${String.format(Locale.US, "%.2f", effMensual)}/m",
+                                        color = tierAccent,
+                                        fontSize = 18.sp,
+                                        fontWeight = FontWeight.ExtraBold,
+                                        fontFamily = FontFamily.Monospace
+                                    )
+                                }
+                                Text(
+                                    text = if (ahorro > 0.0) "Ahorras $${String.format(Locale.US, "%.2f", ahorro)} · Total $${String.format(Locale.US, "%.2f", totalNeto)}" else tierCapText,
+                                    color = palette.green,
+                                    fontSize = 10.sp,
+                                    fontWeight = FontWeight.Bold
+                                )
+                            }
+                        }
+                    }
+
+                    tierFeatures.forEach { (feat, unlocked) ->
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+                            Text(
+                                text = if (unlocked) "✓" else "—",
+                                color = if (unlocked) (if (isHeroPro) palette.gold else palette.green) else palette.textMuted,
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.ExtraBold
+                            )
+                            Text(
+                                text = feat,
+                                color = if (unlocked) palette.textMain else palette.textMuted,
+                                fontSize = 12.sp,
+                                fontWeight = if (unlocked) FontWeight.Medium else FontWeight.Normal
+                            )
+                        }
+                    }
+
+                    if (!isPlayStore && selectedTier == 3) {
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
@@ -2177,51 +2371,142 @@ fun PlanesSuscripcionDialog(
                             horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Text("Capacidad ($3 / 10 ASICs):", color = palette.textSec, fontSize = 11.sp, fontWeight = FontWeight.Medium)
+                            Text("Capacidad deseada:", color = palette.textSec, fontSize = 11.sp, fontWeight = FontWeight.Medium)
                             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                 Box(
-                                    modifier = Modifier
-                                        .size(28.dp)
-                                        .clip(RoundedCornerShape(7.dp))
-                                        .background(palette.card)
-                                        .border(1.dp, palette.border, RoundedCornerShape(7.dp))
-                                        .clickable { if (customAsics > 30) customAsics -= 10 },
+                                    modifier = Modifier.size(28.dp).clip(RoundedCornerShape(7.dp)).background(palette.card).border(1.dp, palette.border, RoundedCornerShape(7.dp)).clickable { if (customAsics > 30) customAsics -= 10 },
                                     contentAlignment = Alignment.Center
-                                ) {
-                                    Text("−", color = palette.textMain, fontWeight = FontWeight.Bold, fontSize = 14.sp)
-                                }
+                                ) { Text("−", color = palette.textMain, fontWeight = FontWeight.Bold, fontSize = 14.sp) }
                                 Text("$customAsics", color = palette.cyan, fontWeight = FontWeight.ExtraBold, fontFamily = FontFamily.Monospace, fontSize = 13.sp)
                                 Box(
-                                    modifier = Modifier
-                                        .size(28.dp)
-                                        .clip(RoundedCornerShape(7.dp))
-                                        .background(palette.card)
-                                        .border(1.dp, palette.border, RoundedCornerShape(7.dp))
-                                        .clickable { if (customAsics < 500) customAsics += 10 },
+                                    modifier = Modifier.size(28.dp).clip(RoundedCornerShape(7.dp)).background(palette.card).border(1.dp, palette.border, RoundedCornerShape(7.dp)).clickable { if (customAsics < 500) customAsics += 10 },
                                     contentAlignment = Alignment.Center
-                                ) {
-                                    Text("+", color = palette.textMain, fontWeight = FontWeight.Bold, fontSize = 14.sp)
-                                }
+                                ) { Text("+", color = palette.textMain, fontWeight = FontWeight.Bold, fontSize = 14.sp) }
                             }
-                        }
-                    }),
-                    actionLabel = if (isPlayStore) "" else "Activar A Medida ($$customPrice/mes)",
-                    actionEnabled = !isPlayStore && !busyPlan,
-                    onSelect = {
-                        scope.launch {
-                            busyPlan = true
-                            val res = AppApiClient.activarPlan(apiKey, "custom", customAsics, 1)
-                            busyPlan = false
-                            val faltaSaldo = res.data?.optBoolean("saldo_insuficiente", false) == true
-                            if (faltaSaldo) {
-                                montoUsdt = customPrice
-                                showRechargeBox = true
-                            }
-                            onShowToast(res.data?.optString("msg") ?: res.errorMsg ?: "Error")
-                            if (res.ok) onPlanUpdated()
                         }
                     }
-                )
+
+                    if (!isPlayStore && selectedTier > 0) {
+                        Button(
+                            onClick = {
+                                scope.launch {
+                                    busyPlan = true
+                                    val res = AppApiClient.activarPlan(apiKey, tierPlanKey, tierAsics, cicloMeses)
+                                    busyPlan = false
+                                    if (res.data?.optBoolean("saldo_insuficiente", false) == true) {
+                                        montoUsdt = totalNeto.toInt().coerceAtLeast(3)
+                                        showRechargeBox = true
+                                    }
+                                    onShowToast(res.data?.optString("msg") ?: res.errorMsg ?: "Error")
+                                    if (res.ok) onPlanUpdated()
+                                }
+                            },
+                            enabled = !busyPlan,
+                            modifier = Modifier.fillMaxWidth().height(42.dp),
+                            shape = RoundedCornerShape(10.dp),
+                            colors = ButtonDefaults.buttonColors(containerColor = if (isHeroPro) goldAccent else tierAccent)
+                        ) {
+                            Text(
+                                text = "Activar $tierTitle ($${String.format(Locale.US, "%.2f", totalNeto)})",
+                                color = Color(0xFF05070C),
+                                fontSize = 12.5.sp,
+                                fontWeight = FontWeight.ExtraBold
+                            )
+                        }
+                    }
+                }
+
+                // Matriz Comparativa Estilo Tinder (Pérdida-Aversión visual sin textos de pago en Play)
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(13.dp))
+                        .background(palette.well)
+                        .border(1.dp, palette.borderSubtle, RoundedCornerShape(13.dp))
+                        .padding(11.dp),
+                    verticalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    Text(
+                        text = "COMPARATIVA DE FUNCIONES POR NIVEL",
+                        color = palette.textMuted,
+                        fontSize = 9.5.sp,
+                        fontWeight = FontWeight.ExtraBold,
+                        fontFamily = FontFamily.Monospace
+                    )
+                    Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                        Text("Función", modifier = Modifier.weight(1.65f), color = palette.textSec, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                        listOf("Base", "Ini", "★ Pro", "30+").forEachIndexed { idx, col ->
+                            Text(
+                                text = col,
+                                modifier = Modifier
+                                    .weight(0.75f)
+                                    .clip(RoundedCornerShape(6.dp))
+                                    .background(if (idx == 2) goldAccent.copy(alpha = 0.16f) else Color.Transparent)
+                                    .clickable { selectedTier = idx }
+                                    .padding(vertical = 3.dp),
+                                textAlign = TextAlign.Center,
+                                color = if (idx == 2) goldAccent else palette.textMuted,
+                                fontSize = 9.5.sp,
+                                fontWeight = FontWeight.ExtraBold
+                            )
+                        }
+                    }
+                    Box(modifier = Modifier.fillMaxWidth().height(1.dp).background(palette.borderSubtle))
+
+                    val matrixRows = listOf(
+                        listOf("Equipos ASIC", "3", "10", "20", "30+"),
+                        listOf("Granjas / Sedes", "1", "2", "5", "∞"),
+                        listOf("Watchdog 24/7", "—", "✓", "✓", "✓"),
+                        listOf("Corte Térmico", "—", "—", "✓", "✓"),
+                        listOf("Mapa de Racks", "—", "—", "✓", "✓"),
+                        listOf("Hosting Público", "—", "—", "✓", "✓"),
+                        listOf("Historial", "24h", "7d", "30d", "30d+")
+                    )
+                    matrixRows.forEachIndexed { rIdx, cols ->
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .background(if (rIdx % 2 == 1) palette.wellDeep.copy(alpha = 0.4f) else Color.Transparent)
+                                .padding(vertical = 4.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(cols[0], modifier = Modifier.weight(1.65f), color = palette.textMain, fontSize = 10.5.sp, fontWeight = FontWeight.Medium)
+                            for (c in 1..4) {
+                                val cell = cols[c]
+                                val isOk = cell == "✓"
+                                val isMiss = cell == "—"
+                                val isProCol = c == 3
+                                Text(
+                                    text = cell,
+                                    modifier = Modifier
+                                        .weight(0.75f)
+                                        .background(if (isProCol) goldAccent.copy(alpha = 0.08f) else Color.Transparent),
+                                    textAlign = TextAlign.Center,
+                                    color = when {
+                                        isOk && isProCol -> palette.gold
+                                        isOk -> palette.green
+                                        isMiss -> palette.textMuted.copy(alpha = 0.6f)
+                                        isProCol -> palette.amber
+                                        else -> palette.textSec
+                                    },
+                                    fontSize = 10.5.sp,
+                                    fontWeight = if (isOk || isProCol) FontWeight.ExtraBold else FontWeight.SemiBold,
+                                    fontFamily = FontFamily.Monospace
+                                )
+                            }
+                        }
+                    }
+                }
+
+                if (isPlayStore) {
+                    Text(
+                        text = "La capacidad y funciones de tu cuenta se sincronizan automáticamente con tu perfil activo.",
+                        color = palette.textMuted,
+                        fontSize = 10.5.sp,
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = 6.dp)
+                    )
+                }
 
                 if (!BuildConfig.ES_GOOGLE_PLAY) {
                     // Barra de cupón promocional
@@ -2437,90 +2722,6 @@ private fun PlanUsageBar(label: String, used: Int, max: Int, accent: Color, pale
                     .clip(RoundedCornerShape(999.dp))
                     .background(accent)
             )
-        }
-    }
-}
-
-@Composable
-private fun PlanTierNativeCard(
-    title: String,
-    priceTxt: String,
-    priceUnit: String = " /mes",
-    tag: String?,
-    isCurrent: Boolean,
-    accent: Color,
-    features: List<String>,
-    palette: MgPalette,
-    extraContent: (@Composable () -> Unit)? = null,
-    actionLabel: String,
-    actionEnabled: Boolean,
-    onSelect: () -> Unit
-) {
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(13.dp))
-            .background(palette.well)
-            .border(
-                width = if (isCurrent) 1.5.dp else 1.dp,
-                color = if (isCurrent) accent else palette.border,
-                shape = RoundedCornerShape(13.dp)
-            )
-            .padding(13.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp)
-    ) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(title, color = palette.textMain, fontSize = 15.sp, fontWeight = FontWeight.ExtraBold)
-                if (!tag.isNullOrEmpty()) {
-                    Text(
-                        text = tag,
-                        color = Color(0xFF05070C),
-                        fontSize = 9.sp,
-                        fontWeight = FontWeight.ExtraBold,
-                        modifier = Modifier
-                            .clip(RoundedCornerShape(999.dp))
-                            .background(accent)
-                            .padding(horizontal = 7.dp, vertical = 2.dp)
-                    )
-                }
-            }
-            Row(verticalAlignment = Alignment.Bottom) {
-                Text(priceTxt, color = accent, fontSize = 16.5.sp, fontWeight = FontWeight.ExtraBold, fontFamily = FontFamily.Monospace)
-                if (priceUnit.isNotEmpty()) {
-                    Text(priceUnit, color = palette.textMuted, fontSize = 11.sp, modifier = Modifier.padding(bottom = 1.dp))
-                }
-            }
-        }
-        features.forEach { feat ->
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                Box(modifier = Modifier.size(5.dp).clip(CircleShape).background(accent))
-                Text(feat, color = palette.textSec, fontSize = 11.5.sp)
-            }
-        }
-        extraContent?.invoke()
-        if (actionLabel.isNotEmpty()) {
-            Button(
-                onClick = onSelect,
-                enabled = actionEnabled,
-                modifier = Modifier.fillMaxWidth().height(38.dp),
-                shape = RoundedCornerShape(9.dp),
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = if (actionEnabled) accent else palette.card,
-                    disabledContainerColor = palette.card
-                )
-            ) {
-                Text(
-                    text = actionLabel,
-                    color = if (actionEnabled) Color(0xFF05070C) else accent,
-                    fontSize = 12.sp,
-                    fontWeight = FontWeight.Bold
-                )
-            }
         }
     }
 }

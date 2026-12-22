@@ -1618,7 +1618,7 @@ private fun CuentaTabScreen(
             }
 
             ProMetallicButton(
-                text = if (BuildConfig.ES_GOOGLE_PLAY) "Ver Capacidad y Niveles" else "Planes, Cupón y Recarga USDT",
+                text = if (BuildConfig.ES_GOOGLE_PLAY) "★ Ver Niveles y Capacidad" else "★ Planes, Cupón y USDT",
                 onClick = { showPlanesModal = true },
                 palette = palette
             )
