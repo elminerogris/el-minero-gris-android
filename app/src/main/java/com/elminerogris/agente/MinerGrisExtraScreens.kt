@@ -1996,14 +1996,14 @@ fun PlanesSuscripcionDialog(
             ) {
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = "PLANES Y CAPACIDAD",
+                        text = if (BuildConfig.ES_GOOGLE_PLAY) "CAPACIDAD DE CUENTA" else "PLANES Y CAPACIDAD",
                         color = palette.cyan,
                         fontSize = 10.sp,
                         fontWeight = FontWeight.Bold,
                         fontFamily = FontFamily.Monospace
                     )
                     Text(
-                        text = "Plan actual: $planActual",
+                        text = if (BuildConfig.ES_GOOGLE_PLAY) "Nivel actual: $planActual" else "Plan actual: $planActual",
                         color = palette.textMain,
                         fontSize = 16.sp,
                         fontWeight = FontWeight.ExtraBold
@@ -2082,30 +2082,33 @@ fun PlanesSuscripcionDialog(
                     )
                 }
 
-                // Tarjetas de los 4 planes (Gratis, Inicio, Pro, Personalizado)
+                // Tarjetas de los 4 niveles (en Google Play solo muestra capacidad técnica sin precios ni pagos)
+                val isPlayStore = BuildConfig.ES_GOOGLE_PLAY
                 PlanTierNativeCard(
                     title = "Gratis",
-                    priceTxt = "$0",
-                    tag = null,
+                    priceTxt = if (isPlayStore) "3 ASICs" else "$0",
+                    priceUnit = if (isPlayStore) "" else " /mes",
+                    tag = if (isPlayStore && usuario.limiteEfectivo <= 4 && !usuario.esPro) "ACTUAL" else null,
                     isCurrent = usuario.limiteEfectivo <= 4 && !usuario.esPro,
                     accent = palette.textSec,
                     features = listOf("1 granja / sede", "Hasta 3 mineros ASIC", "Telemetría en vivo y alertas Telegram"),
                     palette = palette,
-                    actionLabel = if (usuario.limiteEfectivo <= 4 && !usuario.esPro) "✓ Plan actual" else "Plan Base",
+                    actionLabel = if (isPlayStore) "" else if (usuario.limiteEfectivo <= 4 && !usuario.esPro) "✓ Plan actual" else "Plan Base",
                     actionEnabled = false,
                     onSelect = {}
                 )
 
                 PlanTierNativeCard(
                     title = "Inicio",
-                    priceTxt = "$3",
-                    tag = null,
+                    priceTxt = if (isPlayStore) "10 ASICs" else "$3",
+                    priceUnit = if (isPlayStore) "" else " /mes",
+                    tag = if (isPlayStore && planActual.equals("Inicio", ignoreCase = true)) "ACTUAL" else null,
                     isCurrent = planActual.equals("Inicio", ignoreCase = true),
                     accent = palette.cyan,
                     features = listOf("2 granjas", "Hasta 10 mineros ASIC", "Todo en Gratis + Watchdog automático"),
                     palette = palette,
-                    actionLabel = if (BuildConfig.ES_GOOGLE_PLAY) "Capacidad: 10 ASICs · 2 Granjas" else if (planActual.equals("Inicio", ignoreCase = true)) "Renovar Inicio ($3)" else "Activar Inicio ($3/mes)",
-                    actionEnabled = !BuildConfig.ES_GOOGLE_PLAY && !busyPlan,
+                    actionLabel = if (isPlayStore) "" else if (planActual.equals("Inicio", ignoreCase = true)) "Renovar Inicio ($3)" else "Activar Inicio ($3/mes)",
+                    actionEnabled = !isPlayStore && !busyPlan,
                     onSelect = {
                         scope.launch {
                             busyPlan = true
@@ -2124,14 +2127,15 @@ fun PlanesSuscripcionDialog(
 
                 PlanTierNativeCard(
                     title = "Pro",
-                    priceTxt = "$6",
-                    tag = "POPULAR",
+                    priceTxt = if (isPlayStore) "20 ASICs" else "$6",
+                    priceUnit = if (isPlayStore) "" else " /mes",
+                    tag = if (isPlayStore) (if (planActual.equals("Pro", ignoreCase = true)) "ACTUAL" else "ESTÁNDAR") else "POPULAR",
                     isCurrent = planActual.equals("Pro", ignoreCase = true),
                     accent = palette.green,
                     features = listOf("5 granjas", "Hasta 20 mineros ASIC", "Todo en Inicio + Mapa Racks y Hosting"),
                     palette = palette,
-                    actionLabel = if (BuildConfig.ES_GOOGLE_PLAY) "Capacidad: 20 ASICs · 5 Granjas" else if (planActual.equals("Pro", ignoreCase = true)) "Renovar Pro ($6)" else "Activar Pro ($6/mes)",
-                    actionEnabled = !BuildConfig.ES_GOOGLE_PLAY && !busyPlan,
+                    actionLabel = if (isPlayStore) "" else if (planActual.equals("Pro", ignoreCase = true)) "Renovar Pro ($6)" else "Activar Pro ($6/mes)",
+                    actionEnabled = !isPlayStore && !busyPlan,
                     onSelect = {
                         scope.launch {
                             busyPlan = true
@@ -2151,13 +2155,18 @@ fun PlanesSuscripcionDialog(
                 val customPrice = (customAsics / 10) * 3
                 PlanTierNativeCard(
                     title = "Personalizado",
-                    priceTxt = "$$customPrice",
-                    tag = "A MEDIDA",
+                    priceTxt = if (isPlayStore) "30+ ASICs" else "$$customPrice",
+                    priceUnit = if (isPlayStore) "" else " /mes",
+                    tag = if (isPlayStore) (if (planActual.contains("Personalizado", ignoreCase = true)) "ACTUAL" else "ESCALABLE") else "A MEDIDA",
                     isCurrent = planActual.contains("Personalizado", ignoreCase = true),
                     accent = palette.purple,
-                    features = listOf("Granjas ilimitadas", "Hasta $customAsics mineros ASIC", "Alertas críticas y soporte prioritario"),
+                    features = listOf(
+                        "Granjas ilimitadas",
+                        if (isPlayStore) "Capacidad ampliada para 30 o más equipos ASIC" else "Hasta $customAsics mineros ASIC",
+                        "Alertas críticas y soporte prioritario"
+                    ),
                     palette = palette,
-                    extraContent = {
+                    extraContent = if (isPlayStore) null else ({
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
@@ -2195,9 +2204,9 @@ fun PlanesSuscripcionDialog(
                                 }
                             }
                         }
-                    },
-                    actionLabel = if (BuildConfig.ES_GOOGLE_PLAY) "Granjas ilimitadas ($customAsics+ ASICs)" else "Activar A Medida ($$customPrice/mes)",
-                    actionEnabled = !BuildConfig.ES_GOOGLE_PLAY && !busyPlan,
+                    }),
+                    actionLabel = if (isPlayStore) "" else "Activar A Medida ($$customPrice/mes)",
+                    actionEnabled = !isPlayStore && !busyPlan,
                     onSelect = {
                         scope.launch {
                             busyPlan = true
@@ -2436,6 +2445,7 @@ private fun PlanUsageBar(label: String, used: Int, max: Int, accent: Color, pale
 private fun PlanTierNativeCard(
     title: String,
     priceTxt: String,
+    priceUnit: String = " /mes",
     tag: String?,
     isCurrent: Boolean,
     accent: Color,
@@ -2480,8 +2490,10 @@ private fun PlanTierNativeCard(
                 }
             }
             Row(verticalAlignment = Alignment.Bottom) {
-                Text(priceTxt, color = accent, fontSize = 18.sp, fontWeight = FontWeight.ExtraBold, fontFamily = FontFamily.Monospace)
-                Text(" /mes", color = palette.textMuted, fontSize = 11.sp, modifier = Modifier.padding(bottom = 2.dp))
+                Text(priceTxt, color = accent, fontSize = 16.5.sp, fontWeight = FontWeight.ExtraBold, fontFamily = FontFamily.Monospace)
+                if (priceUnit.isNotEmpty()) {
+                    Text(priceUnit, color = palette.textMuted, fontSize = 11.sp, modifier = Modifier.padding(bottom = 1.dp))
+                }
             }
         }
         features.forEach { feat ->
@@ -2491,22 +2503,24 @@ private fun PlanTierNativeCard(
             }
         }
         extraContent?.invoke()
-        Button(
-            onClick = onSelect,
-            enabled = actionEnabled,
-            modifier = Modifier.fillMaxWidth().height(38.dp),
-            shape = RoundedCornerShape(9.dp),
-            colors = ButtonDefaults.buttonColors(
-                containerColor = if (actionEnabled) accent else palette.card,
-                disabledContainerColor = palette.card
-            )
-        ) {
-            Text(
-                text = actionLabel,
-                color = if (actionEnabled) Color(0xFF05070C) else accent,
-                fontSize = 12.sp,
-                fontWeight = FontWeight.Bold
-            )
+        if (actionLabel.isNotEmpty()) {
+            Button(
+                onClick = onSelect,
+                enabled = actionEnabled,
+                modifier = Modifier.fillMaxWidth().height(38.dp),
+                shape = RoundedCornerShape(9.dp),
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = if (actionEnabled) accent else palette.card,
+                    disabledContainerColor = palette.card
+                )
+            ) {
+                Text(
+                    text = actionLabel,
+                    color = if (actionEnabled) Color(0xFF05070C) else accent,
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.Bold
+                )
+            }
         }
     }
 }

@@ -1540,7 +1540,13 @@ private fun CuentaTabScreen(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Column {
-                    Text("MI PLAN Y CAPACIDAD", color = palette.cyan, fontSize = 10.sp, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Monospace)
+                    Text(
+                        text = if (BuildConfig.ES_GOOGLE_PLAY) "CAPACIDAD DE CUENTA" else "MI PLAN Y CAPACIDAD",
+                        color = palette.cyan,
+                        fontSize = 10.sp,
+                        fontWeight = FontWeight.Bold,
+                        fontFamily = FontFamily.Monospace
+                    )
                     Text(
                         text = planTitulo,
                         color = palette.textMain,
@@ -1612,7 +1618,7 @@ private fun CuentaTabScreen(
             }
 
             ProMetallicButton(
-                text = if (BuildConfig.ES_GOOGLE_PLAY) "Ver Planes y Capacidad" else "Planes, Cupón y Recarga USDT",
+                text = if (BuildConfig.ES_GOOGLE_PLAY) "Ver Capacidad y Niveles" else "Planes, Cupón y Recarga USDT",
                 onClick = { showPlanesModal = true },
                 palette = palette
             )
