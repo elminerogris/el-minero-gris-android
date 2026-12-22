@@ -1792,9 +1792,10 @@ fun NativeChartCanvas(
                             }
                         }
                         // Indicador visual de flecha apuntando directo a la línea seleccionada en Y
-                        if (focusedSeriesId != null && focusRes != null) {
+                        if (focusRes != null) {
+                            val focusIdVal = focusRes.first
                             val fy = focusRes.second.coerceIn(padTop + 4f, padTop + drawH - 4f)
-                            val fCol = when (focusedSeriesId) {
+                            val fCol = when (focusIdVal) {
                                 "hr" -> hrColor
                                 "tmax" -> tempColor
                                 "tmin" -> tMinColor
@@ -1921,32 +1922,47 @@ fun NativeChartCanvas(
                             .clip(RoundedCornerShape(8.dp))
                             .background(if (isLightTheme) Color(0xF5FFFFFF) else Color(0xED0B0E17))
                             .border(1.dp, borderCol, RoundedCornerShape(8.dp))
-                            .clickable {
-                                selectedIndex = null
-                                selectedTouchY = null
-                            }
                             .padding(horizontal = 9.dp, vertical = 7.dp),
                         verticalArrangement = Arrangement.spacedBy(2.dp)
                     ) {
                         Row(
-                            horizontalArrangement = Arrangement.spacedBy(10.dp),
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Text(
-                                text = timeLabel,
-                                color = textMain,
-                                fontSize = 10.sp,
-                                fontWeight = FontWeight.Bold,
-                                fontFamily = FontFamily.Monospace
-                            )
-                            if (dtAir != null) {
+                            Row(
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
                                 Text(
-                                    text = "ΔT ${if (dtAir >= 0) "+" else ""}${dtAir}°C",
-                                    color = textMuted,
-                                    fontSize = 9.sp,
+                                    text = timeLabel,
+                                    color = textMain,
+                                    fontSize = 10.sp,
+                                    fontWeight = FontWeight.Bold,
                                     fontFamily = FontFamily.Monospace
                                 )
+                                if (dtAir != null) {
+                                    Text(
+                                        text = "ΔT ${if (dtAir >= 0) "+" else ""}${dtAir}°C",
+                                        color = textMuted,
+                                        fontSize = 9.sp,
+                                        fontFamily = FontFamily.Monospace
+                                    )
+                                }
                             }
+                            Text(
+                                text = "✕",
+                                color = textMuted,
+                                fontSize = 11.sp,
+                                fontWeight = FontWeight.Bold,
+                                modifier = Modifier
+                                    .clip(RoundedCornerShape(4.dp))
+                                    .clickable {
+                                        selectedIndex = null
+                                        selectedTouchY = null
+                                    }
+                                    .padding(horizontal = 4.dp)
+                            )
                         }
                         if (inspected.hr <= 0.0) {
                             ChartHudMetricRow(errColor, "Hashrate: 0 $unidad (Detenido)", errColor, fRow("hr"), dRow("hr"))
@@ -2264,17 +2280,23 @@ fun FarmLocationModalDialog(
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(255.dp)
-                    .clip(RoundedCornerShape(12.dp))
                     .background(palette.wellDeep)
-                    .border(1.dp, palette.border, RoundedCornerShape(12.dp))
+                    .border(1.dp, palette.border)
             ) {
                 AndroidView(
                     factory = { ctxWv ->
                         WebView(ctxWv).apply {
+                            layoutParams = android.view.ViewGroup.LayoutParams(
+                                android.view.ViewGroup.LayoutParams.MATCH_PARENT,
+                                android.view.ViewGroup.LayoutParams.MATCH_PARENT
+                            )
+                            setLayerType(android.view.View.LAYER_TYPE_SOFTWARE, null)
+                            setBackgroundColor(android.graphics.Color.parseColor("#0B0E17"))
                             webChromeClient = WebChromeClient()
                             webViewClient = WebViewClient()
                             settings.javaScriptEnabled = true
                             settings.domStorageEnabled = true
+                            settings.loadsImagesAutomatically = true
                             settings.mixedContentMode = WebSettings.MIXED_CONTENT_COMPATIBILITY_MODE
                             settings.userAgentString = "Mozilla/5.0 (Linux; Android 13) AppleWebKit/537.36 Chrome/120.0.0.0 Mobile Safari/537.36"
                             addJavascriptInterface(object {
@@ -2658,50 +2680,65 @@ private fun buildGoogleMapsLeafletHtml(lat: Double, lon: Double): String {
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no" />
-<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
-<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<link rel="stylesheet" href="/static/vendor/leaflet.css" />
+<script src="/static/vendor/leaflet.js"></script>
 <style>
-  html,body,#map { margin:0; padding:0; width:100%; height:100%; background:#080b12; overflow:hidden; }
+  html,body,#map { margin:0; padding:0; width:100%; height:100%; background:#0b0e17; overflow:hidden; }
   .leaflet-control-attribution { font-size:9px !important; opacity:0.65; }
+  .mg-pin { width:26px; height:26px; margin:-24px 0 0 -13px; pointer-events:none; }
 </style>
 </head>
 <body>
 <div id="map"></div>
 <script>
-  var latIni = $latStr;
-  var lonIni = $lonStr;
-  var map = L.map('map', { zoomControl: true }).setView([latIni, lonIni], 13);
-  var layerSat = L.tileLayer('https://mt0.google.com/vt/lyrs=y&hl=es&x={x}&y={y}&z={z}', { maxZoom: 20, attribution: 'Google' });
-  var layerCalle = L.tileLayer('https://mt0.google.com/vt/lyrs=m&hl=es&x={x}&y={y}&z={z}', { maxZoom: 20, attribution: 'Google' });
-  layerSat.addTo(map);
-  var pin = L.marker([latIni, lonIni], { draggable: true }).addTo(map);
-  function emitPick(la, lo) {
-    if (window.AndroidMapBridge && window.AndroidMapBridge.onMapPick) {
-      window.AndroidMapBridge.onMapPick(la, lo);
+  (function() {
+    var latIni = $latStr;
+    var lonIni = $lonStr;
+    if (typeof L === 'undefined') {
+      document.getElementById('map').innerHTML = '<div style="color:#94a3b8;padding:18px;font-family:sans-serif;font-size:13px;">Cargando mapa interactivo...</div>';
+      return;
     }
-  }
-  pin.on('dragend', function() {
-    var p = pin.getLatLng();
-    emitPick(p.lat, p.lng);
-  });
-  map.on('click', function(ev) {
-    pin.setLatLng(ev.latlng);
-    map.panTo(ev.latlng);
-    emitPick(ev.latlng.lat, ev.latlng.lng);
-  });
-  window.moverPin = function(la, lo, z) {
-    pin.setLatLng([la, lo]);
-    map.setView([la, lo], z || 14);
-  };
-  window.cambiarCapa = function(m) {
-    if (m === 'satelite') {
-      if (map.hasLayer(layerCalle)) map.removeLayer(layerCalle);
-      if (!map.hasLayer(layerSat)) layerSat.addTo(map);
-    } else {
-      if (map.hasLayer(layerSat)) map.removeLayer(layerSat);
-      if (!map.hasLayer(layerCalle)) layerCalle.addTo(map);
+    var map = L.map('map', { zoomControl: true, preferCanvas: true }).setView([latIni, lonIni], 13);
+    var layerSat = L.tileLayer('https://mt0.google.com/vt/lyrs=y&hl=es&x={x}&y={y}&z={z}', { maxZoom: 20, attribution: 'Google' });
+    var layerCalle = L.tileLayer('https://mt0.google.com/vt/lyrs=m&hl=es&x={x}&y={y}&z={z}', { maxZoom: 20, attribution: 'Google' });
+    layerSat.addTo(map);
+    var pinIcon = L.divIcon({
+      className: 'mg-pin-wrap',
+      html: '<svg width="30" height="36" viewBox="0 0 24 30" style="transform:translate(-15px,-34px);filter:drop-shadow(0 2px 4px rgba(0,0,0,0.7));"><path d="M12 0C6.5 0 2 4.5 2 10c0 7.2 10 19 10 19s10-11.8 10-19C22 4.5 17.5 0 12 0z" fill="#38bdf8" stroke="#05070c" stroke-width="1.5"/><circle cx="12" cy="10" r="4" fill="#05070c"/></svg>',
+      iconSize: [0, 0]
+    });
+    var pin = L.marker([latIni, lonIni], { draggable: true, icon: pinIcon }).addTo(map);
+    function emitPick(la, lo) {
+      if (window.AndroidMapBridge && window.AndroidMapBridge.onMapPick) {
+        window.AndroidMapBridge.onMapPick(la, lo);
+      }
     }
-  };
+    pin.on('dragend', function() {
+      var p = pin.getLatLng();
+      emitPick(p.lat, p.lng);
+    });
+    map.on('click', function(ev) {
+      pin.setLatLng(ev.latlng);
+      map.panTo(ev.latlng);
+      emitPick(ev.latlng.lat, ev.latlng.lng);
+    });
+    window.moverPin = function(la, lo, z) {
+      pin.setLatLng([la, lo]);
+      map.setView([la, lo], z || 14);
+      setTimeout(function(){ map.invalidateSize(true); }, 120);
+    };
+    window.cambiarCapa = function(m) {
+      if (m === 'satelite') {
+        if (map.hasLayer(layerCalle)) map.removeLayer(layerCalle);
+        if (!map.hasLayer(layerSat)) layerSat.addTo(map);
+      } else {
+        if (map.hasLayer(layerSat)) map.removeLayer(layerSat);
+        if (!map.hasLayer(layerCalle)) layerCalle.addTo(map);
+      }
+    };
+    setTimeout(function() { map.invalidateSize(true); }, 250);
+    setTimeout(function() { map.invalidateSize(true); }, 700);
+  })();
 </script>
 </body>
 </html>
