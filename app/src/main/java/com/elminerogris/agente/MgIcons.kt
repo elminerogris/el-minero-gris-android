@@ -46,6 +46,7 @@ enum class MgIconType {
     TRASH,
     LOCK,
     EYE,
+    EYE_OFF,
     EXTERNAL,
     CHIP,
     GLOBE,
@@ -380,6 +381,16 @@ fun MgVectorIcon(
                 }
                 drawPath(path, tint, style = st)
                 drawCircle(tint, radius = 2.6f * s, center = p(12f, 12f), style = st)
+            }
+            MgIconType.EYE_OFF -> {
+                val path = Path().apply {
+                    moveTo(2.5f * s, 12f * s)
+                    cubicTo(5.5f * s, 6.8f * s, 18.5f * s, 6.8f * s, 21.5f * s, 12f * s)
+                    cubicTo(18.5f * s, 17.2f * s, 5.5f * s, 17.2f * s, 2.5f * s, 12f * s)
+                    close()
+                }
+                drawPath(path, tint.copy(alpha = 0.72f), style = st)
+                drawLine(tint, p(4f, 4f), p(20f, 20f), strokeWidth = strokeWidth * s, cap = StrokeCap.Round)
             }
             MgIconType.EXTERNAL -> {
                 drawRoundRect(tint, topLeft = p(4f, 7f), size = Size(13f * s, 13f * s), cornerRadius = CornerRadius(2f * s), style = st)

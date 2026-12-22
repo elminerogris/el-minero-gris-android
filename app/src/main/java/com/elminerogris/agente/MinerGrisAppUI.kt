@@ -490,30 +490,34 @@ private fun LoginNativeScreen(
                 palette = palette,
                 isPassword = !showPass,
                 imeAction = ImeAction.Done,
-                onDone = { submit() }
+                onDone = { submit() },
+                trailingContent = {
+                    Box(
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(6.dp))
+                            .clickable { showPass = !showPass }
+                            .padding(2.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        MgVectorIcon(
+                            icon = if (showPass) MgIconType.EYE_OFF else MgIconType.EYE,
+                            tint = palette.cyan,
+                            size = 16.dp
+                        )
+                    }
+                }
             )
 
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
+                horizontalArrangement = Arrangement.End,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(5.dp),
-                    modifier = Modifier.clickable { showPass = !showPass }
-                ) {
-                    MgVectorIcon(icon = MgIconType.EYE, tint = palette.cyan, size = 14.dp)
-                    Text(
-                        text = if (showPass) "Ocultar clave" else "Mostrar clave",
-                        color = palette.cyan,
-                        fontSize = 12.sp
-                    )
-                }
                 Text(
                     text = "¿Olvidaste tu clave?",
-                    color = palette.textMuted,
+                    color = palette.cyan,
                     fontSize = 12.sp,
+                    fontWeight = FontWeight.Medium,
                     modifier = Modifier.clickable { onOpenWebPage("/recuperar") }
                 )
             }
@@ -581,6 +585,15 @@ private fun ResumenNativeScreen(
     val btc = dash.red
     val allAlertas = remember(dash.mineros) {
         dash.mineros.filter { !it.online || it.tempMax >= 78 || it.errores > 50 || it.wdCuarentena }
+    }
+    val criticosOnline = remember(dash.mineros) {
+        dash.mineros.filter { it.online && (it.tempMax >= 78 || it.errores > 50 || it.wdCuarentena) }
+    }
+    val onlineActivos = remember(dash.mineros) {
+        dash.mineros.filter { it.online }.sortedByDescending { it.hashrate }
+    }
+    var vistaResumenLista by remember {
+        mutableStateOf(if (onlineActivos.isNotEmpty() && criticosOnline.isEmpty()) "online" else "alertas")
     }
     val alertas = remember(allAlertas) { allAlertas.take(5) }
 
@@ -800,60 +813,54 @@ private fun ResumenNativeScreen(
             }
         }
 
-        // Alerta de Agente Local SOLO si está pausado o requiere permisos de batería 24/7
+        // Estado compacto de Agente / Blindaje 24/7 sin interrumpir la vista principal
         if (!agentSnapshot.running || !agentSnapshot.blindado) {
             item {
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .clip(RoundedCornerShape(13.dp))
+                        .clip(RoundedCornerShape(11.dp))
                         .background(palette.amber.copy(alpha = 0.08f))
-                        .border(1.dp, palette.amber.copy(alpha = 0.45f), RoundedCornerShape(13.dp))
+                        .border(1.dp, palette.amber.copy(alpha = 0.40f), RoundedCornerShape(11.dp))
                         .clickable { onGoToCuenta() }
-                        .padding(12.dp),
+                        .padding(horizontal = 12.dp, vertical = 9.dp),
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.weight(1f)) {
-                        Box(
-                            modifier = Modifier
-                                .size(32.dp)
-                                .clip(RoundedCornerShape(9.dp))
-                                .background(palette.amber.copy(alpha = 0.16f)),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            MgVectorIcon(icon = MgIconType.AGENT, tint = palette.amber, size = 17.dp)
-                        }
-                        Column {
-                            Text(
-                                text = if (!agentSnapshot.running) "Agente Local en Pausa" else "Blindaje 24/7 Incompleto",
-                                color = palette.amber,
-                                fontSize = 13.sp,
-                                fontWeight = FontWeight.Bold
-                            )
-                            Text(
-                                text = if (!agentSnapshot.running) "Toca para activar el puente LAN en Cuenta"
-                                else "Permite batería sin restricciones para evitar cortes",
-                                color = palette.textMuted,
-                                fontSize = 11.sp
-                            )
-                        }
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.weight(1f)) {
+                        MgVectorIcon(icon = MgIconType.SHIELD, tint = palette.amber, size = 15.dp)
+                        Text(
+                            text = if (!agentSnapshot.running) "Agente Local en Pausa · Activar en Cuenta"
+                            else "Blindaje 24/7 Pendiente · Optimizar batería",
+                            color = palette.amber,
+                            fontSize = 11.5.sp,
+                            fontWeight = FontWeight.Bold,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
                     }
-                    MgVectorIcon(icon = MgIconType.CHEVRON_RIGHT, tint = palette.amber, size = 16.dp)
+                    MgVectorIcon(icon = MgIconType.CHEVRON_RIGHT, tint = palette.amber, size = 15.dp)
                 }
             }
         }
 
-        if (alertas.isNotEmpty()) {
+        if (dash.mineros.isNotEmpty()) {
             item {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Text("ATENCIÓN INMEDIATA (${allAlertas.size})", color = palette.amber, fontSize = 11.5.sp, fontWeight = FontWeight.Bold)
+                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        FilterPill("Online (${onlineActivos.size})", vistaResumenLista == "online", palette, palette.green) {
+                            vistaResumenLista = "online"
+                        }
+                        FilterPill("Alertas (${allAlertas.size})", vistaResumenLista == "alertas", palette, palette.amber) {
+                            vistaResumenLista = "alertas"
+                        }
+                    }
                     Text(
-                        text = if (allAlertas.size > alertas.size) "Ver todos (${allAlertas.size}) ›" else "Ver todos ›",
+                        text = "Ver todos ›",
                         color = palette.cyan,
                         fontSize = 12.sp,
                         fontWeight = FontWeight.SemiBold,
@@ -861,27 +868,8 @@ private fun ResumenNativeScreen(
                     )
                 }
             }
-            items(alertas, key = { "al_${it.agentId}_${it.ip}" }) { m ->
-                MinerProRowCard(palette = palette, m = m, selectionMode = false, selected = false, onClick = { onOpenMiner(m) }, onToggleSelect = {}, onQuickLed = {})
-            }
-        } else if (dash.mineros.isNotEmpty()) {
-            item {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text("EQUIPOS EN PRODUCCIÓN", color = palette.textMuted, fontSize = 11.5.sp, fontWeight = FontWeight.Bold)
-                    Text(
-                        text = "Ver flota (${dash.mineros.size}) ›",
-                        color = palette.cyan,
-                        fontSize = 12.sp,
-                        fontWeight = FontWeight.SemiBold,
-                        modifier = Modifier.clickable { onGoToMineros() }
-                    )
-                }
-            }
-            items(dash.mineros.take(5), key = { "top_${it.agentId}_${it.ip}" }) { m ->
+            val mostrarLista = if (vistaResumenLista == "online" && onlineActivos.isNotEmpty()) onlineActivos.take(5) else alertas.ifEmpty { dash.mineros.take(5) }
+            items(mostrarLista, key = { "res_${vistaResumenLista}_${it.agentId}_${it.ip}" }) { m ->
                 MinerProRowCard(palette = palette, m = m, selectionMode = false, selected = false, onClick = { onOpenMiner(m) }, onToggleSelect = {}, onQuickLed = {})
             }
         }

@@ -12,7 +12,7 @@ import kotlinx.coroutines.CoroutineScope
  * Canal Google Play: las actualizaciones se gestionan exclusivamente mediante Google Play Store.
  */
 object UpdateManager {
-    fun etiquetaBotonInicial(): String = "⭐   Buscar actualizaciones en Google Play"
+    fun etiquetaBotonInicial(): String = "Buscar actualizaciones en Google Play"
 
     fun verificarDesdeCompose(activity: Activity, scope: CoroutineScope, onResultado: (String) -> Unit) {
         onResultado("Abriendo Google Play Store...")

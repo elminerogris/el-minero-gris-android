@@ -491,7 +491,7 @@ class MainActivity : AppCompatActivity() {
         }
 
         btnConectarLogin = Button(this).apply {
-            text = "🔐   Conectar e Iniciar Agente"
+            text = "Conectar e Iniciar Agente"
             isAllCaps = false
             textSize = 14.8f
             setTypeface(null, Typeface.BOLD)
@@ -535,7 +535,7 @@ class MainActivity : AppCompatActivity() {
         }
 
         txtTitulo247 = TextView(this).apply {
-            text = "🛡️  Blindaje 24/7 (Anti-cortes)"
+            text = "Blindaje 24/7 (Anti-cortes)"
             textSize = 13.8f
             setTypeface(null, Typeface.BOLD)
             setTextColor(Color.WHITE)
@@ -587,7 +587,7 @@ class MainActivity : AppCompatActivity() {
         }
 
         btnActivarNotif247 = Button(this).apply {
-            text = "🔔  Activar notificación permanente"
+            text = "Activar notificación permanente"
             isAllCaps = false
             textSize = 12.2f
             setTypeface(null, Typeface.BOLD)
@@ -632,7 +632,7 @@ class MainActivity : AppCompatActivity() {
         }
 
         btnAbrirOem = Button(this).apply {
-            text = "⚙️ Ajustes de marca"
+            text = "Ajustes de marca"
             isAllCaps = false
             textSize = 11.8f
             setTypeface(null, Typeface.BOLD)
@@ -692,7 +692,7 @@ class MainActivity : AppCompatActivity() {
         }
 
         txtTituloClima = TextView(this).apply {
-            text = "🌤️  Clima exacto de tus ASICs"
+            text = "Clima exacto de tus ASICs"
             textSize = 13.8f
             setTypeface(null, Typeface.BOLD)
             setTextColor(Color.WHITE)
@@ -735,7 +735,7 @@ class MainActivity : AppCompatActivity() {
         root.addView(txtHerramientasLabel)
 
         btnDiagnostico = Button(this).apply {
-            text = "🩺   Probar conexión con mis mineros"
+            text = "Probar conexión con mis mineros"
             isAllCaps = false
             textSize = 13.5f
             setTypeface(null, Typeface.BOLD)
@@ -761,7 +761,7 @@ class MainActivity : AppCompatActivity() {
         }
 
         btnVerLog = Button(this).apply {
-            text = "📋   Historial técnico y eventos del agente"
+            text = "Historial técnico y eventos del agente"
             isAllCaps = false
             textSize = 13.2f
             setTextColor(Color.parseColor("#CBD5E1"))
@@ -934,8 +934,10 @@ class MainActivity : AppCompatActivity() {
             )
 
             addView(TextView(this@MainActivity).apply {
-                text = "📡"
-                textSize = 42f
+                text = "SIN CONEXIÓN"
+                textSize = 13f
+                setTypeface(null, Typeface.BOLD)
+                setTextColor(Color.parseColor("#38BDF8"))
                 gravity = Gravity.CENTER
             })
             txtOfflineTitulo = TextView(this@MainActivity).apply {
@@ -954,7 +956,7 @@ class MainActivity : AppCompatActivity() {
                 setPadding(0, 0, 0, 18.dp())
             }
             btnOfflineReintentar = Button(this@MainActivity).apply {
-                text = "🔄  Reintentar"
+                text = "Reintentar"
                 isAllCaps = false
                 textSize = 14.5f
                 setTypeface(null, Typeface.BOLD)
@@ -972,7 +974,7 @@ class MainActivity : AppCompatActivity() {
                 }
             }
             btnOfflineAgente = Button(this@MainActivity).apply {
-                text = "📱  Abrir Agente Local y Diagnóstico"
+                text = "Abrir Agente Local y Diagnóstico"
                 isAllCaps = false
                 textSize = 13.5f
                 setTypeface(null, Typeface.BOLD)
@@ -1263,17 +1265,17 @@ class MainActivity : AppCompatActivity() {
             val u = inpUser.text.toString().trim()
             val p = inpPass.text.toString()
             if (u.isEmpty() || p.isEmpty()) {
-                txtErrorLogin.text = "⚠️ Escribe tu usuario y contraseña"
+                txtErrorLogin.text = "Escribe tu usuario y contraseña"
                 txtErrorLogin.visibility = View.VISIBLE
                 return@setOnClickListener
             }
             txtErrorLogin.visibility = View.GONE
             btnConectarLogin.isEnabled = false
-            btnConectarLogin.text = "⏳ Conectando..."
+            btnConectarLogin.text = "Conectando..."
             scope.launch {
                 val res = withContext(Dispatchers.IO) { hacerLogin(u, p) }
                 btnConectarLogin.isEnabled = true
-                btnConectarLogin.text = "🔐   Conectar e Iniciar Agente"
+                btnConectarLogin.text = "Conectar e Iniciar Agente"
                 if (res != null && res.optBoolean("ok", false)) {
                     val subWifi = detectarSubredWifi() ?: res.optString("subnet", "192.168.0")
                     val ed = prefs.edit()
@@ -1292,7 +1294,7 @@ class MainActivity : AppCompatActivity() {
                     iniciarServicio()
                     actualizarTodoUI()
                 } else {
-                    txtErrorLogin.text = "❌ ${res?.optString("msg") ?: "No se pudo conectar con elminerogris.com"}"
+                    txtErrorLogin.text = res?.optString("msg") ?: "No se pudo conectar con elminerogris.com"
                     txtErrorLogin.visibility = View.VISIBLE
                 }
             }
@@ -1418,7 +1420,7 @@ class MainActivity : AppCompatActivity() {
 
     private fun ejecutarDiagnosticoRapido() {
         btnDiagnostico.isEnabled = false
-        btnDiagnostico.text = "🩺   Probando red y ASICs..."
+        btnDiagnostico.text = "Probando red y ASICs..."
         val prefs = getSharedPreferences("emg_prefs", Context.MODE_PRIVATE)
         val sub = detectarSubredWifi() ?: (prefs.getString("subnet", "192.168.0") ?: "192.168.0")
         val tunelOk = prefs.getBoolean("tunnel_connected", false)
@@ -1428,7 +1430,7 @@ class MainActivity : AppCompatActivity() {
             val lanInfo = withContext(Dispatchers.IO) { NetworkHelper.obtenerInfoLan(this@MainActivity) }
             val reporte = withContext(Dispatchers.IO) {
                 val sb = StringBuilder()
-                sb.append("• Red Local: ${if (lanInfo.conectada) "✅ ${lanInfo.transporte} (${lanInfo.ipLocal} / $sub.x)" else "⚠️ Sin Wi-Fi/Ethernet ($sub.x)"}\n")
+                sb.append("• Red Local: ${if (lanInfo.conectada) "OK · ${lanInfo.transporte} (${lanInfo.ipLocal} / $sub.x)" else "ALERTA · Sin Wi-Fi/Ethernet ($sub.x)"}\n")
 
                 var conn: HttpURLConnection? = null
                 val nubeOk = try {
@@ -1444,9 +1446,9 @@ class MainActivity : AppCompatActivity() {
                     try { conn?.disconnect() } catch (_: Exception) {}
                 }
 
-                sb.append("• Servidor Web: ${if (nubeOk) "✅ elminerogris.com responde" else "❌ Sin conexión a la nube"}\n")
-                sb.append("• Agente 24/7: ${if (running) "✅ Activo" else "⏸ Detenido"}\n")
-                sb.append("• Túnel Remoto: ${if (tunelOk) "⚡ Conectado" else "⏳ Reconectando"}\n")
+                sb.append("• Servidor Web: ${if (nubeOk) "OK · elminerogris.com responde" else "ERROR · Sin conexión a la nube"}\n")
+                sb.append("• Agente 24/7: ${if (running) "OK · Activo" else "Detenido"}\n")
+                sb.append("• Túnel Remoto: ${if (tunelOk) "ACTIVO · Conectado" else "Reconectando..."}\n")
 
                 val esAntiguo = NetworkHelper.esHardwareAntiguo(this@MainActivity)
                 val diagSem = Semaphore(if (esAntiguo) 10 else 16)
@@ -1505,12 +1507,12 @@ class MainActivity : AppCompatActivity() {
             }
 
             btnDiagnostico.isEnabled = true
-            btnDiagnostico.text = "🩺   Probar conexión con mis mineros"
+            btnDiagnostico.text = "Probar conexión con mis mineros"
 
             AlertDialog.Builder(this@MainActivity)
-                .setTitle("🩺 Diagnóstico del Puente Local")
+                .setTitle("Diagnóstico del Puente Local")
                 .setMessage(reporte)
-                .setNeutralButton("📋 Ver Log") { _, _ -> mostrarHistorialLogDialog() }
+                .setNeutralButton("Ver Log") { _, _ -> mostrarHistorialLogDialog() }
                 .setPositiveButton("Aceptar", null)
                 .show()
         }
@@ -1711,11 +1713,11 @@ class MainActivity : AppCompatActivity() {
                 txtEstadoTunel.setTextColor(Color.parseColor(mutedColor))
             }
             tunelOk -> {
-                txtEstadoTunel.text = "⚡ Acceso remoto: Conectado (tiempo real)"
+                txtEstadoTunel.text = "● Acceso remoto: Conectado (tiempo real)"
                 txtEstadoTunel.setTextColor(Color.parseColor(if (esTemaClaro) "#0284C7" else "#38BDF8"))
             }
             else -> {
-                txtEstadoTunel.text = "⏳ Acceso remoto: Conectando..."
+                txtEstadoTunel.text = "○ Acceso remoto: Conectando..."
                 txtEstadoTunel.setTextColor(Color.parseColor(amberColor))
             }
         }
@@ -1730,7 +1732,7 @@ class MainActivity : AppCompatActivity() {
         if (tieneSesion) {
             cardLoginForm.visibility = View.GONE
             cardAccionRapida.visibility = View.VISIBLE
-            txtCuentaGuardada.text = "👤 Cuenta vinculada: $user"
+            txtCuentaGuardada.text = "Cuenta vinculada: @$user"
             if (running) {
                 btnIniciarRapido.visibility = View.GONE
                 btnDetener.visibility = View.VISIBLE
@@ -1749,7 +1751,7 @@ class MainActivity : AppCompatActivity() {
             txtCheckWifi.text = "● ${lanInfo.transporte} OK (tocar para red)"
             txtCheckWifi.setTextColor(Color.parseColor(greenColor))
         } else {
-            txtCheckWifi.text = "⚠️ Sin LAN — Toca para Wi-Fi"
+            txtCheckWifi.text = "Sin LAN — Toca para Wi-Fi"
             txtCheckWifi.setTextColor(Color.parseColor(amberColor))
         }
 
@@ -1764,43 +1766,43 @@ class MainActivity : AppCompatActivity() {
         val todoBlindado = batOk && notifOk && oemAck
 
         if (batOk) {
-            txtEstadoModo247.text = "✅ 1) Batería sin restricciones (Android): Activo"
+            txtEstadoModo247.text = "1) Batería sin restricciones (Android): Activo ✓"
             txtEstadoModo247.setTextColor(Color.parseColor(greenColor))
         } else {
-            txtEstadoModo247.text = "⚠️ 1) Batería sin restricciones: Desactivado — Toca el interruptor"
+            txtEstadoModo247.text = "1) Batería sin restricciones: Desactivado — Toca el interruptor"
             txtEstadoModo247.setTextColor(Color.parseColor(amberColor))
         }
 
         if (notifOk) {
-            txtEstadoNotif247.text = "✅ 2) Notificación permanente: Activa (evita cierres)"
+            txtEstadoNotif247.text = "2) Notificación permanente: Activa ✓"
             txtEstadoNotif247.setTextColor(Color.parseColor(greenColor))
             btnActivarNotif247.visibility = View.GONE
         } else {
-            txtEstadoNotif247.text = "⚠️ 2) Notificación permanente bloqueada — Android cerrará la app"
+            txtEstadoNotif247.text = "2) Notificación permanente bloqueada — Android cerrará la app"
             txtEstadoNotif247.setTextColor(Color.parseColor(redColor))
             btnActivarNotif247.visibility = View.VISIBLE
         }
 
         txtOemTitulo.text = if (oemAck) {
-            "✅ 3) Reglas ${perfilOem.marcaDisplay}: Configuradas"
+            "3) Reglas ${perfilOem.marcaDisplay}: Configuradas ✓"
         } else {
-            "🛡️ 3) Reglas ${perfilOem.marcaDisplay} (Importante)"
+            "3) Reglas ${perfilOem.marcaDisplay} (Importante)"
         }
         txtOemTitulo.setTextColor(Color.parseColor(if (oemAck) greenColor else amberColor))
         txtOemPasos.text = perfilOem.resumenPasos
-        btnAbrirOem.text = "⚙️ Ajustes ${perfilOem.marcaDisplay.substringBefore(" ")}"
-        btnConfirmarOem.text = if (oemAck) "✅ Configurado" else "✓ Ya lo configuré"
+        btnAbrirOem.text = "Ajustes ${perfilOem.marcaDisplay.substringBefore(" ")}"
+        btnConfirmarOem.text = if (oemAck) "✓ Configurado" else "✓ Ya lo configuré"
 
         val mostrarDetalle247 = blindajeExpandidoManual ?: !todoBlindado
         boxBlindajeDetalle.visibility = if (mostrarDetalle247) View.VISIBLE else View.GONE
 
         if (todoBlindado) {
             cardModo247.background = fondoBanner(if (esTemaClaro) "#FFFFFF" else "#161926", "#10B981")
-            txtTitulo247.text = "🛡️  Blindaje 24/7: Completo ✓"
+            txtTitulo247.text = "Blindaje 24/7: Completo ✓"
             txtToggle247Hint.text = if (mostrarDetalle247) "Todo protegido · Ocultar reglas ▴" else "Todo protegido · Ver reglas ▾"
         } else {
             cardModo247.background = fondoBanner(if (esTemaClaro) "#FFFBEB" else "#1C160C", "#F59E0B")
-            txtTitulo247.text = "🛡️  Blindaje 24/7 (Requiere ajustes)"
+            txtTitulo247.text = "Blindaje 24/7 (Requiere ajustes)"
             txtToggle247Hint.text = if (mostrarDetalle247) "Ocultar pasos ▴" else "Toca para completar ▾"
         }
 

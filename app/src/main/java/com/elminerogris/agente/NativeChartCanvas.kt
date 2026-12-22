@@ -473,7 +473,10 @@ fun NativeChartCanvas(
             onDismissRequest = { showGuideDialog = false },
             containerColor = cardBg,
             title = {
-                Text("📖 Cómo leer el gráfico", color = textMain, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    MgVectorIcon(icon = MgIconType.LINE_CHART, tint = climaColor, size = 17.dp)
+                    Text("Cómo leer el gráfico", color = textMain, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+                }
             },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {

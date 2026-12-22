@@ -813,7 +813,7 @@ fun MinerDetailNativeScreen(
                             progressColor = Color(0xFF3B82F6),
                             onClick = {
                                 activeTooltip = InfoTipData(
-                                    titulo = "⚡ Hashrate Instantáneo (5 Segundos)",
+                                    titulo = "Hashrate Instantáneo (5 Segundos)",
                                     desc = "Velocidad de minado en tiempo real. La etiqueta superior muestra la variación porcentual respecto al promedio de 30 minutos.",
                                     rango = "Variación normal: ±3% respecto al promedio"
                                 )
@@ -833,7 +833,7 @@ fun MinerDetailNativeScreen(
                             palette = palette,
                             onClick = {
                                 activeTooltip = InfoTipData(
-                                    titulo = "📊 Hashrate Promedio (30 Minutos)",
+                                    titulo = "Hashrate Promedio (30 Minutos)",
                                     desc = "Media móvil oficial reportada por el firmware del equipo. Es el dato más fiable para comparar contra lo que acredita el Pool.",
                                     rango = "Por placa promedio: $hrPorPlaca $unHr"
                                 )
@@ -855,7 +855,7 @@ fun MinerDetailNativeScreen(
                             progressColor = tCol,
                             onClick = {
                                 activeTooltip = InfoTipData(
-                                    titulo = "🌡️ Temperatura Pico del Silicio",
+                                    titulo = "Temperatura Pico del Silicio",
                                     desc = if (isHydroCooling) "Lectura del chip más caliente en las placas hash refrigeradas por circuito líquido."
                                     else "Lectura del chip más caliente entre todas las placas hash del equipo.",
                                     rango = if (isHydroCooling) "< 62°C Óptima | 62-69°C Alerta | ≥ 70°C Crítica (Hydro)"
@@ -885,7 +885,7 @@ fun MinerDetailNativeScreen(
                             progressColor = efiCol,
                             onClick = {
                                 activeTooltip = InfoTipData(
-                                    titulo = "🔌 Potencia Eléctrica y Eficiencia",
+                                    titulo = "Potencia Eléctrica y Eficiencia",
                                     desc = "Consumo estimado en Kilovatios (kW) de la fuente (PSU) y eficiencia energética (${String.format(Locale.US, "%.2f", efi)} $unEfi).",
                                     rango = "< 22 J/TH Vanguardia | 22–31 Óptima | > 42 Alta"
                                 )
@@ -905,7 +905,7 @@ fun MinerDetailNativeScreen(
                             palette = palette,
                             onClick = {
                                 activeTooltip = InfoTipData(
-                                    titulo = "⚠️ Contador Acumulado de Errores HW",
+                                    titulo = "Contador Acumulado de Errores HW",
                                     desc = "Total de nonces defectuosos desde que el equipo se encendió. En el gráfico inferior puedes ver los ocurridos por intervalo.",
                                     rango = "Se reinicia a 0 al reiniciar el equipo"
                                 )
@@ -934,11 +934,11 @@ fun MinerDetailNativeScreen(
                             palette = palette,
                             onClick = {
                                 activeTooltip = if (isHydroCooling) InfoTipData(
-                                    titulo = "💧 Refrigeración Líquida (Hydro)",
+                                    titulo = "Refrigeración Líquida (Hydro)",
                                     desc = "Mide el refrigerante que entra al bloque frío (Entrada) y el agua caliente que sale hacia el radiador (Salida).",
                                     rango = "Entrada segura: 20°C–42°C | Salida saludable: < 58°C | ΔT sano: ≤ 12°C"
                                 ) else InfoTipData(
-                                    titulo = "🌀 Velocidad de Ventiladores (RPM)",
+                                    titulo = "Velocidad de Ventiladores (RPM)",
                                     desc = "Velocidad en revoluciones por minuto (RPM) de cada turbina de enfriamiento del ASIC.",
                                     rango = "Rango normal fans: 3.500 a 6.200 RPM"
                                 )
@@ -1120,28 +1120,28 @@ fun MinerDetailNativeScreen(
                     ) {
                         MiniInlineStat("Chips:", "$chipsTot", palette.green, palette) {
                             activeTooltip = InfoTipData(
-                                titulo = "🔲 Total de Chips Detectados",
+                                titulo = "Total de Chips Detectados",
                                 desc = "Suma de procesadores ASIC activos detectados en todas las placas hash del equipo.",
                                 rango = "Si falta algún chip en una cadena, aparecerá marcado en rojo"
                             )
                         }
                         MiniInlineStat("Freq Prom:", "$freqProm MHz", palette.blue, palette) {
                             activeTooltip = InfoTipData(
-                                titulo = "⚡ Frecuencia Promedio (Clock)",
+                                titulo = "Frecuencia Promedio (Clock)",
                                 desc = "Frecuencia de reloj en MHz a la que están operando los chips en promedio.",
                                 rango = "Valores típicos Bitmain: 450 a 650 MHz según perfil"
                             )
                         }
                         MiniInlineStat("Disipación:", "+${dtProm}°C", palette.cyan, palette) {
                             activeTooltip = InfoTipData(
-                                titulo = "🌡️ Diferencial Térmico (ΔT Chip − PCB)",
+                                titulo = "Diferencial Térmico (ΔT Chip − PCB)",
                                 desc = "Diferencia entre el silicio del chip y la placa PCB. Mide qué tan bien transfiere el calor.",
                                 rango = "Normal: ≤ 20°C | > 22°C sugiere revisar pasta térmica o flujo"
                             )
                         }
                         MiniInlineStat("Errores Placas:", "$hwTot", if (hwTot > 50) palette.red else palette.textMain, palette) {
                             activeTooltip = InfoTipData(
-                                titulo = "⚠️ Errores de Hardware por Placas",
+                                titulo = "Errores de Hardware por Placas",
                                 desc = "Suma acumulada de errores HW reportados por cada placa individualmente.",
                                 rango = "Si una sola placa concentra casi todos los errores, revisa esa cadena"
                             )
@@ -1705,7 +1705,7 @@ fun MinerDetailNativeScreen(
                         }
                         Box(modifier = Modifier.clickable {
                             activeTooltip = InfoTipData(
-                                titulo = "🏭 Especificaciones de Fábrica",
+                                titulo = "Especificaciones de Fábrica",
                                 desc = "Datos físicos extraídos directamente de la tarjeta de control y las placas hash del minero.",
                                 rango = "Toca cualquier fila para ver qué significa o copia datos al portapapeles"
                             )
@@ -1716,19 +1716,19 @@ fun MinerDetailNativeScreen(
 
                     Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Box(modifier = Modifier.clickable {
-                            activeTooltip = InfoTipData("🏭 Fabricante / Marca del Equipo", "Compañía que diseñó y ensambló este minero ASIC.", "Detectado automáticamente según hardware y API")
+                            activeTooltip = InfoTipData("Fabricante / Marca del Equipo", "Compañía que diseñó y ensambló este minero ASIC.", "Detectado automáticamente según hardware y API")
                         }) { InfoPairRow("Fabricante / Marca", marca, palette, valueColor = palette.textMain) }
                         Box(modifier = Modifier.fillMaxWidth().height(1.dp).background(palette.borderSubtle.copy(alpha = 0.45f)))
                         Box(modifier = Modifier.clickable {
-                            activeTooltip = InfoTipData("🖥️ Modelo y Algoritmo del Minero", "Serie comercial detectada por el firmware.", "Determina el perfil de eficiencia nominal")
+                            activeTooltip = InfoTipData("Modelo y Algoritmo del Minero", "Serie comercial detectada por el firmware.", "Determina el perfil de eficiencia nominal")
                         }) { InfoPairRow("Modelo Exacto", mod, palette, valueColor = palette.textMain) }
                         Box(modifier = Modifier.fillMaxWidth().height(1.dp).background(palette.borderSubtle.copy(alpha = 0.45f)))
                         Box(modifier = Modifier.clickable {
-                            activeTooltip = InfoTipData("⚙️ Algoritmo Criptográfico y Moneda", "Algoritmo matemático que procesa el hardware.", "Solo puedes conectar pools compatibles con este algoritmo")
+                            activeTooltip = InfoTipData("Algoritmo Criptográfico y Moneda", "Algoritmo matemático que procesa el hardware.", "Solo puedes conectar pools compatibles con este algoritmo")
                         }) { InfoPairRow("Algoritmo y Moneda", "${detail?.moneda ?: initialMiner.moneda} (${detail?.algoritmo ?: initialMiner.algoritmo})", palette, valueColor = palette.textMain) }
                         Box(modifier = Modifier.fillMaxWidth().height(1.dp).background(palette.borderSubtle.copy(alpha = 0.45f)))
                         Box(modifier = Modifier.clickable {
-                            activeTooltip = InfoTipData("🔑 Credenciales del Portal Web Local", "Usuario y contraseña para iniciar sesión en el panel original vía Web Local.", "Estándar de fábrica: root / root o admin / admin")
+                            activeTooltip = InfoTipData("Credenciales del Portal Web Local", "Usuario y contraseña para iniciar sesión en el panel original vía Web Local.", "Estándar de fábrica: root / root o admin / admin")
                         }) { InfoPairRow("Acceso Web", "$credU / $credP", palette, valueColor = palette.textMain) }
 
                         Box(modifier = Modifier.fillMaxWidth().height(1.dp).background(palette.borderSubtle.copy(alpha = 0.45f)))
@@ -1744,7 +1744,7 @@ fun MinerDetailNativeScreen(
                                 color = palette.textMuted,
                                 fontSize = 12.sp,
                                 modifier = Modifier.clickable {
-                                    activeTooltip = InfoTipData("🏷️ Dirección Física MAC", "Identificador único de la tarjeta Ethernet del minero.", "Úsala para reservar IP en el router")
+                                    activeTooltip = InfoTipData("Dirección Física MAC", "Identificador único de la tarjeta Ethernet del minero.", "Úsala para reservar IP en el router")
                                 }
                             )
                             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -1777,7 +1777,7 @@ fun MinerDetailNativeScreen(
                                 color = palette.textMuted,
                                 fontSize = 12.sp,
                                 modifier = Modifier.clickable {
-                                    activeTooltip = InfoTipData("🔢 Número de Serie", "Código de serie grabado en las placas/equipo para garantía e inventario.", "Registro único de fábrica")
+                                    activeTooltip = InfoTipData("Número de Serie", "Código de serie grabado en las placas/equipo para garantía e inventario.", "Registro único de fábrica")
                                 }
                             )
                             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -1801,7 +1801,7 @@ fun MinerDetailNativeScreen(
                         }
                         Box(modifier = Modifier.fillMaxWidth().height(1.dp).background(palette.borderSubtle.copy(alpha = 0.45f)))
                         Box(modifier = Modifier.clickable {
-                            activeTooltip = InfoTipData("⚡ Eficiencia Energética Real", "Relación entre vatios consumidos y potencia de minado en este instante.", "S21: ~16.5 J/TH | S19 Hydro: ~29.5 J/TH")
+                            activeTooltip = InfoTipData("Eficiencia Energética Real", "Relación entre vatios consumidos y potencia de minado en este instante.", "S21: ~16.5 J/TH | S19 Hydro: ~29.5 J/TH")
                         }) { InfoPairRow("Eficiencia Energética", "$efi $unEfi", palette, valueColor = palette.purple) }
                         Box(modifier = Modifier.fillMaxWidth().height(1.dp).background(palette.borderSubtle.copy(alpha = 0.45f)))
                         if (isHydroCooling) {
@@ -1810,7 +1810,7 @@ fun MinerDetailNativeScreen(
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .clickable {
-                                        activeTooltip = InfoTipData("💧 Circuito de Refrigeración Hydro", "Muestra la temperatura del refrigerante en Entrada (Inlet) y Salida (Outlet) de las placas.", "Entrada segura: 20°C–42°C | Salida saludable: < 58°C")
+                                        activeTooltip = InfoTipData("Circuito de Refrigeración Hydro", "Muestra la temperatura del refrigerante en Entrada (Inlet) y Salida (Outlet) de las placas.", "Entrada segura: 20°C–42°C | Salida saludable: < 58°C")
                                     },
                                 horizontalArrangement = Arrangement.SpaceBetween,
                                 verticalAlignment = Alignment.CenterVertically
@@ -2815,7 +2815,7 @@ private fun BitmainChipMatrixDialog(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Text("⚡ ASIC Status — Cadena #${cadena.id}", color = palette.textMain, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+                Text("ASIC Status — Cadena #${cadena.id}", color = palette.textMain, fontSize = 15.sp, fontWeight = FontWeight.Bold)
                 StatusPillBadge(if (esOnline) "OPERANDO" else "DETENIDA", if (esOnline) palette.green else palette.red, showDot = false)
             }
         },
@@ -2831,8 +2831,8 @@ private fun BitmainChipMatrixDialog(
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
                     Text("ASIC#: $numChips", color = palette.textMain, fontSize = 11.sp, fontFamily = FontFamily.Monospace, fontWeight = FontWeight.Bold)
-                    Text("🟢 $chipsOk OK", color = palette.green, fontSize = 11.sp, fontFamily = FontFamily.Monospace, fontWeight = FontWeight.Bold)
-                    Text("🔴 $chipsErr x", color = if (chipsErr > 0) palette.red else palette.textMuted, fontSize = 11.sp, fontFamily = FontFamily.Monospace, fontWeight = FontWeight.Bold)
+                    Text("● $chipsOk OK", color = palette.green, fontSize = 11.sp, fontFamily = FontFamily.Monospace, fontWeight = FontWeight.Bold)
+                    Text("● $chipsErr x", color = if (chipsErr > 0) palette.red else palette.textMuted, fontSize = 11.sp, fontFamily = FontFamily.Monospace, fontWeight = FontWeight.Bold)
                     Text("HW: $hwVal", color = if (hwVal > 20) palette.red else palette.textMain, fontSize = 11.sp, fontFamily = FontFamily.Monospace, fontWeight = FontWeight.Bold)
                 }
 

@@ -807,7 +807,7 @@ fun SmartScannerModal(
                                 FilterPill("Por agregar ($pendingTotal)", filterMode == "pending", palette, palette.amber) { filterMode = "pending" }
                                 FilterPill("Añadidos ($addedTotal)", filterMode == "added", palette, palette.green) { filterMode = "added" }
                                 if (authErrTotal > 0 || filterMode == "auth_err") {
-                                    FilterPill("🔒 Sin acceso ($authErrTotal)", filterMode == "auth_err", palette, palette.red) { filterMode = "auth_err" }
+                                    FilterPill("Sin acceso ($authErrTotal)", filterMode == "auth_err", palette, palette.red) { filterMode = "auth_err" }
                                 }
                             }
                         }
@@ -938,7 +938,7 @@ fun SmartScannerModal(
                                                     fontFamily = FontFamily.Monospace
                                                 )
                                                 if (authErrInGroup > 0) {
-                                                    StatusPillBadge("🔒 $authErrInGroup", palette.red, showDot = false)
+                                                    StatusPillBadge("$authErrInGroup err", palette.red, showDot = false)
                                                 }
                                             }
                                             if (pendInGroup.isNotEmpty()) {
@@ -1524,7 +1524,7 @@ fun FarmPoolsWebModal(
                                 .padding(12.dp),
                             verticalArrangement = Arrangement.spacedBy(9.dp)
                         ) {
-                            Text("★ PLANTILLAS DE POOLS RÁPIDAS", color = Color(0xFF38BDF8), fontSize = 10.5.sp, fontWeight = FontWeight.Bold)
+                            Text("PLANTILLAS DE POOLS RÁPIDAS", color = Color(0xFF38BDF8), fontSize = 10.5.sp, fontWeight = FontWeight.Bold)
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
                                 horizontalArrangement = Arrangement.spacedBy(5.dp)
@@ -1599,7 +1599,7 @@ fun FarmPoolsWebModal(
                             verticalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
                             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                                Text("👤 Usuario Base:", color = Color(0xFFCBD5E1), fontSize = 11.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.width(86.dp))
+                                Text("Usuario Base:", color = Color(0xFFCBD5E1), fontSize = 11.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.width(86.dp))
                                 ScanCompactField(
                                     value = baseWorker,
                                     onValueChange = {
@@ -1612,7 +1612,7 @@ fun FarmPoolsWebModal(
                                 )
                             }
                             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                                Text("🔒 Contraseña:", color = Color(0xFFCBD5E1), fontSize = 11.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.width(86.dp))
+                                Text("Contraseña:", color = Color(0xFFCBD5E1), fontSize = 11.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.width(86.dp))
                                 ScanCompactField(
                                     value = basePass,
                                     onValueChange = { np ->

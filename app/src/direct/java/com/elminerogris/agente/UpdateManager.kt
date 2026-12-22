@@ -38,7 +38,7 @@ object UpdateManager {
     @Volatile
     private var ultimoCheckUpdate: Long = 0L
 
-    fun etiquetaBotonInicial(): String = "🔄   Buscar actualizaciones de la app"
+    fun etiquetaBotonInicial(): String = "Buscar actualizaciones de la app"
 
     fun verificarDesdeCompose(activity: Activity, scope: CoroutineScope, onResultado: (String) -> Unit) {
         onResultado("Verificando actualizaciones...")
@@ -75,7 +75,7 @@ object UpdateManager {
         if (apkUpdateUrl.isNotEmpty()) {
             abrirEnlaceDescarga(activity)
         } else {
-            btn.text = "⏳ Verificando versión..."
+            btn.text = "Verificando versión..."
             verificarEnUI(activity, btn, scope, manual = true)
         }
     }
@@ -105,9 +105,9 @@ object UpdateManager {
 
             if (nubeCode > localCode && apkUrl.isNotEmpty()) {
                 apkUpdateUrl = apkUrl
-                btn.text = "⬆️   Descargar nueva versión v$nubeName"
+                btn.text = "Descargar nueva versión v$nubeName"
             } else if (manual) {
-                btn.text = "✅   App actualizada (v$nubeName)"
+                btn.text = "App actualizada (v$nubeName)"
                 delay(2500)
                 btn.text = etiquetaBotonInicial()
             }
