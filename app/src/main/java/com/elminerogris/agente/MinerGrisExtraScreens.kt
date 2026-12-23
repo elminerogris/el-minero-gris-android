@@ -1835,7 +1835,15 @@ fun PoolsEditorModal(
     var pw2 by remember { mutableStateOf("123") }
     var u3 by remember { mutableStateOf(p3Init?.url?.takeIf { it != "-" } ?: "") }
     var w3 by remember { mutableStateOf(p3Init?.worker?.takeIf { it != "-" } ?: "") }
-    var pw3 by remember { mutableStateOf("123") }
+    var pw3 by remember { mutableStateOf("") }
+
+    val bulkPresets = listOf(
+        "ViaBTC" to listOf("stratum+tcp://btc.viabtc.io:3333", "stratum+tcp://btc.viabtc.io:25", "stratum+tcp://btc.viabtc.io:443"),
+        "Binance" to listOf("stratum+tcp://sha256.poolbinance.com:8888", "stratum+tcp://sha256.poolbinance.com:3333", "stratum+tcp://bs.poolbinance.com:443"),
+        "Antpool" to listOf("stratum+tcp://ss.antpool.com:3333", "stratum+tcp://ss.antpool.com:443", "stratum+tcp://ss.antpool.com:25"),
+        "F2Pool" to listOf("stratum+tcp://btc.f2pool.com:3333", "stratum+tcp://btc.f2pool.com:1314", "stratum+tcp://btc-eu.f2pool.com:3333"),
+        "Foundry" to listOf("stratum+tcp://usa.foundrydigital.com:3333", "stratum+tcp://usa.foundrydigital.com:443", "")
+    )
 
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -1846,6 +1854,22 @@ fun PoolsEditorModal(
                 modifier = Modifier.fillMaxWidth().heightIn(max = 420.dp).verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(5.dp)
+                ) {
+                    bulkPresets.forEach { (pName, pUrls) ->
+                        val isCur = u1.trim().equals(pUrls[0], ignoreCase = true)
+                        FilterPill(pName, isCur, palette, palette.green) {
+                            u1 = pUrls[0]
+                            u2 = pUrls[1]
+                            u3 = pUrls[2]
+                            if (pw1.isEmpty()) pw1 = "123"
+                            if (pw2.isEmpty()) pw2 = "123"
+                            pw3 = ""
+                        }
+                    }
+                }
                 Text("POOL 1 (PRINCIPAL)", color = palette.cyan, fontSize = 11.sp, fontWeight = FontWeight.Bold)
                 ProInputField(u1, { u1 = it }, "stratum+tcp://btc.viabtc.io:3333", palette, "URL Pool 1")
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -1864,7 +1888,7 @@ fun PoolsEditorModal(
                 ProInputField(u3, { u3 = it }, "stratum+tcp://...", palette, "URL Pool 3")
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     ProInputField(w3, { w3 = it }, "cuenta.worker", palette, "Worker 3", modifier = Modifier.weight(1.4f))
-                    ProInputField(pw3, { pw3 = it }, "123", palette, "Pass 3", modifier = Modifier.weight(0.6f))
+                    ProInputField(pw3, { pw3 = it }, "Opcional", palette, "Pass 3", modifier = Modifier.weight(0.6f))
                 }
             }
         },
@@ -1876,7 +1900,7 @@ fun PoolsEditorModal(
                         mapOf(
                             "u1" to u1.trim(), "w1" to w1.trim(), "p1" to pw1.trim().ifEmpty { "123" },
                             "u2" to u2.trim(), "w2" to w2.trim(), "p2" to pw2.trim().ifEmpty { "123" },
-                            "u3" to u3.trim(), "w3" to w3.trim(), "p3" to pw3.trim().ifEmpty { "123" }
+                            "u3" to u3.trim(), "w3" to w3.trim(), "p3" to pw3.trim()
                         )
                     )
                 }

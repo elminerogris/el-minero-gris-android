@@ -855,8 +855,10 @@ fun MinerDetailNativeScreen(
                 val hrPorPlaca = if (cadenasTmp.isNotEmpty()) {
                     String.format(Locale.US, "%.2f", hr / cadenasTmp.size.toDouble())
                 } else "0.00"
-                val tCol = if (tMax >= 85) palette.red else if (tMax >= 75) palette.amber else palette.green
-                val tTxt = if (tMax >= 85) "Crítica" else if (tMax >= 75) "Alerta" else "Óptima"
+                val tCritLimit = if (isHydroCooling) 70 else 85
+                val tWarnLimit = if (isHydroCooling) 62 else 75
+                val tCol = if (tMax >= tCritLimit) palette.red else if (tMax >= tWarnLimit) palette.amber else palette.green
+                val tTxt = if (tMax >= tCritLimit) "Crítica" else if (tMax >= tWarnLimit) "Alerta" else "Óptima"
                 val efiCol = when {
                     efi <= 0 -> palette.purple
                     efi < 22 -> palette.green
