@@ -551,4 +551,15 @@ object AppApiClient {
             unauthorized = res.unauthorized
         )
     }
+
+    suspend fun deleteAccount(apiKey: String, password: String): ApiResult<String> {
+        val payload = JSONObject().put("password", password)
+        val res = postJson("/api/app/cuenta/eliminar", apiKey, payload)
+        return ApiResult(
+            ok = res.ok,
+            data = res.data?.optString("msg", "Cuenta eliminada permanentemente"),
+            errorMsg = res.errorMsg ?: res.data?.optString("msg"),
+            unauthorized = res.unauthorized
+        )
+    }
 }

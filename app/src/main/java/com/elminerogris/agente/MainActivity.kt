@@ -844,8 +844,19 @@ class MainActivity : AppCompatActivity() {
                     val uri = request?.url ?: return false
                     val host = uri.host?.lowercase() ?: ""
                     val path = uri.path?.lowercase() ?: ""
-                    if (BuildConfig.ES_GOOGLE_PLAY && (path.startsWith("/plan") || path.startsWith("/api/pagos"))) {
-                        cerrarWebOverlay()
+                    if (BuildConfig.ES_GOOGLE_PLAY && (
+                            path == "" || path == "/" ||
+                            path.startsWith("/plan") || path.startsWith("/pago") ||
+                            path.startsWith("/api/pagos") || path.startsWith("/descargar_apk") ||
+                            path.startsWith("/descargar-apk") || path.startsWith("/app/android")
+                        )) {
+                        val hasApiKey = getSharedPreferences("emg_prefs", Context.MODE_PRIVATE)
+                            .getString("api_key", "").orEmpty().isNotEmpty()
+                        if (hasApiKey) {
+                            cerrarWebOverlay()
+                        } else {
+                            view?.loadUrl("https://elminerogris.com/login")
+                        }
                         return true
                     }
                     if (host == "elminerogris.com" || host.endsWith(".elminerogris.com")) {
@@ -1252,11 +1263,12 @@ class MainActivity : AppCompatActivity() {
                     prefs.edit().putBoolean("gps_enabled", true).apply()
                     actualizarTodoUI()
                 } else {
-                    ActivityCompat.requestPermissions(
-                        this,
-                        arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION),
-                        102
-                    )
+                    solicitarGpsConDivulgacionProminente {
+                        actualizandoSwitchInterno = true
+                        switchClima.isChecked = false
+                        actualizandoSwitchInterno = false
+                        actualizarTodoUI()
+                    }
                 }
             } else {
                 prefs.edit().putBoolean("gps_enabled", false).apply()
@@ -1901,11 +1913,7 @@ class MainActivity : AppCompatActivity() {
                 prefs.edit().putBoolean("gps_enabled", true).apply()
                 refrescarEstadoCompose()
             } else {
-                ActivityCompat.requestPermissions(
-                    this,
-                    arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION),
-                    102
-                )
+                solicitarGpsConDivulgacionProminente()
             }
         } else {
             prefs.edit().putBoolean("gps_enabled", false).apply()
@@ -1972,8 +1980,31 @@ class MainActivity : AppCompatActivity() {
         refrescarEstadoCompose()
     }
 
+    private fun solicitarGpsConDivulgacionProminente(onCancelar: (() -> Unit)? = null) {
+        AlertDialog.Builder(this)
+            .setTitle("Uso de ubicación de tu granja (Opcional)")
+            .setMessage(
+                "MinerGris accede a la ubicación del dispositivo (GPS preciso y aproximado) únicamente cuando activas esta opción " +
+                "para registrar el clima exterior de tu granja y ubicar tus sedes en el mapa.\n\n" +
+                "Si el Agente Local 24/7 permanece activo en segundo plano, sincronizará la coordenada de la sede de forma periódica. " +
+                "Puedes desactivarlo o fijar la ciudad manualmente en cualquier momento."
+            )
+            .setPositiveButton("Continuar") { _, _ ->
+                ActivityCompat.requestPermissions(
+                    this,
+                    arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION),
+                    102
+                )
+            }
+            .setNegativeButton("Ahora no") { _, _ ->
+                onCancelar?.invoke()
+                refrescarEstadoCompose()
+            }
+            .show()
+    }
+
     private fun abrirWebOverlay(ruta: String) {
-        if (BuildConfig.ES_GOOGLE_PLAY && (ruta.startsWith("/plan") || ruta.startsWith("/pago"))) {
+        if (BuildConfig.ES_GOOGLE_PLAY && (ruta == "/" || ruta.startsWith("/plan") || ruta.startsWith("/pago") || ruta.startsWith("/descargar_apk"))) {
             return
         }
         ocultarSplashInicial()
@@ -2244,6 +2275,18 @@ class MainActivity : AppCompatActivity() {
 
     private fun pedirIgnorarBateria() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+            if (BuildConfig.ES_GOOGLE_PLAY) {
+                AlertDialog.Builder(this)
+                    .setTitle("Mantener monitoreo 24/7 en tu red local")
+                    .setMessage(
+                        "Para evitar que Android pause la comunicación con tus equipos ASIC al apagar la pantalla, " +
+                        "se abrirá la configuración de batería. Busca MinerGris en la lista de aplicaciones y selecciona \"Sin restricciones\"."
+                    )
+                    .setPositiveButton("Abrir ajustes") { _, _ -> abrirAjustesBateriaSistema() }
+                    .setNegativeButton("Cancelar", null)
+                    .show()
+                return
+            }
             try {
                 val intent = Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS).apply {
                     data = Uri.parse("package:$packageName")

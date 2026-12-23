@@ -18,6 +18,8 @@ import android.webkit.WebChromeClient
 import android.webkit.WebSettings
 import android.webkit.WebView
 import android.webkit.WebViewClient
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
@@ -2128,6 +2130,77 @@ fun FarmLocationModalDialog(
     var selectedCountry by remember { mutableStateOf("") }
     var statusMsg by remember { mutableStateOf("Toca el mapa de Google o arrastra el pin") }
     var webMapView by remember { mutableStateOf<WebView?>(null) }
+    var showGpsDisclosure by remember { mutableStateOf(false) }
+
+    val aplicarGpsTelefono: () -> Unit = {
+        scope.launch {
+            val coords = readPhoneBestLocation(context)
+            if (coords == null) {
+                statusMsg = "Activa permiso GPS o toca directo en el mapa"
+            } else {
+                selectedLat = coords.first
+                selectedLon = coords.second
+                webMapView?.evaluateJavascript("window.moverPin(${coords.first}, ${coords.second}, 15);", null)
+                val rev = reverseGeocodeCity(coords.first, coords.second)
+                if (rev != null) {
+                    selectedCity = rev.first
+                    selectedCountry = rev.second
+                    searchTxt = rev.first
+                }
+                statusMsg = "GPS del teléfono detectado"
+                results = emptyList()
+            }
+        }
+    }
+
+    val gpsPermLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestMultiplePermissions()
+    ) { grants ->
+        val ok = grants.values.any { it }
+        if (ok) {
+            aplicarGpsTelefono()
+        } else {
+            statusMsg = "Puedes buscar tu ciudad arriba o tocar directo el mapa"
+        }
+    }
+
+    if (showGpsDisclosure) {
+        AlertDialog(
+            onDismissRequest = { showGpsDisclosure = false },
+            containerColor = palette.card,
+            title = {
+                Text("Ubicación GPS de la Granja (Opcional)", color = palette.textMain, fontWeight = FontWeight.Bold)
+            },
+            text = {
+                Text(
+                    text = "MinerGris solicita acceso opcional a la ubicación de tu teléfono únicamente para fijar las coordenadas de tu granja y obtener el clima exterior. Puedes cancelarlo y elegir la ubicación manualmente en el mapa.",
+                    color = palette.textSec,
+                    fontSize = 12.5.sp
+                )
+            },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        showGpsDisclosure = false
+                        gpsPermLauncher.launch(
+                            arrayOf(
+                                Manifest.permission.ACCESS_FINE_LOCATION,
+                                Manifest.permission.ACCESS_COARSE_LOCATION
+                            )
+                        )
+                    },
+                    colors = ButtonDefaults.buttonColors(containerColor = palette.blue)
+                ) {
+                    Text("Continuar", color = Color.White, fontWeight = FontWeight.Bold)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showGpsDisclosure = false }) {
+                    Text("Ahora no", color = palette.textSec)
+                }
+            }
+        )
+    }
 
     Dialog(
         onDismissRequest = onDismiss,
@@ -2200,23 +2273,12 @@ fun FarmLocationModalDialog(
                         .background(palette.well)
                         .border(1.dp, palette.cyan.copy(alpha = 0.45f), RoundedCornerShape(9.dp))
                         .clickable {
-                            scope.launch {
-                                val coords = readPhoneBestLocation(context)
-                                if (coords == null) {
-                                    statusMsg = "Activa permiso GPS o toca directo en el mapa"
-                                } else {
-                                    selectedLat = coords.first
-                                    selectedLon = coords.second
-                                    webMapView?.evaluateJavascript("window.moverPin(${coords.first}, ${coords.second}, 15);", null)
-                                    val rev = reverseGeocodeCity(coords.first, coords.second)
-                                    if (rev != null) {
-                                        selectedCity = rev.first
-                                        selectedCountry = rev.second
-                                        searchTxt = rev.first
-                                    }
-                                    statusMsg = "GPS del teléfono detectado"
-                                    results = emptyList()
-                                }
+                            val fineOk = ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED
+                            val coarseOk = ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED
+                            if (fineOk || coarseOk) {
+                                aplicarGpsTelefono()
+                            } else {
+                                showGpsDisclosure = true
                             }
                         }
                         .padding(horizontal = 9.dp),
@@ -2297,7 +2359,7 @@ fun FarmLocationModalDialog(
                             settings.javaScriptEnabled = true
                             settings.domStorageEnabled = true
                             settings.loadsImagesAutomatically = true
-                            settings.mixedContentMode = WebSettings.MIXED_CONTENT_COMPATIBILITY_MODE
+                            settings.mixedContentMode = WebSettings.MIXED_CONTENT_NEVER_ALLOW
                             settings.userAgentString = "Mozilla/5.0 (Linux; Android 13) AppleWebKit/537.36 Chrome/120.0.0.0 Mobile Safari/537.36"
                             addJavascriptInterface(object {
                                 @JavascriptInterface

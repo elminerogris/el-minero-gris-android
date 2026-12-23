@@ -1498,6 +1498,67 @@ private fun CuentaTabScreen(
     var minerUserTxt by remember(usuario.minerUser) { mutableStateOf(usuario.minerUser.ifEmpty { "root" }) }
     var minerPassTxt by remember { mutableStateOf("") }
     var savingParams by remember { mutableStateOf(false) }
+    var showDeleteAccountModal by remember { mutableStateOf(false) }
+    var deletePassTxt by remember { mutableStateOf("") }
+    var deletingAccount by remember { mutableStateOf(false) }
+
+    if (showDeleteAccountModal) {
+        AlertDialog(
+            onDismissRequest = { if (!deletingAccount) showDeleteAccountModal = false },
+            containerColor = palette.card,
+            title = {
+                Text("Eliminar cuenta y datos", color = palette.red, fontWeight = FontWeight.ExtraBold)
+            },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Text(
+                        text = "Esta acción es irreversible. Eliminará tu usuario, clave API, granjas, mineros ASIC vinculados e historial de telemetría de nuestros servidores.",
+                        color = palette.textSec,
+                        fontSize = 12.5.sp
+                    )
+                    ProInputField(
+                        value = deletePassTxt,
+                        onValueChange = { deletePassTxt = it },
+                        placeholder = "Tu contraseña actual",
+                        label = "Confirma con tu contraseña",
+                        isPassword = true,
+                        palette = palette
+                    )
+                }
+            },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        if (deletingAccount || deletePassTxt.isBlank()) {
+                            if (deletePassTxt.isBlank()) onShowToast("Ingresa tu contraseña actual")
+                            return@Button
+                        }
+                        scope.launch {
+                            deletingAccount = true
+                            val res = AppApiClient.deleteAccount(apiKey, deletePassTxt)
+                            deletingAccount = false
+                            if (res.ok) {
+                                showDeleteAccountModal = false
+                                onShowToast(res.data ?: "Cuenta eliminada permanentemente")
+                                onLogout()
+                            } else {
+                                onShowToast(res.errorMsg ?: "No se pudo eliminar la cuenta")
+                            }
+                        }
+                    },
+                    enabled = !deletingAccount,
+                    colors = ButtonDefaults.buttonColors(containerColor = palette.red)
+                ) {
+                    Text(if (deletingAccount) "Eliminando..." else "Eliminar definitivo", color = Color.White, fontWeight = FontWeight.Bold)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { if (!deletingAccount) showDeleteAccountModal = false }) {
+                    Text("Cancelar", color = palette.textSec)
+                }
+            }
+        )
+    }
 
     if (showPlanesModal) {
         PlanesSuscripcionDialog(
@@ -2013,6 +2074,18 @@ private fun CuentaTabScreen(
             shape = RoundedCornerShape(10.dp)
         ) {
             Text("Cerrar sesión", color = palette.red, fontWeight = FontWeight.Bold)
+        }
+
+        if (!usuario.username.equals("Admin", ignoreCase = true)) {
+            TextButton(
+                onClick = {
+                    deletePassTxt = ""
+                    showDeleteAccountModal = true
+                },
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Text("Eliminar mi cuenta y datos permanentemente", color = palette.textMuted, fontSize = 11.5.sp)
+            }
         }
     }
 }

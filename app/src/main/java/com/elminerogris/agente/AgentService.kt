@@ -801,7 +801,7 @@ class AgentService : Service() {
         if (gpsLat != null && gpsLon != null) {
             payload.put("lat", gpsLat)
             payload.put("lon", gpsLon)
-            payload.put("geo_source", "GPS APK")
+            payload.put("geo_source", "GPS App")
         }
 
         val resp = postJsonNube(urlNube, payload)
