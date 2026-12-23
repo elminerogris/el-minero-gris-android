@@ -22,6 +22,7 @@ import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
@@ -621,17 +622,21 @@ fun MinerDetailNativeScreen(
                                     softWrap = false
                                 ).size.width
                             }
+                            var availFieldW by remember { mutableIntStateOf(0) }
                             Row(
                                 modifier = Modifier.weight(1f),
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.spacedBy(5.dp)
                             ) {
-                                BoxWithConstraints(
-                                    modifier = Modifier.weight(1f),
+                                Box(
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .onSizeChanged { availFieldW = it.width },
                                     contentAlignment = Alignment.CenterStart
                                 ) {
-                                    val desiredDp = with(localDensity) { textPx.toDp() } + 24.dp
-                                    val targetDp = desiredDp.coerceIn(106.dp, maxWidth)
+                                    val desiredDp = with(localDensity) { textPx.toDp() } + 28.dp
+                                    val maxAllowedDp = if (availFieldW > 0) with(localDensity) { availFieldW.toDp() } else desiredDp
+                                    val targetDp = desiredDp.coerceIn(106.dp, maxAllowedDp.coerceAtLeast(106.dp))
                                     val boxBorderCol = if (showNameLimitNotice || editNameTxt.length >= 13) palette.amber else palette.cyan
                                     Row(
                                         modifier = Modifier

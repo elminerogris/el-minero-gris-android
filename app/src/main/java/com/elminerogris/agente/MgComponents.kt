@@ -36,6 +36,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -50,12 +51,25 @@ import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.layout.FirstBaseline
+import androidx.compose.ui.layout.IntrinsicMeasurable
+import androidx.compose.ui.layout.IntrinsicMeasureScope
+import androidx.compose.ui.layout.LastBaseline
+import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.layout.Measurable
+import androidx.compose.ui.layout.MeasurePolicy
+import androidx.compose.ui.layout.MeasureResult
+import androidx.compose.ui.layout.MeasureScope
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.text as semanticsText
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
@@ -145,6 +159,182 @@ fun paletteFor(light: Boolean): MgPalette = if (light) {
 }
 
 @Composable
+private fun SingleLineAutoFitLayout(
+    candidates: List<AnnotatedString>,
+    baseColor: Color,
+    maxFontSize: TextUnit,
+    minFontSize: TextUnit,
+    fontWeight: FontWeight,
+    fontFamily: FontFamily?,
+    textAlign: TextAlign,
+    letterSpacing: TextUnit,
+    textDecoration: TextDecoration?,
+    style: TextStyle,
+    safetyPaddingDp: Dp,
+    modifier: Modifier
+) {
+    val textMeasurer = rememberTextMeasurer(cacheSize = 24)
+    val density = LocalDensity.current
+    val cleanCands = remember(candidates) {
+        candidates.filter { it.isNotEmpty() }.ifEmpty { listOf(AnnotatedString("")) }
+    }
+    val padPx = with(density) { safetyPaddingDp.toPx() }
+    val lastLayoutRef = remember { arrayOfNulls<TextLayoutResult>(1) }
+    val lastTextRef = remember(cleanCands) { arrayOf(cleanCands.first()) }
+
+    val measurePolicy = remember(
+        cleanCands,
+        baseColor,
+        maxFontSize,
+        minFontSize,
+        fontWeight,
+        fontFamily,
+        textAlign,
+        letterSpacing,
+        textDecoration,
+        style,
+        padPx
+    ) {
+        val maxV = maxFontSize.value
+        val minV = minFontSize.value.coerceAtMost(maxV)
+
+        fun buildStyle(spSize: Float): TextStyle = style.merge(
+            TextStyle(
+                color = baseColor,
+                fontSize = spSize.sp,
+                fontWeight = fontWeight,
+                fontFamily = fontFamily,
+                letterSpacing = letterSpacing,
+                textDecoration = textDecoration
+            )
+        )
+
+        fun fitLayout(availWidthPx: Int): Pair<AnnotatedString, TextLayoutResult> {
+            val hasBound = availWidthPx > 0 && availWidthPx < Int.MAX_VALUE / 2
+            if (!hasBound) {
+                val firstCand = cleanCands.first()
+                val res = textMeasurer.measure(
+                    text = firstCand,
+                    style = buildStyle(maxV),
+                    maxLines = 1,
+                    softWrap = false,
+                    constraints = Constraints()
+                )
+                return firstCand to res
+            }
+            val limitPx = (availWidthPx - padPx).coerceAtLeast(1f)
+            for (cand in cleanCands) {
+                var cur = maxV
+                while (cur >= minV - 0.01f) {
+                    val res = textMeasurer.measure(
+                        text = cand,
+                        style = buildStyle(cur),
+                        maxLines = 1,
+                        softWrap = false,
+                        constraints = Constraints()
+                    )
+                    if (res.size.width <= limitPx) {
+                        return cand to res
+                    }
+                    cur -= 0.35f
+                }
+            }
+            val fallbackCand = cleanCands.last()
+            val fallbackRes = textMeasurer.measure(
+                text = fallbackCand,
+                style = buildStyle(minV),
+                maxLines = 1,
+                softWrap = false,
+                overflow = TextOverflow.Ellipsis,
+                constraints = Constraints(maxWidth = limitPx.toInt().coerceAtLeast(1))
+            )
+            return fallbackCand to fallbackRes
+        }
+
+        object : MeasurePolicy {
+            override fun MeasureScope.measure(
+                measurables: List<Measurable>,
+                constraints: Constraints
+            ): MeasureResult {
+                val availW = if (constraints.hasBoundedWidth) constraints.maxWidth else Int.MAX_VALUE
+                val (cand, lr) = fitLayout(availW)
+                lastTextRef[0] = cand
+                lastLayoutRef[0] = lr
+                val w = lr.size.width.coerceIn(constraints.minWidth, constraints.maxWidth)
+                val h = lr.size.height.coerceIn(constraints.minHeight, constraints.maxHeight)
+                val firstBase = lr.firstBaseline.roundToInt()
+                val lastBase = lr.lastBaseline.roundToInt()
+                return layout(
+                    width = w,
+                    height = h,
+                    alignmentLines = mapOf(
+                        FirstBaseline to firstBase,
+                        LastBaseline to lastBase
+                    )
+                ) {}
+            }
+
+            override fun IntrinsicMeasureScope.minIntrinsicWidth(
+                measurables: List<IntrinsicMeasurable>,
+                height: Int
+            ): Int {
+                val minW = textMeasurer.measure(
+                    text = cleanCands.last(),
+                    style = buildStyle(minV),
+                    maxLines = 1,
+                    softWrap = false,
+                    constraints = Constraints()
+                ).size.width
+                return minW + padPx.roundToInt().coerceAtLeast(0)
+            }
+
+            override fun IntrinsicMeasureScope.maxIntrinsicWidth(
+                measurables: List<IntrinsicMeasurable>,
+                height: Int
+            ): Int {
+                val maxW = textMeasurer.measure(
+                    text = cleanCands.first(),
+                    style = buildStyle(maxV),
+                    maxLines = 1,
+                    softWrap = false,
+                    constraints = Constraints()
+                ).size.width
+                return maxW + padPx.roundToInt().coerceAtLeast(0)
+            }
+
+            override fun IntrinsicMeasureScope.minIntrinsicHeight(
+                measurables: List<IntrinsicMeasurable>,
+                width: Int
+            ): Int {
+                val availW = if (width == Constraints.Infinity || width <= 0) Int.MAX_VALUE else width
+                return fitLayout(availW).second.size.height
+            }
+
+            override fun IntrinsicMeasureScope.maxIntrinsicHeight(
+                measurables: List<IntrinsicMeasurable>,
+                width: Int
+            ): Int = minIntrinsicHeight(measurables, width)
+        }
+    }
+
+    Layout(
+        measurePolicy = measurePolicy,
+        modifier = modifier
+            .semantics { semanticsText = lastTextRef[0] }
+            .drawBehind {
+                val lr = lastLayoutRef[0] ?: return@drawBehind
+                val xOff = when (textAlign) {
+                    TextAlign.Center -> ((size.width - lr.size.width) / 2f).coerceAtLeast(0f)
+                    TextAlign.End -> (size.width - lr.size.width).coerceAtLeast(0f)
+                    else -> 0f
+                }
+                val yOff = ((size.height - lr.size.height) / 2f).coerceAtLeast(0f)
+                drawText(textLayoutResult = lr, topLeft = Offset(xOff, yOff))
+            }
+    )
+}
+
+@Composable
 fun AutoSizeSingleLineText(
     text: String,
     color: Color,
@@ -159,63 +349,21 @@ fun AutoSizeSingleLineText(
     safetyPaddingDp: Dp = 1.dp,
     modifier: Modifier = Modifier
 ) {
-    val textMeasurer = rememberTextMeasurer()
-    val density = LocalDensity.current
-    BoxWithConstraints(modifier = modifier) {
-        val availPx = if (constraints.hasBoundedWidth) {
-            (constraints.maxWidth - with(density) { safetyPaddingDp.toPx() }).coerceAtLeast(1f)
-        } else {
-            Float.MAX_VALUE
-        }
-        val fittedSize = remember(text, maxFontSize, minFontSize, fontWeight, fontFamily, letterSpacing, availPx) {
-            val maxV = maxFontSize.value
-            val minV = minFontSize.value.coerceAtMost(maxV)
-            if (availPx == Float.MAX_VALUE) {
-                maxFontSize
-            } else {
-                var chosen = minV
-                var cur = maxV
-                while (cur >= minV - 0.01f) {
-                    val mStyle = style.merge(
-                        TextStyle(
-                            fontSize = cur.sp,
-                            fontWeight = fontWeight,
-                            fontFamily = fontFamily,
-                            letterSpacing = letterSpacing
-                        )
-                    )
-                    val res = textMeasurer.measure(
-                        text = text,
-                        style = mStyle,
-                        maxLines = 1,
-                        softWrap = false,
-                        constraints = Constraints()
-                    )
-                    if (res.size.width <= availPx) {
-                        chosen = cur
-                        break
-                    }
-                    cur -= 0.35f
-                }
-                chosen.sp
-            }
-        }
-        Text(
-            text = text,
-            color = color,
-            fontSize = fittedSize,
-            fontWeight = fontWeight,
-            fontFamily = fontFamily,
-            textAlign = textAlign,
-            letterSpacing = letterSpacing,
-            textDecoration = textDecoration,
-            style = style,
-            maxLines = 1,
-            softWrap = false,
-            overflow = TextOverflow.Ellipsis,
-            modifier = if (textAlign == TextAlign.Center || textAlign == TextAlign.End) Modifier.fillMaxWidth() else Modifier
-        )
-    }
+    val cands = remember(text) { listOf(AnnotatedString(text)) }
+    SingleLineAutoFitLayout(
+        candidates = cands,
+        baseColor = color,
+        maxFontSize = maxFontSize,
+        minFontSize = minFontSize,
+        fontWeight = fontWeight,
+        fontFamily = fontFamily,
+        textAlign = textAlign,
+        letterSpacing = letterSpacing,
+        textDecoration = textDecoration,
+        style = style,
+        safetyPaddingDp = safetyPaddingDp,
+        modifier = modifier
+    )
 }
 
 @Composable
@@ -230,59 +378,21 @@ fun AutoSizeSingleLineAnnotatedText(
     safetyPaddingDp: Dp = 2.dp,
     modifier: Modifier = Modifier
 ) {
-    val textMeasurer = rememberTextMeasurer()
-    val density = LocalDensity.current
-    BoxWithConstraints(modifier = modifier) {
-        val availPx = if (constraints.hasBoundedWidth) {
-            (constraints.maxWidth - with(density) { safetyPaddingDp.toPx() }).coerceAtLeast(1f)
-        } else {
-            Float.MAX_VALUE
-        }
-        val fittedSize = remember(text, maxFontSize, minFontSize, fontWeight, fontFamily, availPx) {
-            val maxV = maxFontSize.value
-            val minV = minFontSize.value.coerceAtMost(maxV)
-            if (availPx == Float.MAX_VALUE) {
-                maxFontSize
-            } else {
-                var chosen = minV
-                var cur = maxV
-                while (cur >= minV - 0.01f) {
-                    val mStyle = style.merge(
-                        TextStyle(
-                            fontSize = cur.sp,
-                            fontWeight = fontWeight,
-                            fontFamily = fontFamily
-                        )
-                    )
-                    val res = textMeasurer.measure(
-                        text = text,
-                        style = mStyle,
-                        maxLines = 1,
-                        softWrap = false,
-                        constraints = Constraints()
-                    )
-                    if (res.size.width <= availPx) {
-                        chosen = cur
-                        break
-                    }
-                    cur -= 0.35f
-                }
-                chosen.sp
-            }
-        }
-        Text(
-            text = text,
-            fontSize = fittedSize,
-            fontWeight = fontWeight,
-            fontFamily = fontFamily,
-            textAlign = textAlign,
-            style = style,
-            maxLines = 1,
-            softWrap = false,
-            overflow = TextOverflow.Ellipsis,
-            modifier = if (textAlign == TextAlign.Center || textAlign == TextAlign.End) Modifier.fillMaxWidth() else Modifier
-        )
-    }
+    val cands = remember(text) { listOf(text) }
+    SingleLineAutoFitLayout(
+        candidates = cands,
+        baseColor = Color.Unspecified,
+        maxFontSize = maxFontSize,
+        minFontSize = minFontSize,
+        fontWeight = fontWeight,
+        fontFamily = fontFamily,
+        textAlign = textAlign,
+        letterSpacing = TextUnit.Unspecified,
+        textDecoration = null,
+        style = style,
+        safetyPaddingDp = safetyPaddingDp,
+        modifier = modifier
+    )
 }
 
 @Composable
@@ -298,67 +408,21 @@ fun AdaptiveCandidateText(
     safetyPaddingDp: Dp = 2.dp,
     modifier: Modifier = Modifier
 ) {
-    val textMeasurer = rememberTextMeasurer()
-    val density = LocalDensity.current
-    BoxWithConstraints(modifier = modifier) {
-        val availPx = if (constraints.hasBoundedWidth) {
-            (constraints.maxWidth - with(density) { safetyPaddingDp.toPx() }).coerceAtLeast(1f)
-        } else {
-            Float.MAX_VALUE
-        }
-        val (bestLabel, bestSize) = remember(candidates, maxFontSize, minFontSize, fontWeight, fontFamily, letterSpacing, availPx) {
-            val cleanCands = candidates.filter { it.isNotEmpty() }.ifEmpty { listOf("") }
-            if (availPx == Float.MAX_VALUE) {
-                cleanCands.first() to maxFontSize
-            } else {
-                val maxV = maxFontSize.value
-                val minV = minFontSize.value.coerceAtMost(maxV)
-                var chosenTxt = cleanCands.last()
-                var chosenSz = minV
-                var found = false
-                for (cand in cleanCands) {
-                    var cur = maxV
-                    while (cur >= minV - 0.01f) {
-                        val mStyle = TextStyle(
-                            fontSize = cur.sp,
-                            fontWeight = fontWeight,
-                            fontFamily = fontFamily,
-                            letterSpacing = letterSpacing
-                        )
-                        val w = textMeasurer.measure(
-                            text = cand,
-                            style = mStyle,
-                            maxLines = 1,
-                            softWrap = false,
-                            constraints = Constraints()
-                        ).size.width
-                        if (w <= availPx) {
-                            chosenTxt = cand
-                            chosenSz = cur
-                            found = true
-                            break
-                        }
-                        cur -= 0.35f
-                    }
-                    if (found) break
-                }
-                chosenTxt to chosenSz.sp
-            }
-        }
-        Text(
-            text = bestLabel,
-            color = color,
-            fontSize = bestSize,
-            fontWeight = fontWeight,
-            fontFamily = fontFamily,
-            textAlign = textAlign,
-            letterSpacing = letterSpacing,
-            maxLines = 1,
-            softWrap = false,
-            overflow = TextOverflow.Ellipsis,
-            modifier = if (textAlign == TextAlign.Center || textAlign == TextAlign.End) Modifier.fillMaxWidth() else Modifier
-        )
-    }
+    val cands = remember(candidates) { candidates.map { AnnotatedString(it) } }
+    SingleLineAutoFitLayout(
+        candidates = cands,
+        baseColor = color,
+        maxFontSize = maxFontSize,
+        minFontSize = minFontSize,
+        fontWeight = fontWeight,
+        fontFamily = fontFamily,
+        textAlign = textAlign,
+        letterSpacing = letterSpacing,
+        textDecoration = null,
+        style = TextStyle.Default,
+        safetyPaddingDp = safetyPaddingDp,
+        modifier = modifier
+    )
 }
 
 @Composable
