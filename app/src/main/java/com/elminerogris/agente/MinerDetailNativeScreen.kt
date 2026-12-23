@@ -135,7 +135,15 @@ fun MinerDetailNativeScreen(
 
     // Corte térmico y Watchdog
     var corteOn by remember(initialMiner.ip) { mutableStateOf(initialMiner.corteActivo) }
-    var corteTempTxt by remember(initialMiner.ip) { mutableStateOf(initialMiner.corteTemp.toString()) }
+    var corteTempTxt by remember(initialMiner.ip) {
+        mutableStateOf(
+            effectiveCorteTemp(
+                initialMiner.corteTemp,
+                isHydroMinerModel(initialMiner.modelo, initialMiner.algoritmo),
+                initialMiner.corteActivo
+            ).toString()
+        )
+    }
     var wdOn by remember(initialMiner.ip) { mutableStateOf(initialMiner.watchdogActivo) }
     var protSynced by remember(initialMiner.ip) { mutableStateOf(false) }
 
@@ -151,7 +159,7 @@ fun MinerDetailNativeScreen(
     var pw2 by remember(initialMiner.ip) { mutableStateOf("123") }
     var url3 by remember(initialMiner.ip) { mutableStateOf(initialMiner.pool3.takeIf { it != "-" } ?: "") }
     var wk3 by remember(initialMiner.ip) { mutableStateOf("") }
-    var pw3 by remember(initialMiner.ip) { mutableStateOf("123") }
+    var pw3 by remember(initialMiner.ip) { mutableStateOf("") }
     var focusedWorkerRow by remember(initialMiner.ip) { mutableStateOf<Int?>(null) }
     val focusManager = LocalFocusManager.current
     var initPoolSnap by remember(initialMiner.ip) {
@@ -259,8 +267,9 @@ fun MinerDetailNativeScreen(
         val d = detail ?: return@LaunchedEffect
         if (!d.desdeCache || !protSynced) {
             if (!protSynced) {
+                val hydroInit = isHydroMinerModel(d.modelo.ifEmpty { initialMiner.modelo }, d.algoritmo.ifEmpty { initialMiner.algoritmo }, d.fans.ifEmpty { initialMiner.fans })
                 corteOn = d.corteActivo
-                corteTempTxt = d.corteTemp.toString()
+                corteTempTxt = effectiveCorteTemp(d.corteTemp, hydroInit, d.corteActivo).toString()
                 wdOn = d.watchdogActivo
                 editNameTxt = d.nombre.ifEmpty { initialMiner.nombre }
                 protSynced = true
@@ -277,7 +286,7 @@ fun MinerDetailNativeScreen(
                 pw2 = p2?.pass?.ifEmpty { "123" } ?: "123"
                 url3 = p3?.url?.takeIf { it != "-" } ?: ""
                 wk3 = p3?.worker?.takeIf { it != "-" } ?: ""
-                pw3 = p3?.pass?.ifEmpty { "123" } ?: "123"
+                pw3 = p3?.pass ?: ""
                 initPoolSnap = listOf(url1, wk1, pw1, url2, wk2, pw2, url3, wk3, pw3)
                 poolsSynced = true
             }
@@ -353,7 +362,9 @@ fun MinerDetailNativeScreen(
     }
 
     fun saveProtection(nextCorteOn: Boolean, nextWdOn: Boolean, liberar: Boolean = false) {
-        val tLim = corteTempTxt.toIntOrNull()?.coerceIn(60, 105) ?: 85
+        val hydroCur = isHydroMinerModel(detail?.modelo ?: initialMiner.modelo, detail?.algoritmo ?: initialMiner.algoritmo, detail?.fans ?: initialMiner.fans)
+        val defaultCut = if (hydroCur) 70 else 85
+        val tLim = corteTempTxt.toIntOrNull()?.coerceIn(60, 105) ?: defaultCut
         corteTempTxt = tLim.toString()
         scope.launch {
             val res = AppApiClient.saveMinerProtection(
@@ -1061,7 +1072,11 @@ fun MinerDetailNativeScreen(
                     cargandoRango = loading && (rango == "7d" || rango == "30d" || detail == null),
                     isLightTheme = isLightTheme,
                     isHydro = isHydroCooling,
-                    corteTemp = corteTempTxt.toIntOrNull() ?: (if (isHydroCooling) 70 else 85),
+                    corteTemp = effectiveCorteTemp(
+                        corteTempTxt.toIntOrNull() ?: (if (isHydroCooling) 70 else 85),
+                        isHydroCooling,
+                        corteOn
+                    ),
                     farmCity = farmCityOverride.ifEmpty { detail?.farmCity.orEmpty() },
                     farmLat = if (farmCityOverride.isNotEmpty()) farmLatOverride else (detail?.farmLat ?: -17.7833),
                     farmLon = if (farmCityOverride.isNotEmpty()) farmLonOverride else (detail?.farmLon ?: -63.1821),

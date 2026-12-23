@@ -503,7 +503,7 @@ fun NativeChartCanvas(
     val padBotPrePx = with(density) { 22.dp.toPx() }
     val totalCanvasHPx = with(density) { 280.dp.toPx() }
     val drawHPrePx = (totalCanvasHPx - padTopPrePx - padBotPrePx).coerceAtLeast(10f)
-    val focusThresholdPx = with(density) { 15.dp.toPx() }
+    val focusThresholdPx = with(density) { 12.dp.toPx() }
     val focusRes = remember(
         inspected, inspectedWeather, selectedTouchY,
         showHr, showTemp, showTMin, showAmb, showClima, showSens, showErr,
@@ -1716,20 +1716,40 @@ fun NativeChartCanvas(
                         val txtW = refCritPaint.measureText(limLbl)
                         val padBoxX = with(density) { 5.dp.toPx() }
                         val boxH = with(density) { 13.dp.toPx() }
-                        val boxRight = w - with(density) { 34.dp.toPx() }
+                        val hudRightOccupied = inspected != null && ((inspected.ts - minTs).toFloat() / spanTs) <= 0.52f
                         val boxTop = (yCrit + with(density) { 3.dp.toPx() }).coerceAtMost(padTop + drawH - boxH - 2f)
-                        drawRoundRect(
-                            color = Color(0xCC1E1016),
-                            topLeft = Offset(boxRight - txtW - padBoxX * 2, boxTop),
-                            size = Size(txtW + padBoxX * 2, boxH),
-                            cornerRadius = CornerRadius(4f, 4f)
-                        )
-                        drawContext.canvas.nativeCanvas.drawText(
-                            limLbl,
-                            boxRight - padBoxX,
-                            boxTop + boxH - with(density) { 3.5.dp.toPx() },
-                            refCritPaint
-                        )
+                        if (hudRightOccupied) {
+                            val boxLeft = with(density) { 36.dp.toPx() }
+                            drawRoundRect(
+                                color = Color(0xCC1E1016),
+                                topLeft = Offset(boxLeft, boxTop),
+                                size = Size(txtW + padBoxX * 2, boxH),
+                                cornerRadius = CornerRadius(4f, 4f)
+                            )
+                            val savedAlign = refCritPaint.textAlign
+                            refCritPaint.textAlign = Paint.Align.LEFT
+                            drawContext.canvas.nativeCanvas.drawText(
+                                limLbl,
+                                boxLeft + padBoxX,
+                                boxTop + boxH - with(density) { 3.5.dp.toPx() },
+                                refCritPaint
+                            )
+                            refCritPaint.textAlign = savedAlign
+                        } else {
+                            val boxRight = w - with(density) { 34.dp.toPx() }
+                            drawRoundRect(
+                                color = Color(0xCC1E1016),
+                                topLeft = Offset(boxRight - txtW - padBoxX * 2, boxTop),
+                                size = Size(txtW + padBoxX * 2, boxH),
+                                cornerRadius = CornerRadius(4f, 4f)
+                            )
+                            drawContext.canvas.nativeCanvas.drawText(
+                                limLbl,
+                                boxRight - padBoxX,
+                                boxTop + boxH - with(density) { 3.5.dp.toPx() },
+                                refCritPaint
+                            )
+                        }
                     }
 
                     // Eje X inferior (5 marcas temporales de borde a borde)
@@ -1841,7 +1861,16 @@ fun NativeChartCanvas(
                             val pillW = (txtW + padPx * 2 + dotSpPx).coerceAtLeast(with(density) { 42.dp.toPx() })
                             val neckDist = with(density) { 15.dp.toPx() }
                             val tipDist = with(density) { 8.dp.toPx() }
-                            val placeCallLeft = (cx > w * 0.56f && (cx - neckDist - pillW) > 4f) || (cx + neckDist + pillW > w - 4f)
+                            val hudOnLeft = ((pt.ts - minTs).toFloat() / spanTs).coerceIn(0f, 1f) > 0.52f
+                            val hudGuardRightX = w - with(density) { 174.dp.toPx() }
+                            val hudGuardLeftX = with(density) { 174.dp.toPx() }
+                            val rightClear = (cx + neckDist + pillW) < (if (!hudOnLeft) hudGuardRightX else w - 4f)
+                            val leftClear = (cx - neckDist - pillW) > (if (hudOnLeft) hudGuardLeftX else 4f)
+                            val placeCallLeft = when {
+                                !hudOnLeft && !rightClear && leftClear -> true
+                                hudOnLeft && !leftClear && rightClear -> false
+                                else -> (cx > w * 0.56f && (cx - neckDist - pillW) > 4f) || (cx + neckDist + pillW > w - 4f)
+                            }
                             val tipDir = if (placeCallLeft) -1f else 1f
                             val neckX = (cx + tipDir * neckDist).coerceIn(
                                 if (tipDir > 0f) tipDist + 4f else pillW + 4f,
@@ -1938,39 +1967,41 @@ fun NativeChartCanvas(
                     )
                 }
 
-                // Badge discreto "En vivo (hora)" solo dentro del lienzo cuando está al borde derecho
-                if (zoomFactor > 1.05f && panFraction <= 0.02f) {
-                    Text(
-                        text = "◂ Inicio del periodo",
-                        color = climaColor,
-                        fontSize = 8.5.sp,
-                        fontWeight = FontWeight.Bold,
-                        fontFamily = FontFamily.Monospace,
-                        modifier = Modifier
-                            .align(Alignment.TopStart)
-                            .padding(top = 6.dp, start = 34.dp)
-                            .clip(RoundedCornerShape(999.dp))
-                            .background(Color(0xCC0A1220))
-                            .border(1.dp, climaColor.copy(alpha = 0.4f), RoundedCornerShape(999.dp))
-                            .padding(horizontal = 7.dp, vertical = 2.dp)
-                    )
-                } else if (panFraction >= 0.97f) {
-                    val liveTs = visiblePoints.lastOrNull()?.ts ?: (System.currentTimeMillis() / 1000L)
-                    val liveClock = fmtLiveClock.format(Date(liveTs * 1000L))
-                    Text(
-                        text = "● En vivo ($liveClock)",
-                        color = greenColor,
-                        fontSize = 8.5.sp,
-                        fontWeight = FontWeight.Bold,
-                        fontFamily = FontFamily.Monospace,
-                        modifier = Modifier
-                            .align(Alignment.TopEnd)
-                            .padding(top = 6.dp, end = 34.dp)
-                            .clip(RoundedCornerShape(999.dp))
-                            .background(Color(0xBF0A1512))
-                            .border(1.dp, greenColor.copy(alpha = 0.35f), RoundedCornerShape(999.dp))
-                            .padding(horizontal = 7.dp, vertical = 2.dp)
-                    )
+                // Badge discreto "En vivo (hora)" solo dentro del lienzo cuando NO hay HUD activo
+                if (inspected == null) {
+                    if (zoomFactor > 1.05f && panFraction <= 0.02f) {
+                        Text(
+                            text = "◂ Inicio del periodo",
+                            color = climaColor,
+                            fontSize = 8.5.sp,
+                            fontWeight = FontWeight.Bold,
+                            fontFamily = FontFamily.Monospace,
+                            modifier = Modifier
+                                .align(Alignment.TopStart)
+                                .padding(top = 6.dp, start = 34.dp)
+                                .clip(RoundedCornerShape(999.dp))
+                                .background(Color(0xCC0A1220))
+                                .border(1.dp, climaColor.copy(alpha = 0.4f), RoundedCornerShape(999.dp))
+                                .padding(horizontal = 7.dp, vertical = 2.dp)
+                        )
+                    } else if (panFraction >= 0.97f) {
+                        val liveTs = visiblePoints.lastOrNull()?.ts ?: (System.currentTimeMillis() / 1000L)
+                        val liveClock = fmtLiveClock.format(Date(liveTs * 1000L))
+                        Text(
+                            text = "● En vivo ($liveClock)",
+                            color = greenColor,
+                            fontSize = 8.5.sp,
+                            fontWeight = FontWeight.Bold,
+                            fontFamily = FontFamily.Monospace,
+                            modifier = Modifier
+                                .align(Alignment.TopEnd)
+                                .padding(top = 6.dp, end = 34.dp)
+                                .clip(RoundedCornerShape(999.dp))
+                                .background(Color(0xBF0A1512))
+                                .border(1.dp, greenColor.copy(alpha = 0.35f), RoundedCornerShape(999.dp))
+                                .padding(horizontal = 7.dp, vertical = 2.dp)
+                        )
+                    }
                 }
 
                 // HUD Flotante Compacto estilo Binance con Placas 0..3, ΔT y Errores HW/s
@@ -3230,6 +3261,12 @@ private suspend fun saveTelemetryChartPhotoToGallery(
                 else -> 0xFFFF5252.toInt()
             }
 
+            val normCx = ((pt.ts - minTs).toFloat() / spanTs).coerceIn(0f, 1f)
+            val hudOnLeftPng = normCx > 0.52f
+            val estHudW = 360f
+            val hudLeftGuardPng = padL + 18f + estHudW
+            val hudRightGuardPng = w - padR - estHudW - 18f
+
             if (focusedSeriesId != null) {
                 val fy = when (focusedSeriesId) {
                     "hr" -> yHrP(pt.hr)
@@ -3268,7 +3305,13 @@ private suspend fun saveTelemetryChartPhotoToGallery(
                 val pillW = max(92f, bTxtW + 40f)
                 val neckDist = 26f
                 val tipDist = 14f
-                val placeLeftCall = (cx > padL + chartW * 0.56f && (cx - neckDist - pillW) > padL + 8f) || (cx + neckDist + pillW > w - padR - 8f)
+                val rightClear = (cx + neckDist + pillW) < (if (!hudOnLeftPng) hudRightGuardPng - 8f else w - padR - 8f)
+                val leftClear = (cx - neckDist - pillW) > (if (hudOnLeftPng) hudLeftGuardPng + 8f else padL + 8f)
+                val placeLeftCall = when {
+                    !hudOnLeftPng && !rightClear && leftClear -> true
+                    hudOnLeftPng && !leftClear && rightClear -> false
+                    else -> (cx > padL + chartW * 0.56f && (cx - neckDist - pillW) > padL + 8f) || (cx + neckDist + pillW > w - padR - 8f)
+                }
                 val tipDir = if (placeLeftCall) -1f else 1f
                 val neckX = (cx + tipDir * neckDist).coerceIn(
                     if (tipDir > 0f) padL + tipDist + 8f else padL + pillW + 8f,
@@ -3398,8 +3441,7 @@ private suspend fun saveTelemetryChartPhotoToGallery(
             val rowH = 30f
             val placaRowH = 22f
             val hudH = 44f + (rows.size * rowH) + (placaLines.size * placaRowH) + 14f
-            val normCx = ((pt.ts - minTs).toFloat() / spanTs).coerceIn(0f, 1f)
-            val hudLeft = if (normCx > 0.52f) padL + 18f else w - padR - hudW - 18f
+            val hudLeft = if (hudOnLeftPng) padL + 18f else w - padR - hudW - 18f
             val hudTop = padT + 14f
 
             val hudRect = RectF(hudLeft, hudTop, hudLeft + hudW, hudTop + hudH)

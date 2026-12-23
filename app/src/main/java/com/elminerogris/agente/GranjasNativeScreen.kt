@@ -384,11 +384,9 @@ private fun FarmWebCard(
         offlineMin > 0 -> palette.amber
         else -> palette.green
     }
-    val tempColor = when {
-        maxTemp >= 85 -> palette.red
-        maxTemp >= 75 -> palette.amber
-        else -> palette.green
-    }
+    val hottestOnline = remember(farmMiners) { farmMiners.filter { it.online }.maxByOrNull { it.tempMax } }
+    val maxTempIsHydro = hottestOnline?.let { isHydroMinerModel(it.modelo, it.algoritmo) } == true
+    val tempColor = thermalTempColor(maxTemp, maxTempIsHydro, palette, online = onlineMin > 0)
     var sleepChecked by remember(g.farmId, todosSleep) { mutableStateOf(todosSleep) }
 
     Column(
@@ -1148,12 +1146,12 @@ private fun RackMinerTile(
     onClick: () -> Unit,
     modifier: Modifier
 ) {
-    val tileCol = when {
-        !miner.online -> palette.textMuted
-        miner.tempMax >= 85 -> palette.red
-        miner.tempMax >= 75 -> palette.amber
-        else -> palette.green
-    }
+    val tileCol = thermalTempColor(
+        miner.tempMax,
+        isHydroMinerModel(miner.modelo, miner.algoritmo),
+        palette,
+        online = miner.online
+    )
     Row(
         modifier = modifier
             .height(50.dp)

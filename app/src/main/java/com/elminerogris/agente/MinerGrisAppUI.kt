@@ -646,10 +646,10 @@ private fun ResumenNativeScreen(
     val r = dash.resumen
     val btc = dash.red
     val allAlertas = remember(dash.mineros) {
-        dash.mineros.filter { !it.online || it.tempMax >= 80 || it.wdCuarentena }
+        dash.mineros.filter { !it.online || isMinerThermalWarning(it) }
     }
     val criticosOnline = remember(dash.mineros) {
-        dash.mineros.filter { it.online && (it.tempMax >= 80 || it.wdCuarentena) }
+        dash.mineros.filter { isMinerThermalCritical(it) }
     }
     val onlineActivos = remember(dash.mineros) {
         dash.mineros.filter { it.online }.sortedByDescending { it.hashrate }
@@ -767,8 +767,10 @@ private fun ResumenNativeScreen(
                     valueColor = palette.cyan,
                     palette = palette
                 )
-                val tempCol = if (r.tempMax >= 85) palette.red else if (r.tempMax >= 75) palette.amber else palette.green
-                val tempLbl = if (r.tempMax >= 85) "Nivel Crítico" else if (r.tempMax >= 75) "Advertencia" else "Sala Normal"
+                val hottestMiner = dash.mineros.filter { it.online }.maxByOrNull { it.tempMax }
+                val hottestIsHydro = hottestMiner?.let { isHydroMinerModel(it.modelo, it.algoritmo) } == true
+                val tempCol = thermalTempColor(r.tempMax, hottestIsHydro, palette, online = dash.resumen.online > 0)
+                val tempLbl = thermalStatusLabel(r.tempMax, hottestIsHydro)
                 ProKpiCard(
                     modifier = Modifier.weight(1f),
                     icon = MgIconType.THERMO,
@@ -1094,7 +1096,7 @@ private fun MinerosNativeScreen(
             val passState = when (filterState) {
                 "online" -> m.online && !m.esSleep
                 "offline" -> !m.online
-                "alerta" -> m.online && (m.tempMax >= 75 || m.errores > 50 || m.pctRej > 1.5 || m.wdCuarentena)
+                "alerta" -> m.online && (isMinerThermalWarning(m) || m.errores > 50 || m.pctRej > 1.5)
                 "sleep" -> m.online && m.esSleep
                 else -> true
             }
@@ -1205,7 +1207,7 @@ private fun MinerosNativeScreen(
                             tint = palette.textMain
                         ) {
                             val r = dash.resumen
-                            val alertasTxt = dash.mineros.filter { !it.online || it.tempMax >= 75 || it.wdCuarentena }
+                            val alertasTxt = dash.mineros.filter { !it.online || isMinerThermalWarning(it) }
                                 .take(8)
                                 .joinToString("\n") { m ->
                                     val st = if (!m.online) "OFFLINE" else "${m.tempMax}°C · ${String.format(Locale.US, "%.1f", m.hashrate)} ${m.unidad}"
@@ -1447,12 +1449,12 @@ private fun MinerProRowCard(
     onToggleSelect: () -> Unit,
     onQuickLed: () -> Unit
 ) {
+    val isHydroM = remember(m.modelo, m.algoritmo) { isHydroMinerModel(m.modelo, m.algoritmo) }
+    val tempColorM = thermalTempColor(m.tempMax, isHydroM, palette, online = m.online)
     val dotCol = when {
         !m.online -> palette.red
         m.esSleep -> palette.amber
-        m.tempMax >= 85 -> palette.red
-        m.tempMax >= 75 -> palette.amber
-        else -> palette.green
+        else -> tempColorM
     }
     val statusLbl = when {
         !m.online -> "Offline"
@@ -1527,7 +1529,7 @@ private fun MinerProRowCard(
                 Text("TEMP", color = palette.textMuted, fontSize = 9.sp, fontWeight = FontWeight.Bold)
                 Text(
                     text = if (m.online) "${m.tempMax}°C" else "-",
-                    color = if (!m.online) palette.textMuted else if (m.tempMax >= 85) palette.red else if (m.tempMax >= 75) palette.amber else palette.green,
+                    color = tempColorM,
                     fontSize = 12.5.sp,
                     fontWeight = FontWeight.Bold,
                     fontFamily = FontFamily.Monospace

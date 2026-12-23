@@ -679,7 +679,10 @@ fun BlinkingLeftChevrons(
             modifier = modifier
                 .background(
                     Brush.horizontalGradient(
-                        colors = listOf(Color.Transparent, fadeBg.copy(alpha = 0.94f), fadeBg)
+                        0.0f to Color.Transparent,
+                        0.30f to fadeBg.copy(alpha = 0.94f),
+                        0.42f to fadeBg,
+                        1.0f to fadeBg
                     )
                 )
                 .clickable {
@@ -688,7 +691,7 @@ fun BlinkingLeftChevrons(
                         scrollState.animateScrollTo(target)
                     }
                 }
-                .padding(start = 14.dp, end = 4.dp, top = 5.dp, bottom = 5.dp),
+                .padding(start = 18.dp, end = 5.dp, top = 5.dp, bottom = 5.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(1.5.dp)
         ) {
@@ -884,7 +887,7 @@ fun FleetPowerTelemetryCard(
     val r = dash.resumen
     val allMiners = dash.mineros
     val onlineList = remember(allMiners) { allMiners.filter { it.online }.sortedByDescending { it.hashrate } }
-    val warnList = remember(onlineList) { onlineList.filter { it.tempMax >= 78 || it.wdCuarentena } }
+    val warnList = remember(onlineList) { onlineList.filter { isMinerThermalWarning(it) } }
     val optimalCount = (onlineList.size - warnList.size).coerceAtLeast(0)
     val warnCount = warnList.size
     val offlineCount = (allMiners.size - onlineList.size).coerceAtLeast(0)
@@ -1013,11 +1016,7 @@ fun FleetPowerTelemetryCard(
             ) {
                 onlineList.take(4).forEach { m ->
                     val frac = (m.hashrate / maxMinerHr).toFloat().coerceIn(0.08f, 1f)
-                    val tempCol = when {
-                        m.tempMax >= 80 -> palette.red
-                        m.tempMax >= 72 -> palette.amber
-                        else -> palette.green
-                    }
+                    val tempCol = thermalTempColor(m.tempMax, isHydroMinerModel(m.modelo, m.algoritmo), palette, online = m.online)
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -1217,6 +1216,45 @@ fun MgPullToRefreshBox(
                 }
             }
         }
+    }
+}
+
+fun isHydroMinerModel(modelo: String, algo: String = "", fans: String = ""): Boolean {
+    val coolTxt = "$modelo $algo $fans".lowercase()
+    return listOf("hyd", "hydro", "water", "inmers", "immers", "m33", "m53", "m63").any { it in coolTxt }
+}
+
+fun effectiveCorteTemp(rawCorte: Int, isHydro: Boolean, corteActivo: Boolean): Int =
+    if (isHydro && !corteActivo && rawCorte >= 80) 70 else rawCorte
+
+fun isMinerThermalWarning(m: MineroItem): Boolean {
+    val warn = if (isHydroMinerModel(m.modelo, m.algoritmo)) 62 else 75
+    return m.online && (m.tempMax >= warn || m.wdCuarentena)
+}
+
+fun isMinerThermalCritical(m: MineroItem): Boolean {
+    val crit = if (isHydroMinerModel(m.modelo, m.algoritmo)) 70 else 85
+    return m.online && (m.tempMax >= crit || m.wdCuarentena)
+}
+
+fun thermalTempColor(temp: Int, isHydro: Boolean, palette: MgPalette, online: Boolean = true): Color {
+    if (!online) return palette.textMuted
+    val crit = if (isHydro) 70 else 85
+    val warn = if (isHydro) 62 else 75
+    return when {
+        temp >= crit -> palette.red
+        temp >= warn -> palette.amber
+        else -> palette.green
+    }
+}
+
+fun thermalStatusLabel(temp: Int, isHydro: Boolean): String {
+    val crit = if (isHydro) 70 else 85
+    val warn = if (isHydro) 62 else 75
+    return when {
+        temp >= crit -> "Nivel Crítico"
+        temp >= warn -> "Advertencia"
+        else -> "Sala Normal"
     }
 }
 
@@ -1422,7 +1460,8 @@ fun QuickJumpSearchModal(
                         items(minersMatch, key = { "qj_${it.agentId}_${it.ip}" }) { m ->
                             val dotC = when {
                                 !m.online -> palette.red
-                                m.tempMax >= 75 || m.wdCuarentena -> palette.amber
+                                isMinerThermalCritical(m) -> palette.red
+                                isMinerThermalWarning(m) -> palette.amber
                                 else -> palette.green
                             }
                             Row(
