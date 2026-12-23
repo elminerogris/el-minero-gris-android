@@ -1845,21 +1845,30 @@ fun NativeChartCanvas(
                             )
                             drawCircle(cutoutCol, radius = with(density) { 2.4.dp.toPx() }, center = Offset(cx, fy))
 
-                            // Callout flotante con fondo sólido opaco y borde blanco de alto contraste para destacar sobre curvas irregulares
+                            // Callout flotante compacto de 2 líneas (valor + nombre de métrica en letras más pequeñas)
                             val badgeTxt = resolveFocusedSeriesBadgeText(focusIdVal, pt, inspectedWeather, unidad)
+                            val badgeSubTxt = resolveFocusedSeriesSubLabel(focusIdVal, unidad, isHydro)
                             val callPaint = Paint().apply {
                                 isAntiAlias = true
-                                textSize = with(density) { 9.5.sp.toPx() }
+                                textSize = with(density) { 8.4.sp.toPx() }
                                 color = (if (isLightTheme) Color(0xFF0F172A) else Color(0xFFF8FAFC)).toArgb()
                                 typeface = Typeface.create(Typeface.MONOSPACE, Typeface.BOLD)
                                 textAlign = Paint.Align.LEFT
                             }
-                            val txtW = callPaint.measureText(badgeTxt)
-                            val pillH = with(density) { 19.dp.toPx() }
-                            val padPx = with(density) { 6.5.dp.toPx() }
-                            val dotSpPx = with(density) { 8.5.dp.toPx() }
-                            val pillW = (txtW + padPx * 2 + dotSpPx).coerceAtLeast(with(density) { 42.dp.toPx() })
-                            val neckDist = with(density) { 15.dp.toPx() }
+                            val callSubPaint = Paint().apply {
+                                isAntiAlias = true
+                                textSize = with(density) { 6.8.sp.toPx() }
+                                color = (if (isLightTheme) Color(0xFF475569) else Color(0xFF94A3B8)).toArgb()
+                                typeface = Typeface.create(Typeface.SANS_SERIF, Typeface.NORMAL)
+                                textAlign = Paint.Align.LEFT
+                            }
+                            val valW = callPaint.measureText(badgeTxt)
+                            val subW = callSubPaint.measureText(badgeSubTxt)
+                            val pillH = with(density) { 23.5.dp.toPx() }
+                            val padPx = with(density) { 6.dp.toPx() }
+                            val dotSpPx = with(density) { 7.5.dp.toPx() }
+                            val pillW = (max(valW + dotSpPx, subW) + padPx * 2).coerceAtLeast(with(density) { 46.dp.toPx() })
+                            val neckDist = with(density) { 14.dp.toPx() }
                             val tipDist = with(density) { 8.dp.toPx() }
                             val hudOnLeft = ((pt.ts - minTs).toFloat() / spanTs).coerceIn(0f, 1f) > 0.52f
                             val hudGuardRightX = w - with(density) { 174.dp.toPx() }
@@ -1880,11 +1889,10 @@ fun NativeChartCanvas(
                             val boxRight = boxLeft + pillW
                             val boxTop = (fy - pillH * 0.5f).coerceIn(padTop + 2f, padTop + drawH - pillH - 2f)
                             val boxBot = boxTop + pillH
-                            val boxCy = (boxTop + boxBot) * 0.5f
                             val tipY = fy.coerceIn(boxTop + 3f, boxBot - 3f)
                             val tipX = if (tipDir > 0f) max(cx + tipDist, boxLeft - with(density) { 7.dp.toPx() }) else min(cx - tipDist, boxRight + with(density) { 7.dp.toPx() })
                             val cr = with(density) { 5.dp.toPx() }
-                            val nibHalf = with(density) { 4.2.dp.toPx() }
+                            val nibHalf = with(density) { 4.dp.toPx() }
                             val nibTop = (tipY - nibHalf).coerceAtLeast(boxTop + cr * 0.6f)
                             val nibBot = (tipY + nibHalf).coerceAtMost(boxBot - cr * 0.6f)
 
@@ -1924,22 +1932,30 @@ fun NativeChartCanvas(
                             drawPath(
                                 badgePath,
                                 color = if (isLightTheme) Color(0xFF0F172A) else Color.White.copy(alpha = 0.94f),
-                                style = Stroke(width = with(density) { 1.6.dp.toPx() }, join = StrokeJoin.Round)
+                                style = Stroke(width = with(density) { 1.5.dp.toPx() }, join = StrokeJoin.Round)
                             )
                             drawPath(
                                 badgePath,
                                 color = fCol.copy(alpha = 0.78f),
-                                style = Stroke(width = with(density) { 0.85.dp.toPx() }, join = StrokeJoin.Round)
+                                style = Stroke(width = with(density) { 0.8.dp.toPx() }, join = StrokeJoin.Round)
                             )
-                            val dotCx = boxLeft + padPx + with(density) { 2.5.dp.toPx() }
-                            drawCircle(fCol, radius = with(density) { 3.dp.toPx() }, center = Offset(dotCx, boxCy))
-                            val fm = callPaint.fontMetrics
-                            val baselineY = boxCy - (fm.ascent + fm.descent) * 0.5f
+                            val line1Cy = boxTop + pillH * 0.34f
+                            val line2Cy = boxTop + pillH * 0.73f
+                            val dotCx = boxLeft + padPx + with(density) { 2.2.dp.toPx() }
+                            drawCircle(fCol, radius = with(density) { 2.4.dp.toPx() }, center = Offset(dotCx, line1Cy))
+                            val fm1 = callPaint.fontMetrics
+                            val fm2 = callSubPaint.fontMetrics
                             drawContext.canvas.nativeCanvas.drawText(
                                 badgeTxt,
                                 boxLeft + padPx + dotSpPx,
-                                baselineY,
+                                line1Cy - (fm1.ascent + fm1.descent) * 0.5f,
                                 callPaint
+                            )
+                            drawContext.canvas.nativeCanvas.drawText(
+                                badgeSubTxt,
+                                boxLeft + padPx,
+                                line2Cy - (fm2.ascent + fm2.descent) * 0.5f,
+                                callSubPaint
                             )
                         }
                     }
@@ -2093,26 +2109,7 @@ fun NativeChartCanvas(
                                 ChartHudMetricRow(tempColor, "Máx", "${inspected.temp}°C", tempColor, fRow("tmax"), dRow("tmax"), isLightTheme)
                             }
                             if (hasValidCadsTooltip && (inspected.temp > 5 || selectedIndex == visiblePoints.lastIndex)) {
-                                cadsTooltip.chunked(2).forEach { pair ->
-                                    Row(
-                                        modifier = Modifier.fillMaxWidth().padding(start = 8.dp),
-                                        horizontalArrangement = Arrangement.spacedBy(6.dp)
-                                    ) {
-                                        pair.forEach { pl ->
-                                            val tcTxt = if (pl.tempChip in 1..149) "${pl.tempChip}°" else "--"
-                                            val tpTxt = if (pl.tempSec in 1..149) "${pl.tempSec}°" else "--"
-                                            if (tcTxt != "--" || tpTxt != "--") {
-                                                Text(
-                                                    text = "P${pl.id}:$tcTxt/$tpTxt",
-                                                    color = textMuted,
-                                                    fontSize = 8.1.sp,
-                                                    fontFamily = FontFamily.Monospace,
-                                                    maxLines = 1
-                                                )
-                                            }
-                                        }
-                                    }
-                                }
+                                ChartHudPlacasColumn(placas = cadsTooltip, isHydro = isHydro, textMuted = textMuted)
                             }
                             inspectedWeather?.let { ws ->
                                 if (showSens) ChartHudMetricRow(sensColor, "Sens", "${ws.sensacion}°C", sensColor, fRow("sens"), dRow("sens"), isLightTheme)
@@ -2136,26 +2133,7 @@ fun NativeChartCanvas(
                                     ChartHudMetricRow(tempColor, "Máx", "${inspected.temp}°C", tempColor, fRow("tmax"), dRow("tmax"), isLightTheme)
                                 }
                                 if (hasValidCadsTooltip) {
-                                    cadsTooltip.chunked(2).forEach { pair ->
-                                        Row(
-                                            modifier = Modifier.fillMaxWidth().padding(start = 8.dp),
-                                            horizontalArrangement = Arrangement.spacedBy(6.dp)
-                                        ) {
-                                            pair.forEach { pl ->
-                                                val tcTxt = if (pl.tempChip in 1..149) "${pl.tempChip}°" else "--"
-                                                val tpTxt = if (pl.tempSec in 1..149) "${pl.tempSec}°" else "--"
-                                                if (tcTxt != "--" || tpTxt != "--") {
-                                                    Text(
-                                                        text = "P${pl.id}:$tcTxt/$tpTxt",
-                                                        color = textMuted,
-                                                        fontSize = 8.1.sp,
-                                                        fontFamily = FontFamily.Monospace,
-                                                        maxLines = 1
-                                                    )
-                                                }
-                                            }
-                                        }
-                                    }
+                                    ChartHudPlacasColumn(placas = cadsTooltip, isHydro = isHydro, textMuted = textMuted)
                                 }
                             }
                             inspected.tempMin?.takeIf { it > 10 }?.let { tm ->
@@ -2761,6 +2739,33 @@ private fun resolveFocusedSeriesColor(
     else -> errColor
 }
 
+@Composable
+private fun ChartHudPlacasColumn(
+    placas: List<PlacaTempPoint>,
+    isHydro: Boolean,
+    textMuted: Color
+) {
+    val secTag = if (isHydro) "Sal" else "PCB"
+    Column(
+        modifier = Modifier.fillMaxWidth().padding(start = 8.dp),
+        verticalArrangement = Arrangement.spacedBy(0.5.dp)
+    ) {
+        placas.forEach { pl ->
+            val tcTxt = if (pl.tempChip in 1..149) "${pl.tempChip}°" else "--"
+            val tpTxt = if (pl.tempSec in 1..149) "${pl.tempSec}°" else "--"
+            if (tcTxt != "--" || tpTxt != "--") {
+                Text(
+                    text = "P${pl.id}: $tcTxt | $secTag $tpTxt",
+                    color = textMuted,
+                    fontSize = 8.sp,
+                    fontFamily = FontFamily.Monospace,
+                    maxLines = 1
+                )
+            }
+        }
+    }
+}
+
 private fun resolveFocusedSeriesBadgeText(
     focusId: String,
     pt: GrafPunto,
@@ -2777,6 +2782,20 @@ private fun resolveFocusedSeriesBadgeText(
         "sens" -> "${ws?.sensacion ?: "--"}°C"
         else -> "${pt.err} HW"
     }
+}
+
+private fun resolveFocusedSeriesSubLabel(
+    focusId: String,
+    unidad: String,
+    isHydro: Boolean
+): String = when (focusId) {
+    "hr" -> "Hashrate $unidad"
+    "tmax" -> "Temp Máx °C"
+    "tmin" -> if (isHydro) "Agua Salida °C" else "Temp Mín PCB"
+    "amb" -> if (isHydro) "Agua Entrada °C" else "Entrada/Amb °C"
+    "clima" -> "Clima Granja °C"
+    "sens" -> "Sensación °C"
+    else -> "Errores HW"
 }
 
 private fun resolveHudPlacasList(
@@ -3294,15 +3313,23 @@ private suspend fun saveTelemetryChartPhotoToGallery(
                 c.drawCircle(cx, fy, 3.8f, cutoutP)
 
                 val badgeTxt = resolveFocusedSeriesBadgeText(focusedSeriesId, pt, inspectedWeather, unidad)
+                val badgeSubTxt = resolveFocusedSeriesSubLabel(focusedSeriesId, unidad, isHydro)
                 val bPaint = Paint().apply {
                     isAntiAlias = true
-                    textSize = 20f
+                    textSize = 17.5f
                     color = if (isLightTheme) 0xFF0F172A.toInt() else 0xFFF8FAFC.toInt()
                     typeface = Typeface.create(Typeface.MONOSPACE, Typeface.BOLD)
                 }
+                val bSubPaint = Paint().apply {
+                    isAntiAlias = true
+                    textSize = 14f
+                    color = if (isLightTheme) 0xFF475569.toInt() else 0xFF94A3B8.toInt()
+                    typeface = Typeface.create(Typeface.SANS_SERIF, Typeface.NORMAL)
+                }
                 val bTxtW = bPaint.measureText(badgeTxt)
-                val pillH = 38f
-                val pillW = max(92f, bTxtW + 40f)
+                val bSubW = bSubPaint.measureText(badgeSubTxt)
+                val pillH = 48f
+                val pillW = max(96f, max(bTxtW + 28f, bSubW) + 28f)
                 val neckDist = 26f
                 val tipDist = 14f
                 val rightClear = (cx + neckDist + pillW) < (if (!hudOnLeftPng) hudRightGuardPng - 8f else w - padR - 8f)
@@ -3321,7 +3348,6 @@ private suspend fun saveTelemetryChartPhotoToGallery(
                 val bRight = bLeft + pillW
                 val bTop = (fy - pillH * 0.5f).coerceIn(padT + 6f, padT + chartH - pillH - 6f)
                 val bBot = bTop + pillH
-                val bCy = (bTop + bBot) * 0.5f
                 val tY = fy.coerceIn(bTop + 6f, bBot - 6f)
                 val tX = if (tipDir > 0f) max(cx + tipDist, bLeft - 12f) else min(cx - tipDist, bRight + 12f)
                 val bPath = android.graphics.Path().apply {
@@ -3361,9 +3387,13 @@ private suspend fun saveTelemetryChartPhotoToGallery(
                 c.drawPath(bPath, Paint().apply { isAntiAlias = true; color = if (isLightTheme) 0xFAFFFFFF.toInt() else 0xF5070B14.toInt() })
                 c.drawPath(bPath, Paint().apply { isAntiAlias = true; color = if (isLightTheme) 0xFF0F172A.toInt() else 0xF0FFFFFF.toInt(); style = Paint.Style.STROKE; strokeWidth = 3f; strokeJoin = Paint.Join.ROUND })
                 c.drawPath(bPath, Paint().apply { isAntiAlias = true; color = fHex; style = Paint.Style.STROKE; strokeWidth = 1.4f; strokeJoin = Paint.Join.ROUND })
-                c.drawCircle(bLeft + 16f, bCy, 5.5f, accP)
-                val bfm = bPaint.fontMetrics
-                c.drawText(badgeTxt, bLeft + 27f, bCy - (bfm.ascent + bfm.descent) * 0.5f, bPaint)
+                val l1Cy = bTop + pillH * 0.34f
+                val l2Cy = bTop + pillH * 0.73f
+                c.drawCircle(bLeft + 15f, l1Cy, 4.8f, accP)
+                val bfm1 = bPaint.fontMetrics
+                val bfm2 = bSubPaint.fontMetrics
+                c.drawText(badgeTxt, bLeft + 25f, l1Cy - (bfm1.ascent + bfm1.descent) * 0.5f, bPaint)
+                c.drawText(badgeSubTxt, bLeft + 12f, l2Cy - (bfm2.ascent + bfm2.descent) * 0.5f, bSubPaint)
             }
 
             // Tarjeta HUD compacta Binance en la captura PNG
@@ -3393,12 +3423,11 @@ private suspend fun saveTelemetryChartPhotoToGallery(
 
             val cadsHud = resolveHudPlacasList(pt, liveCadenas, inspectedIsLast)
                 .filter { it.tempChip in 1..149 || it.tempSec in 1..149 }
-            val placaLines = cadsHud.chunked(2).map { pair ->
-                pair.joinToString("  ") { pl ->
-                    val tc = if (pl.tempChip in 1..149) "${pl.tempChip}°" else "--"
-                    val tp = if (pl.tempSec in 1..149) "${pl.tempSec}°" else "--"
-                    "P${pl.id}:$tc/$tp"
-                }
+            val secTagPng = if (isHydro) "Sal" else "PCB"
+            val placaLines = cadsHud.map { pl ->
+                val tc = if (pl.tempChip in 1..149) "${pl.tempChip}°" else "--"
+                val tp = if (pl.tempSec in 1..149) "${pl.tempSec}°" else "--"
+                "P${pl.id}: $tc | $secTagPng $tp"
             }
 
             val hTime = (fmtTime ?: fmtAxisTime).format(Date(pt.ts * 1000L))
