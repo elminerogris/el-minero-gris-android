@@ -47,6 +47,7 @@ fun GranjasNativeScreen(
     palette: MgPalette,
     apiKey: String,
     dash: AppDashboardData,
+    refreshing: Boolean = false,
     onOpenScanner: () -> Unit,
     onOpenMiner: (MineroItem) -> Unit,
     onOpenAgenteLocal: () -> Unit,
@@ -206,11 +207,17 @@ fun GranjasNativeScreen(
         )
     }
 
-    LazyColumn(
-        modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(12.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
+    MgPullToRefreshBox(
+        refreshing = refreshing,
+        onRefresh = onRefresh,
+        palette = palette,
+        modifier = Modifier.fillMaxSize()
     ) {
+        LazyColumn(
+            modifier = Modifier.fillMaxSize(),
+            contentPadding = PaddingValues(12.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
         // Header idéntico a _header.html ("Mis Granjas" + "Escanear Red")
         item {
             Row(
@@ -342,6 +349,7 @@ fun GranjasNativeScreen(
                 )
             }
         }
+    }
     }
 }
 

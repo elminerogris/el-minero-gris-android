@@ -89,11 +89,17 @@ fun AlertasWatchdogNativeScreen(
         }
     }
 
-    LazyColumn(
-        modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(14.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
+    MgPullToRefreshBox(
+        refreshing = loading,
+        onRefresh = { load() },
+        palette = palette,
+        modifier = Modifier.fillMaxSize()
     ) {
+        LazyColumn(
+            modifier = Modifier.fillMaxSize(),
+            contentPadding = PaddingValues(14.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
         item {
             PageHeaderBanner(
                 icon = MgIconType.SHIELD,
@@ -413,6 +419,7 @@ fun AlertasWatchdogNativeScreen(
                     else Text("Guardar Telegram y Horarios", color = Color.White, fontWeight = FontWeight.Bold)
                 }
             }
+        }
         }
     }
 }

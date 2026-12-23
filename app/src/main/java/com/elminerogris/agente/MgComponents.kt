@@ -1,17 +1,28 @@
 package com.elminerogris.agente
 
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
@@ -30,6 +41,12 @@ import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
+import androidx.compose.ui.input.nestedscroll.NestedScrollSource
+import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
@@ -38,12 +55,16 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import java.util.Locale
+import kotlin.math.roundToInt
 
 data class MgPalette(
     val bg: Color,
@@ -268,6 +289,7 @@ fun ProKpiCard(
                 fontSize = 17.5.sp,
                 fontWeight = FontWeight.ExtraBold,
                 fontFamily = FontFamily.Monospace,
+                style = TextStyle(fontFeatureSettings = "tnum"),
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
@@ -282,7 +304,11 @@ fun ProKpiCard(
             }
         }
         if (progressFraction != null) {
-            val f = progressFraction.coerceIn(0f, 1f)
+            val animF by animateFloatAsState(
+                targetValue = progressFraction.coerceIn(0f, 1f),
+                animationSpec = tween(durationMillis = 420, easing = FastOutSlowInEasing),
+                label = "kpiProgress"
+            )
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -292,7 +318,7 @@ fun ProKpiCard(
             ) {
                 Box(
                     modifier = Modifier
-                        .fillMaxWidth(f)
+                        .fillMaxWidth(animF)
                         .fillMaxHeight()
                         .clip(RoundedCornerShape(999.dp))
                         .background(progressColor ?: valueColor)
@@ -852,7 +878,8 @@ fun FleetPowerTelemetryCard(
     palette: MgPalette,
     dash: AppDashboardData,
     onOpenMiner: (MineroItem) -> Unit,
-    onGoToMineros: () -> Unit
+    onGoToMineros: () -> Unit,
+    onFilterMineros: ((String) -> Unit)? = null
 ) {
     val r = dash.resumen
     val allMiners = dash.mineros
@@ -935,9 +962,42 @@ fun FleetPowerTelemetryCard(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
-                Text("Óptimos: $optimalCount", color = palette.green, fontSize = 10.5.sp, fontWeight = FontWeight.SemiBold)
-                Text("Alerta térmica: $warnCount", color = if (warnCount > 0) palette.amber else palette.textMuted, fontSize = 10.5.sp)
-                Text("Offline: $offlineCount", color = if (offlineCount > 0) palette.red else palette.textMuted, fontSize = 10.5.sp)
+                Text(
+                    text = "Óptimos: $optimalCount",
+                    color = palette.green,
+                    fontSize = 10.5.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    modifier = if (onFilterMineros != null) {
+                        Modifier
+                            .clip(RoundedCornerShape(6.dp))
+                            .clickable { onFilterMineros("online") }
+                            .padding(horizontal = 4.dp, vertical = 2.dp)
+                    } else Modifier
+                )
+                Text(
+                    text = "Alerta térmica: $warnCount",
+                    color = if (warnCount > 0) palette.amber else palette.textMuted,
+                    fontSize = 10.5.sp,
+                    fontWeight = if (warnCount > 0) FontWeight.Bold else FontWeight.Normal,
+                    modifier = if (onFilterMineros != null) {
+                        Modifier
+                            .clip(RoundedCornerShape(6.dp))
+                            .clickable { onFilterMineros("alerta") }
+                            .padding(horizontal = 4.dp, vertical = 2.dp)
+                    } else Modifier
+                )
+                Text(
+                    text = "Offline: $offlineCount",
+                    color = if (offlineCount > 0) palette.red else palette.textMuted,
+                    fontSize = 10.5.sp,
+                    fontWeight = if (offlineCount > 0) FontWeight.Bold else FontWeight.Normal,
+                    modifier = if (onFilterMineros != null) {
+                        Modifier
+                            .clip(RoundedCornerShape(6.dp))
+                            .clickable { onFilterMineros("offline") }
+                            .padding(horizontal = 4.dp, vertical = 2.dp)
+                    } else Modifier
+                )
             }
         }
 
@@ -1043,6 +1103,399 @@ fun FleetPowerTelemetryCard(
                     Text(k, color = palette.textMuted, fontSize = 9.sp, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Monospace)
                     Spacer(modifier = Modifier.height(2.dp))
                     Text(v, color = c, fontSize = 12.sp, fontWeight = FontWeight.ExtraBold, fontFamily = FontFamily.Monospace, maxLines = 1)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+fun MgPullToRefreshBox(
+    refreshing: Boolean,
+    onRefresh: () -> Unit,
+    palette: MgPalette,
+    modifier: Modifier = Modifier,
+    content: @Composable BoxScope.() -> Unit
+) {
+    val density = LocalDensity.current
+    val haptic = LocalHapticFeedback.current
+    val thresholdPx = remember(density) { with(density) { 68.dp.toPx() } }
+    var pullPx by remember { mutableFloatStateOf(0f) }
+    var crossed by remember { mutableStateOf(false) }
+
+    val animPull by animateFloatAsState(
+        targetValue = if (refreshing && pullPx < thresholdPx * 0.65f) thresholdPx * 0.65f else pullPx,
+        animationSpec = tween(durationMillis = if (pullPx == 0f) 220 else 40),
+        label = "pullOffset"
+    )
+
+    val connection = remember(refreshing, thresholdPx) {
+        object : NestedScrollConnection {
+            override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
+                if (pullPx > 0f && available.y < 0f) {
+                    val consume = available.y.coerceAtLeast(-pullPx)
+                    pullPx = (pullPx + consume).coerceAtLeast(0f)
+                    if (pullPx < thresholdPx) crossed = false
+                    return Offset(0f, consume)
+                }
+                return Offset.Zero
+            }
+
+            override fun onPostScroll(consumed: Offset, available: Offset, source: NestedScrollSource): Offset {
+                if (source == NestedScrollSource.Drag && !refreshing && available.y > 0f && consumed.y == 0f) {
+                    val delta = available.y * 0.45f
+                    pullPx = (pullPx + delta).coerceAtMost(thresholdPx * 1.45f)
+                    if (pullPx >= thresholdPx && !crossed) {
+                        crossed = true
+                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                    } else if (pullPx < thresholdPx) {
+                        crossed = false
+                    }
+                    return Offset(0f, available.y)
+                }
+                return Offset.Zero
+            }
+
+            override suspend fun onPreFling(available: Velocity): Velocity {
+                if (pullPx >= thresholdPx && !refreshing) {
+                    haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                    onRefresh()
+                }
+                pullPx = 0f
+                crossed = false
+                return Velocity.Zero
+            }
+        }
+    }
+
+    LaunchedEffect(refreshing) {
+        if (!refreshing) {
+            pullPx = 0f
+            crossed = false
+        }
+    }
+
+    Box(modifier = modifier.nestedScroll(connection)) {
+        content()
+
+        val showPill = refreshing || animPull > 8f
+        if (showPill) {
+            val ready = pullPx >= thresholdPx
+            val yOff = if (refreshing && animPull <= 0f) 10 else ((animPull * 0.55f).roundToInt().coerceIn(6, 52))
+            Box(
+                modifier = Modifier
+                    .align(Alignment.TopCenter)
+                    .offset { IntOffset(0, yOff) }
+                    .clip(RoundedCornerShape(999.dp))
+                    .background(palette.topBar.copy(alpha = 0.96f))
+                    .border(
+                        1.dp,
+                        if (ready || refreshing) palette.cyan else palette.border,
+                        RoundedCornerShape(999.dp)
+                    )
+                    .padding(horizontal = 13.dp, vertical = 6.dp)
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(7.dp)
+                ) {
+                    if (refreshing) {
+                        CircularProgressIndicator(color = palette.cyan, modifier = Modifier.size(13.dp), strokeWidth = 2.dp)
+                    } else {
+                        MgVectorIcon(icon = MgIconType.REFRESH, tint = if (ready) palette.green else palette.cyan, size = 13.dp)
+                    }
+                    Text(
+                        text = when {
+                            refreshing -> "Actualizando..."
+                            ready -> "Suelta para actualizar"
+                            else -> "Desliza para actualizar"
+                        },
+                        color = if (ready) palette.green else palette.textMain,
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.Bold
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+fun MgShimmerDashboardSkeleton(palette: MgPalette) {
+    val inf = rememberInfiniteTransition(label = "shimmer")
+    val shift by inf.animateFloat(
+        initialValue = 0f,
+        targetValue = 1f,
+        animationSpec = infiniteRepeatable(tween(1150, easing = LinearEasing), RepeatMode.Restart),
+        label = "shimmerShift"
+    )
+    val base = palette.wellDeep
+    val hi = palette.border.copy(alpha = 0.55f)
+    val brush = Brush.linearGradient(
+        colors = listOf(base, hi, base),
+        start = Offset(shift * 600f - 250f, 0f),
+        end = Offset(shift * 600f + 250f, 220f)
+    )
+
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .padding(14.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(58.dp)
+                .clip(RoundedCornerShape(14.dp))
+                .background(brush)
+        )
+        repeat(3) {
+            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                Box(
+                    modifier = Modifier
+                        .weight(1f)
+                        .height(86.dp)
+                        .clip(RoundedCornerShape(13.dp))
+                        .background(brush)
+                )
+                Box(
+                    modifier = Modifier
+                        .weight(1f)
+                        .height(86.dp)
+                        .clip(RoundedCornerShape(13.dp))
+                        .background(brush)
+                )
+            }
+        }
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(148.dp)
+                .clip(RoundedCornerShape(15.dp))
+                .background(brush)
+        )
+    }
+}
+
+@Composable
+fun OnboardingChecklistCard(
+    palette: MgPalette,
+    agentRunning: Boolean,
+    hasMiners: Boolean,
+    onGoToCuenta: () -> Unit,
+    onOpenScanner: () -> Unit,
+    onGoToAlertas: () -> Unit
+) {
+    val completed = (if (agentRunning) 1 else 0) + (if (hasMiners) 1 else 0)
+    SectionCard(palette = palette, borderColor = palette.blue.copy(alpha = 0.45f)) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Column(modifier = Modifier.weight(1f)) {
+                Text("PUESTA EN MARCHA", color = palette.cyan, fontSize = 10.sp, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Monospace)
+                Text("Conecta tu granja en 3 pasos", color = palette.textMain, fontSize = 15.sp, fontWeight = FontWeight.ExtraBold)
+            }
+            StatusPillBadge(text = "$completed / 3", color = if (completed >= 2) palette.green else palette.cyan, showDot = false)
+        }
+
+        val steps = listOf(
+            Triple(agentRunning, "1. Activar Agente LAN", if (agentRunning) "Activo en segundo plano" else "Enciende el puente local en Cuenta") to onGoToCuenta,
+            Triple(hasMiners, "2. Detectar ASICs", "Escanea tu Wi-Fi y agrega equipos en 1 toque") to onOpenScanner,
+            Triple(false, "3. Activar Alertas Telegram", "Watchdog térmico y caídas 24/7") to onGoToAlertas
+        )
+        steps.forEach { (meta, action) ->
+            val (done, title, desc) = meta
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(10.dp))
+                    .background(palette.well)
+                    .border(1.dp, if (done) palette.green.copy(alpha = 0.40f) else palette.borderSubtle, RoundedCornerShape(10.dp))
+                    .clickable { action() }
+                    .padding(horizontal = 11.dp, vertical = 9.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(22.dp)
+                        .clip(CircleShape)
+                        .background(if (done) palette.green.copy(alpha = 0.18f) else palette.blue.copy(alpha = 0.14f))
+                        .border(1.dp, if (done) palette.green else palette.blue.copy(alpha = 0.45f), CircleShape),
+                    contentAlignment = Alignment.Center
+                ) {
+                    if (done) {
+                        MgVectorIcon(icon = MgIconType.CHECK, tint = palette.green, size = 12.dp)
+                    } else {
+                        Box(modifier = Modifier.size(6.dp).clip(CircleShape).background(palette.cyan))
+                    }
+                }
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(title, color = palette.textMain, fontSize = 12.5.sp, fontWeight = FontWeight.Bold)
+                    Text(desc, color = palette.textMuted, fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                }
+                MgVectorIcon(icon = MgIconType.CHEVRON_RIGHT, tint = if (done) palette.green else palette.cyan, size = 15.dp)
+            }
+        }
+    }
+}
+
+@Composable
+fun QuickJumpSearchModal(
+    palette: MgPalette,
+    dash: AppDashboardData,
+    onDismiss: () -> Unit,
+    onSelectMiner: (MineroItem) -> Unit,
+    onSelectTab: (AppTab) -> Unit,
+    onOpenScanner: () -> Unit
+) {
+    var query by remember { mutableStateOf("") }
+    val q = query.trim().lowercase()
+
+    val minersMatch = remember(dash.mineros, q) {
+        dash.mineros.filter { m ->
+            q.isEmpty() ||
+                m.nombre.lowercase().contains(q) ||
+                m.ip.lowercase().contains(q) ||
+                m.modelo.lowercase().contains(q) ||
+                m.worker1.lowercase().contains(q)
+        }.take(16)
+    }
+    val farmsMatch = remember(dash.granjas, q) {
+        dash.granjas.filter { g ->
+            q.isEmpty() || g.nombre.lowercase().contains(q) || g.ciudad.lowercase().contains(q)
+        }.take(6)
+    }
+
+    Dialog(
+        onDismissRequest = onDismiss,
+        properties = DialogProperties(usePlatformDefaultWidth = false)
+    ) {
+        Surface(
+            modifier = Modifier
+                .fillMaxWidth(0.94f)
+                .fillMaxHeight(0.80f),
+            shape = RoundedCornerShape(16.dp),
+            color = palette.card,
+            border = androidx.compose.foundation.BorderStroke(1.dp, palette.cyan.copy(alpha = 0.45f))
+        ) {
+            Column(modifier = Modifier.fillMaxSize().padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        MgVectorIcon(icon = MgIconType.SEARCH, tint = palette.cyan, size = 16.dp)
+                        Text("Salto Rápido", color = palette.textMain, fontSize = 15.sp, fontWeight = FontWeight.ExtraBold)
+                    }
+                    Box(
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(8.dp))
+                            .background(palette.well)
+                            .border(1.dp, palette.borderSubtle, RoundedCornerShape(8.dp))
+                            .clickable(onClick = onDismiss)
+                            .padding(horizontal = 9.dp, vertical = 5.dp)
+                    ) {
+                        Text("✕", color = palette.textMuted, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                    }
+                }
+
+                ProInputField(
+                    value = query,
+                    onValueChange = { query = it },
+                    placeholder = "Buscar ASIC, IP, modelo, worker o granja...",
+                    palette = palette
+                )
+
+                LazyColumn(
+                    modifier = Modifier.weight(1f),
+                    verticalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    if (minersMatch.isNotEmpty()) {
+                        item {
+                            Text("EQUIPOS ASIC", color = palette.textMuted, fontSize = 10.sp, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Monospace)
+                        }
+                        items(minersMatch, key = { "qj_${it.agentId}_${it.ip}" }) { m ->
+                            val dotC = when {
+                                !m.online -> palette.red
+                                m.tempMax >= 75 || m.wdCuarentena -> palette.amber
+                                else -> palette.green
+                            }
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clip(RoundedCornerShape(10.dp))
+                                    .background(palette.well)
+                                    .border(1.dp, palette.borderSubtle, RoundedCornerShape(10.dp))
+                                    .clickable {
+                                        onDismiss()
+                                        onSelectMiner(m)
+                                    }
+                                    .padding(horizontal = 11.dp, vertical = 9.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.SpaceBetween
+                            ) {
+                                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.weight(1f)) {
+                                    Box(modifier = Modifier.size(8.dp).clip(CircleShape).background(dotC))
+                                    Column(modifier = Modifier.weight(1f)) {
+                                        Text(m.nombre, color = palette.textMain, fontSize = 13.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                        Text("${m.ip} · ${m.modelo}", color = palette.textMuted, fontSize = 10.5.sp, fontFamily = FontFamily.Monospace, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                    }
+                                }
+                                Text(
+                                    text = if (m.online) "${String.format(Locale.US, "%.1f", m.hashrate)} ${m.unidad} · ${m.tempMax}°C" else "Offline",
+                                    color = if (m.online) palette.cyan else palette.red,
+                                    fontSize = 11.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    fontFamily = FontFamily.Monospace
+                                )
+                            }
+                        }
+                    }
+
+                    if (farmsMatch.isNotEmpty()) {
+                        item {
+                            Spacer(modifier = Modifier.height(4.dp))
+                            Text("GRANJAS", color = palette.textMuted, fontSize = 10.sp, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Monospace)
+                        }
+                        items(farmsMatch, key = { "qjf_${it.farmId}" }) { g ->
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clip(RoundedCornerShape(10.dp))
+                                    .background(palette.well)
+                                    .border(1.dp, palette.borderSubtle, RoundedCornerShape(10.dp))
+                                    .clickable {
+                                        onDismiss()
+                                        onSelectTab(AppTab.GRANJAS)
+                                    }
+                                    .padding(horizontal = 11.dp, vertical = 9.dp),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Column {
+                                    Text(g.nombre, color = palette.textMain, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                                    Text(g.ciudad.ifEmpty { "Sin ubicación GPS" }, color = palette.textMuted, fontSize = 10.5.sp)
+                                }
+                                Text("${g.online}/${g.total} online", color = palette.green, fontSize = 11.sp, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Monospace)
+                            }
+                        }
+                    }
+
+                    item {
+                        Spacer(modifier = Modifier.height(4.dp))
+                        Text("ACCIONES", color = palette.textMuted, fontSize = 10.sp, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Monospace)
+                        Spacer(modifier = Modifier.height(6.dp))
+                        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            FilterPill("Escanear Red", false, palette, palette.cyan) { onDismiss(); onOpenScanner() }
+                            FilterPill("Alertas", false, palette, palette.amber) { onDismiss(); onSelectTab(AppTab.ALERTAS) }
+                            FilterPill("Cuenta", false, palette, palette.blue) { onDismiss(); onSelectTab(AppTab.CUENTA) }
+                        }
+                    }
                 }
             }
         }

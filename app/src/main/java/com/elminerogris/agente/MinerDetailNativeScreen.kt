@@ -93,6 +93,8 @@ fun MinerDetailNativeScreen(
     apiKey: String,
     ownerKey: String,
     initialMiner: MineroItem,
+    siblingMiners: List<MineroItem> = emptyList(),
+    onSelectSiblingMiner: ((MineroItem) -> Unit)? = null,
     onBack: () -> Unit,
     onOpenWebPage: (String) -> Unit,
     onUnauthorized: () -> Unit,
@@ -469,20 +471,42 @@ fun MinerDetailNativeScreen(
     var farmLatOverride by remember(initialMiner.ip, detail?.farmLat) { mutableStateOf(detail?.farmLat ?: -17.7833) }
     var farmLonOverride by remember(initialMiner.ip, detail?.farmLon) { mutableStateOf(detail?.farmLon ?: -63.1821) }
     val hwFormatter = remember { NumberFormat.getIntegerInstance(Locale.US) }
+    val orderedSiblings = remember(siblingMiners, initialMiner.farmId, initialMiner.ip) {
+        if (siblingMiners.size <= 1) return@remember siblingMiners
+        val sameFarm = siblingMiners.filter { initialMiner.farmId.isNotEmpty() && it.farmId == initialMiner.farmId }
+        val base = if (sameFarm.size > 1) sameFarm else siblingMiners
+        base.sortedWith(
+            compareBy<MineroItem> {
+                Regex("\\d+").replace(it.nombre.lowercase()) { m -> m.value.padStart(6, '0') }
+            }.thenBy { it.ip }
+        )
+    }
+    val curSibIdx = remember(orderedSiblings, initialMiner.ip, initialMiner.agentId) {
+        orderedSiblings.indexOfFirst { it.ip == initialMiner.ip && (initialMiner.agentId.isEmpty() || it.agentId == initialMiner.agentId) }
+            .let { if (it >= 0) it else orderedSiblings.indexOfFirst { m -> m.ip == initialMiner.ip } }
+    }
+    val prevSibling = if (curSibIdx > 0) orderedSiblings[curSibIdx - 1] else null
+    val nextSibling = if (curSibIdx >= 0 && curSibIdx + 1 < orderedSiblings.size) orderedSiblings[curSibIdx + 1] else null
 
     activeTooltip?.let { tip ->
         SmartInfoTooltipDialog(tip = tip, palette = palette) { activeTooltip = null }
     }
 
     Scaffold(containerColor = palette.bg) { innerPadding ->
-        LazyColumn(
+        MgPullToRefreshBox(
+            refreshing = loading,
+            onRefresh = { refreshTick++ },
+            palette = palette,
             modifier = Modifier
                 .fillMaxSize()
                 .padding(innerPadding)
-                .background(palette.bg),
-            contentPadding = PaddingValues(vertical = 12.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
+                .background(palette.bg)
         ) {
+            LazyColumn(
+                modifier = Modifier.fillMaxSize(),
+                contentPadding = PaddingValues(vertical = 12.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
             // 1. CABECERA DEL DISPOSITIVO (.top-miner-header)
             item {
                 Column(
@@ -495,6 +519,60 @@ fun MinerDetailNativeScreen(
                         .padding(12.dp),
                     verticalArrangement = Arrangement.spacedBy(9.dp)
                 ) {
+                    if (orderedSiblings.size > 1 && curSibIdx >= 0 && onSelectSiblingMiner != null) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(RoundedCornerShape(8.dp))
+                                .background(palette.well)
+                                .border(1.dp, palette.borderSubtle, RoundedCornerShape(8.dp))
+                                .padding(horizontal = 9.dp, vertical = 5.dp),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                text = "${initialMiner.granjaNombre.ifEmpty { "Flota ASIC" }} · Equipo ${curSibIdx + 1} de ${orderedSiblings.size}",
+                                color = palette.textMuted,
+                                fontSize = 10.5.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.weight(1f)
+                            )
+                            Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                                Row(
+                                    modifier = Modifier
+                                        .clip(RoundedCornerShape(6.dp))
+                                        .background(if (prevSibling != null) palette.card else Color.Transparent)
+                                        .border(1.dp, if (prevSibling != null) palette.border else palette.borderSubtle, RoundedCornerShape(6.dp))
+                                        .clickable(enabled = prevSibling != null) {
+                                            prevSibling?.let(onSelectSiblingMiner)
+                                        }
+                                        .padding(horizontal = 8.dp, vertical = 4.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(2.dp)
+                                ) {
+                                    MgVectorIcon(icon = MgIconType.CHEVRON_LEFT, tint = if (prevSibling != null) palette.cyan else palette.textMuted.copy(alpha = 0.4f), size = 12.dp)
+                                    Text("Ant", color = if (prevSibling != null) palette.textMain else palette.textMuted.copy(alpha = 0.4f), fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                                }
+                                Row(
+                                    modifier = Modifier
+                                        .clip(RoundedCornerShape(6.dp))
+                                        .background(if (nextSibling != null) palette.card else Color.Transparent)
+                                        .border(1.dp, if (nextSibling != null) palette.border else palette.borderSubtle, RoundedCornerShape(6.dp))
+                                        .clickable(enabled = nextSibling != null) {
+                                            nextSibling?.let(onSelectSiblingMiner)
+                                        }
+                                        .padding(horizontal = 8.dp, vertical = 4.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(2.dp)
+                                ) {
+                                    Text("Sig", color = if (nextSibling != null) palette.textMain else palette.textMuted.copy(alpha = 0.4f), fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                                    MgVectorIcon(icon = MgIconType.CHEVRON_RIGHT, tint = if (nextSibling != null) palette.cyan else palette.textMuted.copy(alpha = 0.4f), size = 12.dp)
+                                }
+                            }
+                        }
+                    }
                     // Fila 1: ← Nombre [✏️]  [🌐 IP Copiar]  [● EN LÍNEA]
                     Row(
                         modifier = Modifier.fillMaxWidth(),
@@ -2461,6 +2539,7 @@ fun MinerDetailNativeScreen(
                 }
             }
         }
+        }
     }
 }
 
@@ -2985,6 +3064,7 @@ private fun ProKpiCompact3Col(
                     fontSize = 14.sp,
                     fontWeight = FontWeight.ExtraBold,
                     fontFamily = FontFamily.Monospace,
+                    style = TextStyle(fontFeatureSettings = "tnum"),
                     maxLines = 1
                 )
                 if (unit.isNotEmpty()) {

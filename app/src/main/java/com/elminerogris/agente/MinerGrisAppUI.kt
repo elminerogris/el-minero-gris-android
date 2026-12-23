@@ -1,5 +1,6 @@
 package com.elminerogris.agente
 
+import android.content.Intent
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -19,6 +20,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalClipboardManager
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontFamily
@@ -107,6 +109,8 @@ fun MinerGrisAppRoot(
     var networkError by remember { mutableStateOf<String?>(null) }
     var refreshTrigger by remember { mutableIntStateOf(0) }
     var showScannerModal by remember { mutableStateOf(false) }
+    var showQuickJump by remember { mutableStateOf(false) }
+    var minerosFilterRequest by remember { mutableStateOf<Pair<String, Int>?>(null) }
 
     LaunchedEffect(apiKey, refreshTrigger) {
         loadingDash = true
@@ -151,25 +155,40 @@ fun MinerGrisAppRoot(
         )
     }
 
-    if (selectedMiner != null) {
-        MinerDetailNativeScreen(
-            context = context,
+    if (showQuickJump && dashboard != null) {
+        QuickJumpSearchModal(
             palette = p,
-            isLightTheme = isLightTheme,
-            apiKey = apiKey,
-            ownerKey = username.ifEmpty { apiKey },
-            initialMiner = selectedMiner,
-            onBack = {
-                onSelectMiner(null)
-                refreshTrigger++
-            },
-            onOpenWebPage = onOpenWebPage,
-            onUnauthorized = {
-                onShowToast("Sesión expirada")
-                onLogout()
-            },
-            onShowToast = onShowToast
+            dash = dashboard!!,
+            onDismiss = { showQuickJump = false },
+            onSelectMiner = { onSelectMiner(it) },
+            onSelectTab = { onSelectTab(it) },
+            onOpenScanner = { showScannerModal = true }
         )
+    }
+
+    if (selectedMiner != null) {
+        key(selectedMiner.agentId, selectedMiner.farmId, selectedMiner.ip) {
+            MinerDetailNativeScreen(
+                context = context,
+                palette = p,
+                isLightTheme = isLightTheme,
+                apiKey = apiKey,
+                ownerKey = username.ifEmpty { apiKey },
+                initialMiner = selectedMiner,
+                siblingMiners = dashboard?.mineros ?: emptyList(),
+                onSelectSiblingMiner = { onSelectMiner(it) },
+                onBack = {
+                    onSelectMiner(null)
+                    refreshTrigger++
+                },
+                onOpenWebPage = onOpenWebPage,
+                onUnauthorized = {
+                    onShowToast("Sesión expirada")
+                    onLogout()
+                },
+                onShowToast = onShowToast
+            )
+        }
         return
     }
 
@@ -233,6 +252,13 @@ fun MinerGrisAppRoot(
                     }
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(7.dp), verticalAlignment = Alignment.CenterVertically) {
+                    if (dashboard != null) {
+                        VectorActionPill(
+                            icon = MgIconType.SEARCH,
+                            palette = p,
+                            tint = p.cyan
+                        ) { showQuickJump = true }
+                    }
                     Row(
                         modifier = Modifier
                             .clip(RoundedCornerShape(999.dp))
@@ -329,15 +355,7 @@ fun MinerGrisAppRoot(
                 .background(p.bg)
         ) {
             if (dashboard == null && loadingDash) {
-                Column(
-                    modifier = Modifier.fillMaxSize(),
-                    verticalArrangement = Arrangement.Center,
-                    horizontalAlignment = Alignment.CenterHorizontally
-                ) {
-                    CircularProgressIndicator(color = p.blue, modifier = Modifier.size(34.dp))
-                    Spacer(modifier = Modifier.height(12.dp))
-                    Text("Cargando telemetría de tu flota ASIC...", color = p.textMuted, fontSize = 13.sp)
-                }
+                MgShimmerDashboardSkeleton(palette = p)
             } else if (dashboard == null && networkError != null) {
                 Column(
                     modifier = Modifier.fillMaxSize().padding(24.dp),
@@ -362,9 +380,14 @@ fun MinerGrisAppRoot(
                         palette = p,
                         apiKey = apiKey,
                         dash = dash,
+                        refreshing = loadingDash,
                         agentSnapshot = agentSnapshot,
                         onOpenMiner = { onSelectMiner(it) },
                         onGoToMineros = { onSelectTab(AppTab.MINEROS) },
+                        onFilterToMineros = { filterKey ->
+                            minerosFilterRequest = filterKey to ((minerosFilterRequest?.second ?: 0) + 1)
+                            onSelectTab(AppTab.MINEROS)
+                        },
                         onGoToGranjas = { onSelectTab(AppTab.GRANJAS) },
                         onGoToAlertas = { onSelectTab(AppTab.ALERTAS) },
                         onGoToCuenta = { onSelectTab(AppTab.CUENTA) },
@@ -376,6 +399,9 @@ fun MinerGrisAppRoot(
                         palette = p,
                         apiKey = apiKey,
                         dash = dash,
+                        refreshing = loadingDash,
+                        externalFilterRequest = minerosFilterRequest,
+                        onConsumeExternalFilter = { minerosFilterRequest = null },
                         onOpenMiner = { onSelectMiner(it) },
                         onOpenScanner = { showScannerModal = true },
                         onRefresh = { refreshTrigger++ },
@@ -389,6 +415,7 @@ fun MinerGrisAppRoot(
                         palette = p,
                         apiKey = apiKey,
                         dash = dash,
+                        refreshing = loadingDash,
                         onOpenScanner = { showScannerModal = true },
                         onOpenMiner = { onSelectMiner(it) },
                         onOpenAgenteLocal = { onSelectTab(AppTab.CUENTA) },
@@ -604,9 +631,11 @@ private fun ResumenNativeScreen(
     palette: MgPalette,
     apiKey: String,
     dash: AppDashboardData,
+    refreshing: Boolean = false,
     agentSnapshot: AgentLocalSnapshot,
     onOpenMiner: (MineroItem) -> Unit,
     onGoToMineros: () -> Unit,
+    onFilterToMineros: (String) -> Unit,
     onGoToGranjas: () -> Unit,
     onGoToAlertas: () -> Unit,
     onGoToCuenta: () -> Unit,
@@ -660,11 +689,17 @@ private fun ResumenNativeScreen(
     var savingTarifa by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
 
-    LazyColumn(
-        modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(14.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
+    MgPullToRefreshBox(
+        refreshing = refreshing,
+        onRefresh = onRefresh,
+        palette = palette,
+        modifier = Modifier.fillMaxSize()
     ) {
+        LazyColumn(
+            modifier = Modifier.fillMaxSize(),
+            contentPadding = PaddingValues(14.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
         item {
             PageHeaderBanner(
                 icon = MgIconType.DASHBOARD,
@@ -674,6 +709,19 @@ private fun ResumenNativeScreen(
                 badgeColor = if (r.offline > 0) palette.amber else palette.green,
                 palette = palette
             )
+        }
+
+        if (r.total == 0) {
+            item {
+                OnboardingChecklistCard(
+                    palette = palette,
+                    agentRunning = agentSnapshot.running,
+                    hasMiners = false,
+                    onGoToCuenta = onGoToCuenta,
+                    onOpenScanner = onOpenScanner,
+                    onGoToAlertas = onGoToAlertas
+                )
+            }
         }
 
         item {
@@ -873,7 +921,8 @@ private fun ResumenNativeScreen(
                 palette = palette,
                 dash = dash,
                 onOpenMiner = onOpenMiner,
-                onGoToMineros = onGoToMineros
+                onGoToMineros = onGoToMineros,
+                onFilterMineros = onFilterToMineros
             )
         }
 
@@ -982,6 +1031,7 @@ private fun ResumenNativeScreen(
                 }
             }
         }
+        }
     }
 }
 
@@ -1005,14 +1055,24 @@ private fun MinerosNativeScreen(
     palette: MgPalette,
     apiKey: String,
     dash: AppDashboardData,
+    refreshing: Boolean = false,
+    externalFilterRequest: Pair<String, Int>? = null,
+    onConsumeExternalFilter: () -> Unit = {},
     onOpenMiner: (MineroItem) -> Unit,
     onOpenScanner: () -> Unit,
     onRefresh: () -> Unit,
     onUnauthorized: () -> Unit,
     onShowToast: (String) -> Unit
 ) {
+    val ctx = LocalContext.current
     var query by remember { mutableStateOf("") }
     var filterState by remember { mutableStateOf("all") }
+    LaunchedEffect(externalFilterRequest) {
+        if (externalFilterRequest != null) {
+            filterState = externalFilterRequest.first
+            onConsumeExternalFilter()
+        }
+    }
     var selectedFarm by remember { mutableStateOf("all") }
     var sortKey by remember { mutableStateOf("hr") } // hr, temp, nombre, efi, gan
     var sortDesc by remember { mutableStateOf(true) }
@@ -1137,12 +1197,43 @@ private fun MinerosNativeScreen(
                         if (!selectionMode) selectedIps = emptySet()
                     }
                 }
-                GradientActionButton(
-                    icon = MgIconType.RADAR,
-                    label = "Buscar ASICs",
-                    palette = palette,
-                    accent = palette.cyan
-                ) { onOpenScanner() }
+                Row(horizontalArrangement = Arrangement.spacedBy(7.dp), verticalAlignment = Alignment.CenterVertically) {
+                    if (dash.mineros.isNotEmpty()) {
+                        VectorActionPill(
+                            icon = MgIconType.SHARE,
+                            palette = palette,
+                            tint = palette.textMain
+                        ) {
+                            val r = dash.resumen
+                            val alertasTxt = dash.mineros.filter { !it.online || it.tempMax >= 75 || it.wdCuarentena }
+                                .take(8)
+                                .joinToString("\n") { m ->
+                                    val st = if (!m.online) "OFFLINE" else "${m.tempMax}°C · ${String.format(Locale.US, "%.1f", m.hashrate)} ${m.unidad}"
+                                    "• ${m.nombre} (${m.ip}): $st"
+                                }
+                            val report = buildString {
+                                append("El Minero Gris — Reporte de Flota\n")
+                                append("Online: ${r.online}/${r.total} | Hashrate: ${String.format(Locale.US, "%.1f", r.hashrateTh)} TH/s\n")
+                                append("Consumo: ${r.consumoKw} kW | Temp Máx: ${r.tempMax}°C | Neto/día: $${String.format(Locale.US, "%.2f", r.gananciaDiaUsd)}")
+                                if (alertasTxt.isNotEmpty()) append("\n\nEquipos a revisar:\n$alertasTxt")
+                            }
+                            runCatching {
+                                val send = Intent(Intent.ACTION_SEND).apply {
+                                    type = "text/plain"
+                                    putExtra(Intent.EXTRA_SUBJECT, "MinerGris · Reporte de Flota")
+                                    putExtra(Intent.EXTRA_TEXT, report)
+                                }
+                                ctx.startActivity(Intent.createChooser(send, "Compartir reporte de flota"))
+                            }.onFailure { onShowToast("No se pudo abrir compartir") }
+                        }
+                    }
+                    GradientActionButton(
+                        icon = MgIconType.RADAR,
+                        label = "Buscar ASICs",
+                        palette = palette,
+                        accent = palette.cyan
+                    ) { onOpenScanner() }
+                }
             }
 
             ProInputField(
@@ -1298,41 +1389,48 @@ private fun MinerosNativeScreen(
             }
         }
 
-        if (filtered.isEmpty()) {
-            Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                Text("No hay mineros que coincidan", color = palette.textMuted, fontSize = 13.5.sp)
-            }
-        } else {
-            LazyColumn(
-                modifier = Modifier.fillMaxSize(),
-                contentPadding = PaddingValues(14.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp)
-            ) {
-                items(filtered, key = { "${it.agentId}_${it.ip}" }) { m ->
-                    val selKey = "${m.agentId}|${m.ip}"
-                    val isSel = selectedIps.contains(selKey)
-                    MinerProRowCard(
-                        palette = palette,
-                        m = m,
-                        selectionMode = selectionMode,
-                        selected = isSel,
-                        onClick = {
-                            if (selectionMode) {
+        MgPullToRefreshBox(
+            refreshing = refreshing,
+            onRefresh = onRefresh,
+            palette = palette,
+            modifier = Modifier.fillMaxSize()
+        ) {
+            if (filtered.isEmpty()) {
+                Box(modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()), contentAlignment = Alignment.Center) {
+                    Text("No hay mineros que coincidan", color = palette.textMuted, fontSize = 13.5.sp)
+                }
+            } else {
+                LazyColumn(
+                    modifier = Modifier.fillMaxSize(),
+                    contentPadding = PaddingValues(14.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    items(filtered, key = { "${it.agentId}_${it.ip}" }) { m ->
+                        val selKey = "${m.agentId}|${m.ip}"
+                        val isSel = selectedIps.contains(selKey)
+                        MinerProRowCard(
+                            palette = palette,
+                            m = m,
+                            selectionMode = selectionMode,
+                            selected = isSel,
+                            onClick = {
+                                if (selectionMode) {
+                                    selectedIps = if (isSel) selectedIps - selKey else selectedIps + selKey
+                                } else {
+                                    onOpenMiner(m)
+                                }
+                            },
+                            onToggleSelect = {
                                 selectedIps = if (isSel) selectedIps - selKey else selectedIps + selKey
-                            } else {
-                                onOpenMiner(m)
+                            },
+                            onQuickLed = {
+                                scope.launch {
+                                    val res = AppApiClient.sendMinerCommand(apiKey, m.ip, "blink_on", m.agentId)
+                                    onShowToast(if (res.ok) "LED activado en ${m.ip}" else (res.errorMsg ?: "Error"))
+                                }
                             }
-                        },
-                        onToggleSelect = {
-                            selectedIps = if (isSel) selectedIps - selKey else selectedIps + selKey
-                        },
-                        onQuickLed = {
-                            scope.launch {
-                                val res = AppApiClient.sendMinerCommand(apiKey, m.ip, "blink_on", m.agentId)
-                                onShowToast(if (res.ok) "LED activado en ${m.ip}" else (res.errorMsg ?: "Error"))
-                            }
-                        }
-                    )
+                        )
+                    }
                 }
             }
         }

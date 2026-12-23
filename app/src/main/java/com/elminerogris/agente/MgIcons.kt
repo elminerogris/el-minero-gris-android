@@ -72,7 +72,9 @@ enum class MgIconType {
     SERVER_RACKS,
     BOX_CUBE,
     AGENT_NODES,
-    CAMERA
+    CAMERA,
+    SHARE,
+    CHEVRON_LEFT
 }
 
 @Composable
@@ -726,6 +728,21 @@ fun MgVectorIcon(
                 drawPath(body, tint, style = st)
                 drawCircle(tint, radius = 3.6f * s, center = p(12f, 13.2f), style = st)
                 drawCircle(tint, radius = 0.9f * s, center = p(17.6f, 10.2f))
+            }
+            MgIconType.SHARE -> {
+                drawCircle(tint, radius = 2.6f * s, center = p(17.8f, 5.5f), style = st)
+                drawCircle(tint, radius = 2.6f * s, center = p(6.2f, 12f), style = st)
+                drawCircle(tint, radius = 2.6f * s, center = p(17.8f, 18.5f), style = st)
+                drawLine(tint, p(8.5f, 10.7f), p(15.5f, 6.8f), strokeWidth = strokeWidth * s, cap = StrokeCap.Round)
+                drawLine(tint, p(8.5f, 13.3f), p(15.5f, 17.2f), strokeWidth = strokeWidth * s, cap = StrokeCap.Round)
+            }
+            MgIconType.CHEVRON_LEFT -> {
+                val chev = Path().apply {
+                    moveTo(15f * s, 6f * s)
+                    lineTo(9f * s, 12f * s)
+                    lineTo(15f * s, 18f * s)
+                }
+                drawPath(chev, tint, style = st)
             }
         }
     }
