@@ -1,5 +1,6 @@
 package com.elminerogris.agente
 
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
@@ -8,6 +9,10 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
@@ -47,15 +52,25 @@ import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
+import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -64,6 +79,7 @@ import androidx.compose.ui.window.DialogProperties
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import java.util.Locale
+import kotlin.math.abs
 import kotlin.math.roundToInt
 
 data class MgPalette(
@@ -129,6 +145,446 @@ fun paletteFor(light: Boolean): MgPalette = if (light) {
 }
 
 @Composable
+fun AutoSizeSingleLineText(
+    text: String,
+    color: Color,
+    maxFontSize: TextUnit,
+    minFontSize: TextUnit = 8.sp,
+    fontWeight: FontWeight = FontWeight.Normal,
+    fontFamily: FontFamily? = null,
+    textAlign: TextAlign = TextAlign.Start,
+    letterSpacing: TextUnit = TextUnit.Unspecified,
+    textDecoration: TextDecoration? = null,
+    style: TextStyle = TextStyle.Default,
+    safetyPaddingDp: Dp = 1.dp,
+    modifier: Modifier = Modifier
+) {
+    val textMeasurer = rememberTextMeasurer()
+    val density = LocalDensity.current
+    BoxWithConstraints(modifier = modifier) {
+        val availPx = if (constraints.hasBoundedWidth) {
+            (constraints.maxWidth - with(density) { safetyPaddingDp.toPx() }).coerceAtLeast(1f)
+        } else {
+            Float.MAX_VALUE
+        }
+        val fittedSize = remember(text, maxFontSize, minFontSize, fontWeight, fontFamily, letterSpacing, availPx) {
+            val maxV = maxFontSize.value
+            val minV = minFontSize.value.coerceAtMost(maxV)
+            if (availPx == Float.MAX_VALUE) {
+                maxFontSize
+            } else {
+                var chosen = minV
+                var cur = maxV
+                while (cur >= minV - 0.01f) {
+                    val mStyle = style.merge(
+                        TextStyle(
+                            fontSize = cur.sp,
+                            fontWeight = fontWeight,
+                            fontFamily = fontFamily,
+                            letterSpacing = letterSpacing
+                        )
+                    )
+                    val res = textMeasurer.measure(
+                        text = text,
+                        style = mStyle,
+                        maxLines = 1,
+                        softWrap = false,
+                        constraints = Constraints()
+                    )
+                    if (res.size.width <= availPx) {
+                        chosen = cur
+                        break
+                    }
+                    cur -= 0.35f
+                }
+                chosen.sp
+            }
+        }
+        Text(
+            text = text,
+            color = color,
+            fontSize = fittedSize,
+            fontWeight = fontWeight,
+            fontFamily = fontFamily,
+            textAlign = textAlign,
+            letterSpacing = letterSpacing,
+            textDecoration = textDecoration,
+            style = style,
+            maxLines = 1,
+            softWrap = false,
+            overflow = TextOverflow.Ellipsis,
+            modifier = if (textAlign == TextAlign.Center || textAlign == TextAlign.End) Modifier.fillMaxWidth() else Modifier
+        )
+    }
+}
+
+@Composable
+fun AutoSizeSingleLineAnnotatedText(
+    text: AnnotatedString,
+    maxFontSize: TextUnit,
+    minFontSize: TextUnit = 8.5.sp,
+    fontWeight: FontWeight = FontWeight.Normal,
+    fontFamily: FontFamily? = null,
+    textAlign: TextAlign = TextAlign.Start,
+    style: TextStyle = TextStyle.Default,
+    safetyPaddingDp: Dp = 2.dp,
+    modifier: Modifier = Modifier
+) {
+    val textMeasurer = rememberTextMeasurer()
+    val density = LocalDensity.current
+    BoxWithConstraints(modifier = modifier) {
+        val availPx = if (constraints.hasBoundedWidth) {
+            (constraints.maxWidth - with(density) { safetyPaddingDp.toPx() }).coerceAtLeast(1f)
+        } else {
+            Float.MAX_VALUE
+        }
+        val fittedSize = remember(text, maxFontSize, minFontSize, fontWeight, fontFamily, availPx) {
+            val maxV = maxFontSize.value
+            val minV = minFontSize.value.coerceAtMost(maxV)
+            if (availPx == Float.MAX_VALUE) {
+                maxFontSize
+            } else {
+                var chosen = minV
+                var cur = maxV
+                while (cur >= minV - 0.01f) {
+                    val mStyle = style.merge(
+                        TextStyle(
+                            fontSize = cur.sp,
+                            fontWeight = fontWeight,
+                            fontFamily = fontFamily
+                        )
+                    )
+                    val res = textMeasurer.measure(
+                        text = text,
+                        style = mStyle,
+                        maxLines = 1,
+                        softWrap = false,
+                        constraints = Constraints()
+                    )
+                    if (res.size.width <= availPx) {
+                        chosen = cur
+                        break
+                    }
+                    cur -= 0.35f
+                }
+                chosen.sp
+            }
+        }
+        Text(
+            text = text,
+            fontSize = fittedSize,
+            fontWeight = fontWeight,
+            fontFamily = fontFamily,
+            textAlign = textAlign,
+            style = style,
+            maxLines = 1,
+            softWrap = false,
+            overflow = TextOverflow.Ellipsis,
+            modifier = if (textAlign == TextAlign.Center || textAlign == TextAlign.End) Modifier.fillMaxWidth() else Modifier
+        )
+    }
+}
+
+@Composable
+fun AdaptiveCandidateText(
+    candidates: List<String>,
+    color: Color,
+    maxFontSize: TextUnit,
+    minFontSize: TextUnit = 7.2.sp,
+    fontWeight: FontWeight = FontWeight.Normal,
+    fontFamily: FontFamily? = null,
+    textAlign: TextAlign = TextAlign.Start,
+    letterSpacing: TextUnit = TextUnit.Unspecified,
+    safetyPaddingDp: Dp = 2.dp,
+    modifier: Modifier = Modifier
+) {
+    val textMeasurer = rememberTextMeasurer()
+    val density = LocalDensity.current
+    BoxWithConstraints(modifier = modifier) {
+        val availPx = if (constraints.hasBoundedWidth) {
+            (constraints.maxWidth - with(density) { safetyPaddingDp.toPx() }).coerceAtLeast(1f)
+        } else {
+            Float.MAX_VALUE
+        }
+        val (bestLabel, bestSize) = remember(candidates, maxFontSize, minFontSize, fontWeight, fontFamily, letterSpacing, availPx) {
+            val cleanCands = candidates.filter { it.isNotEmpty() }.ifEmpty { listOf("") }
+            if (availPx == Float.MAX_VALUE) {
+                cleanCands.first() to maxFontSize
+            } else {
+                val maxV = maxFontSize.value
+                val minV = minFontSize.value.coerceAtMost(maxV)
+                var chosenTxt = cleanCands.last()
+                var chosenSz = minV
+                var found = false
+                for (cand in cleanCands) {
+                    var cur = maxV
+                    while (cur >= minV - 0.01f) {
+                        val mStyle = TextStyle(
+                            fontSize = cur.sp,
+                            fontWeight = fontWeight,
+                            fontFamily = fontFamily,
+                            letterSpacing = letterSpacing
+                        )
+                        val w = textMeasurer.measure(
+                            text = cand,
+                            style = mStyle,
+                            maxLines = 1,
+                            softWrap = false,
+                            constraints = Constraints()
+                        ).size.width
+                        if (w <= availPx) {
+                            chosenTxt = cand
+                            chosenSz = cur
+                            found = true
+                            break
+                        }
+                        cur -= 0.35f
+                    }
+                    if (found) break
+                }
+                chosenTxt to chosenSz.sp
+            }
+        }
+        Text(
+            text = bestLabel,
+            color = color,
+            fontSize = bestSize,
+            fontWeight = fontWeight,
+            fontFamily = fontFamily,
+            textAlign = textAlign,
+            letterSpacing = letterSpacing,
+            maxLines = 1,
+            softWrap = false,
+            overflow = TextOverflow.Ellipsis,
+            modifier = if (textAlign == TextAlign.Center || textAlign == TextAlign.End) Modifier.fillMaxWidth() else Modifier
+        )
+    }
+}
+
+@Composable
+fun ThemedInlineAnnouncementBanner(
+    visible: Boolean,
+    icon: MgIconType,
+    title: String,
+    message: String,
+    badgeText: String = "",
+    accent: Color,
+    palette: MgPalette,
+    onDismiss: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    AnimatedVisibility(
+        visible = visible,
+        enter = fadeIn(tween(180)) + expandVertically(tween(200)),
+        exit = fadeOut(tween(160)) + shrinkVertically(tween(180)),
+        modifier = modifier
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(8.dp))
+                .background(accent.copy(alpha = 0.13f))
+                .border(1.dp, accent.copy(alpha = 0.50f), RoundedCornerShape(8.dp))
+                .padding(horizontal = 10.dp, vertical = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(26.dp)
+                    .clip(RoundedCornerShape(7.dp))
+                    .background(accent.copy(alpha = 0.18f))
+                    .border(1.dp, accent.copy(alpha = 0.42f), RoundedCornerShape(7.dp)),
+                contentAlignment = Alignment.Center
+            ) {
+                MgVectorIcon(icon = icon, tint = accent, size = 15.dp)
+            }
+            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    Text(
+                        text = title,
+                        color = accent,
+                        fontSize = 11.5.sp,
+                        fontWeight = FontWeight.ExtraBold,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f, fill = false)
+                    )
+                    if (badgeText.isNotEmpty()) {
+                        Text(
+                            text = badgeText,
+                            color = accent,
+                            fontSize = 9.sp,
+                            fontWeight = FontWeight.Bold,
+                            fontFamily = FontFamily.Monospace,
+                            maxLines = 1,
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(4.dp))
+                                .background(accent.copy(alpha = 0.18f))
+                                .padding(horizontal = 5.dp, vertical = 1.dp)
+                        )
+                    }
+                }
+                Text(
+                    text = message,
+                    color = palette.textSec,
+                    fontSize = 10.5.sp,
+                    lineHeight = 13.5.sp
+                )
+            }
+            Box(
+                modifier = Modifier
+                    .clip(RoundedCornerShape(6.dp))
+                    .background(palette.well.copy(alpha = 0.7f))
+                    .clickable { onDismiss() }
+                    .padding(horizontal = 6.dp, vertical = 4.dp)
+            ) {
+                MgVectorIcon(icon = MgIconType.CLOSE, tint = palette.textMuted, size = 12.dp)
+            }
+        }
+    }
+}
+
+enum class HwSeverity { NORMAL, WARNING, CRITICAL }
+
+data class HwRateInfo(
+    val count: Int,
+    val deltaSec: Long,
+    val perSec: Double,
+    val perMin: Double,
+    val perHour: Double,
+    val hwPct: Double?,
+    val severity: HwSeverity,
+    val rateOnlyText: String,
+    val compactText: String,
+    val pctText: String?,
+    val severityLabel: String
+)
+
+fun computeHwErrorPercentage(
+    errCount: Int,
+    deltaSec: Long,
+    hashrate: Double,
+    unidad: String
+): Double? {
+    if (errCount < 0 || deltaSec <= 0L || hashrate <= 0.0) return null
+    val uLow = unidad.trim().lowercase()
+    val diff1PerUnitSec = when {
+        uLow.startsWith("th") -> 232.83064365386963 // 10^12 / 2^32
+        uLow.startsWith("gh") -> 0.23283064365386963 // 10^9 / 2^32
+        uLow.startsWith("mh") -> 0.00023283064365386963 // 10^6 / 2^32
+        else -> return null
+    }
+    val expectedDiff1Work = hashrate * diff1PerUnitSec * deltaSec.toDouble()
+    if (expectedDiff1Work <= 0.0) return null
+    return (errCount.toDouble() / (expectedDiff1Work + errCount.toDouble())) * 100.0
+}
+
+fun formatHwPercentage(hwPct: Double?): String? {
+    if (hwPct == null) return null
+    return when {
+        hwPct <= 0.0 -> "0%"
+        hwPct < 0.0001 -> "<0.0001%"
+        hwPct < 0.01 -> String.format(Locale.US, "%.4f%%", hwPct)
+        hwPct < 1.0 -> String.format(Locale.US, "%.3f%%", hwPct)
+        else -> String.format(Locale.US, "%.2f%%", hwPct)
+    }
+}
+
+fun computeHwRateInfo(
+    errCount: Int,
+    deltaSec: Long,
+    hashrate: Double = 0.0,
+    unidad: String = "TH/s"
+): HwRateInfo {
+    val safeErr = errCount.coerceAtLeast(0)
+    val safeSec = deltaSec.coerceAtLeast(1L)
+    val perSec = safeErr.toDouble() / safeSec.toDouble()
+    val perMin = perSec * 60.0
+    val perHour = perSec * 3600.0
+
+    val hwPct = computeHwErrorPercentage(safeErr, safeSec, hashrate, unidad)
+    val pctText = formatHwPercentage(hwPct)
+
+    val severity = when {
+        perSec > 2.0 || (hwPct != null && hwPct >= 0.5) -> HwSeverity.CRITICAL
+        perSec >= 0.5 || (hwPct != null && hwPct >= 0.05) -> HwSeverity.WARNING
+        else -> HwSeverity.NORMAL
+    }
+
+    val rateOnlyText = when {
+        safeErr == 0 -> "0/min"
+        perSec >= 1.0 -> "${String.format(Locale.US, "%.1f", perSec)}/s"
+        perMin >= 1.0 -> {
+            val rounded = perMin.roundToInt()
+            if (abs(perMin - rounded) < 0.05) "${rounded}/min"
+            else "${String.format(Locale.US, "%.1f", perMin)}/min"
+        }
+        perMin >= 0.1 -> "${String.format(Locale.US, "%.1f", perMin)}/min"
+        else -> "${perHour.roundToInt().coerceAtLeast(1)}/h"
+    }
+
+    val compactText = "$safeErr ($rateOnlyText)"
+    val sevLbl = when (severity) {
+        HwSeverity.CRITICAL -> "Crítico"
+        HwSeverity.WARNING -> "Revisar"
+        HwSeverity.NORMAL -> "Normal"
+    }
+
+    return HwRateInfo(
+        count = safeErr,
+        deltaSec = safeSec,
+        perSec = perSec,
+        perMin = perMin,
+        perHour = perHour,
+        hwPct = hwPct,
+        severity = severity,
+        rateOnlyText = rateOnlyText,
+        compactText = compactText,
+        pctText = pctText,
+        severityLabel = sevLbl
+    )
+}
+
+fun hwSeverityColor(
+    severity: HwSeverity,
+    palette: MgPalette,
+    count: Int = 0,
+    isLightTheme: Boolean = false
+): Color = when (severity) {
+    HwSeverity.CRITICAL -> palette.red
+    HwSeverity.WARNING -> palette.amber
+    HwSeverity.NORMAL -> if (count <= 0) palette.textMuted else if (isLightTheme) Color(0xFF059669) else Color(0xFF34D399)
+}
+
+fun parseUptimeToSeconds(uptime: String): Long? {
+    val clean = uptime.trim().lowercase()
+    if (clean.isEmpty() || clean == "-") return null
+    var total = 0L
+    var matched = false
+    Regex("(\\d+)\\s*d").find(clean)?.let {
+        total += (it.groupValues[1].toLongOrNull() ?: 0L) * 86400L
+        matched = true
+    }
+    Regex("(\\d+)\\s*h").find(clean)?.let {
+        total += (it.groupValues[1].toLongOrNull() ?: 0L) * 3600L
+        matched = true
+    }
+    Regex("(\\d+)\\s*m").find(clean)?.let {
+        total += (it.groupValues[1].toLongOrNull() ?: 0L) * 60L
+        matched = true
+    }
+    Regex("(\\d+)\\s*s").find(clean)?.let {
+        total += (it.groupValues[1].toLongOrNull() ?: 0L)
+        matched = true
+    }
+    return if (matched && total > 0L) total else null
+}
+
+@Composable
 fun PageHeaderBanner(
     icon: MgIconType,
     title: String,
@@ -169,29 +625,28 @@ fun PageHeaderBanner(
             }
             Column(modifier = Modifier.weight(1f)) {
                 Row(
+                    modifier = Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(7.dp)
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
-                    Text(
+                    AutoSizeSingleLineText(
                         text = title,
                         color = palette.textMain,
-                        fontSize = 15.sp,
+                        maxFontSize = 15.sp,
+                        minFontSize = 11.5.sp,
                         fontWeight = FontWeight.ExtraBold,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.weight(1f, fill = false)
+                        modifier = Modifier.weight(1f)
                     )
                     if (!badgeText.isNullOrEmpty() && badgeColor != null) {
                         StatusPillBadge(text = badgeText, color = badgeColor, showDot = true)
                     }
                 }
                 if (subtitle.isNotEmpty()) {
-                    Text(
+                    AutoSizeSingleLineText(
                         text = subtitle,
                         color = palette.textMuted,
-                        fontSize = 11.sp,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
+                        maxFontSize = 11.sp,
+                        minFontSize = 9.sp
                     )
                 }
             }
@@ -210,9 +665,9 @@ fun StatusPillBadge(text: String, color: Color, showDot: Boolean = true) {
             .clip(RoundedCornerShape(999.dp))
             .background(color.copy(alpha = 0.14f))
             .border(1.dp, color.copy(alpha = 0.40f), RoundedCornerShape(999.dp))
-            .padding(horizontal = 8.dp, vertical = 3.dp),
+            .padding(horizontal = 7.dp, vertical = 3.dp),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(5.dp)
+        horizontalArrangement = Arrangement.spacedBy(4.dp)
     ) {
         if (showDot) {
             Box(
@@ -225,7 +680,7 @@ fun StatusPillBadge(text: String, color: Color, showDot: Boolean = true) {
         Text(
             text = text,
             color = color,
-            fontSize = 10.sp,
+            fontSize = 9.8.sp,
             fontWeight = FontWeight.Bold,
             fontFamily = FontFamily.Monospace,
             maxLines = 1,
@@ -246,21 +701,26 @@ fun ProKpiCard(
     palette: MgPalette,
     progressFraction: Float? = null,
     progressColor: Color? = null,
+    titleCandidates: List<String> = emptyList(),
     onClick: (() -> Unit)? = null,
     customBody: (@Composable ColumnScope.() -> Unit)? = null
 ) {
+    val labelOpts = remember(title, titleCandidates) {
+        if (titleCandidates.isNotEmpty()) titleCandidates else listOf(title)
+    }
     Column(
         modifier = modifier
             .clip(RoundedCornerShape(13.dp))
             .background(palette.card)
             .border(1.dp, palette.border, RoundedCornerShape(13.dp))
             .then(if (onClick != null) Modifier.clickable { onClick() } else Modifier)
-            .padding(12.dp),
+            .padding(11.dp),
         verticalArrangement = Arrangement.spacedBy(6.dp)
     ) {
         Row(
+            modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(7.dp)
+            horizontalArrangement = Arrangement.spacedBy(6.dp)
         ) {
             Box(
                 modifier = Modifier
@@ -271,35 +731,33 @@ fun ProKpiCard(
             ) {
                 MgVectorIcon(icon = icon, tint = iconTint, size = 13.dp)
             }
-            Text(
-                text = title,
+            AdaptiveCandidateText(
+                candidates = labelOpts,
                 color = palette.textMuted,
-                fontSize = 10.5.sp,
+                maxFontSize = 10.5.sp,
+                minFontSize = 7.8.sp,
                 fontWeight = FontWeight.Bold,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
+                modifier = Modifier.weight(1f)
             )
         }
         if (customBody != null) {
             customBody()
         } else {
-            Text(
+            AutoSizeSingleLineText(
                 text = value,
                 color = valueColor,
-                fontSize = 17.5.sp,
+                maxFontSize = 17.5.sp,
+                minFontSize = 12.sp,
                 fontWeight = FontWeight.ExtraBold,
                 fontFamily = FontFamily.Monospace,
-                style = TextStyle(fontFeatureSettings = "tnum"),
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
+                style = TextStyle(fontFeatureSettings = "tnum")
             )
             if (sub.isNotEmpty()) {
-                Text(
+                AutoSizeSingleLineText(
                     text = sub,
                     color = palette.textSec,
-                    fontSize = 11.sp,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
+                    maxFontSize = 11.sp,
+                    minFontSize = 8.8.sp
                 )
             }
         }
@@ -387,12 +845,12 @@ fun GradientActionButton(
             )
             .border(1.dp, accent.copy(alpha = 0.50f), RoundedCornerShape(9.dp))
             .clickable(enabled = enabled) { onClick() }
-            .padding(horizontal = 11.dp, vertical = 7.dp),
+            .padding(horizontal = 10.dp, vertical = 7.dp),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(6.dp)
+        horizontalArrangement = Arrangement.spacedBy(5.dp)
     ) {
-        MgVectorIcon(icon = icon, tint = accent, size = 15.dp)
-        Text(label, color = palette.textMain, fontSize = 11.5.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+        MgVectorIcon(icon = icon, tint = accent, size = 14.dp)
+        Text(label, color = palette.textMain, fontSize = 11.2.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }
 
@@ -404,14 +862,15 @@ fun FilterPill(label: String, active: Boolean, palette: MgPalette, accent: Color
             .background(if (active) accent.copy(alpha = 0.18f) else palette.well)
             .border(1.dp, if (active) accent else palette.border, RoundedCornerShape(999.dp))
             .clickable { onClick() }
-            .padding(horizontal = 12.dp, vertical = 6.dp)
+            .padding(horizontal = 11.dp, vertical = 6.dp)
     ) {
         Text(
             text = label,
             color = if (active) accent else palette.textMuted,
-            fontSize = 11.5.sp,
+            fontSize = 11.sp,
             fontWeight = if (active) FontWeight.Bold else FontWeight.Medium,
-            maxLines = 1
+            maxLines = 1,
+            softWrap = false
         )
     }
 }
@@ -439,13 +898,13 @@ fun ControlActionTile(
     ) {
         MgVectorIcon(icon = icon, tint = accent, size = 15.dp)
         Spacer(modifier = Modifier.width(6.dp))
-        Text(
+        AutoSizeSingleLineText(
             text = label,
             color = accent,
-            fontSize = 12.sp,
+            maxFontSize = 12.sp,
+            minFontSize = 9.sp,
             fontWeight = FontWeight.Bold,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis
+            modifier = Modifier.weight(1f, fill = false)
         )
     }
 }
@@ -495,14 +954,22 @@ fun InfoPairRow(label: String, value: String, palette: MgPalette, valueColor: Co
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Text(label, color = palette.textMuted, fontSize = 12.sp)
-        Text(
+        AutoSizeSingleLineText(
+            text = label,
+            color = palette.textMuted,
+            maxFontSize = 12.sp,
+            minFontSize = 9.5.sp,
+            modifier = Modifier.weight(0.95f)
+        )
+        Spacer(modifier = Modifier.width(8.dp))
+        AutoSizeSingleLineText(
             text = value,
             color = valueColor,
-            fontSize = 12.sp,
+            maxFontSize = 12.sp,
+            minFontSize = 9.5.sp,
             fontFamily = FontFamily.Monospace,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis
+            textAlign = TextAlign.End,
+            modifier = Modifier.weight(1.05f)
         )
     }
 }
@@ -776,13 +1243,13 @@ fun HairlineQuickActionRail(
                         MgVectorIcon(icon = item.icon, tint = item.tint, size = 12.dp)
                     }
                 }
-                Text(
+                AutoSizeSingleLineText(
                     text = item.label,
                     color = palette.textMain,
-                    fontSize = 11.sp,
+                    maxFontSize = 11.sp,
+                    minFontSize = 8.2.sp,
                     fontWeight = FontWeight.Bold,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
+                    textAlign = TextAlign.Center
                 )
             }
         }
@@ -963,43 +1430,60 @@ fun FleetPowerTelemetryCard(
             }
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween
+                horizontalArrangement = Arrangement.spacedBy(6.dp)
             ) {
-                Text(
+                AutoSizeSingleLineText(
                     text = "Óptimos: $optimalCount",
                     color = palette.green,
-                    fontSize = 10.5.sp,
+                    maxFontSize = 10.5.sp,
+                    minFontSize = 8.2.sp,
                     fontWeight = FontWeight.SemiBold,
-                    modifier = if (onFilterMineros != null) {
-                        Modifier
-                            .clip(RoundedCornerShape(6.dp))
-                            .clickable { onFilterMineros("online") }
-                            .padding(horizontal = 4.dp, vertical = 2.dp)
-                    } else Modifier
+                    modifier = Modifier
+                        .weight(1f)
+                        .then(
+                            if (onFilterMineros != null) {
+                                Modifier
+                                    .clip(RoundedCornerShape(6.dp))
+                                    .clickable { onFilterMineros("online") }
+                                    .padding(horizontal = 3.dp, vertical = 2.dp)
+                            } else Modifier
+                        )
                 )
-                Text(
+                AutoSizeSingleLineText(
                     text = "Alerta térmica: $warnCount",
                     color = if (warnCount > 0) palette.amber else palette.textMuted,
-                    fontSize = 10.5.sp,
+                    maxFontSize = 10.5.sp,
+                    minFontSize = 8.2.sp,
                     fontWeight = if (warnCount > 0) FontWeight.Bold else FontWeight.Normal,
-                    modifier = if (onFilterMineros != null) {
-                        Modifier
-                            .clip(RoundedCornerShape(6.dp))
-                            .clickable { onFilterMineros("alerta") }
-                            .padding(horizontal = 4.dp, vertical = 2.dp)
-                    } else Modifier
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier
+                        .weight(1.25f)
+                        .then(
+                            if (onFilterMineros != null) {
+                                Modifier
+                                    .clip(RoundedCornerShape(6.dp))
+                                    .clickable { onFilterMineros("alerta") }
+                                    .padding(horizontal = 3.dp, vertical = 2.dp)
+                            } else Modifier
+                        )
                 )
-                Text(
+                AutoSizeSingleLineText(
                     text = "Offline: $offlineCount",
                     color = if (offlineCount > 0) palette.red else palette.textMuted,
-                    fontSize = 10.5.sp,
+                    maxFontSize = 10.5.sp,
+                    minFontSize = 8.2.sp,
                     fontWeight = if (offlineCount > 0) FontWeight.Bold else FontWeight.Normal,
-                    modifier = if (onFilterMineros != null) {
-                        Modifier
-                            .clip(RoundedCornerShape(6.dp))
-                            .clickable { onFilterMineros("offline") }
-                            .padding(horizontal = 4.dp, vertical = 2.dp)
-                    } else Modifier
+                    textAlign = TextAlign.End,
+                    modifier = Modifier
+                        .weight(0.9f)
+                        .then(
+                            if (onFilterMineros != null) {
+                                Modifier
+                                    .clip(RoundedCornerShape(6.dp))
+                                    .clickable { onFilterMineros("offline") }
+                                    .padding(horizontal = 3.dp, vertical = 2.dp)
+                            } else Modifier
+                        )
                 )
             }
         }
@@ -1096,12 +1580,28 @@ fun FleetPowerTelemetryCard(
                     Box(modifier = Modifier.width(1.dp).fillMaxHeight().background(palette.borderSubtle))
                 }
                 Column(
-                    modifier = Modifier.weight(1f).padding(horizontal = 8.dp, vertical = 8.dp),
+                    modifier = Modifier.weight(1f).padding(horizontal = 6.dp, vertical = 8.dp),
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
-                    Text(k, color = palette.textMuted, fontSize = 9.sp, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Monospace)
+                    AutoSizeSingleLineText(
+                        text = k,
+                        color = palette.textMuted,
+                        maxFontSize = 9.sp,
+                        minFontSize = 7.2.sp,
+                        fontWeight = FontWeight.Bold,
+                        fontFamily = FontFamily.Monospace,
+                        textAlign = TextAlign.Center
+                    )
                     Spacer(modifier = Modifier.height(2.dp))
-                    Text(v, color = c, fontSize = 12.sp, fontWeight = FontWeight.ExtraBold, fontFamily = FontFamily.Monospace, maxLines = 1)
+                    AutoSizeSingleLineText(
+                        text = v,
+                        color = c,
+                        maxFontSize = 12.sp,
+                        minFontSize = 9.sp,
+                        fontWeight = FontWeight.ExtraBold,
+                        fontFamily = FontFamily.Monospace,
+                        textAlign = TextAlign.Center
+                    )
                 }
             }
         }
@@ -1460,8 +1960,7 @@ fun QuickJumpSearchModal(
                         items(minersMatch, key = { "qj_${it.agentId}_${it.ip}" }) { m ->
                             val dotC = when {
                                 !m.online -> palette.red
-                                isMinerThermalCritical(m) -> palette.red
-                                isMinerThermalWarning(m) -> palette.amber
+                                m.esSleep -> palette.amber
                                 else -> palette.green
                             }
                             Row(

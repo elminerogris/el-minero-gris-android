@@ -126,9 +126,16 @@ fun MinerDetailNativeScreen(
     // Terminal Solo Errores toggle
     var logSoloErrores by remember { mutableStateOf(false) }
 
-    // Renombrar inline / diálogo
+    // Renombrar inline / diálogo (máximo 13 caracteres)
     var editingName by remember { mutableStateOf(false) }
-    var editNameTxt by remember(initialMiner.ip) { mutableStateOf(initialMiner.nombre) }
+    var editNameTxt by remember(initialMiner.ip) { mutableStateOf(initialMiner.nombre.take(13)) }
+    var showNameLimitNotice by remember(initialMiner.ip) { mutableStateOf(false) }
+    LaunchedEffect(showNameLimitNotice) {
+        if (showNameLimitNotice) {
+            delay(6500)
+            showNameLimitNotice = false
+        }
+    }
 
     // LED & Reposo cabecera
     var ledActive by remember(initialMiner.ip) { mutableStateOf(false) }
@@ -603,18 +610,81 @@ fun MinerDetailNativeScreen(
                         }
 
                         if (editingName) {
+                            val nameMeasurer = rememberTextMeasurer()
+                            val localDensity = LocalDensity.current
+                            val displaySample = editNameTxt.ifEmpty { "Nombre..." }
+                            val textPx = remember(displaySample) {
+                                nameMeasurer.measure(
+                                    text = displaySample,
+                                    style = TextStyle(fontSize = 14.sp, fontWeight = FontWeight.ExtraBold),
+                                    maxLines = 1,
+                                    softWrap = false
+                                ).size.width
+                            }
                             Row(
                                 modifier = Modifier.weight(1f),
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.spacedBy(5.dp)
                             ) {
-                                ProInputField(
-                                    value = editNameTxt,
-                                    onValueChange = { editNameTxt = it },
-                                    placeholder = "Nombre...",
-                                    palette = palette,
-                                    modifier = Modifier.weight(1f)
-                                )
+                                BoxWithConstraints(
+                                    modifier = Modifier.weight(1f),
+                                    contentAlignment = Alignment.CenterStart
+                                ) {
+                                    val desiredDp = with(localDensity) { textPx.toDp() } + 24.dp
+                                    val targetDp = desiredDp.coerceIn(106.dp, maxWidth)
+                                    val boxBorderCol = if (showNameLimitNotice || editNameTxt.length >= 13) palette.amber else palette.cyan
+                                    Row(
+                                        modifier = Modifier
+                                            .width(targetDp)
+                                            .clip(RoundedCornerShape(7.dp))
+                                            .background(palette.wellDeep)
+                                            .border(1.dp, boxBorderCol, RoundedCornerShape(7.dp))
+                                            .padding(horizontal = 8.dp, vertical = 6.dp),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(4.dp)
+                                    ) {
+                                        Box(modifier = Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {
+                                            if (editNameTxt.isEmpty()) {
+                                                Text(
+                                                    text = "Nombre...",
+                                                    color = palette.textMuted,
+                                                    fontSize = 13.sp,
+                                                    maxLines = 1,
+                                                    softWrap = false
+                                                )
+                                            }
+                                            BasicTextField(
+                                                value = editNameTxt,
+                                                onValueChange = { incoming ->
+                                                    val san = incoming.replace("\n", "").replace("\r", "")
+                                                    if (san.length > 13) {
+                                                        editNameTxt = san.take(13)
+                                                        showNameLimitNotice = true
+                                                    } else {
+                                                        editNameTxt = san
+                                                        if (san.length < 13) showNameLimitNotice = false
+                                                    }
+                                                },
+                                                singleLine = true,
+                                                textStyle = TextStyle(
+                                                    color = palette.textMain,
+                                                    fontSize = 14.sp,
+                                                    fontWeight = FontWeight.ExtraBold
+                                                ),
+                                                cursorBrush = SolidColor(palette.cyan),
+                                                modifier = Modifier.fillMaxWidth()
+                                            )
+                                        }
+                                        Text(
+                                            text = "${editNameTxt.length}/13",
+                                            color = if (editNameTxt.length >= 13) palette.amber else palette.textMuted,
+                                            fontSize = 8.5.sp,
+                                            fontWeight = FontWeight.Bold,
+                                            fontFamily = FontFamily.Monospace,
+                                            maxLines = 1
+                                        )
+                                    }
+                                }
                                 Text(
                                     text = "✔",
                                     color = Color.White,
@@ -624,7 +694,8 @@ fun MinerDetailNativeScreen(
                                         .clip(RoundedCornerShape(6.dp))
                                         .background(palette.blue)
                                         .clickable {
-                                            val clean = editNameTxt.trim()
+                                            val clean = editNameTxt.trim().take(13)
+                                            showNameLimitNotice = false
                                             editingName = false
                                             if (clean.isNotEmpty()) {
                                                 scope.launch {
@@ -645,26 +716,29 @@ fun MinerDetailNativeScreen(
                                         .clip(RoundedCornerShape(6.dp))
                                         .background(palette.well)
                                         .border(1.dp, palette.border, RoundedCornerShape(6.dp))
-                                        .clickable { editingName = false }
+                                        .clickable {
+                                            showNameLimitNotice = false
+                                            editingName = false
+                                        }
                                         .padding(horizontal = 8.dp, vertical = 7.dp)
                                 )
                             }
                         } else {
                             Row(
                                 modifier = Modifier.weight(1f).clickable {
-                                    editNameTxt = nom
+                                    editNameTxt = nom.take(13)
+                                    showNameLimitNotice = nom.length > 13
                                     editingName = true
                                 },
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.spacedBy(5.dp)
                             ) {
-                                Text(
+                                AutoSizeSingleLineText(
                                     text = nom,
                                     color = palette.textMain,
-                                    fontSize = 15.sp,
+                                    maxFontSize = 15.sp,
+                                    minFontSize = 11.sp,
                                     fontWeight = FontWeight.ExtraBold,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
                                     modifier = Modifier.weight(1f, fill = false)
                                 )
                                 Box(
@@ -679,51 +753,64 @@ fun MinerDetailNativeScreen(
                             }
                         }
 
-                        // Modelo ASIC compacto + Estado en Fila 1 (igual a móvil web)
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(5.dp)
-                        ) {
+                        // Modelo ASIC compacto + Estado en Fila 1 (se oculta brevemente al editar nombre para dar máximo espacio al campo)
+                        if (!editingName) {
                             Row(
-                                modifier = Modifier
-                                    .widthIn(max = 132.dp)
-                                    .clip(RoundedCornerShape(6.dp))
-                                    .background(palette.well)
-                                    .border(1.dp, palette.border, RoundedCornerShape(6.dp))
-                                    .clickable {
-                                        activeTooltip = InfoTipData(
-                                            titulo = "🔲 Modelo del Equipo ASIC",
-                                            desc = "Modelo de fábrica detectado ($mod). Define su potencia máxima, consumo y sistema de enfriamiento.",
-                                            rango = "Detectado en tiempo real desde el firmware del ASIC"
-                                        )
-                                    }
-                                    .padding(horizontal = 6.dp, vertical = 4.dp),
                                 verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(4.dp)
+                                horizontalArrangement = Arrangement.spacedBy(5.dp)
                             ) {
-                                MgVectorIcon(icon = MgIconType.CHIP, tint = palette.cyan, size = 10.dp)
-                                Text(
-                                    text = mod,
-                                    color = palette.textSec,
-                                    fontSize = 9.5.sp,
-                                    fontWeight = FontWeight.SemiBold,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis
-                                )
-                            }
-                            Box(
-                                modifier = Modifier.clickable {
-                                    activeTooltip = InfoTipData(
-                                        titulo = "🟢 Estado de Conexión en Vivo",
-                                        desc = "Muestra si el minero está encendido, en modo Reposo o sin respuesta. 'EN LÍNEA' indica que envía datos reales cada pocos segundos.",
-                                        rango = "Si sale SIN CONEXIÓN, revisa corriente o cable de red"
+                                Row(
+                                    modifier = Modifier
+                                        .widthIn(max = 132.dp)
+                                        .clip(RoundedCornerShape(6.dp))
+                                        .background(palette.well)
+                                        .border(1.dp, palette.border, RoundedCornerShape(6.dp))
+                                        .clickable {
+                                            activeTooltip = InfoTipData(
+                                                titulo = "🔲 Modelo del Equipo ASIC",
+                                                desc = "Modelo de fábrica detectado ($mod). Define su potencia máxima, consumo y sistema de enfriamiento.",
+                                                rango = "Detectado en tiempo real desde el firmware del ASIC"
+                                            )
+                                        }
+                                        .padding(horizontal = 6.dp, vertical = 4.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(4.dp)
+                                ) {
+                                    MgVectorIcon(icon = MgIconType.CHIP, tint = palette.cyan, size = 10.dp)
+                                    AutoSizeSingleLineText(
+                                        text = mod,
+                                        color = palette.textSec,
+                                        maxFontSize = 9.5.sp,
+                                        minFontSize = 7.2.sp,
+                                        fontWeight = FontWeight.SemiBold,
+                                        modifier = Modifier.weight(1f, fill = false)
                                     )
                                 }
-                            ) {
-                                StatusPillBadge(badgeStatusTxt, badgeStatusCol, showDot = true)
+                                Box(
+                                    modifier = Modifier.clickable {
+                                        activeTooltip = InfoTipData(
+                                            titulo = "🟢 Estado de Conexión en Vivo",
+                                            desc = "Muestra si el minero está encendido, en modo Reposo o sin respuesta. 'EN LÍNEA' indica que envía datos reales cada pocos segundos.",
+                                            rango = "Si sale SIN CONEXIÓN, revisa corriente o cable de red"
+                                        )
+                                    }
+                                ) {
+                                    StatusPillBadge(badgeStatusTxt, badgeStatusCol, showDot = true)
+                                }
                             }
                         }
                     }
+
+                    ThemedInlineAnnouncementBanner(
+                        visible = editingName && showNameLimitNotice,
+                        icon = MgIconType.ALERT_TRIANGLE,
+                        title = "Límite máximo de 13 caracteres",
+                        message = "No se pueden agregar más letras: 13 caracteres es el máximo permitido para que el nombre siempre entre completo sin cortarse en tarjetas ni gráficos.",
+                        badgeText = "13 / 13 MÁX",
+                        accent = palette.amber,
+                        palette = palette,
+                        onDismiss = { showNameLimitNotice = false }
+                    )
 
                     // Fila 2: IP + Túnel Activo + Abrir Web Local ↗ (todo en una sola fila limpia)
                     Row(
@@ -786,13 +873,13 @@ fun MinerDetailNativeScreen(
                         ) {
                             MgVectorIcon(icon = MgIconType.GLOBE, tint = palette.cyan, size = 9.5.dp)
                             Spacer(modifier = Modifier.width(3.dp))
-                            Text(
+                            AutoSizeSingleLineText(
                                 text = "Abrir Web Local ↗",
                                 color = palette.cyan,
-                                fontSize = 9.5.sp,
+                                maxFontSize = 9.5.sp,
+                                minFontSize = 7.2.sp,
                                 fontWeight = FontWeight.Bold,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
+                                modifier = Modifier.weight(1f, fill = false)
                             )
                         }
                     }
@@ -877,7 +964,15 @@ fun MinerDetailNativeScreen(
                     efi <= 42 -> palette.amber
                     else -> palette.red
                 }
-                val errCol = if (erroresHw > 100) palette.red else if (erroresHw > 15) palette.amber else palette.green
+                val uptimeSec = remember(uptime) { parseUptimeToSeconds(uptime) }
+                val hwKpiInfo = remember(erroresHw, uptimeSec, hr, hr30, unHr) {
+                    val refSec = (uptimeSec ?: 3600L).coerceAtLeast(60L)
+                    val refHr = if (hr30 > 0) hr30 else hr
+                    computeHwRateInfo(erroresHw, refSec, refHr, unHr)
+                }
+                val errCol = remember(hwKpiInfo, palette, isLightTheme) {
+                    hwSeverityColor(hwKpiInfo.severity, palette, hwKpiInfo.count, isLightTheme)
+                }
 
                 // 2 filas x 3 columnas exactas como la web móvil
                 Column(
@@ -893,6 +988,7 @@ fun MinerDetailNativeScreen(
                             icon = MgIconType.ZAP,
                             iconTint = Color(0xFF3B82F6),
                             title = "HASH 5S",
+                            titleCandidates = listOf("HASHRATE 5S", "HASH 5S"),
                             badge = "${if (diffHrPct >= 0) "+" else ""}${String.format(Locale.US, "%.1f", diffHrPct)}%",
                             badgeColor = if (diffHrPct >= 0) palette.green else palette.red,
                             value = String.format(Locale.US, "%.2f", hr),
@@ -915,6 +1011,7 @@ fun MinerDetailNativeScreen(
                             icon = MgIconType.DASHBOARD,
                             iconTint = palette.cyan,
                             title = "PROM 30M",
+                            titleCandidates = listOf("PROMEDIO 30M", "PROM 30M"),
                             badge = "Estable",
                             badgeColor = palette.cyan,
                             value = String.format(Locale.US, "%.2f", hr30),
@@ -935,6 +1032,7 @@ fun MinerDetailNativeScreen(
                             icon = MgIconType.THERMO,
                             iconTint = tCol,
                             title = "TEMP MÁX",
+                            titleCandidates = listOf("TEMP. MÁXIMA", "TEMP MÁX"),
                             badge = tTxt,
                             badgeColor = tCol,
                             value = "${tMax}°C",
@@ -965,6 +1063,7 @@ fun MinerDetailNativeScreen(
                             icon = MgIconType.PLUG,
                             iconTint = palette.purple,
                             title = "CONSUMO",
+                            titleCandidates = listOf("CONSUMO"),
                             badge = if (efi > 0) "${String.format(Locale.US, "%.1f", efi)} J/T" else unEfi,
                             badgeColor = efiCol,
                             value = "$consKw",
@@ -987,18 +1086,26 @@ fun MinerDetailNativeScreen(
                             icon = MgIconType.ALERT_TRIANGLE,
                             iconTint = errCol,
                             title = "ERR. HW",
-                            badge = if (erroresHw > 100) "Revisar" else "OK",
+                            titleCandidates = listOf("ERRORES HW", "ERR. HW"),
+                            badge = hwKpiInfo.severityLabel,
                             badgeColor = errCol,
                             value = hwFormatter.format(erroresHw),
-                            unit = "",
+                            unit = if (uptimeSec != null) hwKpiInfo.rateOnlyText else "",
                             valueColor = errCol,
-                            sub = uptime.ifEmpty { "-" },
+                            sub = buildString {
+                                if (uptimeSec != null && hwKpiInfo.pctText != null) {
+                                    append(hwKpiInfo.pctText)
+                                    append(" · ")
+                                }
+                                append(uptime.ifEmpty { "-" })
+                            },
                             palette = palette,
                             onClick = {
+                                val tasaDesc = if (uptimeSec != null) "${hwKpiInfo.rateOnlyText} (${hwKpiInfo.pctText ?: "HW"})" else "Sin uptime"
                                 activeTooltip = InfoTipData(
-                                    titulo = "Contador Acumulado de Errores HW",
-                                    desc = "Total de nonces defectuosos desde que el equipo se encendió. En el gráfico inferior puedes ver los ocurridos por intervalo.",
-                                    rango = "Se reinicia a 0 al reiniciar el equipo"
+                                    titulo = "Errores de Hardware (HW)",
+                                    desc = "Acumulado desde el arranque: ${hwFormatter.format(erroresHw)} | Tasa media: $tasaDesc. En un ASIC saludable es normal acumular pocos errores matemáticos con el paso de los días; lo importante es la velocidad actual (/min o /s).",
+                                    rango = "< 30/min (<0.05%) Normal · 0.5–2/s Revisar · > 2/s Crítico"
                                 )
                             }
                         )
@@ -1016,6 +1123,7 @@ fun MinerDetailNativeScreen(
                             icon = if (isHydroCooling) MgIconType.WATER_DROP else MgIconType.FAN,
                             iconTint = palette.cyan,
                             title = if (isHydroCooling) "REFRIG." else "FANS",
+                            titleCandidates = if (isHydroCooling) listOf("REFRIGERACIÓN", "REFRIG.") else listOf("VENTILACIÓN", "FANS"),
                             badge = if (online && !esSleep) "Activa" else "Off",
                             badgeColor = if (online && !esSleep) palette.green else palette.textMuted,
                             value = "",
@@ -1569,14 +1677,14 @@ fun MinerDetailNativeScreen(
                                     .padding(horizontal = 2.dp, vertical = 7.dp),
                                 contentAlignment = Alignment.Center
                             ) {
-                                Text(
+                                AutoSizeSingleLineText(
                                     text = nombrePreset,
                                     color = if (isAct) palette.green else palette.textMain,
-                                    fontSize = 10.5.sp,
+                                    maxFontSize = 10.5.sp,
+                                    minFontSize = 7.2.sp,
                                     fontWeight = FontWeight.Bold,
-                                    maxLines = 1,
-                                    softWrap = false,
-                                    overflow = TextOverflow.Ellipsis
+                                    textAlign = TextAlign.Center,
+                                    modifier = Modifier.fillMaxWidth()
                                 )
                             }
                         }
@@ -1910,13 +2018,22 @@ fun MinerDetailNativeScreen(
                                 horizontalArrangement = Arrangement.SpaceBetween,
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
-                                Text("Refrigeración Hydro", color = palette.textMuted, fontSize = 12.sp)
-                                Text(
+                                AutoSizeSingleLineText(
+                                    text = "Refrigeración Hydro",
+                                    color = palette.textMuted,
+                                    maxFontSize = 12.sp,
+                                    minFontSize = 9.5.sp,
+                                    modifier = Modifier.weight(1f, fill = false)
+                                )
+                                AutoSizeSingleLineText(
                                     text = if (hydroSp != null) "Entrada ${hydroSp.first} / Salida ${hydroSp.second}" else fans,
                                     color = palette.textMain,
-                                    fontSize = 11.5.sp,
+                                    maxFontSize = 11.5.sp,
+                                    minFontSize = 8.5.sp,
                                     fontWeight = FontWeight.SemiBold,
-                                    fontFamily = FontFamily.Monospace
+                                    fontFamily = FontFamily.Monospace,
+                                    textAlign = TextAlign.End,
+                                    modifier = Modifier.padding(start = 8.dp)
                                 )
                             }
                         } else {
@@ -2296,13 +2413,13 @@ fun MinerDetailNativeScreen(
                             ) {
                                 MgVectorIcon(icon = MgIconType.ZAP, tint = palette.green, size = 13.dp)
                                 Spacer(modifier = Modifier.width(4.dp))
-                                Text(
+                                AutoSizeSingleLineText(
                                     text = "Auto-Configurar IP Fija",
                                     color = palette.green,
-                                    fontSize = 10.5.sp,
+                                    maxFontSize = 10.5.sp,
+                                    minFontSize = 7.5.sp,
                                     fontWeight = FontWeight.Bold,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis
+                                    modifier = Modifier.weight(1f, fill = false)
                                 )
                             }
 
@@ -2349,13 +2466,13 @@ fun MinerDetailNativeScreen(
                                     size = 13.dp
                                 )
                                 Spacer(modifier = Modifier.width(5.dp))
-                                Text(
+                                AutoSizeSingleLineText(
                                     text = redPrimaryBtnLabel,
                                     color = if (netDirty) Color.White else palette.cyan,
-                                    fontSize = 11.sp,
+                                    maxFontSize = 11.sp,
+                                    minFontSize = 7.5.sp,
                                     fontWeight = FontWeight.Bold,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis
+                                    modifier = Modifier.weight(1f, fill = false)
                                 )
                             }
                         }
@@ -2583,7 +2700,14 @@ private fun HeaderCmdPill(
     ) {
         MgVectorIcon(icon = icon, tint = color, size = 12.dp)
         Spacer(modifier = Modifier.width(3.dp))
-        Text(label, color = color, fontSize = 10.5.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        AutoSizeSingleLineText(
+            text = label,
+            color = color,
+            maxFontSize = 10.5.sp,
+            minFontSize = 7.5.sp,
+            fontWeight = FontWeight.Bold,
+            modifier = Modifier.weight(1f, fill = false)
+        )
     }
 }
 
@@ -2610,7 +2734,14 @@ private fun HeaderMiniSwitch(
     ) {
         MgVectorIcon(icon = icon, tint = if (checked) activeColor else palette.textMuted, size = 11.dp)
         Spacer(modifier = Modifier.width(3.dp))
-        Text(label, color = palette.textMain, fontSize = 10.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
+        AutoSizeSingleLineText(
+            text = label,
+            color = palette.textMain,
+            maxFontSize = 10.sp,
+            minFontSize = 7.5.sp,
+            fontWeight = FontWeight.SemiBold,
+            modifier = Modifier.weight(1f, fill = false)
+        )
         Spacer(modifier = Modifier.width(4.dp))
         Box(
             modifier = Modifier
@@ -3012,6 +3143,7 @@ private fun ProKpiCompact3Col(
     icon: MgIconType,
     iconTint: Color,
     title: String,
+    titleCandidates: List<String> = listOf(title),
     badge: String,
     badgeColor: Color,
     value: String,
@@ -3030,28 +3162,29 @@ private fun ProKpiCompact3Col(
             .background(palette.card)
             .border(1.dp, palette.border, RoundedCornerShape(10.dp))
             .then(if (onClick != null) Modifier.clickable { onClick() } else Modifier)
-            .padding(horizontal = 8.dp, vertical = 8.dp),
+            .padding(horizontal = 7.dp, vertical = 8.dp),
         verticalArrangement = Arrangement.SpaceBetween
     ) {
-        // Fila 1: Icono + Título corto + Badge
+        // Fila 1: Icono + Título autoajustable (prioriza palabra completa, recorta solo si falta espacio) + Badge
         Row(
             modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween
+            horizontalArrangement = Arrangement.spacedBy(3.dp)
         ) {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(3.dp),
                 modifier = Modifier.weight(1f)
             ) {
-                MgVectorIcon(icon = icon, tint = iconTint, size = 11.dp)
-                Text(
-                    text = title,
+                MgVectorIcon(icon = icon, tint = iconTint, size = 10.5.dp)
+                AdaptiveCandidateText(
+                    candidates = titleCandidates,
                     color = palette.textMuted,
-                    fontSize = 8.5.sp,
+                    maxFontSize = 8.6.sp,
+                    minFontSize = 6.3.sp,
                     fontWeight = FontWeight.Bold,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
+                    safetyPaddingDp = 1.dp,
+                    modifier = Modifier.weight(1f)
                 )
             }
             if (badge.isNotEmpty()) {
@@ -3061,6 +3194,7 @@ private fun ProKpiCompact3Col(
                     fontSize = 8.sp,
                     fontWeight = FontWeight.Bold,
                     maxLines = 1,
+                    softWrap = false,
                     modifier = Modifier
                         .clip(RoundedCornerShape(4.dp))
                         .background(badgeColor.copy(alpha = 0.14f))
@@ -3074,7 +3208,7 @@ private fun ProKpiCompact3Col(
         if (customBody != null) {
             customBody()
         } else {
-            Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+            Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(3.dp)) {
                 Text(
                     text = value,
                     color = valueColor,
@@ -3085,13 +3219,13 @@ private fun ProKpiCompact3Col(
                     maxLines = 1
                 )
                 if (unit.isNotEmpty()) {
-                    Text(
+                    AutoSizeSingleLineText(
                         text = unit,
                         color = palette.textMuted,
-                        fontSize = 9.sp,
+                        maxFontSize = 9.sp,
+                        minFontSize = 6.8.sp,
                         fontWeight = FontWeight.SemiBold,
-                        maxLines = 1,
-                        modifier = Modifier.padding(bottom = 1.dp)
+                        modifier = Modifier.padding(bottom = 1.dp).weight(1f, fill = false)
                     )
                 }
             }
@@ -3115,12 +3249,12 @@ private fun ProKpiCompact3Col(
                 Spacer(modifier = Modifier.height(2.dp))
             }
             if (sub.isNotEmpty()) {
-                Text(
+                AutoSizeSingleLineText(
                     text = sub,
                     color = palette.textMuted,
-                    fontSize = 8.8.sp,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
+                    maxFontSize = 8.8.sp,
+                    minFontSize = 6.8.sp,
+                    modifier = Modifier.fillMaxWidth()
                 )
             }
         }

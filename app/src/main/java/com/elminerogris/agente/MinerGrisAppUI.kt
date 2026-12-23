@@ -23,7 +23,10 @@ import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
@@ -731,6 +734,7 @@ private fun ResumenNativeScreen(
                     icon = MgIconType.CHIP,
                     iconTint = palette.blue,
                     title = "HASHRATE TOTAL",
+                    titleCandidates = listOf("HASHRATE TOTAL", "HASH TOTAL"),
                     value = if (r.hashrateTh > 0) "${String.format(Locale.US, "%.1f", r.hashrateTh)} TH/s"
                     else if (r.ksolTotal > 0) "${String.format(Locale.US, "%.1f", r.ksolTotal)} kSol/s"
                     else "0.0 TH/s",
@@ -744,6 +748,7 @@ private fun ResumenNativeScreen(
                     icon = MgIconType.MINERS,
                     iconTint = if (r.offline > 0) palette.amber else palette.green,
                     title = "ESTADO DE FLOTA",
+                    titleCandidates = listOf("ESTADO DE FLOTA", "FLOTA"),
                     value = "${r.online} / ${r.total}",
                     sub = if (r.offline > 0) "${r.offline} sin conexión" else "100% operativa",
                     valueColor = if (r.offline > 0) palette.amber else palette.green,
@@ -762,6 +767,7 @@ private fun ResumenNativeScreen(
                     icon = MgIconType.ZAP,
                     iconTint = palette.cyan,
                     title = "CONSUMO / EFIC.",
+                    titleCandidates = listOf("CONSUMO / EFIC.", "CONSUMO"),
                     value = "${r.consumoKw} kW",
                     sub = if (r.efiMedia > 0) "Media: ${r.efiMedia} J/TH" else "Potencia activa",
                     valueColor = palette.cyan,
@@ -776,6 +782,7 @@ private fun ResumenNativeScreen(
                     icon = MgIconType.THERMO,
                     iconTint = tempCol,
                     title = "TEMPERATURA MÁX",
+                    titleCandidates = listOf("TEMPERATURA MÁX", "TEMP. MÁXIMA", "TEMP. MÁX"),
                     value = "${r.tempMax}°C",
                     sub = tempLbl,
                     valueColor = tempCol,
@@ -987,7 +994,7 @@ private fun ResumenNativeScreen(
             }
             val mostrarLista = if (vistaResumenLista == "online" && onlineActivos.isNotEmpty()) onlineActivos.take(5) else alertas.ifEmpty { dash.mineros.take(5) }
             items(mostrarLista, key = { "res_${vistaResumenLista}_${it.agentId}_${it.ip}" }) { m ->
-                MinerProRowCard(palette = palette, m = m, selectionMode = false, selected = false, onClick = { onOpenMiner(m) }, onToggleSelect = {}, onQuickLed = {})
+                MinerProRowCard(palette = palette, m = m, selectionMode = false, selected = false, onClick = { onOpenMiner(m) }, onToggleSelect = {})
             }
         }
 
@@ -1096,7 +1103,13 @@ private fun MinerosNativeScreen(
             val passState = when (filterState) {
                 "online" -> m.online && !m.esSleep
                 "offline" -> !m.online
-                "alerta" -> m.online && (isMinerThermalWarning(m) || m.errores > 50 || m.pctRej > 1.5)
+                "alerta" -> m.online && (
+                    isMinerThermalWarning(m) ||
+                    (parseUptimeToSeconds(m.uptime)?.let { upSec ->
+                        computeHwRateInfo(m.errores, upSec, m.hashrate, m.unidad).severity != HwSeverity.NORMAL
+                    } ?: false) ||
+                    m.pctRej > 1.5
+                )
                 "sleep" -> m.online && m.esSleep
                 else -> true
             }
@@ -1424,12 +1437,6 @@ private fun MinerosNativeScreen(
                             },
                             onToggleSelect = {
                                 selectedIps = if (isSel) selectedIps - selKey else selectedIps + selKey
-                            },
-                            onQuickLed = {
-                                scope.launch {
-                                    val res = AppApiClient.sendMinerCommand(apiKey, m.ip, "blink_on", m.agentId)
-                                    onShowToast(if (res.ok) "LED activado en ${m.ip}" else (res.errorMsg ?: "Error"))
-                                }
                             }
                         )
                     }
@@ -1446,20 +1453,31 @@ private fun MinerProRowCard(
     selectionMode: Boolean,
     selected: Boolean,
     onClick: () -> Unit,
-    onToggleSelect: () -> Unit,
-    onQuickLed: () -> Unit
+    onToggleSelect: () -> Unit
 ) {
     val isHydroM = remember(m.modelo, m.algoritmo) { isHydroMinerModel(m.modelo, m.algoritmo) }
     val tempColorM = thermalTempColor(m.tempMax, isHydroM, palette, online = m.online)
-    val dotCol = when {
+    val statusDotCol = when {
         !m.online -> palette.red
         m.esSleep -> palette.amber
-        else -> tempColorM
+        else -> palette.green
     }
     val statusLbl = when {
         !m.online -> "Offline"
         m.esSleep -> "Reposo"
         else -> "Online"
+    }
+    val singleLineHeader = remember(m.nombre, m.modelo, palette) {
+        buildAnnotatedString {
+            withStyle(SpanStyle(color = palette.textMain, fontWeight = FontWeight.Bold)) {
+                append(m.nombre.ifBlank { "ASIC" })
+            }
+            if (m.modelo.isNotBlank()) {
+                withStyle(SpanStyle(color = palette.textMuted, fontWeight = FontWeight.Medium)) {
+                    append("  ·  ${m.modelo}")
+                }
+            }
+        }
     }
     Column(
         modifier = Modifier
@@ -1482,28 +1500,22 @@ private fun MinerProRowCard(
         ) {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(9.dp),
-                modifier = Modifier.weight(1f)
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                modifier = Modifier.weight(1f).padding(end = 6.dp)
             ) {
                 if (selectionMode) {
                     Checkbox(checked = selected, onCheckedChange = { onToggleSelect() }, modifier = Modifier.size(22.dp))
                 } else {
-                    Box(modifier = Modifier.size(9.dp).clip(CircleShape).background(dotCol))
+                    Box(modifier = Modifier.size(9.dp).clip(CircleShape).background(statusDotCol))
                 }
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(m.nombre, color = palette.textMain, fontSize = 14.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        Text(m.ip, color = palette.blue, fontSize = 11.sp, fontFamily = FontFamily.Monospace, fontWeight = FontWeight.Bold)
-                        Text("· ${m.modelo}", color = palette.textMuted, fontSize = 10.5.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    }
-                }
+                AutoSizeSingleLineAnnotatedText(
+                    text = singleLineHeader,
+                    maxFontSize = 13.5.sp,
+                    minFontSize = 9.5.sp,
+                    modifier = Modifier.weight(1f)
+                )
             }
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                StatusPillBadge(statusLbl, dotCol, showDot = true)
-                if (!selectionMode) {
-                    VectorActionPill(icon = MgIconType.LED, palette = palette, tint = palette.gold) { onQuickLed() }
-                }
-            }
+            StatusPillBadge(statusLbl, statusDotCol, showDot = true)
         }
 
         Row(

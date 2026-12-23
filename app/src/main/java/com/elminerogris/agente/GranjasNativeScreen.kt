@@ -36,6 +36,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -828,24 +829,26 @@ private fun FarmKpiCell(
             .padding(horizontal = 3.dp, vertical = 6.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        Text(
+        AutoSizeSingleLineText(
             text = label,
             color = palette.textMuted,
-            fontSize = 8.sp,
+            maxFontSize = 8.sp,
+            minFontSize = 6.2.sp,
             fontWeight = FontWeight.Bold,
+            textAlign = TextAlign.Center,
             letterSpacing = (-0.2).sp,
-            maxLines = 1,
-            softWrap = false
+            modifier = Modifier.fillMaxWidth()
         )
         Spacer(modifier = Modifier.height(2.dp))
-        Text(
+        AutoSizeSingleLineText(
             text = value,
             color = color,
-            fontSize = 12.sp,
+            maxFontSize = 12.sp,
+            minFontSize = 8.5.sp,
             fontWeight = FontWeight.Bold,
             fontFamily = FontFamily.Monospace,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis
+            textAlign = TextAlign.Center,
+            modifier = Modifier.fillMaxWidth()
         )
     }
 }
@@ -1218,13 +1221,13 @@ private fun FarmBarBtn(
     ) {
         MgVectorIcon(icon = icon, tint = color, size = 12.dp)
         Spacer(modifier = Modifier.width(3.dp))
-        Text(
+        AutoSizeSingleLineText(
             text = label,
             color = color,
-            fontSize = 10.5.sp,
+            maxFontSize = 10.5.sp,
+            minFontSize = 7.8.sp,
             fontWeight = FontWeight.Bold,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis
+            modifier = Modifier.weight(1f, fill = false)
         )
     }
 }
