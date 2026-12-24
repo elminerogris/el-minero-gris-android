@@ -601,8 +601,10 @@ private fun LanguagePickerDropdownChip(
     modifier: Modifier = Modifier
 ) {
     var expanded by remember { mutableStateOf(false) }
+    val ctx = LocalContext.current
     val activeLang = LocalAppLang.current
-    val labelTxt = if (langMode == "auto") "${tr("Automático")} · ${activeLang.shortIso}" else "${activeLang.nativeName} (${activeLang.shortIso})"
+    val sysLang = MgI18n.resolveSystemLang(ctx)
+    val labelTxt = if (langMode == "auto") "${tr("Automático")} · ${activeLang.nativeName}" else "${activeLang.nativeName} (${activeLang.shortIso})"
 
     Box(modifier = modifier) {
         Row(
@@ -631,7 +633,6 @@ private fun LanguagePickerDropdownChip(
                 .background(palette.card)
                 .heightIn(max = 420.dp)
         ) {
-            val sysLang = remember { MgI18n.resolveSystemLang() }
             DropdownMenuItem(
                 text = {
                     val sel = langMode == "auto"

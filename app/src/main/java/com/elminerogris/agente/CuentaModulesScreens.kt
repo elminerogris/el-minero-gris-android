@@ -1717,8 +1717,20 @@ private fun AdminPanelModuleScreen(
                         colors = ButtonDefaults.buttonColors(containerColor = palette.gold)
                     ) { Text(tr("Aplicar Regalo Pro"), color = Color(0xFF1F1200), fontWeight = FontWeight.ExtraBold, fontSize = 12.sp) }
 
-                    Text(tr("Ajustar Saldo USDT / Bonus:"), color = palette.green, fontSize = 11.sp, fontWeight = FontWeight.Bold)
-                    ProInputField(value = saldoAmt, onValueChange = { saldoAmt = it }, placeholder = "10", label = tr("Monto USDT"), keyboardType = KeyboardType.Decimal, palette = palette)
+                    Text(
+                        text = if (BuildConfig.ES_GOOGLE_PLAY) tr("Ajustar Saldo / Bonus:") else tr("Ajustar Saldo USDT / Bonus:"),
+                        color = palette.green,
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.Bold
+                    )
+                    ProInputField(
+                        value = saldoAmt,
+                        onValueChange = { saldoAmt = it },
+                        placeholder = "10",
+                        label = if (BuildConfig.ES_GOOGLE_PLAY) tr("Monto") else tr("Monto USDT"),
+                        keyboardType = KeyboardType.Decimal,
+                        palette = palette
+                    )
                     Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         OutlinedButton(
                             onClick = {

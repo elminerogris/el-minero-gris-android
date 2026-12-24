@@ -30,7 +30,7 @@ object AppI18nData {
     }
 
     private fun buildEn(): Map<String, String> {
-        val m = HashMap<String, String>(1286)
+        val m = HashMap<String, String>(1293)
         fillEn_0(m)
         fillEn_1(m)
         fillEn_2(m)
@@ -147,6 +147,7 @@ object AppI18nData {
         m["ASICs BD: %1\$d"] = "DB ASICs: %1\$d"
         m["ASICs Detectados"] = "Detected ASICs"
         m["ASICs del Cliente Hosting"] = "Hosting Client ASICs"
+        m["ASICs detectados (%1\$d)"] = "Detected ASICs (%1\$d)"
         m["ASICs para Enlace Público"] = "ASICs for Public Link"
         m["ATENCIÓN: Se restablecerán de fábrica los %1\$d ASICs de '%2\$s'. Esta acción borra pools y claves locales."] = "WARNING: All %1\$d ASICs in '%2\$s' will be factory reset. This clears local pools and passwords."
         m["AUTENTICACIÓN 2FA (TOTP)"] = "2FA AUTHENTICATION (TOTP)"
@@ -192,6 +193,7 @@ object AppI18nData {
         m["Ahora no"] = "Not now"
         m["Ahorras \$%1\$s · Total \$%2\$s"] = "You save \$%1\$s · Total \$%2\$s"
         m["Aire de Entrada (Ambiente)"] = "Intake Air (Ambient)"
+        m["Ajustar Saldo / Bonus:"] = "Adjust Balance / Bonus:"
         m["Ajustar Saldo USDT / Bonus:"] = "Adjust USDT Balance / Bonus:"
         m["Ajustes %1\$s"] = "%1\$s Settings"
         m["Ajustes marca"] = "Brand settings"
@@ -485,10 +487,10 @@ object AppI18nData {
         m["Entrada/Amb"] = "Inlet/Amb"
         m["Entrada/Amb °C"] = "Inlet/Amb °C"
         m["Entrar al Panel"] = "Open Dashboard"
-        m["Entrar al Router"] = "Open Router"
-        m["Entrar en Modo Soporte"] = "Enter Support Mode"
     }
     private fun fillEn_1(m: HashMap<String, String>) {
+        m["Entrar al Router"] = "Open Router"
+        m["Entrar en Modo Soporte"] = "Enter Support Mode"
         m["Enviando orden DHCP al minero..."] = "Sending DHCP command to miner..."
         m["Enviando prueba..."] = "Sending test..."
         m["Enviando señal radar al agente LAN..."] = "Sending scan signal to LAN agent..."
@@ -742,6 +744,7 @@ object AppI18nData {
         m["Modo soporte finalizado"] = "Support mode ended"
         m["Monitor de ASICs y Granjas"] = "ASIC & Farm Monitor"
         m["Monitoreando flota ASIC 24/7..."] = "Monitoring ASIC fleet 24/7..."
+        m["Monto"] = "Amount"
         m["Monto USDT"] = "USDT Amount"
         m["Mostrando los últimos registros guardados. Revisa energía o cable Ethernet."] = "Showing last saved records. Check power or Ethernet cable."
         m["Mostrar resumen (18 de %1\$d) ▴"] = "Show summary (18 of %1\$d) ▴"
@@ -761,6 +764,7 @@ object AppI18nData {
         m["NIVEL ACTUAL"] = "CURRENT TIER"
         m["NIVEL BASE"] = "BASE TIER"
         m["NIVELES Y CAPACIDAD DE FLOTA"] = "TIERS & FLEET CAPACITY"
+        m["NOMBRE"] = "NAME"
         m["NOMBRE DEL EQUIPO"] = "HOSTNAME"
         m["NOTIFICACIONES TELEGRAM"] = "TELEGRAM NOTIFICATIONS"
         m["Neto/día"] = "Net/day"
@@ -794,6 +798,7 @@ object AppI18nData {
         m["Nombre del Equipo"] = "Hostname"
         m["Nombre del Rack"] = "Rack Name"
         m["Nombre descriptivo"] = "Display label"
+        m["Nombre en app/web"] = "Name in app/web"
         m["Nombre visible"] = "Display name"
         m["Nombre..."] = "Name..."
         m["Normal"] = "Normal"
@@ -863,6 +868,7 @@ object AppI18nData {
         m["Pools enviadas a %1\$d ASICs"] = "Pools pushed to %1\$d ASICs"
         m["Por Configurar"] = "Needs Setup"
         m["Por agregar (%1\$d)"] = "To add (%1\$d)"
+        m["Por configurar (%1\$d)"] = "To configure (%1\$d)"
         m["Por placa promedio: %1\$s %2\$s"] = "Per board avg: %1\$s %2\$s"
         m["Porcentaje del tiempo que el minero estuvo trabajando sin cortes ni caídas en este rango."] = "Percentage of time the miner stayed online hashing without drops in this window."
         m["Potencia Eléctrica y Eficiencia"] = "Electrical Power & Efficiency"
@@ -933,14 +939,14 @@ object AppI18nData {
         m["Reiniciar granja"] = "Reboot farm"
         m["Reinicio automático de equipos caídos o sin hashrate"] = "Auto-reboot for crashed or zero-hashrate units"
         m["Reinicio por Hashrate en 0"] = "Zero-Hashrate Reboot"
+    }
+    private fun fillEn_2(m: HashMap<String, String>) {
         m["Reintentar"] = "Retry"
         m["Relación entre vatios consumidos y potencia de minado en este instante."] = "Ratio between watts drawn and current mining hashrate."
         m["Renombrado"] = "Renamed"
         m["Repite la nueva contraseña"] = "Repeat new password"
         m["Repite nueva clave"] = "Repeat new password"
         m["Repositorio e instalación masiva remota"] = "Repository & remote batch flashing"
-    }
-    private fun fillEn_2(m: HashMap<String, String>) {
         m["Reposo"] = "Sleep"
         m["Requiere el Agente encendido en tu red local"] = "Requires Local Agent running on your LAN"
         m["Respaldo activo"] = "Backup active"
@@ -1193,6 +1199,7 @@ object AppI18nData {
         m["Worker 2"] = "Worker 2"
         m["Worker 3"] = "Worker 3"
         m["Ya Añadidos"] = "Already Added"
+        m["Ya añadidos (%1\$d)"] = "Already added (%1\$d)"
         m["Ya tienes la última versión (v%1\$s)"] = "You already have the latest version (v%1\$s)"
         m["clave"] = "password"
         m["cliente_vip"] = "vip_client"
@@ -1298,7 +1305,7 @@ object AppI18nData {
     }
 
     private fun buildZh(): Map<String, String> {
-        val m = HashMap<String, String>(1286)
+        val m = HashMap<String, String>(1293)
         fillZh_0(m)
         fillZh_1(m)
         fillZh_2(m)
@@ -1415,6 +1422,7 @@ object AppI18nData {
         m["ASICs BD: %1\$d"] = "数据库 ASIC 数：%1\$d"
         m["ASICs Detectados"] = "已发现的 ASIC 矿机"
         m["ASICs del Cliente Hosting"] = "托管客户的 ASIC 矿机"
+        m["ASICs detectados (%1\$d)"] = "已检测 ASIC (%1\$d)"
         m["ASICs para Enlace Público"] = "公开链接展示的 ASIC 矿机"
         m["ATENCIÓN: Se restablecerán de fábrica los %1\$d ASICs de '%2\$s'. Esta acción borra pools y claves locales."] = "注意：即将把“%2\$s”中的 %1\$d 台 ASIC 矿机恢复出厂设置。此操作将清除矿池和本地密码。"
         m["AUTENTICACIÓN 2FA (TOTP)"] = "2FA 双重验证 (TOTP)"
@@ -1460,6 +1468,7 @@ object AppI18nData {
         m["Ahora no"] = "暂不"
         m["Ahorras \$%1\$s · Total \$%2\$s"] = "立省 \$%1\$s · 实付 \$%2\$s"
         m["Aire de Entrada (Ambiente)"] = "进风温度（环境）"
+        m["Ajustar Saldo / Bonus:"] = "调整余额 / 赠金："
         m["Ajustar Saldo USDT / Bonus:"] = "调整 USDT 余额 / 赠金："
         m["Ajustes %1\$s"] = "%1\$s 设置"
         m["Ajustes marca"] = "厂商设置"
@@ -1753,10 +1762,10 @@ object AppI18nData {
         m["Entrada/Amb"] = "进风/环境"
         m["Entrada/Amb °C"] = "进风/环境 °C"
         m["Entrar al Panel"] = "登录面板"
-        m["Entrar al Router"] = "登录路由器"
-        m["Entrar en Modo Soporte"] = "进入技术支持模式"
     }
     private fun fillZh_1(m: HashMap<String, String>) {
+        m["Entrar al Router"] = "登录路由器"
+        m["Entrar en Modo Soporte"] = "进入技术支持模式"
         m["Enviando orden DHCP al minero..."] = "正在向矿机发送 DHCP 指令..."
         m["Enviando prueba..."] = "正在发送测试消息..."
         m["Enviando señal radar al agente LAN..."] = "正在向局域网代理发送扫描指令..."
@@ -2010,6 +2019,7 @@ object AppI18nData {
         m["Modo soporte finalizado"] = "已退出支持模式"
         m["Monitor de ASICs y Granjas"] = "ASIC 矿机与矿场监控"
         m["Monitoreando flota ASIC 24/7..."] = "正在 24/7 监控 ASIC 矿机集群..."
+        m["Monto"] = "金额"
         m["Monto USDT"] = "USDT 金额"
         m["Mostrando los últimos registros guardados. Revisa energía o cable Ethernet."] = "当前显示最后保存的遥测记录。请检查矿机供电或网线连接。"
         m["Mostrar resumen (18 de %1\$d) ▴"] = "收起列表（显示 18 / %1\$d 台）▴"
@@ -2029,6 +2039,7 @@ object AppI18nData {
         m["NIVEL ACTUAL"] = "当前等级"
         m["NIVEL BASE"] = "基础套餐"
         m["NIVELES Y CAPACIDAD DE FLOTA"] = "套餐等级与矿机容量"
+        m["NOMBRE"] = "名称"
         m["NOMBRE DEL EQUIPO"] = "主机名"
         m["NOTIFICACIONES TELEGRAM"] = "TELEGRAM 告警通知"
         m["Neto/día"] = "日净收益"
@@ -2062,6 +2073,7 @@ object AppI18nData {
         m["Nombre del Equipo"] = "主机名"
         m["Nombre del Rack"] = "机架名称"
         m["Nombre descriptivo"] = "备注名称"
+        m["Nombre en app/web"] = "应用/网页名称"
         m["Nombre visible"] = "显示名称"
         m["Nombre..."] = "输入名称..."
         m["Normal"] = "正常"
@@ -2131,6 +2143,7 @@ object AppI18nData {
         m["Pools enviadas a %1\$d ASICs"] = "已将矿池配置下发至 %1\$d 台 ASIC"
         m["Por Configurar"] = "待配置"
         m["Por agregar (%1\$d)"] = "待添加 (%1\$d)"
+        m["Por configurar (%1\$d)"] = "待配置 (%1\$d)"
         m["Por placa promedio: %1\$s %2\$s"] = "单板平均：%1\$s %2\$s"
         m["Porcentaje del tiempo que el minero estuvo trabajando sin cortes ni caídas en este rango."] = "该时间段内矿机无中断、无掉线稳定运行的在线率。"
         m["Potencia Eléctrica y Eficiencia"] = "功耗与能效比"
@@ -2201,14 +2214,14 @@ object AppI18nData {
         m["Reiniciar granja"] = "重启整个矿场"
         m["Reinicio automático de equipos caídos o sin hashrate"] = "离线或零算力设备自动重启"
         m["Reinicio por Hashrate en 0"] = "零算力自动重启"
+    }
+    private fun fillZh_2(m: HashMap<String, String>) {
         m["Reintentar"] = "重试"
         m["Relación entre vatios consumidos y potencia de minado en este instante."] = "当前瞬间功耗（瓦特）与实时算力之间的比值。"
         m["Renombrado"] = "已重命名"
         m["Repite la nueva contraseña"] = "请再次输入新密码"
         m["Repite nueva clave"] = "再次输入新密码"
         m["Repositorio e instalación masiva remota"] = "固件仓库与远程批量刷机"
-    }
-    private fun fillZh_2(m: HashMap<String, String>) {
         m["Reposo"] = "休眠"
         m["Requiere el Agente encendido en tu red local"] = "需要在本地局域网内开启代理"
         m["Respaldo activo"] = "备用通道生效中"
@@ -2461,6 +2474,7 @@ object AppI18nData {
         m["Worker 2"] = "矿工名 2"
         m["Worker 3"] = "矿工名 3"
         m["Ya Añadidos"] = "已添加"
+        m["Ya añadidos (%1\$d)"] = "已添加 (%1\$d)"
         m["Ya tienes la última versión (v%1\$s)"] = "你使用的已是最新版本 (v%1\$s)"
         m["clave"] = "密码"
         m["cliente_vip"] = "vip_client"
@@ -2566,7 +2580,7 @@ object AppI18nData {
     }
 
     private fun buildRu(): Map<String, String> {
-        val m = HashMap<String, String>(1286)
+        val m = HashMap<String, String>(1293)
         fillRu_0(m)
         fillRu_1(m)
         fillRu_2(m)
@@ -2683,6 +2697,7 @@ object AppI18nData {
         m["ASICs BD: %1\$d"] = "ASIC в БД: %1\$d"
         m["ASICs Detectados"] = "Найденные ASIC"
         m["ASICs del Cliente Hosting"] = "ASIC клиента хостинга"
+        m["ASICs detectados (%1\$d)"] = "Найдено ASIC (%1\$d)"
         m["ASICs para Enlace Público"] = "ASIC для публичной ссылки"
         m["ATENCIÓN: Se restablecerán de fábrica los %1\$d ASICs de '%2\$s'. Esta acción borra pools y claves locales."] = "ВНИМАНИЕ: Будет выполнен сброс до заводских настроек для %1\$d ASIC на ферме «%2\$s». Это действие удалит пулы и локальные пароли."
         m["AUTENTICACIÓN 2FA (TOTP)"] = "ДВУХФАКТОРНАЯ АУТЕНТИФИКАЦИЯ 2FA (TOTP)"
@@ -2728,6 +2743,7 @@ object AppI18nData {
         m["Ahora no"] = "Не сейчас"
         m["Ahorras \$%1\$s · Total \$%2\$s"] = "Экономия \$%1\$s · Итого \$%2\$s"
         m["Aire de Entrada (Ambiente)"] = "Входящий воздух (Окружение)"
+        m["Ajustar Saldo / Bonus:"] = "Изменить баланс / бонус:"
         m["Ajustar Saldo USDT / Bonus:"] = "Изменить баланс USDT / Бонус:"
         m["Ajustes %1\$s"] = "Настройки %1\$s"
         m["Ajustes marca"] = "Настройки устройства"
@@ -3021,10 +3037,10 @@ object AppI18nData {
         m["Entrada/Amb"] = "Вход/Окр."
         m["Entrada/Amb °C"] = "Вход/Окр. °C"
         m["Entrar al Panel"] = "Войти в панель"
-        m["Entrar al Router"] = "Открыть роутер"
-        m["Entrar en Modo Soporte"] = "Войти в режим поддержки"
     }
     private fun fillRu_1(m: HashMap<String, String>) {
+        m["Entrar al Router"] = "Открыть роутер"
+        m["Entrar en Modo Soporte"] = "Войти в режим поддержки"
         m["Enviando orden DHCP al minero..."] = "Отправка команды DHCP на майнер..."
         m["Enviando prueba..."] = "Отправка теста..."
         m["Enviando señal radar al agente LAN..."] = "Отправка сигнала сканирования LAN-агенту..."
@@ -3278,6 +3294,7 @@ object AppI18nData {
         m["Modo soporte finalizado"] = "Режим поддержки завершён"
         m["Monitor de ASICs y Granjas"] = "Мониторинг ASIC и ферм"
         m["Monitoreando flota ASIC 24/7..."] = "Мониторинг парка ASIC 24/7..."
+        m["Monto"] = "Сумма"
         m["Monto USDT"] = "Сумма USDT"
         m["Mostrando los últimos registros guardados. Revisa energía o cable Ethernet."] = "Показаны последние сохранённые данные. Проверьте питание или Ethernet-кабель."
         m["Mostrar resumen (18 de %1\$d) ▴"] = "Показать кратко (18 из %1\$d) ▴"
@@ -3297,6 +3314,7 @@ object AppI18nData {
         m["NIVEL ACTUAL"] = "ТЕКУЩИЙ УРОВЕНЬ"
         m["NIVEL BASE"] = "БАЗОВЫЙ УРОВЕНЬ"
         m["NIVELES Y CAPACIDAD DE FLOTA"] = "УРОВНИ И ЛИМИТЫ ПАРКА"
+        m["NOMBRE"] = "ИМЯ"
         m["NOMBRE DEL EQUIPO"] = "ИМЯ ХОСТА"
         m["NOTIFICACIONES TELEGRAM"] = "УВЕДОМЛЕНИЯ TELEGRAM"
         m["Neto/día"] = "Чистая/день"
@@ -3330,6 +3348,7 @@ object AppI18nData {
         m["Nombre del Equipo"] = "Имя хоста"
         m["Nombre del Rack"] = "Название стойки"
         m["Nombre descriptivo"] = "Отображаемое имя"
+        m["Nombre en app/web"] = "Имя в app/веб"
         m["Nombre visible"] = "Отображаемое имя"
         m["Nombre..."] = "Название..."
         m["Normal"] = "Норма"
@@ -3399,6 +3418,7 @@ object AppI18nData {
         m["Pools enviadas a %1\$d ASICs"] = "Пулы отправлены на %1\$d ASIC"
         m["Por Configurar"] = "Не настроено"
         m["Por agregar (%1\$d)"] = "К добавлению (%1\$d)"
+        m["Por configurar (%1\$d)"] = "Настроить (%1\$d)"
         m["Por placa promedio: %1\$s %2\$s"] = "В среднем на плату: %1\$s %2\$s"
         m["Porcentaje del tiempo que el minero estuvo trabajando sin cortes ni caídas en este rango."] = "Процент времени, в течение которого майнер работал без сбоев и отключений в этом интервале."
         m["Potencia Eléctrica y Eficiencia"] = "Электрическая мощность и эффективность"
@@ -3469,14 +3489,14 @@ object AppI18nData {
         m["Reiniciar granja"] = "Перезагрузить ферму"
         m["Reinicio automático de equipos caídos o sin hashrate"] = "Автоперезагрузка зависших устройств или с нулевым хэшрейтом"
         m["Reinicio por Hashrate en 0"] = "Перезагрузка при 0 хэшрейте"
+    }
+    private fun fillRu_2(m: HashMap<String, String>) {
         m["Reintentar"] = "Повторить"
         m["Relación entre vatios consumidos y potencia de minado en este instante."] = "Соотношение потребляемых ватт к мощности майнинга в данный момент."
         m["Renombrado"] = "Переименовано"
         m["Repite la nueva contraseña"] = "Повторите новый пароль"
         m["Repite nueva clave"] = "Повторите пароль"
         m["Repositorio e instalación masiva remota"] = "Репозиторий и массовая удалённая установка"
-    }
-    private fun fillRu_2(m: HashMap<String, String>) {
         m["Reposo"] = "Сон"
         m["Requiere el Agente encendido en tu red local"] = "Требуется запущенный агент в локальной сети"
         m["Respaldo activo"] = "Резервирование активно"
@@ -3729,6 +3749,7 @@ object AppI18nData {
         m["Worker 2"] = "Воркер 2"
         m["Worker 3"] = "Воркер 3"
         m["Ya Añadidos"] = "Уже добавлены"
+        m["Ya añadidos (%1\$d)"] = "Уже добавлены (%1\$d)"
         m["Ya tienes la última versión (v%1\$s)"] = "У вас установлена последняя версия (v%1\$s)"
         m["clave"] = "пароль"
         m["cliente_vip"] = "client_vip"
@@ -3834,7 +3855,7 @@ object AppI18nData {
     }
 
     private fun buildKk(): Map<String, String> {
-        val m = HashMap<String, String>(1286)
+        val m = HashMap<String, String>(1293)
         fillKk_0(m)
         fillKk_1(m)
         fillKk_2(m)
@@ -3951,6 +3972,7 @@ object AppI18nData {
         m["ASICs BD: %1\$d"] = "ДҚ ASIC-тері: %1\$d"
         m["ASICs Detectados"] = "Табылған ASIC-тер"
         m["ASICs del Cliente Hosting"] = "Хостинг клиентінің ASIC-тері"
+        m["ASICs detectados (%1\$d)"] = "Табылған ASIC (%1\$d)"
         m["ASICs para Enlace Público"] = "Жалпы сілтемеге арналған ASIC-тер"
         m["ATENCIÓN: Se restablecerán de fábrica los %1\$d ASICs de '%2\$s'. Esta acción borra pools y claves locales."] = "НАЗАР АУДАРЫҢЫЗ: «%2\$s» нысанындағы %1\$d ASIC зауыттық баптауларға қайтарылады. Бұл әрекет пулдар мен жергілікті құпиясөздерді өшіреді."
         m["AUTENTICACIÓN 2FA (TOTP)"] = "2FA АУТЕНТИФИКАЦИЯСЫ (TOTP)"
@@ -3996,6 +4018,7 @@ object AppI18nData {
         m["Ahora no"] = "Қазір емес"
         m["Ahorras \$%1\$s · Total \$%2\$s"] = "\$%1\$s үнемдейсіз · Барлығы \$%2\$s"
         m["Aire de Entrada (Ambiente)"] = "Кіретін ауа (Қоршаған орта)"
+        m["Ajustar Saldo / Bonus:"] = "Баланс / Бонусты реттеу:"
         m["Ajustar Saldo USDT / Bonus:"] = "USDT / Бонус теңгерімін реттеу:"
         m["Ajustes %1\$s"] = "%1\$s баптаулары"
         m["Ajustes marca"] = "Бренд баптаулары"
@@ -4289,10 +4312,10 @@ object AppI18nData {
         m["Entrada/Amb"] = "Кіру/Орта"
         m["Entrada/Amb °C"] = "Кіру/Орта °C"
         m["Entrar al Panel"] = "Панельге кіру"
-        m["Entrar al Router"] = "Роутерге кіру"
-        m["Entrar en Modo Soporte"] = "Қолдау режиміне кіру"
     }
     private fun fillKk_1(m: HashMap<String, String>) {
+        m["Entrar al Router"] = "Роутерге кіру"
+        m["Entrar en Modo Soporte"] = "Қолдау режиміне кіру"
         m["Enviando orden DHCP al minero..."] = "Майнерге DHCP бұйрығы жіберілуде..."
         m["Enviando prueba..."] = "Сынақ жіберілуде..."
         m["Enviando señal radar al agente LAN..."] = "LAN агентіне радар сигналы жіберілуде..."
@@ -4546,6 +4569,7 @@ object AppI18nData {
         m["Modo soporte finalizado"] = "Қолдау режимі аяқталды"
         m["Monitor de ASICs y Granjas"] = "ASIC және фермалар мониторы"
         m["Monitoreando flota ASIC 24/7..."] = "ASIC паркін 24/7 бақылау..."
+        m["Monto"] = "Сома"
         m["Monto USDT"] = "USDT сомасы"
         m["Mostrando los últimos registros guardados. Revisa energía o cable Ethernet."] = "Соңғы сақталған жазбалар көрсетілуде. Қуат көзін немесе Ethernet кабелін тексеріңіз."
         m["Mostrar resumen (18 de %1\$d) ▴"] = "Қысқаша шолуды көрсету (%1\$d ішінен 18) ▴"
@@ -4565,6 +4589,7 @@ object AppI18nData {
         m["NIVEL ACTUAL"] = "АҒЫМДАҒЫ ДЕҢГЕЙ"
         m["NIVEL BASE"] = "БАЗАЛЫҚ ДЕҢГЕЙ"
         m["NIVELES Y CAPACIDAD DE FLOTA"] = "ДЕҢГЕЙЛЕР ЖӘНЕ ПАРК СЫЙЫМДЫЛЫҒЫ"
+        m["NOMBRE"] = "АТЫ"
         m["NOMBRE DEL EQUIPO"] = "ҚҰРЫЛҒЫ АТАУЫ"
         m["NOTIFICACIONES TELEGRAM"] = "TELEGRAM ХАБАРЛАНДЫРУЛАРЫ"
         m["Neto/día"] = "Таза/күн"
@@ -4598,6 +4623,7 @@ object AppI18nData {
         m["Nombre del Equipo"] = "Құрылғы атауы"
         m["Nombre del Rack"] = "Сөре атауы"
         m["Nombre descriptivo"] = "Сипаттамалық атау"
+        m["Nombre en app/web"] = "Қолданба/веб аты"
         m["Nombre visible"] = "Көрсетілетін атау"
         m["Nombre..."] = "Атауы..."
         m["Normal"] = "Қалыпты"
@@ -4667,6 +4693,7 @@ object AppI18nData {
         m["Pools enviadas a %1\$d ASICs"] = "Пулдар %1\$d ASIC-ке жіберілді"
         m["Por Configurar"] = "Баптау қажет"
         m["Por agregar (%1\$d)"] = "Қосылатындар (%1\$d)"
+        m["Por configurar (%1\$d)"] = "Баптау (%1\$d)"
         m["Por placa promedio: %1\$s %2\$s"] = "Бір тақтаға орташа: %1\$s %2\$s"
         m["Porcentaje del tiempo que el minero estuvo trabajando sin cortes ni caídas en este rango."] = "Осы аралықта майнердің үзіліссіз және өшусіз жұмыс істеген уақыт пайызы."
         m["Potencia Eléctrica y Eficiencia"] = "Электр қуаты және тиімділік"
@@ -4737,14 +4764,14 @@ object AppI18nData {
         m["Reiniciar granja"] = "Ферманы қайта жүктеу"
         m["Reinicio automático de equipos caídos o sin hashrate"] = "Өшкен немесе хэшрейтсіз құрылғыларды автоматты қайта жүктеу"
         m["Reinicio por Hashrate en 0"] = "Хэшрейт 0 болғанда қайта жүктеу"
+    }
+    private fun fillKk_2(m: HashMap<String, String>) {
         m["Reintentar"] = "Қайта көру"
         m["Relación entre vatios consumidos y potencia de minado en este instante."] = "Осы сәттегі тұтынылған ватт пен майнинг қуаты арасындағы қатынас."
         m["Renombrado"] = "Атауы өзгертілді"
         m["Repite la nueva contraseña"] = "Жаңа құпиясөзді қайталаңыз"
         m["Repite nueva clave"] = "Жаңа құпиясөзді қайталаңыз"
         m["Repositorio e instalación masiva remota"] = "Репозиторий және қашықтан жаппай орнату"
-    }
-    private fun fillKk_2(m: HashMap<String, String>) {
         m["Reposo"] = "Ұйқы"
         m["Requiere el Agente encendido en tu red local"] = "Жергілікті желіңізде Агент қосулы болуы қажет"
         m["Respaldo activo"] = "Резерв белсенді"
@@ -4997,6 +5024,7 @@ object AppI18nData {
         m["Worker 2"] = "Воркер 2"
         m["Worker 3"] = "Воркер 3"
         m["Ya Añadidos"] = "Қосылғандар"
+        m["Ya añadidos (%1\$d)"] = "Қосылған (%1\$d)"
         m["Ya tienes la última versión (v%1\$s)"] = "Сізде ең соңғы нұсқа орнатылған (v%1\$s)"
         m["clave"] = "құпиясөз"
         m["cliente_vip"] = "vip_клиент"
@@ -5102,7 +5130,7 @@ object AppI18nData {
     }
 
     private fun buildAm(): Map<String, String> {
-        val m = HashMap<String, String>(1286)
+        val m = HashMap<String, String>(1293)
         fillAm_0(m)
         fillAm_1(m)
         fillAm_2(m)
@@ -5219,6 +5247,7 @@ object AppI18nData {
         m["ASICs BD: %1\$d"] = "የDB ASICs: %1\$d"
         m["ASICs Detectados"] = "የተገኙ ASICs"
         m["ASICs del Cliente Hosting"] = "የሆስቲንግ ደንበኛ ASICs"
+        m["ASICs detectados (%1\$d)"] = "የተገኙ ASICs (%1\$d)"
         m["ASICs para Enlace Público"] = "ለይፋዊ አገናኝ ASICs"
         m["ATENCIÓN: Se restablecerán de fábrica los %1\$d ASICs de '%2\$s'. Esta acción borra pools y claves locales."] = "ማስጠንቀቂያ: የ'%2\$s' %1\$d ASICs ሁሉ ወደ ፋብሪካ ቅንብር ይመለሳሉ። ይህ ፑሎችን እና የአካባቢ የይለፍ ቃሎችን ይሰርዛል።"
         m["AUTENTICACIÓN 2FA (TOTP)"] = "2FA ማረጋገጫ (TOTP)"
@@ -5264,6 +5293,7 @@ object AppI18nData {
         m["Ahora no"] = "አሁን አይደለም"
         m["Ahorras \$%1\$s · Total \$%2\$s"] = "\$%1\$s ይቆጥባሉ · ጠቅላላ \$%2\$s"
         m["Aire de Entrada (Ambiente)"] = "የሚገባ አየር (አካባቢ)"
+        m["Ajustar Saldo / Bonus:"] = "ቀሪ ሂሳብ / ቦነስ አስተካክል፡"
         m["Ajustar Saldo USDT / Bonus:"] = "የUSDT ቀሪ ሂሳብ / ቦነስ አስተካክል:"
         m["Ajustes %1\$s"] = "የ%1\$s ቅንብሮች"
         m["Ajustes marca"] = "የብራንድ ቅንብሮች"
@@ -5557,10 +5587,10 @@ object AppI18nData {
         m["Entrada/Amb"] = "መግቢያ/አካባቢ"
         m["Entrada/Amb °C"] = "መግቢያ/አካባቢ °C"
         m["Entrar al Panel"] = "ወደ ዳሽቦርድ ግባ"
-        m["Entrar al Router"] = "ራውተር ክፈት"
-        m["Entrar en Modo Soporte"] = "ወደ ድጋፍ ሁኔታ ግባ"
     }
     private fun fillAm_1(m: HashMap<String, String>) {
+        m["Entrar al Router"] = "ራውተር ክፈት"
+        m["Entrar en Modo Soporte"] = "ወደ ድጋፍ ሁኔታ ግባ"
         m["Enviando orden DHCP al minero..."] = "የDHCP ትዕዛዝ ወደ ማይነሩ በመላክ ላይ..."
         m["Enviando prueba..."] = "ሙከራ በመላክ ላይ..."
         m["Enviando señal radar al agente LAN..."] = "ወደ LAN ወኪል የፍተሻ ምልክት በመላክ ላይ..."
@@ -5814,6 +5844,7 @@ object AppI18nData {
         m["Modo soporte finalizado"] = "የድጋፍ ሁኔታ ተጠናቋል"
         m["Monitor de ASICs y Granjas"] = "የASICs እና ፋርሞች መቆጣጠሪያ"
         m["Monitoreando flota ASIC 24/7..."] = "የASIC ፍሊትን 24/7 በመከታተል ላይ..."
+        m["Monto"] = "መጠን"
         m["Monto USDT"] = "የUSDT መጠን"
         m["Mostrando los últimos registros guardados. Revisa energía o cable Ethernet."] = "የመጨረሻ የተቀመጡ መዝገቦችን በማሳየት ላይ። ኃይል ወይም የEthernet ገመድ ይፈትሹ።"
         m["Mostrar resumen (18 de %1\$d) ▴"] = "ማጠቃለያ አሳይ (18 ከ %1\$d) ▴"
@@ -5833,6 +5864,7 @@ object AppI18nData {
         m["NIVEL ACTUAL"] = "የአሁኑ ደረጃ"
         m["NIVEL BASE"] = "መሠረታዊ ደረጃ"
         m["NIVELES Y CAPACIDAD DE FLOTA"] = "ደረጃዎች እና የፍሊት አቅም"
+        m["NOMBRE"] = "ስም"
         m["NOMBRE DEL EQUIPO"] = "የመሣሪያ ስም"
         m["NOTIFICACIONES TELEGRAM"] = "የTELEGRAM ማሳወቂያዎች"
         m["Neto/día"] = "የተጣራ/ቀን"
@@ -5866,6 +5898,7 @@ object AppI18nData {
         m["Nombre del Equipo"] = "የመሣሪያ ስም"
         m["Nombre del Rack"] = "የራክ ስም"
         m["Nombre descriptivo"] = "ገላጭ ስም"
+        m["Nombre en app/web"] = "በመተግበሪያ/ድር ስም"
         m["Nombre visible"] = "የሚታይ ስም"
         m["Nombre..."] = "ስም..."
         m["Normal"] = "መደበኛ"
@@ -5935,6 +5968,7 @@ object AppI18nData {
         m["Pools enviadas a %1\$d ASICs"] = "ፑሎች ወደ %1\$d ASICs ተልከዋል"
         m["Por Configurar"] = "ቅንብር ይፈልጋል"
         m["Por agregar (%1\$d)"] = "የሚታከሉ (%1\$d)"
+        m["Por configurar (%1\$d)"] = "ለማዋቀር (%1\$d)"
         m["Por placa promedio: %1\$s %2\$s"] = "በቦርድ አማካይ: %1\$s %2\$s"
         m["Porcentaje del tiempo que el minero estuvo trabajando sin cortes ni caídas en este rango."] = "በዚህ ጊዜ ውስጥ ማይነሩ ያለ መቋረጥ እና መውደቅ የሰራበት የጊዜ መቶኛ።"
         m["Potencia Eléctrica y Eficiencia"] = "የኤሌክትሪክ ኃይል እና ብቃት"
@@ -6005,14 +6039,14 @@ object AppI18nData {
         m["Reiniciar granja"] = "ፋርም ዳግም አስነሳ"
         m["Reinicio automático de equipos caídos o sin hashrate"] = "ለወደቁ ወይም ሃሽሬት ለሌላቸው መሣሪያዎች ራስ-ሰር ዳግም ማስነሳት"
         m["Reinicio por Hashrate en 0"] = "ሃሽሬት 0 ሲሆን ዳግም ማስነሳት"
+    }
+    private fun fillAm_2(m: HashMap<String, String>) {
         m["Reintentar"] = "እንደገና ሞክር"
         m["Relación entre vatios consumidos y potencia de minado en este instante."] = "በአሁኑ ቅጽበት በሚበላው ዋት እና በማዕድን ኃይል መካከል ያለው ጥምርታ።"
         m["Renombrado"] = "ስም ተቀይሯል"
         m["Repite la nueva contraseña"] = "አዲሱን የይለፍ ቃል ይድገሙ"
         m["Repite nueva clave"] = "አዲሱን የይለፍ ቃል ይድገሙ"
         m["Repositorio e instalación masiva remota"] = "ማከማቻ እና የርቀት ጅምላ Firmware መጫን"
-    }
-    private fun fillAm_2(m: HashMap<String, String>) {
         m["Reposo"] = "እረፍት"
         m["Requiere el Agente encendido en tu red local"] = "በአካባቢዎ ኔትወርክ ላይ ወኪሉ መብራት አለበት"
         m["Respaldo activo"] = "ተጠባባቂ ንቁ ነው"
@@ -6265,6 +6299,7 @@ object AppI18nData {
         m["Worker 2"] = "Worker 2"
         m["Worker 3"] = "Worker 3"
         m["Ya Añadidos"] = "ቀድሞ ታክለዋል"
+        m["Ya añadidos (%1\$d)"] = "የተጨመሩ (%1\$d)"
         m["Ya tienes la última versión (v%1\$s)"] = "ቀድሞውኑ የቅርብ ጊዜውን ስሪት (v%1\$s) ይጠቀማሉ"
         m["clave"] = "የይለፍ ቃል"
         m["cliente_vip"] = "vip_ደንበኛ"
@@ -6370,7 +6405,7 @@ object AppI18nData {
     }
 
     private fun buildAr(): Map<String, String> {
-        val m = HashMap<String, String>(1286)
+        val m = HashMap<String, String>(1293)
         fillAr_0(m)
         fillAr_1(m)
         fillAr_2(m)
@@ -6487,6 +6522,7 @@ object AppI18nData {
         m["ASICs BD: %1\$d"] = "أجهزة ASIC بقاعدة البيانات: %1\$d"
         m["ASICs Detectados"] = "أجهزة ASIC المكتشفة"
         m["ASICs del Cliente Hosting"] = "أجهزة ASIC لعميل الاستضافة"
+        m["ASICs detectados (%1\$d)"] = "أجهزة مكتشفة (%1\$d)"
         m["ASICs para Enlace Público"] = "أجهزة ASIC للرابط العام"
         m["ATENCIÓN: Se restablecerán de fábrica los %1\$d ASICs de '%2\$s'. Esta acción borra pools y claves locales."] = "تحذير: ستتم إعادة ضبط المصنع لـ %1\$d جهاز ASIC في '%2\$s'. يمسح هذا الإجراء المجمعات وكلمات المرور المحلية."
         m["AUTENTICACIÓN 2FA (TOTP)"] = "المصادقة الثنائية 2FA (TOTP)"
@@ -6532,6 +6568,7 @@ object AppI18nData {
         m["Ahora no"] = "ليس الآن"
         m["Ahorras \$%1\$s · Total \$%2\$s"] = "توفّر \$%1\$s · الإجمالي \$%2\$s"
         m["Aire de Entrada (Ambiente)"] = "هواء الدخول (المحيط)"
+        m["Ajustar Saldo / Bonus:"] = "تعديل الرصيد / المكافأة:"
         m["Ajustar Saldo USDT / Bonus:"] = "تعديل رصيد USDT / المكافأة:"
         m["Ajustes %1\$s"] = "إعدادات %1\$s"
         m["Ajustes marca"] = "إعدادات الشركة"
@@ -6825,10 +6862,10 @@ object AppI18nData {
         m["Entrada/Amb"] = "الدخول/المحيط"
         m["Entrada/Amb °C"] = "الدخول/المحيط °C"
         m["Entrar al Panel"] = "دخول إلى اللوحة"
-        m["Entrar al Router"] = "الدخول إلى الراوتر"
-        m["Entrar en Modo Soporte"] = "الدخول إلى وضع الدعم"
     }
     private fun fillAr_1(m: HashMap<String, String>) {
+        m["Entrar al Router"] = "الدخول إلى الراوتر"
+        m["Entrar en Modo Soporte"] = "الدخول إلى وضع الدعم"
         m["Enviando orden DHCP al minero..."] = "جارٍ إرسال أمر DHCP إلى جهاز التعدين..."
         m["Enviando prueba..."] = "جارٍ إرسال اختبار..."
         m["Enviando señal radar al agente LAN..."] = "جارٍ إرسال إشارة فحص إلى وكيل LAN..."
@@ -7082,6 +7119,7 @@ object AppI18nData {
         m["Modo soporte finalizado"] = "انتهى وضع الدعم"
         m["Monitor de ASICs y Granjas"] = "مراقب أجهزة ASIC والمزارع"
         m["Monitoreando flota ASIC 24/7..."] = "جارٍ مراقبة أسطول ASIC على مدار 24/7..."
+        m["Monto"] = "المبلغ"
         m["Monto USDT"] = "مبلغ USDT"
         m["Mostrando los últimos registros guardados. Revisa energía o cable Ethernet."] = "يتم عرض آخر السجلات المحفوظة. افحص الكهرباء أو كابل الإيثرنت."
         m["Mostrar resumen (18 de %1\$d) ▴"] = "عرض الملخص (18 من %1\$d) ▴"
@@ -7101,6 +7139,7 @@ object AppI18nData {
         m["NIVEL ACTUAL"] = "المستوى الحالي"
         m["NIVEL BASE"] = "المستوى الأساسي"
         m["NIVELES Y CAPACIDAD DE FLOTA"] = "المستويات وسعة الأسطول"
+        m["NOMBRE"] = "الاسم"
         m["NOMBRE DEL EQUIPO"] = "اسم الجهاز"
         m["NOTIFICACIONES TELEGRAM"] = "إشعارات Telegram"
         m["Neto/día"] = "الصافي/يوم"
@@ -7134,6 +7173,7 @@ object AppI18nData {
         m["Nombre del Equipo"] = "اسم الجهاز"
         m["Nombre del Rack"] = "اسم الرف"
         m["Nombre descriptivo"] = "الاسم التوضيحي"
+        m["Nombre en app/web"] = "الاسم في التطبيق/الويب"
         m["Nombre visible"] = "الاسم الظاهر"
         m["Nombre..."] = "الاسم..."
         m["Normal"] = "طبيعي"
@@ -7203,6 +7243,7 @@ object AppI18nData {
         m["Pools enviadas a %1\$d ASICs"] = "تم إرسال المجمعات إلى %1\$d جهاز ASIC"
         m["Por Configurar"] = "بانتظار الإعداد"
         m["Por agregar (%1\$d)"] = "للإضافة (%1\$d)"
+        m["Por configurar (%1\$d)"] = "للإعداد (%1\$d)"
         m["Por placa promedio: %1\$s %2\$s"] = "المتوسط لكل لوحة: %1\$s %2\$s"
         m["Porcentaje del tiempo que el minero estuvo trabajando sin cortes ni caídas en este rango."] = "النسبة المئوية للوقت الذي عمل فيه جهاز التعدين دون انقطاع أو توقف خلال هذه الفترة."
         m["Potencia Eléctrica y Eficiencia"] = "القدرة الكهربائية والكفاءة"
@@ -7273,14 +7314,14 @@ object AppI18nData {
         m["Reiniciar granja"] = "إعادة تشغيل المزرعة"
         m["Reinicio automático de equipos caídos o sin hashrate"] = "إعادة تشغيل تلقائية للأجهزة المتوقفة أو التي معدل تجزئتها صفر"
         m["Reinicio por Hashrate en 0"] = "إعادة التشغيل عند معدل تجزئة 0"
+    }
+    private fun fillAr_2(m: HashMap<String, String>) {
         m["Reintentar"] = "إعادة المحاولة"
         m["Relación entre vatios consumidos y potencia de minado en este instante."] = "النسبة بين الواط المستهلك وقوة التعدين في هذه اللحظة."
         m["Renombrado"] = "تمت إعادة التسمية"
         m["Repite la nueva contraseña"] = "أعد إدخال كلمة المرور الجديدة"
         m["Repite nueva clave"] = "أعد كتابة كلمة المرور الجديدة"
         m["Repositorio e instalación masiva remota"] = "مستودع وتثبيت جماعي عن بُعد"
-    }
-    private fun fillAr_2(m: HashMap<String, String>) {
         m["Reposo"] = "سكون"
         m["Requiere el Agente encendido en tu red local"] = "يتطلب تشغيل الوكيل على شبكتك المحلية"
         m["Respaldo activo"] = "النسخ الاحتياطي نشط"
@@ -7533,6 +7574,7 @@ object AppI18nData {
         m["Worker 2"] = "العامل 2"
         m["Worker 3"] = "العامل 3"
         m["Ya Añadidos"] = "مضافة بالفعل"
+        m["Ya añadidos (%1\$d)"] = "مضاف (%1\$d)"
         m["Ya tienes la última versión (v%1\$s)"] = "لديك أحدث إصدار بالفعل (v%1\$s)"
         m["clave"] = "كلمة المرور"
         m["cliente_vip"] = "عميل_vip"
@@ -7638,7 +7680,7 @@ object AppI18nData {
     }
 
     private fun buildPt(): Map<String, String> {
-        val m = HashMap<String, String>(1286)
+        val m = HashMap<String, String>(1293)
         fillPt_0(m)
         fillPt_1(m)
         fillPt_2(m)
@@ -7755,6 +7797,7 @@ object AppI18nData {
         m["ASICs BD: %1\$d"] = "ASICs BD: %1\$d"
         m["ASICs Detectados"] = "ASICs Detectados"
         m["ASICs del Cliente Hosting"] = "ASICs do Cliente Hosting"
+        m["ASICs detectados (%1\$d)"] = "ASICs detectados (%1\$d)"
         m["ASICs para Enlace Público"] = "ASICs para Link Público"
         m["ATENCIÓN: Se restablecerán de fábrica los %1\$d ASICs de '%2\$s'. Esta acción borra pools y claves locales."] = "ATENÇÃO: Os %1\$d ASICs de '%2\$s' serão restaurados para os padrões de fábrica. Esta ação apaga pools e senhas locais."
         m["AUTENTICACIÓN 2FA (TOTP)"] = "AUTENTICAÇÃO 2FA (TOTP)"
@@ -7800,6 +7843,7 @@ object AppI18nData {
         m["Ahora no"] = "Agora não"
         m["Ahorras \$%1\$s · Total \$%2\$s"] = "Você economiza \$%1\$s · Total \$%2\$s"
         m["Aire de Entrada (Ambiente)"] = "Ar de Entrada (Ambiente)"
+        m["Ajustar Saldo / Bonus:"] = "Ajustar Saldo / Bônus:"
         m["Ajustar Saldo USDT / Bonus:"] = "Ajustar Saldo USDT / Bônus:"
         m["Ajustes %1\$s"] = "Ajustes %1\$s"
         m["Ajustes marca"] = "Ajustes da marca"
@@ -8093,10 +8137,10 @@ object AppI18nData {
         m["Entrada/Amb"] = "Entrada/Amb"
         m["Entrada/Amb °C"] = "Entrada/Amb °C"
         m["Entrar al Panel"] = "Entrar no Painel"
-        m["Entrar al Router"] = "Acessar Roteador"
-        m["Entrar en Modo Soporte"] = "Entrar no Modo Suporte"
     }
     private fun fillPt_1(m: HashMap<String, String>) {
+        m["Entrar al Router"] = "Acessar Roteador"
+        m["Entrar en Modo Soporte"] = "Entrar no Modo Suporte"
         m["Enviando orden DHCP al minero..."] = "Enviando comando DHCP ao minerador..."
         m["Enviando prueba..."] = "Enviando teste..."
         m["Enviando señal radar al agente LAN..."] = "Enviando sinal de radar ao agente LAN..."
@@ -8350,6 +8394,7 @@ object AppI18nData {
         m["Modo soporte finalizado"] = "Modo suporte encerrado"
         m["Monitor de ASICs y Granjas"] = "Monitor de ASICs e Fazendas"
         m["Monitoreando flota ASIC 24/7..."] = "Monitorando frota ASIC 24/7..."
+        m["Monto"] = "Valor"
         m["Monto USDT"] = "Valor USDT"
         m["Mostrando los últimos registros guardados. Revisa energía o cable Ethernet."] = "Mostrando os últimos registros salvos. Verifique a energia ou o cabo Ethernet."
         m["Mostrar resumen (18 de %1\$d) ▴"] = "Mostrar resumo (18 de %1\$d) ▴"
@@ -8369,6 +8414,7 @@ object AppI18nData {
         m["NIVEL ACTUAL"] = "NÍVEL ATUAL"
         m["NIVEL BASE"] = "NÍVEL BASE"
         m["NIVELES Y CAPACIDAD DE FLOTA"] = "NÍVEIS E CAPACIDADE DA FROTA"
+        m["NOMBRE"] = "NOME"
         m["NOMBRE DEL EQUIPO"] = "NOME DO EQUIPAMENTO"
         m["NOTIFICACIONES TELEGRAM"] = "NOTIFICAÇÕES TELEGRAM"
         m["Neto/día"] = "Líquido/dia"
@@ -8402,6 +8448,7 @@ object AppI18nData {
         m["Nombre del Equipo"] = "Nome do Equipamento"
         m["Nombre del Rack"] = "Nome do Rack"
         m["Nombre descriptivo"] = "Nome descritivo"
+        m["Nombre en app/web"] = "Nome no app/web"
         m["Nombre visible"] = "Nome visível"
         m["Nombre..."] = "Nome..."
         m["Normal"] = "Normal"
@@ -8471,6 +8518,7 @@ object AppI18nData {
         m["Pools enviadas a %1\$d ASICs"] = "Pools enviadas para %1\$d ASICs"
         m["Por Configurar"] = "A Configurar"
         m["Por agregar (%1\$d)"] = "Para adicionar (%1\$d)"
+        m["Por configurar (%1\$d)"] = "A configurar (%1\$d)"
         m["Por placa promedio: %1\$s %2\$s"] = "Média por placa: %1\$s %2\$s"
         m["Porcentaje del tiempo que el minero estuvo trabajando sin cortes ni caídas en este rango."] = "Porcentagem do tempo em que o minerador trabalhou sem cortes nem quedas neste intervalo."
         m["Potencia Eléctrica y Eficiencia"] = "Potência Elétrica e Eficiência"
@@ -8541,14 +8589,14 @@ object AppI18nData {
         m["Reiniciar granja"] = "Reiniciar fazenda"
         m["Reinicio automático de equipos caídos o sin hashrate"] = "Reinicialização automática de equipamentos caídos ou sem hashrate"
         m["Reinicio por Hashrate en 0"] = "Reinicialização por Hashrate em 0"
+    }
+    private fun fillPt_2(m: HashMap<String, String>) {
         m["Reintentar"] = "Tentar novamente"
         m["Relación entre vatios consumidos y potencia de minado en este instante."] = "Relação entre watts consumidos e potência de mineração neste instante."
         m["Renombrado"] = "Renomeado"
         m["Repite la nueva contraseña"] = "Repita a nova senha"
         m["Repite nueva clave"] = "Repita a nova senha"
         m["Repositorio e instalación masiva remota"] = "Repositório e instalação em massa remota"
-    }
-    private fun fillPt_2(m: HashMap<String, String>) {
         m["Reposo"] = "Suspenso"
         m["Requiere el Agente encendido en tu red local"] = "Requer o Agente ligado na sua rede local"
         m["Respaldo activo"] = "Backup ativo"
@@ -8801,6 +8849,7 @@ object AppI18nData {
         m["Worker 2"] = "Worker 2"
         m["Worker 3"] = "Worker 3"
         m["Ya Añadidos"] = "Já Adicionados"
+        m["Ya añadidos (%1\$d)"] = "Já adicionados (%1\$d)"
         m["Ya tienes la última versión (v%1\$s)"] = "Você já tem a versão mais recente (v%1\$s)"
         m["clave"] = "senha"
         m["cliente_vip"] = "cliente_vip"
@@ -8906,7 +8955,7 @@ object AppI18nData {
     }
 
     private fun buildFr(): Map<String, String> {
-        val m = HashMap<String, String>(1286)
+        val m = HashMap<String, String>(1293)
         fillFr_0(m)
         fillFr_1(m)
         fillFr_2(m)
@@ -9023,6 +9072,7 @@ object AppI18nData {
         m["ASICs BD: %1\$d"] = "ASICs BDD : %1\$d"
         m["ASICs Detectados"] = "ASICs détectés"
         m["ASICs del Cliente Hosting"] = "ASICs du client hébergé"
+        m["ASICs detectados (%1\$d)"] = "ASICs détectés (%1\$d)"
         m["ASICs para Enlace Público"] = "ASICs pour le lien public"
         m["ATENCIÓN: Se restablecerán de fábrica los %1\$d ASICs de '%2\$s'. Esta acción borra pools y claves locales."] = "ATTENTION : Les %1\$d ASICs de « %2\$s » seront réinitialisés aux paramètres d'usine. Cette action efface les pools et mots de passe locaux."
         m["AUTENTICACIÓN 2FA (TOTP)"] = "AUTHENTIFICATION 2FA (TOTP)"
@@ -9068,6 +9118,7 @@ object AppI18nData {
         m["Ahora no"] = "Pas maintenant"
         m["Ahorras \$%1\$s · Total \$%2\$s"] = "Économisez \$%1\$s · Total \$%2\$s"
         m["Aire de Entrada (Ambiente)"] = "Air d'entrée (Ambiant)"
+        m["Ajustar Saldo / Bonus:"] = "Ajuster Solde / Bonus :"
         m["Ajustar Saldo USDT / Bonus:"] = "Ajuster le solde USDT / Bonus :"
         m["Ajustes %1\$s"] = "Paramètres %1\$s"
         m["Ajustes marca"] = "Paramètres marque"
@@ -9361,10 +9412,10 @@ object AppI18nData {
         m["Entrada/Amb"] = "Entrée/Amb"
         m["Entrada/Amb °C"] = "Entrée/Amb °C"
         m["Entrar al Panel"] = "Accéder au panneau"
-        m["Entrar al Router"] = "Accéder au routeur"
-        m["Entrar en Modo Soporte"] = "Entrer en Mode Support"
     }
     private fun fillFr_1(m: HashMap<String, String>) {
+        m["Entrar al Router"] = "Accéder au routeur"
+        m["Entrar en Modo Soporte"] = "Entrer en Mode Support"
         m["Enviando orden DHCP al minero..."] = "Envoi de l'ordre DHCP au mineur..."
         m["Enviando prueba..."] = "Envoi du test..."
         m["Enviando señal radar al agente LAN..."] = "Envoi du signal radar à l'agent LAN..."
@@ -9618,6 +9669,7 @@ object AppI18nData {
         m["Modo soporte finalizado"] = "Mode support terminé"
         m["Monitor de ASICs y Granjas"] = "Moniteur d'ASICs et de Fermes"
         m["Monitoreando flota ASIC 24/7..."] = "Surveillance de la flotte ASIC 24/7..."
+        m["Monto"] = "Montant"
         m["Monto USDT"] = "Montant USDT"
         m["Mostrando los últimos registros guardados. Revisa energía o cable Ethernet."] = "Affichage des derniers relevés enregistrés. Vérifiez l'alimentation ou le câble Ethernet."
         m["Mostrar resumen (18 de %1\$d) ▴"] = "Afficher le résumé (18 sur %1\$d) ▴"
@@ -9637,6 +9689,7 @@ object AppI18nData {
         m["NIVEL ACTUAL"] = "NIVEAU ACTUEL"
         m["NIVEL BASE"] = "NIVEAU DE BASE"
         m["NIVELES Y CAPACIDAD DE FLOTA"] = "NIVEAUX ET CAPACITÉ DE FLOTTE"
+        m["NOMBRE"] = "NOM"
         m["NOMBRE DEL EQUIPO"] = "NOM D'HÔTE"
         m["NOTIFICACIONES TELEGRAM"] = "NOTIFICATIONS TELEGRAM"
         m["Neto/día"] = "Net/jour"
@@ -9670,6 +9723,7 @@ object AppI18nData {
         m["Nombre del Equipo"] = "Nom d'hôte"
         m["Nombre del Rack"] = "Nom du Rack"
         m["Nombre descriptivo"] = "Nom descriptif"
+        m["Nombre en app/web"] = "Nom app/web"
         m["Nombre visible"] = "Nom affiché"
         m["Nombre..."] = "Nom..."
         m["Normal"] = "Normal"
@@ -9739,6 +9793,7 @@ object AppI18nData {
         m["Pools enviadas a %1\$d ASICs"] = "Pools envoyés à %1\$d ASICs"
         m["Por Configurar"] = "À Configurer"
         m["Por agregar (%1\$d)"] = "À ajouter (%1\$d)"
+        m["Por configurar (%1\$d)"] = "À configurer (%1\$d)"
         m["Por placa promedio: %1\$s %2\$s"] = "Moyenne par carte : %1\$s %2\$s"
         m["Porcentaje del tiempo que el minero estuvo trabajando sin cortes ni caídas en este rango."] = "Pourcentage du temps pendant lequel le mineur a fonctionné sans coupure ni arrêt sur cette plage."
         m["Potencia Eléctrica y Eficiencia"] = "Puissance Électrique et Efficacité"
@@ -9809,14 +9864,14 @@ object AppI18nData {
         m["Reiniciar granja"] = "Redémarrer la ferme"
         m["Reinicio automático de equipos caídos o sin hashrate"] = "Redémarrage automatique des équipements hors ligne ou sans hashrate"
         m["Reinicio por Hashrate en 0"] = "Redémarrage si Hashrate à 0"
+    }
+    private fun fillFr_2(m: HashMap<String, String>) {
         m["Reintentar"] = "Réessayer"
         m["Relación entre vatios consumidos y potencia de minado en este instante."] = "Rapport entre les watts consommés et la puissance de minage à cet instant."
         m["Renombrado"] = "Renommé"
         m["Repite la nueva contraseña"] = "Répétez le nouveau mot de passe"
         m["Repite nueva clave"] = "Répétez le mot de passe"
         m["Repositorio e instalación masiva remota"] = "Dépôt et installation de masse à distance"
-    }
-    private fun fillFr_2(m: HashMap<String, String>) {
         m["Reposo"] = "Veille"
         m["Requiere el Agente encendido en tu red local"] = "Nécessite l'Agent actif sur votre réseau local"
         m["Respaldo activo"] = "Secours actif"
@@ -10069,6 +10124,7 @@ object AppI18nData {
         m["Worker 2"] = "Worker 2"
         m["Worker 3"] = "Worker 3"
         m["Ya Añadidos"] = "Déjà Ajoutés"
+        m["Ya añadidos (%1\$d)"] = "Déjà ajoutés (%1\$d)"
         m["Ya tienes la última versión (v%1\$s)"] = "Vous avez déjà la dernière version (v%1\$s)"
         m["clave"] = "mot de passe"
         m["cliente_vip"] = "client_vip"
@@ -10174,7 +10230,7 @@ object AppI18nData {
     }
 
     private fun buildDe(): Map<String, String> {
-        val m = HashMap<String, String>(1286)
+        val m = HashMap<String, String>(1293)
         fillDe_0(m)
         fillDe_1(m)
         fillDe_2(m)
@@ -10291,6 +10347,7 @@ object AppI18nData {
         m["ASICs BD: %1\$d"] = "DB-ASICs: %1\$d"
         m["ASICs Detectados"] = "Erkannte ASICs"
         m["ASICs del Cliente Hosting"] = "ASICs des Hosting-Kunden"
+        m["ASICs detectados (%1\$d)"] = "Erkannte ASICs (%1\$d)"
         m["ASICs para Enlace Público"] = "ASICs für öffentlichen Link"
         m["ATENCIÓN: Se restablecerán de fábrica los %1\$d ASICs de '%2\$s'. Esta acción borra pools y claves locales."] = "ACHTUNG: Die %1\$d ASICs von ‚%2\$s‘ werden auf Werkseinstellungen zurückgesetzt. Dadurch werden Pools und lokale Passwörter gelöscht."
         m["AUTENTICACIÓN 2FA (TOTP)"] = "2FA-AUTHENTIFIZIERUNG (TOTP)"
@@ -10336,6 +10393,7 @@ object AppI18nData {
         m["Ahora no"] = "Jetzt nicht"
         m["Ahorras \$%1\$s · Total \$%2\$s"] = "Du sparst \$%1\$s · Gesamt \$%2\$s"
         m["Aire de Entrada (Ambiente)"] = "Einlassluft (Umgebung)"
+        m["Ajustar Saldo / Bonus:"] = "Guthaben / Bonus anpassen:"
         m["Ajustar Saldo USDT / Bonus:"] = "USDT-Guthaben / Bonus anpassen:"
         m["Ajustes %1\$s"] = "%1\$s-Einstellungen"
         m["Ajustes marca"] = "Hersteller-Einst."
@@ -10629,10 +10687,10 @@ object AppI18nData {
         m["Entrada/Amb"] = "Einlass/Umg."
         m["Entrada/Amb °C"] = "Einlass/Umg. °C"
         m["Entrar al Panel"] = "Zum Dashboard"
-        m["Entrar al Router"] = "Router öffnen"
-        m["Entrar en Modo Soporte"] = "Support-Modus starten"
     }
     private fun fillDe_1(m: HashMap<String, String>) {
+        m["Entrar al Router"] = "Router öffnen"
+        m["Entrar en Modo Soporte"] = "Support-Modus starten"
         m["Enviando orden DHCP al minero..."] = "Sende DHCP-Befehl an Miner..."
         m["Enviando prueba..."] = "Sende Test..."
         m["Enviando señal radar al agente LAN..."] = "Sende Scan-Signal an LAN-Agent..."
@@ -10886,6 +10944,7 @@ object AppI18nData {
         m["Modo soporte finalizado"] = "Support-Modus beendet"
         m["Monitor de ASICs y Granjas"] = "ASIC- & Farm-Monitor"
         m["Monitoreando flota ASIC 24/7..."] = "Überwache ASIC-Flotte 24/7..."
+        m["Monto"] = "Betrag"
         m["Monto USDT"] = "USDT-Betrag"
         m["Mostrando los últimos registros guardados. Revisa energía o cable Ethernet."] = "Zeigt die zuletzt gespeicherten Daten. Prüfe Stromversorgung oder Ethernet-Kabel."
         m["Mostrar resumen (18 de %1\$d) ▴"] = "Zusammenfassung anzeigen (18 von %1\$d) ▴"
@@ -10905,6 +10964,7 @@ object AppI18nData {
         m["NIVEL ACTUAL"] = "AKTUELLE STUFE"
         m["NIVEL BASE"] = "BASIS-STUFE"
         m["NIVELES Y CAPACIDAD DE FLOTA"] = "STUFEN & FLOTTENKAPAZITÄT"
+        m["NOMBRE"] = "NAME"
         m["NOMBRE DEL EQUIPO"] = "HOSTNAME"
         m["NOTIFICACIONES TELEGRAM"] = "TELEGRAM-BENACHRICHTIGUNGEN"
         m["Neto/día"] = "Netto/Tag"
@@ -10938,6 +10998,7 @@ object AppI18nData {
         m["Nombre del Equipo"] = "Hostname"
         m["Nombre del Rack"] = "Rack-Name"
         m["Nombre descriptivo"] = "Anzeigename"
+        m["Nombre en app/web"] = "Name App/Web"
         m["Nombre visible"] = "Sichtbarer Name"
         m["Nombre..."] = "Name..."
         m["Normal"] = "Normal"
@@ -11007,6 +11068,7 @@ object AppI18nData {
         m["Pools enviadas a %1\$d ASICs"] = "Pools an %1\$d ASICs gesendet"
         m["Por Configurar"] = "Noch einzurichten"
         m["Por agregar (%1\$d)"] = "Hinzuzufügen (%1\$d)"
+        m["Por configurar (%1\$d)"] = "Konfigurieren (%1\$d)"
         m["Por placa promedio: %1\$s %2\$s"] = "Pro Hashboard im Schnitt: %1\$s %2\$s"
         m["Porcentaje del tiempo que el minero estuvo trabajando sin cortes ni caídas en este rango."] = "Prozentsatz der Zeit, in der der Miner in diesem Bereich ohne Unterbrechungen oder Ausfälle lief."
         m["Potencia Eléctrica y Eficiencia"] = "Elektrische Leistung & Effizienz"
@@ -11077,14 +11139,14 @@ object AppI18nData {
         m["Reiniciar granja"] = "Farm neu starten"
         m["Reinicio automático de equipos caídos o sin hashrate"] = "Automatischer Neustart ausgefallener Geräte oder bei 0 Hashrate"
         m["Reinicio por Hashrate en 0"] = "Neustart bei 0 Hashrate"
+    }
+    private fun fillDe_2(m: HashMap<String, String>) {
         m["Reintentar"] = "Erneut versuchen"
         m["Relación entre vatios consumidos y potencia de minado en este instante."] = "Verhältnis zwischen verbrauchten Watt und aktueller Mining-Leistung."
         m["Renombrado"] = "Umbenannt"
         m["Repite la nueva contraseña"] = "Neues Passwort wiederholen"
         m["Repite nueva clave"] = "Neues Passwort wiederholen"
         m["Repositorio e instalación masiva remota"] = "Repository & Remote-Masseninstallation"
-    }
-    private fun fillDe_2(m: HashMap<String, String>) {
         m["Reposo"] = "Ruhe"
         m["Requiere el Agente encendido en tu red local"] = "Erfordert einen aktiven Agenten in deinem lokalen Netzwerk"
         m["Respaldo activo"] = "Aktives Backup"
@@ -11337,6 +11399,7 @@ object AppI18nData {
         m["Worker 2"] = "Worker 2"
         m["Worker 3"] = "Worker 3"
         m["Ya Añadidos"] = "Bereits hinzugefügt"
+        m["Ya añadidos (%1\$d)"] = "Hinzugefügt (%1\$d)"
         m["Ya tienes la última versión (v%1\$s)"] = "Du hast bereits die neueste Version (v%1\$s)"
         m["clave"] = "Passwort"
         m["cliente_vip"] = "vip_kunde"
@@ -11442,7 +11505,7 @@ object AppI18nData {
     }
 
     private fun buildId(): Map<String, String> {
-        val m = HashMap<String, String>(1286)
+        val m = HashMap<String, String>(1293)
         fillId_0(m)
         fillId_1(m)
         fillId_2(m)
@@ -11559,6 +11622,7 @@ object AppI18nData {
         m["ASICs BD: %1\$d"] = "ASIC DB: %1\$d"
         m["ASICs Detectados"] = "ASIC Terdeteksi"
         m["ASICs del Cliente Hosting"] = "ASIC Klien Hosting"
+        m["ASICs detectados (%1\$d)"] = "ASIC terdeteksi (%1\$d)"
         m["ASICs para Enlace Público"] = "ASIC untuk Tautan Publik"
         m["ATENCIÓN: Se restablecerán de fábrica los %1\$d ASICs de '%2\$s'. Esta acción borra pools y claves locales."] = "PERHATIAN: %1\$d ASIC di '%2\$s' akan direset pabrik. Tindakan ini menghapus pool dan kata sandi lokal."
         m["AUTENTICACIÓN 2FA (TOTP)"] = "AUTENTIKASI 2FA (TOTP)"
@@ -11604,6 +11668,7 @@ object AppI18nData {
         m["Ahora no"] = "Nanti saja"
         m["Ahorras \$%1\$s · Total \$%2\$s"] = "Hemat \$%1\$s · Total \$%2\$s"
         m["Aire de Entrada (Ambiente)"] = "Udara Masuk (Sekitar)"
+        m["Ajustar Saldo / Bonus:"] = "Atur Saldo / Bonus:"
         m["Ajustar Saldo USDT / Bonus:"] = "Sesuaikan Saldo USDT / Bonus:"
         m["Ajustes %1\$s"] = "Setelan %1\$s"
         m["Ajustes marca"] = "Setelan merek"
@@ -11897,10 +11962,10 @@ object AppI18nData {
         m["Entrada/Amb"] = "Masuk/Udara"
         m["Entrada/Amb °C"] = "Masuk/Udara °C"
         m["Entrar al Panel"] = "Masuk ke Panel"
-        m["Entrar al Router"] = "Masuk ke Router"
-        m["Entrar en Modo Soporte"] = "Masuk Mode Dukungan"
     }
     private fun fillId_1(m: HashMap<String, String>) {
+        m["Entrar al Router"] = "Masuk ke Router"
+        m["Entrar en Modo Soporte"] = "Masuk Mode Dukungan"
         m["Enviando orden DHCP al minero..."] = "Mengirim perintah DHCP ke miner..."
         m["Enviando prueba..."] = "Mengirim uji coba..."
         m["Enviando señal radar al agente LAN..."] = "Mengirim sinyal radar ke agen LAN..."
@@ -12154,6 +12219,7 @@ object AppI18nData {
         m["Modo soporte finalizado"] = "Mode dukungan berakhir"
         m["Monitor de ASICs y Granjas"] = "Pemantau ASIC & Farm"
         m["Monitoreando flota ASIC 24/7..."] = "Memantau armada ASIC 24/7..."
+        m["Monto"] = "Jumlah"
         m["Monto USDT"] = "Jumlah USDT"
         m["Mostrando los últimos registros guardados. Revisa energía o cable Ethernet."] = "Menampilkan catatan tersimpan terakhir. Periksa daya listrik atau kabel Ethernet."
         m["Mostrar resumen (18 de %1\$d) ▴"] = "Tampilkan ringkasan (18 dari %1\$d) ▴"
@@ -12173,6 +12239,7 @@ object AppI18nData {
         m["NIVEL ACTUAL"] = "TINGKAT SAAT INI"
         m["NIVEL BASE"] = "TINGKAT DASAR"
         m["NIVELES Y CAPACIDAD DE FLOTA"] = "TINGKAT & KAPASITAS ARMADA"
+        m["NOMBRE"] = "NAMA"
         m["NOMBRE DEL EQUIPO"] = "NAMA UNIT"
         m["NOTIFICACIONES TELEGRAM"] = "NOTIFIKASI TELEGRAM"
         m["Neto/día"] = "Bersih/hari"
@@ -12206,6 +12273,7 @@ object AppI18nData {
         m["Nombre del Equipo"] = "Nama Unit"
         m["Nombre del Rack"] = "Nama Rack"
         m["Nombre descriptivo"] = "Nama deskriptif"
+        m["Nombre en app/web"] = "Nama di app/web"
         m["Nombre visible"] = "Nama tampilan"
         m["Nombre..."] = "Nama..."
         m["Normal"] = "Normal"
@@ -12275,6 +12343,7 @@ object AppI18nData {
         m["Pools enviadas a %1\$d ASICs"] = "Pool dikirim ke %1\$d ASIC"
         m["Por Configurar"] = "Belum Diatur"
         m["Por agregar (%1\$d)"] = "Akan ditambah (%1\$d)"
+        m["Por configurar (%1\$d)"] = "Perlu diatur (%1\$d)"
         m["Por placa promedio: %1\$s %2\$s"] = "Rata-rata per board: %1\$s %2\$s"
         m["Porcentaje del tiempo que el minero estuvo trabajando sin cortes ni caídas en este rango."] = "Persentase waktu miner bekerja tanpa henti atau gangguan dalam rentang ini."
         m["Potencia Eléctrica y Eficiencia"] = "Daya Listrik & Efisiensi"
@@ -12345,14 +12414,14 @@ object AppI18nData {
         m["Reiniciar granja"] = "Restart farm"
         m["Reinicio automático de equipos caídos o sin hashrate"] = "Restart otomatis unit yang down atau tanpa hashrate"
         m["Reinicio por Hashrate en 0"] = "Restart saat Hashrate 0"
+    }
+    private fun fillId_2(m: HashMap<String, String>) {
         m["Reintentar"] = "Coba lagi"
         m["Relación entre vatios consumidos y potencia de minado en este instante."] = "Rasio antara watt yang dikonsumsi dan daya mining saat ini."
         m["Renombrado"] = "Nama diubah"
         m["Repite la nueva contraseña"] = "Ulangi kata sandi baru"
         m["Repite nueva clave"] = "Ulangi kata sandi baru"
         m["Repositorio e instalación masiva remota"] = "Repositori & instalasi massal jarak jauh"
-    }
-    private fun fillId_2(m: HashMap<String, String>) {
         m["Reposo"] = "Sleep"
         m["Requiere el Agente encendido en tu red local"] = "Memerlukan Agen menyala di jaringan lokal Anda"
         m["Respaldo activo"] = "Cadangan aktif"
@@ -12605,6 +12674,7 @@ object AppI18nData {
         m["Worker 2"] = "Worker 2"
         m["Worker 3"] = "Worker 3"
         m["Ya Añadidos"] = "Sudah Ditambahkan"
+        m["Ya añadidos (%1\$d)"] = "Sudah ada (%1\$d)"
         m["Ya tienes la última versión (v%1\$s)"] = "Anda sudah memakai versi terbaru (v%1\$s)"
         m["clave"] = "kata sandi"
         m["cliente_vip"] = "klien_vip"
@@ -12710,7 +12780,7 @@ object AppI18nData {
     }
 
     private fun buildMs(): Map<String, String> {
-        val m = HashMap<String, String>(1286)
+        val m = HashMap<String, String>(1293)
         fillMs_0(m)
         fillMs_1(m)
         fillMs_2(m)
@@ -12827,6 +12897,7 @@ object AppI18nData {
         m["ASICs BD: %1\$d"] = "ASIC DB: %1\$d"
         m["ASICs Detectados"] = "ASIC Dikesan"
         m["ASICs del Cliente Hosting"] = "ASIC Pelanggan Hosting"
+        m["ASICs detectados (%1\$d)"] = "ASIC dikesan (%1\$d)"
         m["ASICs para Enlace Público"] = "ASIC untuk Pautan Awam"
         m["ATENCIÓN: Se restablecerán de fábrica los %1\$d ASICs de '%2\$s'. Esta acción borra pools y claves locales."] = "PERHATIAN: %1\$d ASIC dalam '%2\$s' akan ditetapkan semula ke kilang. Tindakan ini memadamkan pool dan kata laluan tempatan."
         m["AUTENTICACIÓN 2FA (TOTP)"] = "PENGESAHAN 2FA (TOTP)"
@@ -12872,6 +12943,7 @@ object AppI18nData {
         m["Ahora no"] = "Bukan sekarang"
         m["Ahorras \$%1\$s · Total \$%2\$s"] = "Anda jimat \$%1\$s · Jumlah \$%2\$s"
         m["Aire de Entrada (Ambiente)"] = "Udara Masuk (Ambien)"
+        m["Ajustar Saldo / Bonus:"] = "Laras Baki / Bonus:"
         m["Ajustar Saldo USDT / Bonus:"] = "Laras Baki USDT / Bonus:"
         m["Ajustes %1\$s"] = "Tetapan %1\$s"
         m["Ajustes marca"] = "Tetapan jenama"
@@ -13165,10 +13237,10 @@ object AppI18nData {
         m["Entrada/Amb"] = "Masuk/Amb"
         m["Entrada/Amb °C"] = "Masuk/Amb °C"
         m["Entrar al Panel"] = "Masuk ke Panel"
-        m["Entrar al Router"] = "Masuk ke Router"
-        m["Entrar en Modo Soporte"] = "Masuk Mod Sokongan"
     }
     private fun fillMs_1(m: HashMap<String, String>) {
+        m["Entrar al Router"] = "Masuk ke Router"
+        m["Entrar en Modo Soporte"] = "Masuk Mod Sokongan"
         m["Enviando orden DHCP al minero..."] = "Menghantar arahan DHCP ke pelombong..."
         m["Enviando prueba..."] = "Menghantar ujian..."
         m["Enviando señal radar al agente LAN..."] = "Menghantar isyarat radar ke ejen LAN..."
@@ -13422,6 +13494,7 @@ object AppI18nData {
         m["Modo soporte finalizado"] = "Mod sokongan tamat"
         m["Monitor de ASICs y Granjas"] = "Pemantau ASIC & Ladang"
         m["Monitoreando flota ASIC 24/7..."] = "Memantau armada ASIC 24/7..."
+        m["Monto"] = "Amaun"
         m["Monto USDT"] = "Jumlah USDT"
         m["Mostrando los últimos registros guardados. Revisa energía o cable Ethernet."] = "Menunjukkan rekod simpanan terakhir. Semak bekalan elektrik atau kabel Ethernet."
         m["Mostrar resumen (18 de %1\$d) ▴"] = "Papar ringkasan (18 drpd %1\$d) ▴"
@@ -13441,6 +13514,7 @@ object AppI18nData {
         m["NIVEL ACTUAL"] = "TAHAP SEMASA"
         m["NIVEL BASE"] = "TAHAP ASAS"
         m["NIVELES Y CAPACIDAD DE FLOTA"] = "TAHAP & KAPASITI ARMADA"
+        m["NOMBRE"] = "NAMA"
         m["NOMBRE DEL EQUIPO"] = "NAMA PERANTI"
         m["NOTIFICACIONES TELEGRAM"] = "PEMBERITAHUAN TELEGRAM"
         m["Neto/día"] = "Bersih/hari"
@@ -13474,6 +13548,7 @@ object AppI18nData {
         m["Nombre del Equipo"] = "Nama Peranti"
         m["Nombre del Rack"] = "Nama Rak"
         m["Nombre descriptivo"] = "Nama deskriptif"
+        m["Nombre en app/web"] = "Nama di app/web"
         m["Nombre visible"] = "Nama paparan"
         m["Nombre..."] = "Nama..."
         m["Normal"] = "Normal"
@@ -13543,6 +13618,7 @@ object AppI18nData {
         m["Pools enviadas a %1\$d ASICs"] = "Pool dihantar ke %1\$d ASIC"
         m["Por Configurar"] = "Untuk Dikonfigurasi"
         m["Por agregar (%1\$d)"] = "Untuk ditambah (%1\$d)"
+        m["Por configurar (%1\$d)"] = "Untuk tetapan (%1\$d)"
         m["Por placa promedio: %1\$s %2\$s"] = "Purata per papan: %1\$s %2\$s"
         m["Porcentaje del tiempo que el minero estuvo trabajando sin cortes ni caídas en este rango."] = "Peratusan masa pelombong beroperasi tanpa putus atau jatuh dalam julat ini."
         m["Potencia Eléctrica y Eficiencia"] = "Kuasa Elektrik & Kecekapan"
@@ -13613,14 +13689,14 @@ object AppI18nData {
         m["Reiniciar granja"] = "Mula semula ladang"
         m["Reinicio automático de equipos caídos o sin hashrate"] = "Mula semula automatik bagi peranti jatuh atau tiada hashrate"
         m["Reinicio por Hashrate en 0"] = "Mula Semula apabila Hashrate 0"
+    }
+    private fun fillMs_2(m: HashMap<String, String>) {
         m["Reintentar"] = "Cuba lagi"
         m["Relación entre vatios consumidos y potencia de minado en este instante."] = "Nisbah antara watt digunakan dan kuasa perlombongan pada saat ini."
         m["Renombrado"] = "Dinamakan semula"
         m["Repite la nueva contraseña"] = "Ulang kata laluan baharu"
         m["Repite nueva clave"] = "Ulang kata laluan baharu"
         m["Repositorio e instalación masiva remota"] = "Repositori & pemasangan pukal jarak jauh"
-    }
-    private fun fillMs_2(m: HashMap<String, String>) {
         m["Reposo"] = "Tidur"
         m["Requiere el Agente encendido en tu red local"] = "Memerlukan Ejen hidup dalam rangkaian tempatan anda"
         m["Respaldo activo"] = "Sandaran aktif"
@@ -13873,6 +13949,7 @@ object AppI18nData {
         m["Worker 2"] = "Worker 2"
         m["Worker 3"] = "Worker 3"
         m["Ya Añadidos"] = "Sudah Ditambah"
+        m["Ya añadidos (%1\$d)"] = "Sudah ditambah (%1\$d)"
         m["Ya tienes la última versión (v%1\$s)"] = "Anda sudah mempunyai versi terkini (v%1\$s)"
         m["clave"] = "kata laluan"
         m["cliente_vip"] = "pelanggan_vip"
@@ -13978,7 +14055,7 @@ object AppI18nData {
     }
 
     private fun buildTr(): Map<String, String> {
-        val m = HashMap<String, String>(1286)
+        val m = HashMap<String, String>(1293)
         fillTr_0(m)
         fillTr_1(m)
         fillTr_2(m)
@@ -14095,6 +14172,7 @@ object AppI18nData {
         m["ASICs BD: %1\$d"] = "VT ASIC: %1\$d"
         m["ASICs Detectados"] = "Algılanan ASIC'ler"
         m["ASICs del Cliente Hosting"] = "Hosting Müşterisinin ASIC'leri"
+        m["ASICs detectados (%1\$d)"] = "Bulunan ASIC (%1\$d)"
         m["ASICs para Enlace Público"] = "Herkese Açık Bağlantı ASIC'leri"
         m["ATENCIÓN: Se restablecerán de fábrica los %1\$d ASICs de '%2\$s'. Esta acción borra pools y claves locales."] = "DİKKAT: '%2\$s' tesisindeki %1\$d ASIC fabrika ayarlarına sıfırlanacak. Bu işlem yerel havuzları ve şifreleri siler."
         m["AUTENTICACIÓN 2FA (TOTP)"] = "2FA DOĞRULAMA (TOTP)"
@@ -14140,6 +14218,7 @@ object AppI18nData {
         m["Ahora no"] = "Şimdi değil"
         m["Ahorras \$%1\$s · Total \$%2\$s"] = "\$%1\$s tasarruf · Toplam \$%2\$s"
         m["Aire de Entrada (Ambiente)"] = "Giriş Havası (Ortam)"
+        m["Ajustar Saldo / Bonus:"] = "Bakiye / Bonus Ayarla:"
         m["Ajustar Saldo USDT / Bonus:"] = "USDT Bakiyesi / Bonus Ayarla:"
         m["Ajustes %1\$s"] = "%1\$s Ayarları"
         m["Ajustes marca"] = "Marka ayarları"
@@ -14433,10 +14512,10 @@ object AppI18nData {
         m["Entrada/Amb"] = "Giriş/Ortam"
         m["Entrada/Amb °C"] = "Giriş/Ortam °C"
         m["Entrar al Panel"] = "Panele Gir"
-        m["Entrar al Router"] = "Router'a Gir"
-        m["Entrar en Modo Soporte"] = "Destek Moduna Gir"
     }
     private fun fillTr_1(m: HashMap<String, String>) {
+        m["Entrar al Router"] = "Router'a Gir"
+        m["Entrar en Modo Soporte"] = "Destek Moduna Gir"
         m["Enviando orden DHCP al minero..."] = "Madenciye DHCP komutu gönderiliyor..."
         m["Enviando prueba..."] = "Test gönderiliyor..."
         m["Enviando señal radar al agente LAN..."] = "LAN ajanına tarama sinyali gönderiliyor..."
@@ -14690,6 +14769,7 @@ object AppI18nData {
         m["Modo soporte finalizado"] = "Destek modu sonlandırıldı"
         m["Monitor de ASICs y Granjas"] = "ASIC ve Çiftlik İzleyici"
         m["Monitoreando flota ASIC 24/7..."] = "ASIC filosu 7/24 izleniyor..."
+        m["Monto"] = "Tutar"
         m["Monto USDT"] = "USDT Tutarı"
         m["Mostrando los últimos registros guardados. Revisa energía o cable Ethernet."] = "Kaydedilen son veriler gösteriliyor. Güç kaynağını veya Ethernet kablosunu kontrol et."
         m["Mostrar resumen (18 de %1\$d) ▴"] = "Özeti göster (18 / %1\$d) ▴"
@@ -14709,6 +14789,7 @@ object AppI18nData {
         m["NIVEL ACTUAL"] = "MEVCUT SEVİYE"
         m["NIVEL BASE"] = "TEMEL SEVİYE"
         m["NIVELES Y CAPACIDAD DE FLOTA"] = "SEVİYELER VE FİLO KAPASİTESİ"
+        m["NOMBRE"] = "AD"
         m["NOMBRE DEL EQUIPO"] = "CİHAZ ADI"
         m["NOTIFICACIONES TELEGRAM"] = "TELEGRAM BİLDİRİMLERİ"
         m["Neto/día"] = "Net/gün"
@@ -14742,6 +14823,7 @@ object AppI18nData {
         m["Nombre del Equipo"] = "Cihaz Adı"
         m["Nombre del Rack"] = "Rack Adı"
         m["Nombre descriptivo"] = "Açıklayıcı ad"
+        m["Nombre en app/web"] = "Uyg./web adı"
         m["Nombre visible"] = "Görünen ad"
         m["Nombre..."] = "Ad..."
         m["Normal"] = "Normal"
@@ -14811,6 +14893,7 @@ object AppI18nData {
         m["Pools enviadas a %1\$d ASICs"] = "Havuzlar %1\$d ASIC'e gönderildi"
         m["Por Configurar"] = "Yapılandırılacak"
         m["Por agregar (%1\$d)"] = "Eklenecek (%1\$d)"
+        m["Por configurar (%1\$d)"] = "Ayarlanacak (%1\$d)"
         m["Por placa promedio: %1\$s %2\$s"] = "Kart başına ortalama: %1\$s %2\$s"
         m["Porcentaje del tiempo que el minero estuvo trabajando sin cortes ni caídas en este rango."] = "Madencinin bu aralıkta kesintisiz ve düşmeden çalıştığı süre yüzdesi."
         m["Potencia Eléctrica y Eficiencia"] = "Elektrik Gücü ve Verimlilik"
@@ -14881,14 +14964,14 @@ object AppI18nData {
         m["Reiniciar granja"] = "Çiftliği yeniden başlat"
         m["Reinicio automático de equipos caídos o sin hashrate"] = "Düşen veya hashrate'i olmayan cihazların otomatik yeniden başlatılması"
         m["Reinicio por Hashrate en 0"] = "0 Hashrate'te Yeniden Başlatma"
+    }
+    private fun fillTr_2(m: HashMap<String, String>) {
         m["Reintentar"] = "Tekrar Dene"
         m["Relación entre vatios consumidos y potencia de minado en este instante."] = "Bu andaki tüketilen watt ile madencilik gücü arasındaki oran."
         m["Renombrado"] = "Yeniden adlandırıldı"
         m["Repite la nueva contraseña"] = "Yeni şifreyi tekrarla"
         m["Repite nueva clave"] = "Yeni şifreyi tekrarla"
         m["Repositorio e instalación masiva remota"] = "Depo ve uzaktan toplu kurulum"
-    }
-    private fun fillTr_2(m: HashMap<String, String>) {
         m["Reposo"] = "Uyku"
         m["Requiere el Agente encendido en tu red local"] = "Yerel ağında Ajanın açık olmasını gerektirir"
         m["Respaldo activo"] = "Yedek aktif"
@@ -15141,6 +15224,7 @@ object AppI18nData {
         m["Worker 2"] = "Worker 2"
         m["Worker 3"] = "Worker 3"
         m["Ya Añadidos"] = "Zaten Eklenenler"
+        m["Ya añadidos (%1\$d)"] = "Eklenen (%1\$d)"
         m["Ya tienes la última versión (v%1\$s)"] = "Zaten en son sürüme sahipsin (v%1\$s)"
         m["clave"] = "şifre"
         m["cliente_vip"] = "vip_musteri"
@@ -15246,7 +15330,7 @@ object AppI18nData {
     }
 
     private fun buildVi(): Map<String, String> {
-        val m = HashMap<String, String>(1286)
+        val m = HashMap<String, String>(1293)
         fillVi_0(m)
         fillVi_1(m)
         fillVi_2(m)
@@ -15363,6 +15447,7 @@ object AppI18nData {
         m["ASICs BD: %1\$d"] = "ASIC DB: %1\$d"
         m["ASICs Detectados"] = "ASIC đã phát hiện"
         m["ASICs del Cliente Hosting"] = "ASIC của Khách Hosting"
+        m["ASICs detectados (%1\$d)"] = "ASIC phát hiện (%1\$d)"
         m["ASICs para Enlace Público"] = "ASIC cho Liên kết Công khai"
         m["ATENCIÓN: Se restablecerán de fábrica los %1\$d ASICs de '%2\$s'. Esta acción borra pools y claves locales."] = "CHÚ Ý: Sẽ khôi phục cài đặt gốc %1\$d ASIC của '%2\$s'. Thao tác này xóa hết pool và mật khẩu cục bộ."
         m["AUTENTICACIÓN 2FA (TOTP)"] = "XÁC THỰC 2FA (TOTP)"
@@ -15408,6 +15493,7 @@ object AppI18nData {
         m["Ahora no"] = "Để sau"
         m["Ahorras \$%1\$s · Total \$%2\$s"] = "Tiết kiệm \$%1\$s · Tổng \$%2\$s"
         m["Aire de Entrada (Ambiente)"] = "Khí vào (Môi trường)"
+        m["Ajustar Saldo / Bonus:"] = "Điều chỉnh Số dư / Thưởng:"
         m["Ajustar Saldo USDT / Bonus:"] = "Điều chỉnh Số dư USDT / Thưởng:"
         m["Ajustes %1\$s"] = "Cài đặt %1\$s"
         m["Ajustes marca"] = "Cài đặt theo hãng"
@@ -15701,10 +15787,10 @@ object AppI18nData {
         m["Entrada/Amb"] = "Vào/M.trường"
         m["Entrada/Amb °C"] = "Vào/MT °C"
         m["Entrar al Panel"] = "Vào Bảng điều khiển"
-        m["Entrar al Router"] = "Vào Router"
-        m["Entrar en Modo Soporte"] = "Vào Chế độ Hỗ trợ"
     }
     private fun fillVi_1(m: HashMap<String, String>) {
+        m["Entrar al Router"] = "Vào Router"
+        m["Entrar en Modo Soporte"] = "Vào Chế độ Hỗ trợ"
         m["Enviando orden DHCP al minero..."] = "Đang gửi lệnh DHCP tới máy đào..."
         m["Enviando prueba..."] = "Đang gửi thử..."
         m["Enviando señal radar al agente LAN..."] = "Đang gửi tín hiệu quét tới Agent LAN..."
@@ -15958,6 +16044,7 @@ object AppI18nData {
         m["Modo soporte finalizado"] = "Đã thoát chế độ hỗ trợ"
         m["Monitor de ASICs y Granjas"] = "Giám sát ASIC & Trang trại"
         m["Monitoreando flota ASIC 24/7..."] = "Đang giám sát đội máy ASIC 24/7..."
+        m["Monto"] = "Số tiền"
         m["Monto USDT"] = "Số tiền USDT"
         m["Mostrando los últimos registros guardados. Revisa energía o cable Ethernet."] = "Đang hiển thị dữ liệu lưu gần nhất. Hãy kiểm tra nguồn điện hoặc dây mạng Ethernet."
         m["Mostrar resumen (18 de %1\$d) ▴"] = "Hiện tóm tắt (18 / %1\$d) ▴"
@@ -15977,6 +16064,7 @@ object AppI18nData {
         m["NIVEL ACTUAL"] = "GÓI HIỆN TẠI"
         m["NIVEL BASE"] = "GÓI CƠ BẢN"
         m["NIVELES Y CAPACIDAD DE FLOTA"] = "CẤP GÓI & SỨC CHỨA ĐỘI MÁY"
+        m["NOMBRE"] = "TÊN"
         m["NOMBRE DEL EQUIPO"] = "TÊN THIẾT BỊ"
         m["NOTIFICACIONES TELEGRAM"] = "THÔNG BÁO TELEGRAM"
         m["Neto/día"] = "Ròng/ngày"
@@ -16010,6 +16098,7 @@ object AppI18nData {
         m["Nombre del Equipo"] = "Tên Thiết bị"
         m["Nombre del Rack"] = "Tên Rack"
         m["Nombre descriptivo"] = "Tên mô tả"
+        m["Nombre en app/web"] = "Tên trên app/web"
         m["Nombre visible"] = "Tên hiển thị"
         m["Nombre..."] = "Tên..."
         m["Normal"] = "Bình thường"
@@ -16079,6 +16168,7 @@ object AppI18nData {
         m["Pools enviadas a %1\$d ASICs"] = "Đã gửi cấu hình Pool tới %1\$d ASIC"
         m["Por Configurar"] = "Chờ cấu hình"
         m["Por agregar (%1\$d)"] = "Chờ thêm (%1\$d)"
+        m["Por configurar (%1\$d)"] = "Chờ cấu hình (%1\$d)"
         m["Por placa promedio: %1\$s %2\$s"] = "Trung bình mỗi bo mạch: %1\$s %2\$s"
         m["Porcentaje del tiempo que el minero estuvo trabajando sin cortes ni caídas en este rango."] = "Tỷ lệ phần trăm thời gian máy đào chạy liên tục không bị gián đoạn trong khoảng này."
         m["Potencia Eléctrica y Eficiencia"] = "Công suất Điện & Hiệu suất"
@@ -16149,14 +16239,14 @@ object AppI18nData {
         m["Reiniciar granja"] = "Khởi động lại trang trại"
         m["Reinicio automático de equipos caídos o sin hashrate"] = "Tự khởi động lại máy bị sập hoặc mất hashrate"
         m["Reinicio por Hashrate en 0"] = "Khởi động lại khi Hashrate bằng 0"
+    }
+    private fun fillVi_2(m: HashMap<String, String>) {
         m["Reintentar"] = "Thử lại"
         m["Relación entre vatios consumidos y potencia de minado en este instante."] = "Tỷ lệ giữa công suất điện tiêu thụ và tốc độ đào tại thời điểm này."
         m["Renombrado"] = "Đã đổi tên"
         m["Repite la nueva contraseña"] = "Nhập lại mật khẩu mới"
         m["Repite nueva clave"] = "Nhập lại mật khẩu mới"
         m["Repositorio e instalación masiva remota"] = "Kho lưu trữ & cài đặt hàng loạt từ xa"
-    }
-    private fun fillVi_2(m: HashMap<String, String>) {
         m["Reposo"] = "Ngủ"
         m["Requiere el Agente encendido en tu red local"] = "Yêu cầu Agent đang bật trong mạng cục bộ"
         m["Respaldo activo"] = "Dự phòng đang chạy"
@@ -16409,6 +16499,7 @@ object AppI18nData {
         m["Worker 2"] = "Worker 2"
         m["Worker 3"] = "Worker 3"
         m["Ya Añadidos"] = "Đã thêm"
+        m["Ya añadidos (%1\$d)"] = "Đã thêm (%1\$d)"
         m["Ya tienes la última versión (v%1\$s)"] = "Bạn đang dùng phiên bản mới nhất (v%1\$s)"
         m["clave"] = "mật khẩu"
         m["cliente_vip"] = "khach_vip"
@@ -16514,7 +16605,7 @@ object AppI18nData {
     }
 
     private fun buildHi(): Map<String, String> {
-        val m = HashMap<String, String>(1286)
+        val m = HashMap<String, String>(1293)
         fillHi_0(m)
         fillHi_1(m)
         fillHi_2(m)
@@ -16631,6 +16722,7 @@ object AppI18nData {
         m["ASICs BD: %1\$d"] = "डेटाबेस ASICs: %1\$d"
         m["ASICs Detectados"] = "मिले ASICs"
         m["ASICs del Cliente Hosting"] = "होस्टिंग क्लाइंट के ASICs"
+        m["ASICs detectados (%1\$d)"] = "मिले ASIC (%1\$d)"
         m["ASICs para Enlace Público"] = "पब्लिक लिंक के लिए ASICs"
         m["ATENCIÓN: Se restablecerán de fábrica los %1\$d ASICs de '%2\$s'. Esta acción borra pools y claves locales."] = "चेतावनी: '%2\$s' के %1\$d ASICs फ़ैक्टरी रीसेट हो जाएंगे। इससे लोकल पूल और पासवर्ड मिट जाएंगे।"
         m["AUTENTICACIÓN 2FA (TOTP)"] = "2FA प्रमाणीकरण (TOTP)"
@@ -16676,6 +16768,7 @@ object AppI18nData {
         m["Ahora no"] = "अभी नहीं"
         m["Ahorras \$%1\$s · Total \$%2\$s"] = "आप \$%1\$s बचाते हैं · कुल \$%2\$s"
         m["Aire de Entrada (Ambiente)"] = "इनटेक हवा (परिवेश)"
+        m["Ajustar Saldo / Bonus:"] = "बैलेंस / बोनस समायोजित करें:"
         m["Ajustar Saldo USDT / Bonus:"] = "USDT बैलेंस / बोनस समायोजित करें:"
         m["Ajustes %1\$s"] = "%1\$s सेटिंग्स"
         m["Ajustes marca"] = "ब्रांड सेटिंग्स"
@@ -16969,10 +17062,10 @@ object AppI18nData {
         m["Entrada/Amb"] = "इनटेक/परिवेश"
         m["Entrada/Amb °C"] = "इनटेक/परिवेश °C"
         m["Entrar al Panel"] = "पैनल में प्रवेश करें"
-        m["Entrar al Router"] = "राउटर में लॉगिन करें"
-        m["Entrar en Modo Soporte"] = "सपोर्ट मोड में जाएं"
     }
     private fun fillHi_1(m: HashMap<String, String>) {
+        m["Entrar al Router"] = "राउटर में लॉगिन करें"
+        m["Entrar en Modo Soporte"] = "सपोर्ट मोड में जाएं"
         m["Enviando orden DHCP al minero..."] = "माइनर को DHCP कमांड भेजा जा रहा है..."
         m["Enviando prueba..."] = "परीक्षण भेजा जा रहा है..."
         m["Enviando señal radar al agente LAN..."] = "LAN एजेंट को स्कैन सिग्नल भेजा जा रहा है..."
@@ -17226,6 +17319,7 @@ object AppI18nData {
         m["Modo soporte finalizado"] = "सपोर्ट मोड समाप्त"
         m["Monitor de ASICs y Granjas"] = "ASIC और फ़ार्म मॉनिटर"
         m["Monitoreando flota ASIC 24/7..."] = "24/7 ASIC फ़्लीट की निगरानी जारी..."
+        m["Monto"] = "राशि"
         m["Monto USDT"] = "USDT राशि"
         m["Mostrando los últimos registros guardados. Revisa energía o cable Ethernet."] = "अंतिम सहेजा गया डेटा दिख रहा है। बिजली या ईथरनेट केबल जांचें।"
         m["Mostrar resumen (18 de %1\$d) ▴"] = "सारांश दिखाएं (%1\$d में से 18) ▴"
@@ -17245,6 +17339,7 @@ object AppI18nData {
         m["NIVEL ACTUAL"] = "वर्तमान स्तर"
         m["NIVEL BASE"] = "बेस टियर"
         m["NIVELES Y CAPACIDAD DE FLOTA"] = "स्तर और फ़्लीट क्षमता"
+        m["NOMBRE"] = "नाम"
         m["NOMBRE DEL EQUIPO"] = "डिवाइस का नाम"
         m["NOTIFICACIONES TELEGRAM"] = "TELEGRAM सूचनाएं"
         m["Neto/día"] = "शुद्ध/दिन"
@@ -17278,6 +17373,7 @@ object AppI18nData {
         m["Nombre del Equipo"] = "डिवाइस का नाम"
         m["Nombre del Rack"] = "रैक का नाम"
         m["Nombre descriptivo"] = "विवरणात्मक नाम"
+        m["Nombre en app/web"] = "ऐप/वेब में नाम"
         m["Nombre visible"] = "प्रदर्शित नाम"
         m["Nombre..."] = "नाम..."
         m["Normal"] = "सामान्य"
@@ -17347,6 +17443,7 @@ object AppI18nData {
         m["Pools enviadas a %1\$d ASICs"] = "%1\$d ASICs पर पूल भेजे गए"
         m["Por Configurar"] = "सेटअप बाकी"
         m["Por agregar (%1\$d)"] = "जोड़ने हेतु (%1\$d)"
+        m["Por configurar (%1\$d)"] = "सेट करें (%1\$d)"
         m["Por placa promedio: %1\$s %2\$s"] = "प्रति बोर्ड औसत: %1\$s %2\$s"
         m["Porcentaje del tiempo que el minero estuvo trabajando sin cortes ni caídas en este rango."] = "इस अवधि में बिना किसी रुकावट के माइनर के काम करने का समय प्रतिशत।"
         m["Potencia Eléctrica y Eficiencia"] = "विद्युत शक्ति और दक्षता"
@@ -17417,14 +17514,14 @@ object AppI18nData {
         m["Reiniciar granja"] = "फ़ार्म रीबूट करें"
         m["Reinicio automático de equipos caídos o sin hashrate"] = "बंद या 0 हैशरेट वाले डिवाइस का ऑटो-रीबूट"
         m["Reinicio por Hashrate en 0"] = "0 हैशरेट पर रीबूट"
+    }
+    private fun fillHi_2(m: HashMap<String, String>) {
         m["Reintentar"] = "पुनः प्रयास करें"
         m["Relación entre vatios consumidos y potencia de minado en este instante."] = "इस समय खपत किए गए वॉट और माइनिंग पावर का अनुपात।"
         m["Renombrado"] = "नाम बदला गया"
         m["Repite la nueva contraseña"] = "नया पासवर्ड दोहराएं"
         m["Repite nueva clave"] = "नया पासवर्ड दोहराएं"
         m["Repositorio e instalación masiva remota"] = "फ़र्मवेयर भंडार और रिमोट बल्क इंस्टॉल"
-    }
-    private fun fillHi_2(m: HashMap<String, String>) {
         m["Reposo"] = "स्लीप"
         m["Requiere el Agente encendido en tu red local"] = "आपके लोकल नेटवर्क पर एजेंट चालू होना आवश्यक है"
         m["Respaldo activo"] = "बैकअप सक्रिय"
@@ -17677,6 +17774,7 @@ object AppI18nData {
         m["Worker 2"] = "Worker 2"
         m["Worker 3"] = "Worker 3"
         m["Ya Añadidos"] = "पहले से जोड़े गए"
+        m["Ya añadidos (%1\$d)"] = "जुड़े हुए (%1\$d)"
         m["Ya tienes la última versión (v%1\$s)"] = "आपके पास पहले से नवीनतम संस्करण (v%1\$s) है"
         m["clave"] = "पासवर्ड"
         m["cliente_vip"] = "vip_client"
@@ -17782,7 +17880,7 @@ object AppI18nData {
     }
 
     private fun buildJa(): Map<String, String> {
-        val m = HashMap<String, String>(1286)
+        val m = HashMap<String, String>(1293)
         fillJa_0(m)
         fillJa_1(m)
         fillJa_2(m)
@@ -17899,6 +17997,7 @@ object AppI18nData {
         m["ASICs BD: %1\$d"] = "DB内のASIC: %1\$d"
         m["ASICs Detectados"] = "検出されたASIC"
         m["ASICs del Cliente Hosting"] = "ホスティングクライアントのASIC"
+        m["ASICs detectados (%1\$d)"] = "検出ASIC (%1\$d)"
         m["ASICs para Enlace Público"] = "公開リンク用のASIC"
         m["ATENCIÓN: Se restablecerán de fábrica los %1\$d ASICs de '%2\$s'. Esta acción borra pools y claves locales."] = "警告: 「%2\$s」の %1\$d 台のASICが工場出荷時にリセットされます。プール設定とローカルパスワードも消去されます。"
         m["AUTENTICACIÓN 2FA (TOTP)"] = "2段階認証 (2FA / TOTP)"
@@ -17944,6 +18043,7 @@ object AppI18nData {
         m["Ahora no"] = "今はしない"
         m["Ahorras \$%1\$s · Total \$%2\$s"] = "\$%1\$s お得 · 合計 \$%2\$s"
         m["Aire de Entrada (Ambiente)"] = "入口エア (外気)"
+        m["Ajustar Saldo / Bonus:"] = "残高 / ボーナス調整:"
         m["Ajustar Saldo USDT / Bonus:"] = "USDT残高 / ボーナスの調整:"
         m["Ajustes %1\$s"] = "%1\$s の設定"
         m["Ajustes marca"] = "メーカー設定"
@@ -18237,10 +18337,10 @@ object AppI18nData {
         m["Entrada/Amb"] = "入口/外気"
         m["Entrada/Amb °C"] = "入口/外気 °C"
         m["Entrar al Panel"] = "パネルにログイン"
-        m["Entrar al Router"] = "ルーターにログイン"
-        m["Entrar en Modo Soporte"] = "サポートモードに入る"
     }
     private fun fillJa_1(m: HashMap<String, String>) {
+        m["Entrar al Router"] = "ルーターにログイン"
+        m["Entrar en Modo Soporte"] = "サポートモードに入る"
         m["Enviando orden DHCP al minero..."] = "マイナーにDHCPコマンドを送信中..."
         m["Enviando prueba..."] = "テスト送信中..."
         m["Enviando señal radar al agente LAN..."] = "LANエージェントにスキャン信号を送信中..."
@@ -18494,6 +18594,7 @@ object AppI18nData {
         m["Modo soporte finalizado"] = "サポートモードを終了しました"
         m["Monitor de ASICs y Granjas"] = "ASIC・ファーム監視"
         m["Monitoreando flota ASIC 24/7..."] = "24時間ASICフリートを監視中..."
+        m["Monto"] = "金額"
         m["Monto USDT"] = "USDT金額"
         m["Mostrando los últimos registros guardados. Revisa energía o cable Ethernet."] = "最後に保存された記録を表示しています。電源やLANケーブルを確認してください。"
         m["Mostrar resumen (18 de %1\$d) ▴"] = "サマリーを表示 (%1\$d件中18件) ▴"
@@ -18513,6 +18614,7 @@ object AppI18nData {
         m["NIVEL ACTUAL"] = "現在のプラン"
         m["NIVEL BASE"] = "ベーシックプラン"
         m["NIVELES Y CAPACIDAD DE FLOTA"] = "プランとフリート上限"
+        m["NOMBRE"] = "名前"
         m["NOMBRE DEL EQUIPO"] = "ホスト名"
         m["NOTIFICACIONES TELEGRAM"] = "Telegram通知"
         m["Neto/día"] = "純利益/日"
@@ -18546,6 +18648,7 @@ object AppI18nData {
         m["Nombre del Equipo"] = "ホスト名"
         m["Nombre del Rack"] = "ラック名"
         m["Nombre descriptivo"] = "表示名"
+        m["Nombre en app/web"] = "アプリ/Web名"
         m["Nombre visible"] = "表示名"
         m["Nombre..."] = "名前..."
         m["Normal"] = "正常"
@@ -18615,6 +18718,7 @@ object AppI18nData {
         m["Pools enviadas a %1\$d ASICs"] = "%1\$d台のASICにプール設定を送信しました"
         m["Por Configurar"] = "未設定"
         m["Por agregar (%1\$d)"] = "追加予定 (%1\$d)"
+        m["Por configurar (%1\$d)"] = "未設定 (%1\$d)"
         m["Por placa promedio: %1\$s %2\$s"] = "ボードあたり平均: %1\$s %2\$s"
         m["Porcentaje del tiempo que el minero estuvo trabajando sin cortes ni caídas en este rango."] = "この期間内にマイナーが停止や切断なく稼働していた時間の割合です。"
         m["Potencia Eléctrica y Eficiencia"] = "消費電力と電力効率"
@@ -18685,14 +18789,14 @@ object AppI18nData {
         m["Reiniciar granja"] = "ファームを再起動"
         m["Reinicio automático de equipos caídos o sin hashrate"] = "停止またはハッシュレート0の機材を自動再起動"
         m["Reinicio por Hashrate en 0"] = "ハッシュレート0時の再起動"
+    }
+    private fun fillJa_2(m: HashMap<String, String>) {
         m["Reintentar"] = "再試行"
         m["Relación entre vatios consumidos y potencia de minado en este instante."] = "現時点での消費電力 (W) とマイニング性能の比率です。"
         m["Renombrado"] = "名前を変更しました"
         m["Repite la nueva contraseña"] = "新しいパスワードを再入力"
         m["Repite nueva clave"] = "新しいパスワードを再入力"
         m["Repositorio e instalación masiva remota"] = "リポジトリおよびリモート一括インストール"
-    }
-    private fun fillJa_2(m: HashMap<String, String>) {
         m["Reposo"] = "スリープ"
         m["Requiere el Agente encendido en tu red local"] = "ローカルネットワーク上でエージェントが稼働している必要があります"
         m["Respaldo activo"] = "バックアップ有効"
@@ -18945,6 +19049,7 @@ object AppI18nData {
         m["Worker 2"] = "ワーカー 2"
         m["Worker 3"] = "ワーカー 3"
         m["Ya Añadidos"] = "追加済み"
+        m["Ya añadidos (%1\$d)"] = "追加済 (%1\$d)"
         m["Ya tienes la última versión (v%1\$s)"] = "すでに最新バージョンです (v%1\$s)"
         m["clave"] = "パスワード"
         m["cliente_vip"] = "vip_client"

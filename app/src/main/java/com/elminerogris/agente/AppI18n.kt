@@ -1,6 +1,9 @@
 package com.elminerogris.agente
 
 import android.content.Context
+import android.content.res.Resources
+import android.os.Build
+import android.os.LocaleList
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.compositionLocalOf
 import java.util.Locale
@@ -46,9 +49,31 @@ object MgI18n {
     var activeLang: MgLang = MgLang.ES
         private set
 
-    fun resolveSystemLang(): MgLang {
-        val sysCode = Locale.getDefault().language.orEmpty().trim().lowercase(Locale.ROOT)
-        return MgLang.fromCode(sysCode)
+    fun resolveSystemLang(context: Context? = null): MgLang {
+        val candidates = buildList {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
+                val sysList = Resources.getSystem().configuration.locales
+                for (i in 0 until sysList.size()) sysList[i]?.let(::add)
+                context?.resources?.configuration?.locales?.let { ctxList ->
+                    for (i in 0 until ctxList.size()) ctxList[i]?.let(::add)
+                }
+                val defList = LocaleList.getDefault()
+                for (i in 0 until defList.size()) defList[i]?.let(::add)
+            } else {
+                @Suppress("DEPRECATION")
+                Resources.getSystem().configuration.locale?.let(::add)
+                @Suppress("DEPRECATION")
+                context?.resources?.configuration?.locale?.let(::add)
+            }
+            add(Locale.getDefault())
+        }
+        for (loc in candidates) {
+            val raw = loc.language.orEmpty().trim().lowercase(Locale.ROOT).substringBefore('-').substringBefore('_')
+            val canon = if (raw == "in") "id" else raw
+            val matched = MgLang.entries.firstOrNull { it.code == canon }
+            if (matched != null) return matched
+        }
+        return MgLang.ES
     }
 
     fun normalizeMode(raw: String?): String {
@@ -59,15 +84,15 @@ object MgI18n {
         return if (MgLang.entries.any { it.code == canon }) canon else "auto"
     }
 
-    fun resolveEffectiveLang(mode: String): MgLang {
+    fun resolveEffectiveLang(mode: String, context: Context? = null): MgLang {
         val norm = normalizeMode(mode)
-        return if (norm == "auto") resolveSystemLang() else MgLang.fromCode(norm)
+        return if (norm == "auto") resolveSystemLang(context) else MgLang.fromCode(norm)
     }
 
     fun syncFromPrefs(context: Context): MgLang {
         val prefs = context.getSharedPreferences(PREF_FILE, Context.MODE_PRIVATE)
         val mode = normalizeMode(prefs.getString(KEY_LANG, "auto"))
-        val lang = resolveEffectiveLang(mode)
+        val lang = resolveEffectiveLang(mode, context)
         activeMode = mode
         activeLang = lang
         return lang
@@ -84,7 +109,7 @@ object MgI18n {
             .edit()
             .putString(KEY_LANG, norm)
             .apply()
-        val lang = resolveEffectiveLang(norm)
+        val lang = resolveEffectiveLang(norm, context)
         activeMode = norm
         activeLang = lang
         return lang

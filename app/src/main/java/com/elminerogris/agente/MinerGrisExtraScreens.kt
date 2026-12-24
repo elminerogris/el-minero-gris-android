@@ -447,7 +447,6 @@ fun SmartScannerModal(
     var scanData by remember { mutableStateOf<ScannerScreenData?>(null) }
     var selectedFarmId by remember { mutableStateOf(initialFarmId) }
     var filterMode by remember { mutableStateOf("all") } // all | pending | added | auth_err
-    var searchQuery by remember { mutableStateOf("") }
 
     val customNombres = remember { mutableStateMapOf<String, String>() }
     val credUsers = remember { mutableStateMapOf<String, String>() }
@@ -597,7 +596,7 @@ fun SmartScannerModal(
             border = androidx.compose.foundation.BorderStroke(1.dp, palette.border)
         ) {
             Column(modifier = Modifier.fillMaxSize()) {
-                // Header estilo Web Pro
+                // Header compacto estilo Web Pro
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -607,8 +606,8 @@ fun SmartScannerModal(
                             )
                         )
                         .border(1.dp, palette.border)
-                        .padding(horizontal = 14.dp, vertical = 12.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                        .padding(horizontal = 12.dp, vertical = 9.dp),
+                    verticalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
@@ -617,24 +616,24 @@ fun SmartScannerModal(
                     ) {
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(9.dp),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
                             modifier = Modifier.weight(1f)
                         ) {
                             Box(
                                 modifier = Modifier
-                                    .size(34.dp)
-                                    .clip(RoundedCornerShape(9.dp))
+                                    .size(30.dp)
+                                    .clip(RoundedCornerShape(8.dp))
                                     .background(palette.cyan.copy(alpha = 0.14f))
-                                    .border(1.dp, palette.cyan.copy(alpha = 0.35f), RoundedCornerShape(9.dp)),
+                                    .border(1.dp, palette.cyan.copy(alpha = 0.35f), RoundedCornerShape(8.dp)),
                                 contentAlignment = Alignment.Center
                             ) {
-                                MgVectorIcon(MgIconType.RADAR, tint = palette.cyan, size = 18.dp)
+                                MgVectorIcon(MgIconType.RADAR, tint = palette.cyan, size = 16.dp)
                             }
                             Column {
                                 Text(
                                     tr("Escáner de ASICs en Red"),
                                     color = palette.textMain,
-                                    fontSize = 15.5.sp,
+                                    fontSize = 14.5.sp,
                                     fontWeight = FontWeight.ExtraBold
                                 )
                                 val activosCnt = scanData?.activosCount ?: 0
@@ -642,7 +641,7 @@ fun SmartScannerModal(
                                 Text(
                                     trf("Capacidad: %1\$d / %2\$d mineros", activosCnt, limiteCnt),
                                     color = palette.green,
-                                    fontSize = 11.sp,
+                                    fontSize = 10.5.sp,
                                     fontWeight = FontWeight.SemiBold,
                                     fontFamily = FontFamily.Monospace
                                 )
@@ -650,14 +649,14 @@ fun SmartScannerModal(
                         }
                         Box(
                             modifier = Modifier
-                                .size(32.dp)
+                                .size(30.dp)
                                 .clip(RoundedCornerShape(8.dp))
                                 .background(palette.well)
                                 .border(1.dp, palette.borderSubtle, RoundedCornerShape(8.dp))
                                 .clickable(onClick = onDismiss),
                             contentAlignment = Alignment.Center
                         ) {
-                            Text("✕", color = palette.textMuted, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+                            Text("✕", color = palette.textMuted, fontSize = 13.5.sp, fontWeight = FontWeight.Bold)
                         }
                     }
 
@@ -665,7 +664,7 @@ fun SmartScannerModal(
                     if (farmChoices.isNotEmpty()) {
                         Row(
                             modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
-                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                            horizontalArrangement = Arrangement.spacedBy(5.dp)
                         ) {
                             FilterPill(tr("Todas las Granjas"), selectedFarmId.isEmpty(), palette, palette.cyan) {
                                 selectedFarmId = ""
@@ -680,7 +679,7 @@ fun SmartScannerModal(
 
                     Row(
                         modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
                         Button(
                             onClick = {
@@ -711,19 +710,19 @@ fun SmartScannerModal(
                                 }
                             },
                             enabled = !scanning,
-                            modifier = Modifier.weight(1f).height(40.dp),
-                            shape = RoundedCornerShape(9.dp),
+                            modifier = Modifier.weight(1f).height(36.dp),
+                            shape = RoundedCornerShape(8.dp),
                             colors = ButtonDefaults.buttonColors(containerColor = palette.blue),
                             contentPadding = PaddingValues(horizontal = 10.dp)
                         ) {
                             if (scanning) {
-                                CircularProgressIndicator(color = Color.White, modifier = Modifier.size(15.dp), strokeWidth = 2.dp)
+                                CircularProgressIndicator(color = Color.White, modifier = Modifier.size(14.dp), strokeWidth = 2.dp)
                                 Spacer(modifier = Modifier.width(6.dp))
-                                Text(tr("Escaneando..."), color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                                Text(tr("Escaneando..."), color = Color.White, fontSize = 11.5.sp, fontWeight = FontWeight.Bold)
                             } else {
-                                MgVectorIcon(MgIconType.RADAR, tint = Color.White, size = 15.dp)
+                                MgVectorIcon(MgIconType.RADAR, tint = Color.White, size = 14.dp)
                                 Spacer(modifier = Modifier.width(6.dp))
-                                Text(tr("Escanear Red Ahora"), color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                                Text(tr("Escanear Red Ahora"), color = Color.White, fontSize = 11.5.sp, fontWeight = FontWeight.Bold)
                             }
                         }
 
@@ -732,102 +731,81 @@ fun SmartScannerModal(
                             Button(
                                 onClick = { handleAddBatch(pendAllList, "ADD_ALL") },
                                 enabled = busyKey.isEmpty(),
-                                modifier = Modifier.height(40.dp),
-                                shape = RoundedCornerShape(9.dp),
+                                modifier = Modifier.height(36.dp),
+                                shape = RoundedCornerShape(8.dp),
                                 colors = ButtonDefaults.buttonColors(containerColor = palette.green),
-                                contentPadding = PaddingValues(horizontal = 12.dp)
+                                contentPadding = PaddingValues(horizontal = 10.dp)
                             ) {
                                 Text(
                                     if (busyKey == "ADD_ALL") "..." else trf("+ Todos (%1\$d)", pendAllList.size),
                                     color = Color(0xFF062814),
-                                    fontSize = 12.sp,
+                                    fontSize = 11.5.sp,
                                     fontWeight = FontWeight.ExtraBold
                                 )
                             }
                         }
                     }
 
+                    // Única barra de filtros compacta (ASICs detectados | Por configurar | Ya añadidos)
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(5.dp)
+                    ) {
+                        ScannerCompactFilterChip(
+                            label = trf("ASICs detectados (%1\$d)", asicsTotal),
+                            active = filterMode == "all",
+                            accent = Color(0xFF38BDF8),
+                            palette = palette,
+                            modifier = Modifier.weight(1f),
+                            onClick = { filterMode = "all" }
+                        )
+                        ScannerCompactFilterChip(
+                            label = trf("Por configurar (%1\$d)", pendingTotal),
+                            active = filterMode == "pending",
+                            accent = palette.amber,
+                            palette = palette,
+                            modifier = Modifier.weight(1f),
+                            onClick = { filterMode = "pending" }
+                        )
+                        ScannerCompactFilterChip(
+                            label = trf("Ya añadidos (%1\$d)", addedTotal),
+                            active = filterMode == "added",
+                            accent = palette.green,
+                            palette = palette,
+                            modifier = Modifier.weight(1f),
+                            onClick = { filterMode = "added" }
+                        )
+                        if (authErrTotal > 0 || filterMode == "auth_err") {
+                            ScannerCompactFilterChip(
+                                label = trf("Sin acceso (%1\$d)", authErrTotal),
+                                active = filterMode == "auth_err",
+                                accent = palette.red,
+                                palette = palette,
+                                modifier = Modifier.weight(0.9f),
+                                onClick = { filterMode = "auth_err" }
+                            )
+                        }
+                    }
+
                     if (scanning || scanProgress > 0f) {
-                        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
                             LinearProgressIndicator(
                                 progress = { scanProgress.coerceIn(0f, 1f) },
-                                modifier = Modifier.fillMaxWidth().height(5.dp).clip(RoundedCornerShape(4.dp)),
+                                modifier = Modifier.fillMaxWidth().height(4.dp).clip(RoundedCornerShape(4.dp)),
                                 color = palette.cyan,
                                 trackColor = palette.well
                             )
-                            Text(scanStatusTxt, color = palette.cyan, fontSize = 10.5.sp, fontWeight = FontWeight.SemiBold)
+                            Text(scanStatusTxt, color = palette.cyan, fontSize = 10.sp, fontWeight = FontWeight.SemiBold)
                         }
                     }
                 }
 
                 // Cuerpo Scrollable
                 LazyColumn(
-                    modifier = Modifier.fillMaxSize().padding(horizontal = 12.dp),
-                    contentPadding = PaddingValues(vertical = 12.dp),
-                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                    modifier = Modifier.fillMaxSize().padding(horizontal = 10.dp),
+                    contentPadding = PaddingValues(vertical = 8.dp),
+                    verticalArrangement = Arrangement.spacedBy(7.dp)
                 ) {
-                    // 3 KPIs clicables iguales a la web
-                    item {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(7.dp)
-                        ) {
-                            ScannerKpiCard(
-                                title = tr("ASICs Detectados"),
-                                value = asicsTotal.toString(),
-                                color = Color(0xFF38BDF8),
-                                icon = MgIconType.MINERS,
-                                selected = filterMode == "all",
-                                palette = palette,
-                                modifier = Modifier.weight(1f),
-                                onClick = { filterMode = "all" }
-                            )
-                            ScannerKpiCard(
-                                title = tr("Por Configurar"),
-                                value = pendingTotal.toString(),
-                                color = Color(0xFFF59E0B),
-                                icon = MgIconType.ZAP,
-                                selected = filterMode == "pending",
-                                palette = palette,
-                                modifier = Modifier.weight(1f),
-                                onClick = { filterMode = "pending" }
-                            )
-                            ScannerKpiCard(
-                                title = tr("Ya Añadidos"),
-                                value = addedTotal.toString(),
-                                color = Color(0xFF10B981),
-                                icon = MgIconType.CHECK,
-                                selected = filterMode == "added",
-                                palette = palette,
-                                modifier = Modifier.weight(1f),
-                                onClick = { filterMode = "added" }
-                            )
-                        }
-                    }
-
-                    // Buscador + Filtros rápidos
-                    item {
-                        Column(verticalArrangement = Arrangement.spacedBy(7.dp)) {
-                            ProInputField(
-                                value = searchQuery,
-                                onValueChange = { searchQuery = it },
-                                placeholder = tr("Buscar por IP, modelo, MAC o nombre..."),
-                                palette = palette
-                            )
-                            Row(
-                                modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
-                                horizontalArrangement = Arrangement.spacedBy(6.dp)
-                            ) {
-                                FilterPill(trf("Todos (%1\$d)", asicsTotal), filterMode == "all", palette) { filterMode = "all" }
-                                FilterPill(trf("Por agregar (%1\$d)", pendingTotal), filterMode == "pending", palette, palette.amber) { filterMode = "pending" }
-                                FilterPill(trf("Añadidos (%1\$d)", addedTotal), filterMode == "added", palette, palette.green) { filterMode = "added" }
-                                if (authErrTotal > 0 || filterMode == "auth_err") {
-                                    FilterPill(trf("Sin acceso (%1\$d)", authErrTotal), filterMode == "auth_err", palette, palette.red) { filterMode = "auth_err" }
-                                }
-                            }
-                        }
-                    }
-
                     if (loadingInitial && scanData == null) {
                         item {
                             Box(
@@ -871,24 +849,16 @@ fun SmartScannerModal(
                                 }
                             }
                         } else {
-                            val q = searchQuery.trim().lowercase()
                             groupsToRender.forEach { g ->
                                 val filteredMiners = g.mineros.filter { m ->
                                     if (!m.esAsic) return@filter false
                                     val k = itemKey(m)
-                                    val passFilter = when (filterMode) {
+                                    when (filterMode) {
                                         "pending" -> !m.yaAgregado
                                         "added" -> m.yaAgregado
                                         "auth_err" -> authErrMap.containsKey(k)
                                         else -> true
                                     }
-                                    val passQ = q.isEmpty() ||
-                                        m.ip.lowercase().contains(q) ||
-                                        m.modelo.lowercase().contains(q) ||
-                                        m.mac.lowercase().contains(q) ||
-                                        m.nombre.lowercase().contains(q) ||
-                                        g.farmNombre.lowercase().contains(q)
-                                    passFilter && passQ
                                 }
                                 val isCollapsed = collapsedGroups[g.farmId] == true
                                 val pendInGroup = filteredMiners.filter { !it.yaAgregado }
@@ -898,11 +868,11 @@ fun SmartScannerModal(
                                     Column(
                                         modifier = Modifier
                                             .fillMaxWidth()
-                                            .clip(RoundedCornerShape(12.dp))
+                                            .clip(RoundedCornerShape(10.dp))
                                             .background(palette.card)
-                                            .border(1.dp, palette.border, RoundedCornerShape(12.dp))
+                                            .border(1.dp, palette.border, RoundedCornerShape(10.dp))
                                     ) {
-                                        // Header azul degradado limpio sin deslizador horizontal
+                                        // Header azul degradado compacto
                                         Row(
                                             modifier = Modifier
                                                 .fillMaxWidth()
@@ -912,35 +882,35 @@ fun SmartScannerModal(
                                                     )
                                                 )
                                                 .clickable { collapsedGroups[g.farmId] = !isCollapsed }
-                                                .padding(horizontal = 11.dp, vertical = 9.dp),
+                                                .padding(horizontal = 10.dp, vertical = 7.dp),
                                             horizontalArrangement = Arrangement.SpaceBetween,
                                             verticalAlignment = Alignment.CenterVertically
                                         ) {
                                             Row(
                                                 modifier = Modifier.weight(1f),
                                                 verticalAlignment = Alignment.CenterVertically,
-                                                horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                                horizontalArrangement = Arrangement.spacedBy(5.dp)
                                             ) {
                                                 Text(
                                                     if (isCollapsed) "▸" else "▾",
                                                     color = Color(0xFF93C5FD),
-                                                    fontSize = 12.sp,
+                                                    fontSize = 11.5.sp,
                                                     fontWeight = FontWeight.Bold
                                                 )
                                                 Box(
                                                     modifier = Modifier
-                                                        .size(22.dp)
-                                                        .clip(RoundedCornerShape(6.dp))
+                                                        .size(20.dp)
+                                                        .clip(RoundedCornerShape(5.dp))
                                                         .background(Color(0xFF38BDF8).copy(alpha = 0.16f))
-                                                        .border(1.dp, Color(0xFF38BDF8).copy(alpha = 0.35f), RoundedCornerShape(6.dp)),
+                                                        .border(1.dp, Color(0xFF38BDF8).copy(alpha = 0.35f), RoundedCornerShape(5.dp)),
                                                     contentAlignment = Alignment.Center
                                                 ) {
-                                                    MgVectorIcon(MgIconType.FARMS, tint = Color(0xFF38BDF8), size = 12.dp)
+                                                    MgVectorIcon(MgIconType.FARMS, tint = Color(0xFF38BDF8), size = 11.dp)
                                                 }
                                                 Text(
                                                     g.farmNombre.ifEmpty { g.farmId },
                                                     color = Color(0xFFF8FAFC),
-                                                    fontSize = 12.5.sp,
+                                                    fontSize = 12.sp,
                                                     fontWeight = FontWeight.Bold,
                                                     maxLines = 1,
                                                     overflow = TextOverflow.Ellipsis,
@@ -949,7 +919,7 @@ fun SmartScannerModal(
                                                 Text(
                                                     "(${filteredMiners.size} ASIC)",
                                                     color = Color(0xFF94A3B8),
-                                                    fontSize = 10.5.sp,
+                                                    fontSize = 10.sp,
                                                     fontFamily = FontFamily.Monospace
                                                 )
                                                 if (authErrInGroup > 0) {
@@ -960,14 +930,14 @@ fun SmartScannerModal(
                                                 Text(
                                                     text = trf("+ Nuevos (%1\$d)", pendInGroup.size),
                                                     color = Color(0xFF34D399),
-                                                    fontSize = 10.sp,
+                                                    fontSize = 9.5.sp,
                                                     fontWeight = FontWeight.ExtraBold,
                                                     modifier = Modifier
                                                         .clip(RoundedCornerShape(6.dp))
                                                         .background(Color(0xFF10B981).copy(alpha = 0.18f))
                                                         .border(1.dp, Color(0xFF10B981).copy(alpha = 0.48f), RoundedCornerShape(6.dp))
                                                         .clickable { handleAddBatch(pendInGroup, "GRP_${g.farmId}") }
-                                                        .padding(horizontal = 7.dp, vertical = 3.dp)
+                                                        .padding(horizontal = 7.dp, vertical = 2.dp)
                                                 )
                                             }
                                         }
@@ -977,15 +947,15 @@ fun SmartScannerModal(
                                                 Text(
                                                     tr("Sin ASICs detectados en esta red."),
                                                     color = palette.textMuted,
-                                                    fontSize = 11.5.sp,
-                                                    modifier = Modifier.padding(14.dp)
+                                                    fontSize = 11.sp,
+                                                    modifier = Modifier.padding(10.dp)
                                                 )
                                             } else {
                                                 Column(
                                                     modifier = Modifier
                                                         .fillMaxWidth()
-                                                        .padding(10.dp),
-                                                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                                                        .padding(7.dp),
+                                                    verticalArrangement = Arrangement.spacedBy(5.dp)
                                                 ) {
                                                     filteredMiners.forEach { m ->
                                                         val k = itemKey(m)
@@ -997,74 +967,67 @@ fun SmartScannerModal(
                                                         val isBusy = busyKey == k
                                                         val isTestingCred = busyKey == "TEST_$k"
                                                         val showCreds = (authErr != null) || (expandedCredsSet[k] == true)
+                                                        val credIconTint = if (authErr != null) palette.red else if (showCreds) palette.cyan else palette.textMuted
 
                                                         Column(
                                                             modifier = Modifier
                                                                 .fillMaxWidth()
-                                                                .clip(RoundedCornerShape(9.dp))
+                                                                .clip(RoundedCornerShape(8.dp))
                                                                 .background(if (authErr != null) Color(0x1FEF4444) else palette.well)
                                                                 .border(
                                                                     1.dp,
                                                                     if (authErr != null) Color(0x85F87171) else palette.borderSubtle,
-                                                                    RoundedCornerShape(9.dp)
+                                                                    RoundedCornerShape(8.dp)
                                                                 )
-                                                                .padding(10.dp),
-                                                            verticalArrangement = Arrangement.spacedBy(7.dp)
+                                                                .padding(horizontal = 8.dp, vertical = 6.dp),
+                                                            verticalArrangement = Arrangement.spacedBy(5.dp)
                                                         ) {
-                                                            // Fila 1: Modelo + TH/°C a la izq | IP + LED a la der
+                                                            // Fila 1 compacta: Chip + Modelo a la izq | IP + LED a la der (sin TH ni grados)
                                                             Row(
                                                                 modifier = Modifier.fillMaxWidth(),
                                                                 horizontalArrangement = Arrangement.SpaceBetween,
                                                                 verticalAlignment = Alignment.CenterVertically
                                                             ) {
                                                                 Row(
-                                                                    modifier = Modifier.weight(1f),
+                                                                    modifier = Modifier.weight(1f).padding(end = 6.dp),
                                                                     verticalAlignment = Alignment.CenterVertically,
-                                                                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                                                    horizontalArrangement = Arrangement.spacedBy(5.dp)
                                                                 ) {
                                                                     MgVectorIcon(
                                                                         MgIconType.CHIP,
                                                                         tint = if (authErr != null) Color(0xFFF87171) else palette.green,
-                                                                        size = 14.dp
+                                                                        size = 13.dp
                                                                     )
-                                                                    Column(modifier = Modifier.weight(1f)) {
-                                                                        Text(
-                                                                            m.modelo.ifEmpty { tr("Minero ASIC") },
-                                                                            color = if (authErr != null) Color(0xFFFECACA) else palette.textMain,
-                                                                            fontSize = 12.sp,
-                                                                            fontWeight = FontWeight.Bold,
-                                                                            maxLines = 1,
-                                                                            overflow = TextOverflow.Ellipsis
-                                                                        )
-                                                                        Text(
-                                                                            "${String.format(Locale.US, "%.1f", m.hashrate)} TH · ${m.tempMax}°C",
-                                                                            color = palette.textMuted,
-                                                                            fontSize = 10.sp,
-                                                                            fontFamily = FontFamily.Monospace
-                                                                        )
-                                                                    }
+                                                                    Text(
+                                                                        m.modelo.ifEmpty { tr("Minero ASIC") },
+                                                                        color = if (authErr != null) Color(0xFFFECACA) else palette.textMain,
+                                                                        fontSize = 11.5.sp,
+                                                                        fontWeight = FontWeight.Bold,
+                                                                        maxLines = 1,
+                                                                        overflow = TextOverflow.Ellipsis
+                                                                    )
                                                                 }
                                                                 Row(
-                                                                    horizontalArrangement = Arrangement.spacedBy(5.dp),
+                                                                    horizontalArrangement = Arrangement.spacedBy(4.dp),
                                                                     verticalAlignment = Alignment.CenterVertically
                                                                 ) {
                                                                     Text(
                                                                         m.ip,
                                                                         color = if (authErr != null) Color(0xFFFCA5A5) else palette.cyan,
-                                                                        fontSize = 10.5.sp,
+                                                                        fontSize = 10.sp,
                                                                         fontWeight = FontWeight.Bold,
                                                                         fontFamily = FontFamily.Monospace,
                                                                         modifier = Modifier
                                                                             .clip(RoundedCornerShape(5.dp))
                                                                             .background(palette.wellDeep)
                                                                             .border(1.dp, palette.borderSubtle, RoundedCornerShape(5.dp))
-                                                                            .padding(horizontal = 6.dp, vertical = 3.dp)
+                                                                            .padding(horizontal = 5.dp, vertical = 2.dp)
                                                                     )
                                                                     Box(
                                                                         modifier = Modifier
-                                                                            .clip(RoundedCornerShape(6.dp))
+                                                                            .clip(RoundedCornerShape(5.dp))
                                                                             .background(if (isLedOn) palette.cyan.copy(alpha = 0.20f) else palette.wellDeep)
-                                                                            .border(1.dp, if (isLedOn) palette.cyan else palette.border, RoundedCornerShape(6.dp))
+                                                                            .border(1.dp, if (isLedOn) palette.cyan else palette.border, RoundedCornerShape(5.dp))
                                                                             .clickable {
                                                                                 val nextLed = !isLedOn
                                                                                 ledBlinkSet[k] = nextLed
@@ -1076,63 +1039,82 @@ fun SmartScannerModal(
                                                                                     )
                                                                                 }
                                                                             }
-                                                                            .padding(6.dp)
+                                                                            .padding(horizontal = 6.dp, vertical = 4.dp),
+                                                                        contentAlignment = Alignment.Center
                                                                     ) {
-                                                                        MgVectorIcon(MgIconType.LED, tint = if (isLedOn) palette.gold else palette.textMuted, size = 13.dp)
+                                                                        MgVectorIcon(MgIconType.LED, tint = if (isLedOn) palette.gold else palette.textMuted, size = 12.dp)
                                                                     }
                                                                 }
                                                             }
 
-                                                            // Fila 2: ID editable + botón clave opcional + Añadir/Añadido
+                                                            // Fila 2 compacta: NOMBRE + Input | [👤 / 🔒] credenciales ASIC | Añadir/Añadido
                                                             Row(
                                                                 modifier = Modifier.fillMaxWidth(),
-                                                                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                                                horizontalArrangement = Arrangement.spacedBy(5.dp),
                                                                 verticalAlignment = Alignment.CenterVertically
                                                             ) {
                                                                 ScanCompactField(
                                                                     value = currNom,
                                                                     onValueChange = { customNombres[k] = it.take(15) },
-                                                                    placeholder = tr("Nombre / ID"),
+                                                                    placeholder = tr("Nombre en app/web"),
                                                                     palette = palette,
+                                                                    prefixTag = tr("NOMBRE"),
                                                                     modifier = Modifier.weight(1f)
                                                                 )
                                                                 Box(
                                                                     modifier = Modifier
-                                                                        .height(29.dp)
+                                                                        .height(26.dp)
                                                                         .clip(RoundedCornerShape(6.dp))
                                                                         .background(if (showCreds) palette.blue.copy(alpha = 0.16f) else palette.wellDeep)
-                                                                        .border(1.dp, if (authErr != null) palette.red else palette.border, RoundedCornerShape(6.dp))
+                                                                        .border(1.dp, if (authErr != null) palette.red else if (showCreds) palette.cyan.copy(alpha = 0.6f) else palette.border, RoundedCornerShape(6.dp))
                                                                         .clickable { expandedCredsSet[k] = !showCreds }
-                                                                        .padding(horizontal = 8.dp),
+                                                                        .padding(horizontal = 6.dp),
                                                                     contentAlignment = Alignment.Center
                                                                 ) {
-                                                                    MgVectorIcon(MgIconType.LOCK, tint = if (authErr != null) palette.red else palette.textMuted, size = 13.dp)
+                                                                    Row(
+                                                                        verticalAlignment = Alignment.CenterVertically,
+                                                                        horizontalArrangement = Arrangement.spacedBy(2.dp)
+                                                                    ) {
+                                                                        MgVectorIcon(MgIconType.USER, tint = credIconTint, size = 11.dp)
+                                                                        Text("/", color = credIconTint, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                                                                        MgVectorIcon(MgIconType.LOCK, tint = credIconTint, size = 11.dp)
+                                                                    }
                                                                 }
                                                                 if (m.yaAgregado) {
-                                                                    Text(
-                                                                        text = if (isBusy) "..." else tr("✓ Añadido"),
-                                                                        color = Color(0xFF34D399),
-                                                                        fontSize = 11.sp,
-                                                                        fontWeight = FontWeight.Bold,
+                                                                    Box(
                                                                         modifier = Modifier
+                                                                            .height(26.dp)
                                                                             .clip(RoundedCornerShape(6.dp))
                                                                             .background(Color(0x2110B981))
                                                                             .border(1.dp, Color(0x8010B981), RoundedCornerShape(6.dp))
                                                                             .clickable(enabled = !isBusy) { handleRemoveOne(m) }
-                                                                            .padding(horizontal = 10.dp, vertical = 6.dp)
-                                                                    )
+                                                                            .padding(horizontal = 9.dp),
+                                                                        contentAlignment = Alignment.Center
+                                                                    ) {
+                                                                        Text(
+                                                                            text = if (isBusy) "..." else tr("✓ Añadido"),
+                                                                            color = Color(0xFF34D399),
+                                                                            fontSize = 10.5.sp,
+                                                                            fontWeight = FontWeight.Bold
+                                                                        )
+                                                                    }
                                                                 } else {
-                                                                    Text(
-                                                                        text = if (isBusy) "..." else tr("+ Agregar"),
-                                                                        color = Color(0xFF062814),
-                                                                        fontSize = 11.sp,
-                                                                        fontWeight = FontWeight.ExtraBold,
+                                                                    Box(
                                                                         modifier = Modifier
+                                                                            .height(26.dp)
                                                                             .clip(RoundedCornerShape(6.dp))
                                                                             .background(Color(0xFF10B981))
                                                                             .clickable(enabled = !isBusy) { handleAddOne(m) }
-                                                                            .padding(horizontal = 11.dp, vertical = 6.dp)
-                                                                    )
+                                                                            .padding(horizontal = 10.dp),
+                                                                        contentAlignment = Alignment.Center
+                                                                    ) {
+                                                                        Text(
+                                                                            text = if (isBusy) "..." else tr("+ Agregar"),
+                                                                            color = Color(0xFF062814),
+                                                                            fontSize = 10.5.sp,
+                                                                            fontWeight = FontWeight.ExtraBold
+                                                                        )
+                                                                    }
                                                                 }
                                                             }
 
@@ -1166,12 +1148,9 @@ fun SmartScannerModal(
                                                                         isError = authErr != null,
                                                                         modifier = Modifier.weight(1f)
                                                                     )
-                                                                    Text(
-                                                                        text = if (isTestingCred) "..." else if (credOkMap[k] == true) tr("✓ Válida") else tr("Probar"),
-                                                                        color = if (credOkMap[k] == true) palette.green else if (authErr != null) Color(0xFFFCA5A5) else palette.cyan,
-                                                                        fontSize = 10.5.sp,
-                                                                        fontWeight = FontWeight.Bold,
+                                                                    Box(
                                                                         modifier = Modifier
+                                                                            .height(26.dp)
                                                                             .clip(RoundedCornerShape(6.dp))
                                                                             .background(palette.wellDeep)
                                                                             .border(
@@ -1183,23 +1162,31 @@ fun SmartScannerModal(
                                                                                 if (busyKey.isNotEmpty()) return@clickable
                                                                                 scope.launch {
                                                                                     busyKey = "TEST_$k"
-                                                                                    val tr = AppApiClient.testScannerCredentials(
+                                                                                    val trRes = AppApiClient.testScannerCredentials(
                                                                                         apiKey, m.ip, m.farmId, m.agentId, currUser, currPass
                                                                                     )
                                                                                     busyKey = ""
-                                                                                    if (tr.ok) {
+                                                                                    if (trRes.ok) {
                                                                                         authErrMap.remove(k)
                                                                                         credOkMap[k] = true
-                                                                                        onShowToast(tr.data ?: mTrf("Acceso correcto en %1\$s", m.ip))
+                                                                                        onShowToast(trRes.data ?: mTrf("Acceso correcto en %1\$s", m.ip))
                                                                                     } else {
-                                                                                        authErrMap[k] = tr.errorMsg ?: mTr("Clave incorrecta")
+                                                                                        authErrMap[k] = trRes.errorMsg ?: mTr("Clave incorrecta")
                                                                                         credOkMap.remove(k)
-                                                                                        onShowToast(tr.errorMsg ?: mTrf("Clave incorrecta para %1\$s", m.ip))
+                                                                                        onShowToast(trRes.errorMsg ?: mTrf("Clave incorrecta para %1\$s", m.ip))
                                                                                     }
                                                                                 }
                                                                             }
-                                                                            .padding(horizontal = 8.dp, vertical = 6.dp)
-                                                                    )
+                                                                            .padding(horizontal = 8.dp),
+                                                                        contentAlignment = Alignment.Center
+                                                                    ) {
+                                                                        Text(
+                                                                            text = if (isTestingCred) "..." else if (credOkMap[k] == true) tr("✓ Válida") else tr("Probar"),
+                                                                            color = if (credOkMap[k] == true) palette.green else if (authErr != null) Color(0xFFFCA5A5) else palette.cyan,
+                                                                            fontSize = 10.sp,
+                                                                            fontWeight = FontWeight.Bold
+                                                                        )
+                                                                    }
                                                                 }
                                                             }
                                                         }
@@ -1225,78 +1212,90 @@ private fun ScanCompactField(
     placeholder: String,
     palette: MgPalette,
     modifier: Modifier = Modifier,
-    isError: Boolean = false
+    isError: Boolean = false,
+    prefixTag: String? = null
 ) {
-    Box(
+    Row(
         modifier = modifier
-            .height(29.dp)
+            .height(26.dp)
             .clip(RoundedCornerShape(6.dp))
             .background(palette.wellDeep)
-            .border(1.dp, if (isError) palette.red else palette.borderSubtle, RoundedCornerShape(6.dp))
-            .padding(horizontal = 7.dp),
-        contentAlignment = Alignment.CenterStart
+            .border(1.dp, if (isError) palette.red else palette.borderSubtle, RoundedCornerShape(6.dp)),
+        verticalAlignment = Alignment.CenterVertically
     ) {
-        if (value.isEmpty()) {
-            Text(placeholder, color = palette.textMuted.copy(alpha = 0.7f), fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        if (!prefixTag.isNullOrEmpty()) {
+            Box(
+                modifier = Modifier
+                    .fillMaxHeight()
+                    .background(palette.cyan.copy(alpha = 0.08f))
+                    .padding(horizontal = 6.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                Text(
+                    text = prefixTag,
+                    color = palette.cyan,
+                    fontSize = 8.5.sp,
+                    fontWeight = FontWeight.ExtraBold,
+                    letterSpacing = 0.3.sp,
+                    maxLines = 1
+                )
+            }
+            Box(modifier = Modifier.width(1.dp).fillMaxHeight().background(palette.borderSubtle))
         }
-        BasicTextField(
-            value = value,
-            onValueChange = onValueChange,
-            singleLine = true,
-            textStyle = TextStyle(
-                color = palette.textMain,
-                fontSize = 11.sp,
-                fontFamily = FontFamily.Monospace,
-                fontWeight = FontWeight.Medium
-            ),
-            cursorBrush = SolidColor(palette.cyan),
-            modifier = Modifier.fillMaxWidth()
-        )
+        Box(
+            modifier = Modifier
+                .weight(1f)
+                .fillMaxHeight()
+                .padding(horizontal = 7.dp),
+            contentAlignment = Alignment.CenterStart
+        ) {
+            if (value.isEmpty()) {
+                Text(placeholder, color = palette.textMuted.copy(alpha = 0.7f), fontSize = 10.5.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
+            BasicTextField(
+                value = value,
+                onValueChange = onValueChange,
+                singleLine = true,
+                textStyle = TextStyle(
+                    color = palette.textMain,
+                    fontSize = 11.sp,
+                    fontFamily = FontFamily.Monospace,
+                    fontWeight = FontWeight.Medium
+                ),
+                cursorBrush = SolidColor(palette.cyan),
+                modifier = Modifier.fillMaxWidth()
+            )
+        }
     }
 }
 
 @Composable
-private fun ScannerKpiCard(
-    title: String,
-    value: String,
-    color: Color,
-    icon: MgIconType,
-    selected: Boolean,
+private fun ScannerCompactFilterChip(
+    label: String,
+    active: Boolean,
+    accent: Color,
     palette: MgPalette,
     modifier: Modifier = Modifier,
     onClick: () -> Unit
 ) {
-    Column(
+    Box(
         modifier = modifier
-            .clip(RoundedCornerShape(10.dp))
-            .background(palette.card)
-            .border(
-                width = if (selected) 1.5.dp else 1.dp,
-                color = if (selected) Color(0xA638BDF8) else palette.border,
-                shape = RoundedCornerShape(10.dp)
-            )
+            .height(28.dp)
+            .clip(RoundedCornerShape(8.dp))
+            .background(if (active) accent.copy(alpha = 0.18f) else palette.well)
+            .border(1.dp, if (active) accent else palette.border, RoundedCornerShape(8.dp))
             .clickable(onClick = onClick)
-            .padding(horizontal = 9.dp, vertical = 8.dp),
-        verticalArrangement = Arrangement.spacedBy(4.dp)
+            .padding(horizontal = 6.dp),
+        contentAlignment = Alignment.Center
     ) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Text(value, color = color, fontSize = 17.sp, fontWeight = FontWeight.ExtraBold, fontFamily = FontFamily.Monospace)
-            Box(
-                modifier = Modifier
-                    .size(24.dp)
-                    .clip(RoundedCornerShape(6.dp))
-                    .background(color.copy(alpha = 0.14f))
-                    .border(1.dp, color.copy(alpha = 0.35f), RoundedCornerShape(6.dp)),
-                contentAlignment = Alignment.Center
-            ) {
-                MgVectorIcon(icon = icon, tint = color, size = 13.dp)
-            }
-        }
-        Text(title, color = palette.textMuted, fontSize = 9.5.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        AutoSizeSingleLineText(
+            text = label,
+            color = if (active) accent else palette.textMuted,
+            maxFontSize = 10.5.sp,
+            minFontSize = 7.5.sp,
+            fontWeight = if (active) FontWeight.ExtraBold else FontWeight.SemiBold,
+            textAlign = TextAlign.Center
+        )
     }
 }
 
