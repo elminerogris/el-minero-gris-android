@@ -330,12 +330,14 @@ fun NativeChartCanvas(
     farmLon: Double = -63.1821,
     apiKey: String = "",
     minerIp: String = "",
+    minerNombre: String = "",
     farmId: String = "",
     agentId: String = "",
     liveCadenas: List<CadenaInfo> = emptyList(),
     stepSec: Int = 180,
     reloadKey: Int = 0,
     isMinerOnline: Boolean = true,
+    lastActivityTs: Long = 0L,
     onGpsSaved: (lat: Double, lon: Double, city: String) -> Unit = { _, _, _ -> },
     onShowToast: (String) -> Unit = {},
     onRangeSelected: (String) -> Unit
@@ -409,8 +411,40 @@ fun NativeChartCanvas(
     val hasTMinData = remember(rangePoints) { rangePoints.any { (it.tempMin ?: 0) > 10 } }
     val hasAmbData = remember(rangePoints) { rangePoints.any { (it.amb ?: -99) > 0 } }
 
-    val (viewStartTs, viewEndTs, rawVisiblePoints) = remember(rangePoints, zoomFactor, panFraction) {
-        if (rangePoints.size < 2) {
+    val rangoDurSec = remember(rangoSeleccionado) {
+        when (rangoSeleccionado) {
+            "1h" -> 3600L
+            "6h" -> 6L * 3600L
+            "24h" -> 24L * 3600L
+            "7d" -> 7L * 86400L
+            else -> 30L * 86400L
+        }
+    }
+    val lastKnownActivityTs = remember(rangePoints, lastActivityTs) {
+        max(lastActivityTs, rangePoints.lastOrNull()?.ts ?: 0L)
+    }
+    val nowWallAnchor = remember(rangoSeleccionado, reloadKey, rangePoints.size, isMinerOnline) {
+        System.currentTimeMillis() / 1000L
+    }
+    val isDisconnectedLong = remember(isMinerOnline, lastKnownActivityTs, nowWallAnchor) {
+        !isMinerOnline || (lastKnownActivityTs > 0L && (nowWallAnchor - lastKnownActivityTs) > 300L)
+    }
+
+    val (viewStartTs, viewEndTs, rawVisiblePoints) = remember(
+        rangePoints, zoomFactor, panFraction, rangoDurSec, isDisconnectedLong, lastKnownActivityTs, nowWallAnchor
+    ) {
+        if (isDisconnectedLong) {
+            val fullMax = max(nowWallAnchor, lastKnownActivityTs)
+            val fullMin = fullMax - rangoDurSec
+            val fullSpan = (fullMax - fullMin).toDouble().coerceAtLeast(60.0)
+            val windowSpan = (fullSpan / zoomFactor.coerceIn(1f, 8f)).coerceAtLeast(180.0)
+            val maxStart = (fullMax - windowSpan).coerceAtLeast(fullMin.toDouble())
+            val startD = fullMin + ((maxStart - fullMin) * panFraction.coerceIn(0f, 1f))
+            val startTs = startD.toLong()
+            val endTs = (startD + windowSpan).toLong().coerceAtLeast(startTs + 60L)
+            val sliced = rangePoints.filter { it.ts in startTs..endTs }
+            Triple(startTs, endTs, sliced)
+        } else if (rangePoints.size < 2) {
             Triple(0L, 0L, rangePoints)
         } else {
             val fullMin = rangePoints.first().ts
@@ -426,12 +460,13 @@ fun NativeChartCanvas(
             Triple(startTs, endTs, safeSlice)
         }
     }
-    val downsampled = remember(rawVisiblePoints, stepSec) {
-        downsampleChartPoints(rawVisiblePoints, stepSec)
+    val downsampled = remember(rawVisiblePoints, stepSec, viewStartTs, viewEndTs) {
+        downsampleChartPoints(rawVisiblePoints, stepSec, (viewEndTs - viewStartTs).coerceAtLeast(0L))
     }
     val visiblePoints = downsampled.points
     val visibleBucketSecs = downsampled.bucketSecs
     val effectiveLodSec = downsampled.lodSec
+    val isFullOfflineWindow = isDisconnectedLong && visiblePoints.isEmpty() && viewEndTs > viewStartTs + 60L
 
     val alignedWeather = remember(visiblePoints, weatherState) {
         val samples = weatherState?.samples.orEmpty()
@@ -457,9 +492,18 @@ fun NativeChartCanvas(
         lastTMin - lastAmb
     } else null
 
-    val stabilityPct = if (visiblePoints.isNotEmpty()) {
-        ((hrPos.size.toDouble() / visiblePoints.size.toDouble()) * 100.0).roundToInt().coerceIn(0, 100)
-    } else 100
+    val stabilityPct = if (isFullOfflineWindow) {
+        0
+    } else if (visiblePoints.isNotEmpty()) {
+        val denom = if (isDisconnectedLong && viewEndTs > viewStartTs) {
+            val coveredPts = visiblePoints.size.toDouble()
+            val coveredSpan = (visiblePoints.last().ts - visiblePoints.first().ts).coerceAtLeast(1L).toDouble()
+            val fullWinSpan = (viewEndTs - viewStartTs).coerceAtLeast(1L).toDouble()
+            val ratio = (fullWinSpan / coveredSpan).coerceAtLeast(1.0)
+            coveredPts * ratio
+        } else visiblePoints.size.toDouble()
+        ((hrPos.size.toDouble() / denom.coerceAtLeast(1.0)) * 100.0).roundToInt().coerceIn(0, 100)
+    } else if (isDisconnectedLong) 0 else 100
 
     val activeTz = remember(useFarmTime, weatherState?.timezoneId) {
         val tzId = weatherState?.timezoneId.orEmpty()
@@ -481,9 +525,9 @@ fun NativeChartCanvas(
         val mins = (effectiveLodSec / 60L).coerceAtLeast(1L)
         if (mins >= 60L) "${mins / 60L}h" else "${mins}m"
     }
-    val lastPtTs = visiblePoints.lastOrNull()?.ts ?: 0L
-    val offlineAgeSec = remember(lastPtTs, isMinerOnline) {
-        if (lastPtTs <= 0L) 0L else ((System.currentTimeMillis() / 1000L) - lastPtTs).coerceAtLeast(0L)
+    val lastPtTs = max(lastKnownActivityTs, visiblePoints.lastOrNull()?.ts ?: 0L)
+    val offlineAgeSec = remember(lastPtTs, isMinerOnline, nowWallAnchor) {
+        if (lastPtTs <= 0L) 0L else (nowWallAnchor - lastPtTs).coerceAtLeast(0L)
     }
     val chartIsLiveNow = isMinerOnline && offlineAgeSec <= 600L
 
@@ -528,10 +572,10 @@ fun NativeChartCanvas(
         else -> 196.dp
     }
 
-    val minTs = if (zoomFactor <= 1.05f) (visiblePoints.firstOrNull()?.ts ?: viewStartTs) else viewStartTs
+    val minTs = if (!isDisconnectedLong && zoomFactor <= 1.05f) (visiblePoints.firstOrNull()?.ts ?: viewStartTs) else viewStartTs
     val maxTs = max(
         minTs + 60L,
-        if (zoomFactor <= 1.05f) (visiblePoints.lastOrNull()?.ts ?: viewEndTs) else viewEndTs
+        if (!isDisconnectedLong && zoomFactor <= 1.05f) (visiblePoints.lastOrNull()?.ts ?: viewEndTs) else viewEndTs
     )
     val spanTs = (maxTs - minTs).toFloat().coerceAtLeast(1f)
     val hrAllVals = visiblePoints.map { it.hr }
@@ -1169,8 +1213,8 @@ fun NativeChartCanvas(
                             .border(1.dp, borderCol, RoundedCornerShape(5.dp))
                             .combinedClickable(
                                 onClick = {
-                                    if (savingPhoto || visiblePoints.size < 2) {
-                                        if (visiblePoints.size < 2) onShowToast("Sin suficientes datos para capturar")
+                                    if (savingPhoto || (!isFullOfflineWindow && visiblePoints.size < 2)) {
+                                        if (!isFullOfflineWindow && visiblePoints.size < 2) onShowToast("Sin suficientes datos para capturar")
                                         return@combinedClickable
                                     }
                                     scope.launch {
@@ -1182,6 +1226,7 @@ fun NativeChartCanvas(
                                             unidad = unidad,
                                             rango = rangoSeleccionado,
                                             minerIp = minerIp,
+                                            minerNombre = minerNombre,
                                             cityDisp = cityDisp,
                                             isLightTheme = isLightTheme,
                                             isHydro = isHydro,
@@ -1196,6 +1241,7 @@ fun NativeChartCanvas(
                                             showSens = showSens,
                                             showErr = showErr,
                                             fmtAxisTime = fmtAxisTime,
+                                            activeTz = activeTz,
                                             viewStartTs = minTs,
                                             viewEndTs = maxTs,
                                             inspected = inspected,
@@ -1204,7 +1250,9 @@ fun NativeChartCanvas(
                                             liveCadenas = liveCadenas,
                                             stepSec = inspectedDeltaSec.toInt(),
                                             fmtTime = fmtTime,
-                                            focusedSeriesId = focusedSeriesId
+                                            focusedSeriesId = focusedSeriesId,
+                                            isDisconnectedLong = isDisconnectedLong,
+                                            offlineAgeSec = offlineAgeSec
                                         )
                                         savingPhoto = false
                                         onShowToast(
@@ -1235,7 +1283,7 @@ fun NativeChartCanvas(
         }
 
         // 3. Lienzo 100% Full-Bleed de borde izquierdo a borde derecho con Zoom Pinch + Pan + Doble toque + Crosshair
-        if (visiblePoints.size < 2) {
+        if (!isFullOfflineWindow && visiblePoints.size < 2) {
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -1537,69 +1585,73 @@ fun NativeChartCanvas(
                     } else 60L
                     val breakThreshold = max(360L, max(effectiveLodSec, stepMedian) * 3L)
 
+                    fun drawOfflineBand(x1Raw: Float, x2Raw: Float, durSecBand: Long) {
+                        val x1 = x1Raw.coerceIn(0f, w)
+                        val x2 = x2Raw.coerceIn(0f, w)
+                        if ((x2 - x1) < 4f) return
+                        drawRect(
+                            color = errColor.copy(alpha = 0.09f),
+                            topLeft = Offset(x1, padTop),
+                            size = Size(x2 - x1, drawH)
+                        )
+                        if (x1 > 2f) {
+                            drawLine(errColor.copy(alpha = 0.35f), Offset(x1, padTop), Offset(x1, padTop + drawH), strokeWidth = 1.2f, pathEffect = dashEffect)
+                        }
+                        if (x2 < w - 2f) {
+                            drawLine(errColor.copy(alpha = 0.35f), Offset(x2, padTop), Offset(x2, padTop + drawH), strokeWidth = 1.2f, pathEffect = dashEffect)
+                        }
+                        val gapW = x2 - x1
+                        val durTxt = formatGapDuration(durSecBand)
+                        val pillLbl = when {
+                            gapW >= with(density) { 108.dp.toPx() } -> "⏸ Desconectado ($durTxt)"
+                            gapW >= with(density) { 48.dp.toPx() } -> "⏸ $durTxt"
+                            else -> ""
+                        }
+                        if (pillLbl.isNotEmpty()) {
+                            val tw = gapLblPaint.measureText(pillLbl)
+                            val pw = tw + with(density) { 12.dp.toPx() }
+                            val ph = with(density) { 16.dp.toPx() }
+                            val cxG = (x1 + x2) * 0.5f
+                            val cyG = padTop + drawH * 0.48f
+                            drawRoundRect(
+                                color = if (isLightTheme) Color(0xEEFFF1F2) else Color(0xDE1B1018),
+                                topLeft = Offset(cxG - pw * 0.5f, cyG - ph * 0.5f),
+                                size = Size(pw, ph),
+                                cornerRadius = CornerRadius(6f, 6f)
+                            )
+                            drawRoundRect(
+                                color = errColor.copy(alpha = 0.48f),
+                                topLeft = Offset(cxG - pw * 0.5f, cyG - ph * 0.5f),
+                                size = Size(pw, ph),
+                                cornerRadius = CornerRadius(6f, 6f),
+                                style = Stroke(width = 1.1f)
+                            )
+                            val gfm = gapLblPaint.fontMetrics
+                            drawContext.canvas.nativeCanvas.drawText(
+                                pillLbl,
+                                cxG,
+                                cyG - (gfm.ascent + gfm.descent) * 0.5f,
+                                gapLblPaint
+                            )
+                        }
+                    }
+
                     // Zonas sombreadas de desconexión idénticas a _grafico.html (sin huecos vacíos confusos)
-                    for (idxG in 1 until visiblePoints.size) {
-                        val pPrevG = visiblePoints[idxG - 1]
-                        val pCurG = visiblePoints[idxG]
-                        val gapSec = pCurG.ts - pPrevG.ts
-                        if (gapSec > breakThreshold) {
-                            val x1 = xOf(pPrevG.ts).coerceIn(0f, w)
-                            val x2 = xOf(pCurG.ts).coerceIn(0f, w)
-                            if ((x2 - x1) >= 4f) {
-                                drawRect(
-                                    color = errColor.copy(alpha = 0.08f),
-                                    topLeft = Offset(x1, padTop),
-                                    size = Size(x2 - x1, drawH)
-                                )
-                                drawLine(
-                                    color = errColor.copy(alpha = 0.32f),
-                                    start = Offset(x1, padTop),
-                                    end = Offset(x1, padTop + drawH),
-                                    strokeWidth = 1.2f,
-                                    pathEffect = dashEffect
-                                )
-                                drawLine(
-                                    color = errColor.copy(alpha = 0.32f),
-                                    start = Offset(x2, padTop),
-                                    end = Offset(x2, padTop + drawH),
-                                    strokeWidth = 1.2f,
-                                    pathEffect = dashEffect
-                                )
-                                val gapW = x2 - x1
-                                val durTxt = formatGapDuration(gapSec)
-                                val pillLbl = when {
-                                    gapW >= with(density) { 108.dp.toPx() } -> "⏸ Desconectado ($durTxt)"
-                                    gapW >= with(density) { 48.dp.toPx() } -> "⏸ $durTxt"
-                                    else -> ""
-                                }
-                                if (pillLbl.isNotEmpty()) {
-                                    val tw = gapLblPaint.measureText(pillLbl)
-                                    val pw = tw + with(density) { 12.dp.toPx() }
-                                    val ph = with(density) { 16.dp.toPx() }
-                                    val cxG = (x1 + x2) * 0.5f
-                                    val cyG = padTop + drawH * 0.48f
-                                    drawRoundRect(
-                                        color = if (isLightTheme) Color(0xEEFFF1F2) else Color(0xDE1B1018),
-                                        topLeft = Offset(cxG - pw * 0.5f, cyG - ph * 0.5f),
-                                        size = Size(pw, ph),
-                                        cornerRadius = CornerRadius(6f, 6f)
-                                    )
-                                    drawRoundRect(
-                                        color = errColor.copy(alpha = 0.48f),
-                                        topLeft = Offset(cxG - pw * 0.5f, cyG - ph * 0.5f),
-                                        size = Size(pw, ph),
-                                        cornerRadius = CornerRadius(6f, 6f),
-                                        style = Stroke(width = 1.1f)
-                                    )
-                                    val gfm = gapLblPaint.fontMetrics
-                                    drawContext.canvas.nativeCanvas.drawText(
-                                        pillLbl,
-                                        cxG,
-                                        cyG - (gfm.ascent + gfm.descent) * 0.5f,
-                                        gapLblPaint
-                                    )
-                                }
+                    if (isFullOfflineWindow) {
+                        val totalOffDur = if (offlineAgeSec > 0L) offlineAgeSec else (maxTs - minTs)
+                        drawOfflineBand(0f, w, totalOffDur)
+                    } else {
+                        for (idxG in 1 until visiblePoints.size) {
+                            val pPrevG = visiblePoints[idxG - 1]
+                            val pCurG = visiblePoints[idxG]
+                            val gapSec = pCurG.ts - pPrevG.ts
+                            if (gapSec > breakThreshold) {
+                                drawOfflineBand(xOf(pPrevG.ts), xOf(pCurG.ts), gapSec)
                             }
+                        }
+                        if (isDisconnectedLong && visiblePoints.isNotEmpty() && maxTs > visiblePoints.last().ts + breakThreshold) {
+                            val tailStartTs = visiblePoints.last().ts
+                            drawOfflineBand(xOf(tailStartTs), xOf(maxTs), maxTs - tailStartTs)
                         }
                     }
 
@@ -2267,26 +2319,6 @@ fun NativeChartCanvas(
                             val hwMainTxt = if (inspected.err <= 0) "0/min" else hwInfo.compactText
                             val errDimmed = dRow("err")
                             ChartHudMetricRow(hwDotAndValCol, fitLbl("err", hwMainTxt), hwMainTxt, hwDotAndValCol, fRow("err"), errDimmed, isLightTheme)
-                            if (inspected.err > 0) {
-                                val hwSubTxt = buildString {
-                                    hwInfo.pctText?.let {
-                                        append("HW ")
-                                        append(it)
-                                        append(" · ")
-                                    }
-                                    append(hwInfo.severityLabel)
-                                }
-                                val subCol = if (errDimmed) textMuted.copy(alpha = 0.48f) else textMuted
-                                AutoSizeSingleLineText(
-                                    text = hwSubTxt,
-                                    color = subCol,
-                                    maxFontSize = 7.8.sp,
-                                    minFontSize = 6.5.sp,
-                                    fontFamily = FontFamily.Monospace,
-                                    safetyPaddingDp = 0.dp,
-                                    modifier = Modifier.fillMaxWidth().padding(start = 8.dp)
-                                )
-                            }
                         }
                     }
                 }
@@ -2988,15 +3020,21 @@ private fun formatGapDuration(sec: Long): String {
 
 private fun downsampleChartPoints(
     points: List<GrafPunto>,
-    stepSec: Int
+    stepSec: Int,
+    windowSpanHintSec: Long = 0L
 ): DownsampledChartResult {
     // Limpiar lecturas muertas (0 TH y <= 5°C) para evitar caídas verticales falsas al desconectarse, igual que Web
     val validPts = points.filterNot { it.hr <= 0.0 && it.temp <= 5 }
     val cleanPts = if (validPts.size >= 2) validPts else points
 
     val minRawStep = stepSec.toLong().coerceAtLeast(60L)
+    val allowedSteps = listOf(60L, 120L, 180L, 300L, 600L, 900L, 1800L, 3600L, 7200L, 14400L, 21600L)
     if (cleanPts.size < 2) {
-        return DownsampledChartResult(cleanPts, List(cleanPts.size) { minRawStep }, minRawStep)
+        val hintStep = if (windowSpanHintSec > 0L) {
+            val tgt = max(minRawStep, windowSpanHintSec / 120L)
+            allowedSteps.firstOrNull { it >= tgt } ?: allowedSteps.last()
+        } else minRawStep
+        return DownsampledChartResult(cleanPts, List(cleanPts.size) { hintStep }, hintStep)
     }
 
     val rawMedian = if (cleanPts.size >= 3) {
@@ -3004,10 +3042,10 @@ private fun downsampleChartPoints(
         diffs[diffs.size / 2].coerceAtLeast(minRawStep)
     } else minRawStep
 
-    val totalSpan = (cleanPts.last().ts - cleanPts.first().ts).coerceAtLeast(rawMedian)
-    val allowedSteps = listOf(60L, 120L, 180L, 300L, 600L, 900L, 1800L, 3600L, 7200L, 14400L, 21600L)
+    val ptsSpan = (cleanPts.last().ts - cleanPts.first().ts).coerceAtLeast(rawMedian)
+    val totalSpan = max(ptsSpan, windowSpanHintSec)
     val targetMaxPts = 120L
-    val desiredMinStep = if (cleanPts.size > 16) max(rawMedian, totalSpan / targetMaxPts) else rawMedian
+    val desiredMinStep = if (cleanPts.size > 16 || windowSpanHintSec > 0L) max(rawMedian, totalSpan / targetMaxPts) else rawMedian
     val chosenStep = allowedSteps.firstOrNull { it >= desiredMinStep } ?: allowedSteps.last()
 
     if (cleanPts.size < 14 || chosenStep <= rawMedian) {
@@ -3365,6 +3403,7 @@ private suspend fun saveTelemetryChartPhotoToGallery(
     unidad: String,
     rango: String,
     minerIp: String,
+    minerNombre: String = "",
     cityDisp: String,
     isLightTheme: Boolean,
     isHydro: Boolean,
@@ -3379,6 +3418,7 @@ private suspend fun saveTelemetryChartPhotoToGallery(
     showSens: Boolean,
     showErr: Boolean,
     fmtAxisTime: SimpleDateFormat,
+    activeTz: TimeZone = TimeZone.getDefault(),
     viewStartTs: Long? = null,
     viewEndTs: Long? = null,
     inspected: GrafPunto? = null,
@@ -3387,10 +3427,14 @@ private suspend fun saveTelemetryChartPhotoToGallery(
     liveCadenas: List<CadenaInfo> = emptyList(),
     stepSec: Int = 180,
     fmtTime: SimpleDateFormat? = null,
-    focusedSeriesId: String? = null
+    focusedSeriesId: String? = null,
+    isDisconnectedLong: Boolean = false,
+    offlineAgeSec: Long = 0L
 ): Boolean = withContext(Dispatchers.IO) {
     try {
-        if (points.size < 2) return@withContext false
+        if (points.size < 2 && !(isDisconnectedLong && viewStartTs != null && viewEndTs != null)) {
+            return@withContext false
+        }
         val w = 1440
         val h = 840
         val bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
@@ -3412,9 +3456,16 @@ private suspend fun saveTelemetryChartPhotoToGallery(
         }
         val titlePaint = Paint().apply {
             isAntiAlias = true
-            textSize = 34f
+            textSize = 33f
             color = textMainCol
             typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
+        }
+        val datePaint = Paint().apply {
+            isAntiAlias = true
+            textSize = 22f
+            color = textMutedCol
+            textAlign = Paint.Align.RIGHT
+            typeface = Typeface.create(Typeface.MONOSPACE, Typeface.BOLD)
         }
         val subPaint = Paint().apply {
             isAntiAlias = true
@@ -3422,7 +3473,20 @@ private suspend fun saveTelemetryChartPhotoToGallery(
             color = textMutedCol
             typeface = Typeface.MONOSPACE
         }
-        c.drawText("El Minero Gris · Telemetría ${minerIp.ifEmpty { "ASIC" }} ($rango)", 44f, 52f, titlePaint)
+        val displayName = minerNombre.trim().ifEmpty { minerIp.ifEmpty { "ASIC" } }
+        val ipSuffix = if (minerIp.isNotEmpty() && displayName != minerIp) " · $minerIp" else ""
+        val hdrTitle = "El Minero Gris · Telemetría $displayName ($rango$ipSuffix)"
+        val dateHeaderTxt = SimpleDateFormat("dd/MM/yyyy HH:mm", Locale.getDefault()).apply {
+            timeZone = activeTz
+        }.format(Date())
+        val dateRightX = w - 44f
+        val dateW = datePaint.measureText(dateHeaderTxt)
+        val maxTitleW = (w - 88f - dateW - 24f).coerceAtLeast(360f)
+        while (titlePaint.textSize > 22f && titlePaint.measureText(hdrTitle) > maxTitleW) {
+            titlePaint.textSize -= 1.5f
+        }
+        c.drawText(hdrTitle, 44f, 52f, titlePaint)
+        c.drawText(dateHeaderTxt, dateRightX, 52f, datePaint)
         c.drawText(
             "Prom: ${String.format(Locale.US, "%.2f", avgHr)} $unidad  |  Temp Máx: ${peakTemp}°C  |  $cityDisp",
             44f,
@@ -3430,10 +3494,10 @@ private suspend fun saveTelemetryChartPhotoToGallery(
             subPaint
         )
 
-        val minTs = viewStartTs ?: points.first().ts
-        val maxTs = max(minTs + 60L, viewEndTs ?: points.last().ts)
+        val minTs = viewStartTs ?: (points.firstOrNull()?.ts ?: 0L)
+        val maxTs = max(minTs + 60L, viewEndTs ?: (points.lastOrNull()?.ts ?: (minTs + 3600L)))
         val spanTs = (maxTs - minTs).toFloat().coerceAtLeast(1f)
-        val maxHr = (points.maxOf { it.hr } * 1.12).coerceAtLeast(2.0)
+        val maxHr = ((points.maxOfOrNull { it.hr } ?: 10.0) * 1.12).coerceAtLeast(2.0)
         val maxTemp = if ((points.maxOfOrNull { it.temp } ?: 80).coerceAtLeast(corteTemp + 10) > 95) 110f else 100f
         val errMax = (points.maxOfOrNull { it.err } ?: 0).toFloat().coerceAtLeast(max(25f, stepSec.toFloat().coerceAtLeast(60f) * 0.5f))
 
@@ -3460,6 +3524,36 @@ private suspend fun saveTelemetryChartPhotoToGallery(
                 c.drawText(txR, w - padR + 10f, y + 6f, lblStrokeR)
                 c.drawText(txR, w - padR + 10f, y + 6f, lblPaintR)
             }
+        }
+
+        // Marca de agua centrada idéntica a captura Web (ELMINEROGRIS.COM)
+        val wmPaint = Paint().apply {
+            isAntiAlias = true
+            textSize = 48f
+            color = if (isLightTheme) 0x1A0F172A else 0x26E2E8F0
+            textAlign = Paint.Align.CENTER
+            typeface = Typeface.create(Typeface.SANS_SERIF, Typeface.BOLD)
+            letterSpacing = 0.28f
+        }
+        val wmFm = wmPaint.fontMetrics
+        c.drawText(
+            "ELMINEROGRIS.COM",
+            padL + chartW * 0.5f,
+            padT + chartH * 0.52f - (wmFm.ascent + wmFm.descent) * 0.5f,
+            wmPaint
+        )
+
+        if (isDisconnectedLong && points.isEmpty()) {
+            val offRect = RectF(padL, padT, padL + chartW, padT + chartH)
+            c.drawRect(offRect, Paint().apply { color = 0x1CFF5252 })
+            val durStr = formatGapDuration(if (offlineAgeSec > 0L) offlineAgeSec else (maxTs - minTs))
+            val offLbl = "⏸ Desconectado ($durStr)"
+            val offBoxP = Paint().apply { isAntiAlias = true; color = if (isLightTheme) 0xEEFFF1F2.toInt() else 0xDD1B1018.toInt() }
+            val offStrP = Paint().apply { isAntiAlias = true; textSize = 24f; color = 0xFFFF5252.toInt(); textAlign = Paint.Align.CENTER; typeface = Typeface.create(Typeface.SANS_SERIF, Typeface.BOLD) }
+            val bwOff = offStrP.measureText(offLbl) + 42f
+            val cyOff = padT + chartH * 0.34f
+            c.drawRoundRect(RectF(padL + chartW * 0.5f - bwOff * 0.5f, cyOff - 22f, padL + chartW * 0.5f + bwOff * 0.5f, cyOff + 22f), 12f, 12f, offBoxP)
+            c.drawText(offLbl, padL + chartW * 0.5f, cyOff + 8f, offStrP)
         }
 
         val stepMedianPng = if (points.size >= 3) {
@@ -3555,9 +3649,12 @@ private suspend fun saveTelemetryChartPhotoToGallery(
             }
             c.drawLine(padL, yCut, w - padR, yCut, cutP)
             val limStrPng = if (isHydro) "Límite Hydro ${corteTemp}°C" else "Límite ${corteTemp}°C"
+            val hudRightOccupiedPng = inspected != null && ((inspected.ts - minTs).toFloat() / spanTs) <= 0.52f
+            val limAlignPng = if (hudRightOccupiedPng) Paint.Align.LEFT else Paint.Align.RIGHT
+            val limXPng = if (hudRightOccupiedPng) (padL + 10f) else (w - padR - 8f)
             val cutStrokeP = Paint(subPaint).apply {
                 color = 0xFF000000.toInt()
-                textAlign = Paint.Align.RIGHT
+                textAlign = limAlignPng
                 textSize = 18f
                 typeface = Typeface.create(Typeface.MONOSPACE, Typeface.BOLD)
                 style = Paint.Style.STROKE
@@ -3566,12 +3663,12 @@ private suspend fun saveTelemetryChartPhotoToGallery(
             }
             val cutTxtP = Paint(subPaint).apply {
                 color = if (isLightTheme) 0xFFDC2626.toInt() else 0xFFFCA5A5.toInt()
-                textAlign = Paint.Align.RIGHT
+                textAlign = limAlignPng
                 textSize = 18f
                 typeface = Typeface.create(Typeface.MONOSPACE, Typeface.BOLD)
             }
-            c.drawText(limStrPng, w - padR - 8f, yCut - 8f, cutStrokeP)
-            c.drawText(limStrPng, w - padR - 8f, yCut - 8f, cutTxtP)
+            c.drawText(limStrPng, limXPng, yCut - 8f, cutStrokeP)
+            c.drawText(limStrPng, limXPng, yCut - 8f, cutTxtP)
         }
 
         val timeP = Paint(subPaint).apply { textAlign = Paint.Align.CENTER; textSize = 19f }
@@ -3764,10 +3861,6 @@ private suspend fun saveTelemetryChartPhotoToGallery(
                 val hwMainPng = if (pt.err <= 0) "0/min" else inspHwInfoPng.compactText
                 rowsRaw.add(Triple("err", hwMainPng, inspHwHexPng))
             }
-            val hwSubLinePng = if (pt.hr > 0.0 && pt.err > 0 && inspHwInfoPng != null) {
-                inspHwInfoPng.pctText?.let { "HW $it · ${inspHwInfoPng.severityLabel}" }
-                    ?: inspHwInfoPng.severityLabel
-            } else null
 
             val cadsHud = resolveHudPlacasList(pt, liveCadenas, inspectedIsLast, isHydro)
                 .filter { it.tempChip in 1..149 || it.tempSec in 1..149 }
@@ -3823,17 +3916,12 @@ private suspend fun saveTelemetryChartPhotoToGallery(
                 val pw = 48f + hudSubPaint.measureText(plLine)
                 if (pw > neededHudW) neededHudW = pw
             }
-            hwSubLinePng?.let { hwLine ->
-                val hww = 48f + hudSubPaint.measureText(hwLine)
-                if (hww > neededHudW) neededHudW = hww
-            }
 
             val hudW = neededHudW.coerceIn(190f, 405f)
             val hudPadX = 16f
             val rowH = 30f
             val placaRowH = 22f
-            val extraHwH = if (hwSubLinePng != null) placaRowH else 0f
-            val hudH = 44f + (rows.size * rowH) + (placaLines.size * placaRowH) + extraHwH + 14f
+            val hudH = 44f + (rows.size * rowH) + (placaLines.size * placaRowH) + 14f
             val hudLeft = if (hudOnLeftPng) padL + 18f else w - padR - hudW - 18f
             val hudTop = padT + 14f
 
@@ -3914,10 +4002,6 @@ private suspend fun saveTelemetryChartPhotoToGallery(
                         c.drawText(plLine, hudLeft + hudPadX + 16f, curY - 4f, hudSubPaint)
                         curY += placaRowH
                     }
-                }
-                if (r.id == "err" && hwSubLinePng != null) {
-                    c.drawText(hwSubLinePng, hudLeft + hudPadX + 16f, curY - 4f, hudSubPaint)
-                    curY += placaRowH
                 }
             }
         }
