@@ -370,7 +370,6 @@ fun NativeChartCanvas(
     var showErr by remember { mutableStateOf(true) }
 
     var useFarmTime by remember { mutableStateOf(true) }
-    var showGuideDialog by remember { mutableStateOf(false) }
     var showGpsDialog by remember { mutableStateOf(false) }
     var activeChartTip by remember { mutableStateOf<InfoTipData?>(null) }
 
@@ -409,7 +408,7 @@ fun NativeChartCanvas(
     val hasTMinData = remember(rangePoints) { rangePoints.any { (it.tempMin ?: 0) > 10 } }
     val hasAmbData = remember(rangePoints) { rangePoints.any { (it.amb ?: -99) > 0 } }
 
-    val (viewStartTs, viewEndTs, visiblePoints) = remember(rangePoints, zoomFactor, panFraction) {
+    val (viewStartTs, viewEndTs, rawVisiblePoints) = remember(rangePoints, zoomFactor, panFraction) {
         if (rangePoints.size < 2) {
             Triple(0L, 0L, rangePoints)
         } else {
@@ -425,6 +424,9 @@ fun NativeChartCanvas(
             val safeSlice = if (sliced.size >= 2) sliced else rangePoints
             Triple(startTs, endTs, safeSlice)
         }
+    }
+    val (visiblePoints, visibleBucketSecs) = remember(rawVisiblePoints, stepSec) {
+        downsampleChartPoints(rawVisiblePoints, stepSec)
     }
 
     val alignedWeather = remember(visiblePoints, weatherState) {
@@ -492,7 +494,8 @@ fun NativeChartCanvas(
     val breakThresholdVisible = remember(stepMedianVisible) { max(360L, stepMedianVisible * 3L) }
 
     fun effectivePointDeltaSec(idx: Int): Long {
-        val baseStep = stepSec.toLong().coerceAtLeast(1L)
+        visibleBucketSecs.getOrNull(idx)?.let { if (it > 0L) return it }
+        val baseStep = max(stepSec.toLong(), stepMedianVisible).coerceAtLeast(1L)
         if (idx <= 0 || idx >= visiblePoints.size) return baseStep
         val gap = visiblePoints[idx].ts - visiblePoints[idx - 1].ts
         return if (gap in baseStep..breakThresholdVisible) gap else baseStep
@@ -534,7 +537,7 @@ fun NativeChartCanvas(
     val maxTempObs = (visiblePoints.maxOfOrNull { it.temp } ?: 80).coerceAtLeast(corteTemp + 10)
     val tempScaleMax = if (maxTempObs > 95) 110f else 100f
     val tempScaleMin = 0f
-    val errScaleFloor = max(25f, (stepSec.toFloat().coerceAtLeast(60f) * 0.5f))
+    val errScaleFloor = max(25f, (stepMedianVisible.toFloat().coerceAtLeast(stepSec.toFloat()).coerceAtLeast(60f) * 0.5f))
     val errMax = (visiblePoints.maxOfOrNull { it.err } ?: 0).toFloat().coerceAtLeast(errScaleFloor)
 
     val padTopPrePx = with(density) { 14.dp.toPx() }
@@ -569,36 +572,6 @@ fun NativeChartCanvas(
         )
     }
     val focusedSeriesId = focusRes?.first
-
-    if (showGuideDialog) {
-        AlertDialog(
-            onDismissRequest = { showGuideDialog = false },
-            containerColor = cardBg,
-            title = {
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    MgVectorIcon(icon = MgIconType.LINE_CHART, tint = climaColor, size = 17.dp)
-                    Text("Cómo leer el gráfico", color = textMain, fontSize = 15.sp, fontWeight = FontWeight.Bold)
-                }
-            },
-            text = {
-                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Text("• Línea Azul: Potencia del minero ($unidad). Línea Amarilla: Calor de los chips.", color = textMuted, fontSize = 12.sp)
-                    if (isHydro) {
-                        Text("• Naranja / Verde: Agua Salida vs. Agua Entrada. Si ΔT supera 12°C, revisa bomba o aire.", color = textMuted, fontSize = 12.sp)
-                    } else {
-                        Text("• Barras Inferiores: Errores HW por intervalo (Verde/Gris: normal < 30/min, Ámbar: alerta 30–120/min, Rojo: crítico > 2/s).", color = textMuted, fontSize = 12.sp)
-                    }
-                    Text("• Zoom: Pellizca con 2 dedos o usa +/- y desliza horizontalmente.", color = textMuted, fontSize = 12.sp)
-                    Text("• Toca cualquier métrica (Prom, Chips/Salida, ΔT, Clima, Estabilidad) para ver su explicación; mantén presionada una píldora para ver detalle de esa curva.", color = textMuted, fontSize = 12.sp)
-                }
-            },
-            confirmButton = {
-                TextButton(onClick = { showGuideDialog = false }) {
-                    Text("Entendido", color = climaColor, fontWeight = FontWeight.Bold)
-                }
-            }
-        )
-    }
 
     activeChartTip?.let { tip ->
         SmartInfoTooltipDialog(tip = tip, palette = palette) { activeChartTip = null }
@@ -653,10 +626,21 @@ fun NativeChartCanvas(
                 Row(
                     modifier = Modifier
                         .weight(1f)
-                        .clickable { showGuideDialog = true },
+                        .clickable {
+                            activeChartTip = InfoTipData(
+                                titulo = "Telemetría e Historial",
+                                desc = if (isHydro) {
+                                    "Azul: Hashrate ($unidad) | Amarillo: Chips | Naranja/Verde: Agua Salida y Entrada. Pellizca para hacer zoom o desliza el dedo sobre las curvas."
+                                } else {
+                                    "Azul: Hashrate ($unidad) | Amarillo: Chips | Barras: Errores HW. Pellizca para hacer zoom o toca cualquier punto para inspeccionarlo."
+                                },
+                                rango = "Toca cualquier métrica o mantén una píldora para ver su guía rápida"
+                            )
+                        },
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(5.dp)
+                    horizontalArrangement = Arrangement.spacedBy(7.dp)
                 ) {
+                    MgVectorIcon(icon = MgIconType.LINE_CHART, tint = climaColor, size = 16.dp)
                     Text(
                         text = if (cargandoRango) "Telemetría ($rangoSeleccionado...)" else "Telemetría e Historial",
                         color = textMain,
@@ -790,22 +774,9 @@ fun NativeChartCanvas(
                 .padding(horizontal = 10.dp, vertical = 8.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            // Stats Bar en 1 SOLA FILA con desplazamiento automático infinito (~1 letra/seg) y soporte táctil manual
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clip(RoundedCornerShape(8.dp))
-                    .background(wellBg)
-                    .border(1.dp, borderCol, RoundedCornerShape(8.dp))
-                    .padding(horizontal = 8.dp, vertical = 7.dp)
-            ) {
-                AutoScrollInfiniteMarqueeRow(
-                    modifier = Modifier.fillMaxWidth(),
-                    speedDpPerSec = 8.0f,
-                    itemSpacing = 12.dp,
-                    loopGap = 24.dp,
-                    resetKey = reloadKey
-                ) {
+            // Stats Bar en 1 SOLA FILA bidireccional infinita (~1 letra/seg)
+            val statsItems = buildList<@Composable () -> Unit> {
+                add {
                     ChartStatInline(
                         label = "Prom:",
                         value = "${String.format(Locale.US, "%.2f", avgHr)} $unidad",
@@ -819,6 +790,8 @@ fun NativeChartCanvas(
                             )
                         }
                     )
+                }
+                add {
                     val tPairVal = if (isHydro && peakTMin != null) "${peakTemp}°/${peakTMin}°C" else "${peakTemp}°/${minTemp}°C"
                     val tPairLbl = if (isHydro && peakTMin != null) "Chips/Salida:" else "Temp Máx/Mín:"
                     ChartStatInline(
@@ -836,13 +809,15 @@ fun NativeChartCanvas(
                             )
                         }
                     )
-                    if (isHydro) {
-                        val dCol = when {
-                            deltaTAgua == null -> textMuted
-                            deltaTAgua <= 10 -> greenColor
-                            deltaTAgua <= 13 -> tempColor
-                            else -> errColor
-                        }
+                }
+                if (isHydro) {
+                    val dCol = when {
+                        deltaTAgua == null -> textMuted
+                        deltaTAgua <= 10 -> greenColor
+                        deltaTAgua <= 13 -> tempColor
+                        else -> errColor
+                    }
+                    add {
                         ChartStatInline(
                             label = "ΔT Agua:",
                             value = deltaTAgua?.let { "${it}°C" } ?: "--°C",
@@ -857,39 +832,38 @@ fun NativeChartCanvas(
                             }
                         )
                     }
-                    Row(
-                        modifier = Modifier
-                            .clip(RoundedCornerShape(4.dp))
-                            .clickable {
-                                activeChartTip = InfoTipData(
-                                    titulo = "🌤️ Clima Exterior y Sensación Térmica",
-                                    desc = "Temperatura ambiente exterior y sensación térmica por humedad actuales en $cityDisp.",
-                                    rango = "Se actualiza según la ubicación elegida en 'Editar GPS' arriba"
-                                )
-                            }
-                            .padding(horizontal = 2.dp, vertical = 1.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(3.dp)
-                    ) {
-                        Text("Clima Granja / Sensación:", color = textMuted, fontSize = 9.8.sp, maxLines = 1, softWrap = false)
-                        Text(
-                            text = if (curT != null) "${curT}°C" else "--°",
-                            color = climaColor,
-                            fontSize = 10.5.sp,
-                            fontWeight = FontWeight.Bold,
-                            fontFamily = FontFamily.Monospace,
-                            softWrap = false
-                        )
-                        Text("/", color = textMuted, fontSize = 9.8.sp)
-                        Text(
-                            text = if (curS != null) "${curS}°C" else "--°C",
-                            color = sensColor,
-                            fontSize = 10.5.sp,
-                            fontWeight = FontWeight.Bold,
-                            fontFamily = FontFamily.Monospace,
-                            softWrap = false
-                        )
-                    }
+                }
+                add {
+                    ChartStatInline(
+                        label = "Clima Granja:",
+                        value = if (curT != null) "${curT}°C" else "--°C",
+                        valueColor = climaColor,
+                        mutedColor = textMuted,
+                        onClick = {
+                            activeChartTip = InfoTipData(
+                                titulo = "🌤️ Clima Exterior de la Granja",
+                                desc = "Temperatura ambiente exterior actual en $cityDisp.",
+                                rango = "Se actualiza según la ubicación elegida en 'Editar GPS' arriba"
+                            )
+                        }
+                    )
+                }
+                add {
+                    ChartStatInline(
+                        label = "Sensación Térmica:",
+                        value = if (curS != null) "${curS}°C" else "--°C",
+                        valueColor = sensColor,
+                        mutedColor = textMuted,
+                        onClick = {
+                            activeChartTip = InfoTipData(
+                                titulo = "🌡️ Sensación Térmica Exterior",
+                                desc = "Combina temperatura exterior, viento y humedad actuales en $cityDisp. Cuando la humedad es alta cuesta más disipar calor.",
+                                rango = "Atención en días muy húmedos: ≥ 36°C"
+                            )
+                        }
+                    )
+                }
+                add {
                     ChartStatInline(
                         label = "Estabilidad:",
                         value = "$stabilityPct%",
@@ -903,6 +877,24 @@ fun NativeChartCanvas(
                             )
                         }
                     )
+                }
+            }
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(8.dp))
+                    .background(wellBg)
+                    .border(1.dp, borderCol, RoundedCornerShape(8.dp))
+                    .padding(horizontal = 8.dp, vertical = 7.dp)
+            ) {
+                AutoScrollInfiniteMarqueeRow(
+                    itemCount = statsItems.size,
+                    modifier = Modifier.fillMaxWidth(),
+                    speedDpPerSec = 8.0f,
+                    itemSpacing = 12.dp,
+                    resetKey = reloadKey
+                ) { idx ->
+                    statsItems[idx]()
                 }
             }
 
@@ -1016,22 +1008,21 @@ fun NativeChartCanvas(
             }
 
             AutoScrollInfiniteMarqueeRow(
+                itemCount = legendItems.size,
                 modifier = Modifier.fillMaxWidth(),
                 speedDpPerSec = 8.0f,
                 itemSpacing = 6.dp,
-                loopGap = 18.dp,
                 resetKey = reloadKey
-            ) {
-                legendItems.forEach { item ->
-                    WebStyleLegendPill(
-                        item = item,
-                        wellSoftBg = wellSoftBg,
-                        borderCol = borderCol,
-                        textMain = textMain,
-                        muted = textMuted,
-                        onLongPress = { activeChartTip = item.tip }
-                    )
-                }
+            ) { idx ->
+                val item = legendItems[idx]
+                WebStyleLegendPill(
+                    item = item,
+                    wellSoftBg = wellSoftBg,
+                    borderCol = borderCol,
+                    textMain = textMain,
+                    muted = textMuted,
+                    onLongPress = { activeChartTip = item.tip }
+                )
             }
 
             // Toolbar alineada a la DERECHA: [100% ↺] [- +] [⚡ 3m] | [1h] [6h] [24h] [7d] [30d]
@@ -1204,9 +1195,9 @@ fun NativeChartCanvas(
                                             viewEndTs = maxTs,
                                             inspected = inspected,
                                             inspectedWeather = inspectedWeather,
-                                            inspectedIsLast = (selectedIndex == visiblePoints.lastIndex),
+                                            inspectedIsLast = (selectedIndex == visiblePoints.lastIndex && panFraction >= 0.97f),
                                             liveCadenas = liveCadenas,
-                                            stepSec = stepSec,
+                                            stepSec = inspectedDeltaSec.toInt(),
                                             fmtTime = fmtTime,
                                             focusedSeriesId = focusedSeriesId
                                         )
@@ -2069,8 +2060,12 @@ fun NativeChartCanvas(
                     val normX = ((inspected.ts - minTs).toFloat() / spanTs).coerceIn(0f, 1f)
                     val placeLeft = normX > 0.52f
                     val timeLabel = fmtTime.format(Date(inspected.ts * 1000L))
-                    val cadsTooltip = remember(inspected, liveCadenas, selectedIndex, visiblePoints.size) {
-                        resolveHudPlacasList(inspected, liveCadenas, selectedIndex == visiblePoints.lastIndex)
+                    val cadsTooltip = remember(inspected, liveCadenas, selectedIndex, visiblePoints.size, panFraction) {
+                        resolveHudPlacasList(
+                            inspected,
+                            liveCadenas,
+                            selectedIndex == visiblePoints.lastIndex && panFraction >= 0.97f
+                        )
                     }
                     val hasValidCadsTooltip = remember(cadsTooltip) {
                         cadsTooltip.any { it.tempChip in 1..149 || it.tempSec in 1..149 }
@@ -2920,14 +2915,92 @@ private fun resolveFocusedSeriesSubLabel(
     } else "Errores HW"
 }
 
+private fun downsampleChartPoints(
+    points: List<GrafPunto>,
+    stepSec: Int
+): Pair<List<GrafPunto>, List<Long>> {
+    val minStep = stepSec.toLong().coerceAtLeast(60L)
+    if (points.size < 14) {
+        val secs = points.indices.map { i ->
+            if (i > 0) (points[i].ts - points[i - 1].ts).coerceIn(minStep, max(360L, minStep * 3L))
+            else minStep
+        }
+        return points to secs
+    }
+    val rawMedian = if (points.size >= 3) {
+        val diffs = (1 until points.size).map { (points[it].ts - points[it - 1].ts).coerceAtLeast(1L) }.sorted()
+        diffs[diffs.size / 2].coerceAtLeast(minStep)
+    } else minStep
+    val breakGap = max(360L, rawMedian * 3L)
+
+    // Dividir en segmentos continuos sin cruzar huecos reales de desconexión
+    val runs = mutableListOf<List<GrafPunto>>()
+    var runStart = 0
+    for (i in 1 until points.size) {
+        if ((points[i].ts - points[i - 1].ts) > breakGap) {
+            runs.add(points.subList(runStart, i))
+            runStart = i
+        }
+    }
+    runs.add(points.subList(runStart, points.size))
+
+    val outPts = ArrayList<GrafPunto>((points.size + 1) / 2 + 2)
+    val outSecs = ArrayList<Long>((points.size + 1) / 2 + 2)
+    for (run in runs) {
+        var idx = 0
+        while (idx < run.size) {
+            val end = min(idx + 2, run.size)
+            val chunk = run.subList(idx, end)
+            if (chunk.size == 1) {
+                outPts.add(chunk[0])
+                outSecs.add(rawMedian)
+            } else {
+                val peakItem = chunk.maxByOrNull { it.temp } ?: chunk.last()
+                val posHr = chunk.filter { it.hr > 0.0 }
+                val hrVal = when {
+                    posHr.isEmpty() -> 0.0
+                    posHr.size == chunk.size -> posHr.sumOf { it.hr } / posHr.size.toDouble()
+                    else -> chunk.last().hr
+                }
+                val tMinVal = peakItem.tempMin?.takeIf { it > 10 }
+                    ?: chunk.mapNotNull { it.tempMin?.takeIf { v -> v > 10 } }
+                        .takeIf { it.isNotEmpty() }
+                        ?.let { (it.sum().toDouble() / it.size).roundToInt() }
+                val ambVal = chunk.mapNotNull { it.amb?.takeIf { v -> v > 0 } }
+                    .takeIf { it.isNotEmpty() }
+                    ?.let { (it.sum().toDouble() / it.size).roundToInt() }
+                val placasVal = peakItem.placas.ifEmpty {
+                    chunk.lastOrNull { it.placas.isNotEmpty() }?.placas ?: emptyList()
+                }
+                val errSum = chunk.sumOf { max(0, it.err) }
+                val bucketSpan = (chunk.last().ts - chunk.first().ts + rawMedian).coerceAtLeast(rawMedian)
+                outPts.add(
+                    GrafPunto(
+                        ts = chunk.last().ts,
+                        hr = hrVal,
+                        temp = peakItem.temp,
+                        amb = ambVal,
+                        err = errSum,
+                        tempMin = tMinVal,
+                        placas = placasVal
+                    )
+                )
+                outSecs.add(bucketSpan)
+            }
+            idx = end
+        }
+    }
+    return outPts to outSecs
+}
+
 private fun resolveHudPlacasList(
     inspected: GrafPunto,
     liveCadenas: List<CadenaInfo>,
-    isVisibleLast: Boolean
+    isLiveTail: Boolean
 ): List<PlacaTempPoint> {
     return if (inspected.placas.isNotEmpty()) {
         inspected.placas
-    } else if (liveCadenas.isNotEmpty() && (isVisibleLast || inspected.hr > 0.0 || inspected.temp > 5)) {
+    } else if (isLiveTail && liveCadenas.isNotEmpty() && (inspected.hr > 0.0 || inspected.temp > 5)) {
         liveCadenas.map { PlacaTempPoint(it.id, it.tempChip, it.tempPcb) }
     } else emptyList()
 }

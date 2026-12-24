@@ -19,10 +19,13 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsDraggedAsState
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -54,6 +57,8 @@ import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.FirstBaseline
 import androidx.compose.ui.layout.IntrinsicMeasurable
 import androidx.compose.ui.layout.IntrinsicMeasureScope
@@ -66,6 +71,7 @@ import androidx.compose.ui.layout.MeasureScope
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.text as semanticsText
 import androidx.compose.ui.text.AnnotatedString
@@ -95,6 +101,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import androidx.compose.ui.window.DialogWindowProvider
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
@@ -1112,70 +1119,100 @@ fun SmartInfoTooltipDialog(
     palette: MgPalette,
     onDismiss: () -> Unit
 ) {
-    Dialog(onDismissRequest = onDismiss) {
-        Column(
+    Dialog(
+        onDismissRequest = onDismiss,
+        properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)
+    ) {
+        val dialogView = LocalView.current
+        SideEffect {
+            (dialogView.parent as? DialogWindowProvider)?.window?.setDimAmount(0f)
+        }
+        Box(
             modifier = Modifier
-                .fillMaxWidth()
-                .clip(RoundedCornerShape(12.dp))
-                .background(palette.card)
-                .border(1.dp, palette.cyan.copy(alpha = 0.45f), RoundedCornerShape(12.dp))
-                .padding(14.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp)
+                .fillMaxSize()
+                .clickable(
+                    interactionSource = remember { MutableInteractionSource() },
+                    indication = null
+                ) { onDismiss() }
+                .padding(horizontal = 20.dp, vertical = 72.dp),
+            contentAlignment = Alignment.TopCenter
         ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
+            Box(
+                modifier = Modifier
+                    .widthIn(min = 210.dp, max = 315.dp)
+                    .clip(RoundedCornerShape(10.dp))
+                    .background(palette.card.copy(alpha = 0.95f))
+                    .border(1.dp, palette.cyan.copy(alpha = 0.36f), RoundedCornerShape(10.dp))
+                    .drawBehind {
+                        drawRect(
+                            color = palette.cyan.copy(alpha = 0.85f),
+                            size = Size(3.dp.toPx(), size.height)
+                        )
+                    }
+                    .clickable(
+                        interactionSource = remember { MutableInteractionSource() },
+                        indication = null
+                    ) { onDismiss() }
             ) {
-                Text(
-                    text = tip.titulo,
-                    color = palette.textMain,
-                    fontSize = 14.sp,
-                    fontWeight = FontWeight.ExtraBold,
-                    modifier = Modifier.weight(1f)
-                )
-                Text(
-                    text = "✕",
-                    color = palette.textMuted,
-                    fontSize = 14.sp,
-                    modifier = Modifier.clickable { onDismiss() }.padding(start = 8.dp, top = 2.dp, bottom = 2.dp)
-                )
-            }
-            Text(
-                text = tip.desc,
-                color = palette.textSec,
-                fontSize = 12.sp,
-                lineHeight = 16.5.sp
-            )
-            if (tip.rango.isNotEmpty()) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clip(RoundedCornerShape(7.dp))
-                        .background(palette.blue.copy(alpha = 0.10f))
-                        .border(1.dp, palette.blue.copy(alpha = 0.30f), RoundedCornerShape(7.dp))
-                        .padding(horizontal = 9.dp, vertical = 6.dp)
+                Column(
+                    modifier = Modifier.padding(start = 13.dp, end = 11.dp, top = 9.dp, bottom = 9.dp),
+                    verticalArrangement = Arrangement.spacedBy(5.dp)
                 ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = tip.titulo,
+                            color = palette.textMain,
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.Bold,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.weight(1f)
+                        )
+                        Text(
+                            text = "✕",
+                            color = palette.textMuted.copy(alpha = 0.8f),
+                            fontSize = 12.sp,
+                            modifier = Modifier
+                                .clickable { onDismiss() }
+                                .padding(start = 8.dp, top = 1.dp, bottom = 1.dp)
+                        )
+                    }
                     Text(
-                        text = tip.rango,
-                        color = palette.cyan,
+                        text = tip.desc,
+                        color = palette.textSec,
                         fontSize = 11.sp,
-                        fontWeight = FontWeight.SemiBold,
                         lineHeight = 15.sp
                     )
-                }
-            }
-            if (tip.accion.isNotEmpty()) {
-                Text(
-                    text = tip.accion,
-                    color = palette.green,
-                    fontSize = 10.8.sp,
-                    fontWeight = FontWeight.SemiBold
-                )
-            }
-            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-                TextButton(onClick = onDismiss) {
-                    Text("Entendido", color = palette.cyan, fontWeight = FontWeight.Bold)
+                    if (tip.rango.isNotEmpty()) {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(RoundedCornerShape(6.dp))
+                                .background(palette.blue.copy(alpha = 0.10f))
+                                .border(1.dp, palette.blue.copy(alpha = 0.24f), RoundedCornerShape(6.dp))
+                                .padding(horizontal = 7.dp, vertical = 4.dp)
+                        ) {
+                            Text(
+                                text = tip.rango,
+                                color = palette.cyan,
+                                fontSize = 10.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                lineHeight = 13.5.sp
+                            )
+                        }
+                    }
+                    if (tip.accion.isNotEmpty()) {
+                        Text(
+                            text = tip.accion,
+                            color = palette.green,
+                            fontSize = 10.sp,
+                            fontWeight = FontWeight.Medium
+                        )
+                    }
                 }
             }
         }
@@ -1183,113 +1220,125 @@ fun SmartInfoTooltipDialog(
 }
 
 /**
- * Indicador de deslizamiento horizontal: 3 flechas mirando a la izquierda (< < <)
- * encendiéndose en ola derecha -> izquierda: 3ra -> 2da -> 1ra -> 3ra.
- * Desaparece en cuanto el usuario recorre la fila hacia la derecha y vuelve a aparecer al recargar.
- */
-/**
- * Desfile infinito continuo (~1 letra/seg) cuando el contenido excede el ancho visible.
- * Mantiene soporte completo de arrastre táctil manual y clics en sus hijos.
+ * Desfile infinito bidireccional (~1 letra/seg) usando índices virtuales centrados para permitir
+ * retroceso y avance táctil continuo sin topes y con espaciado idéntico entre todos los elementos.
  */
 @Composable
 fun AutoScrollInfiniteMarqueeRow(
+    itemCount: Int,
     modifier: Modifier = Modifier,
     speedDpPerSec: Float = 8.0f,
     itemSpacing: Dp = 8.dp,
-    loopGap: Dp = 20.dp,
     contentPadding: PaddingValues = PaddingValues(0.dp),
     resetKey: Any = Unit,
-    content: @Composable RowScope.() -> Unit
+    itemContent: @Composable (index: Int) -> Unit
 ) {
-    val scrollState = rememberScrollState()
-    val isDragged by scrollState.interactionSource.collectIsDraggedAsState()
+    if (itemCount <= 0) return
+
+    val anchorIndex = remember(itemCount) { 500_000 * itemCount }
+    val totalVirtualCount = remember(itemCount) { 1_000_000 * itemCount }
+    val listState = rememberLazyListState(initialFirstVisibleItemIndex = anchorIndex)
+    val isDragged by listState.interactionSource.collectIsDraggedAsState()
     val density = LocalDensity.current
+
     var viewportWidthPx by remember { mutableIntStateOf(0) }
-    var periodPx by remember { mutableIntStateOf(0) }
-    var firstCopyWidthPx by remember { mutableIntStateOf(0) }
-    val horPadPx = with(density) {
-        (contentPadding.calculateLeftPadding(LayoutDirection.Ltr) +
-            contentPadding.calculateRightPadding(LayoutDirection.Ltr)).toPx()
-    }.roundToInt()
-    val needsScroll = firstCopyWidthPx > 0 &&
-        viewportWidthPx > 0 &&
-        firstCopyWidthPx > (viewportWidthPx - horPadPx + 4)
+    var fitsCompletely by remember(itemCount, resetKey, viewportWidthPx) { mutableStateOf(false) }
+    var pointerDown by remember { mutableStateOf(false) }
 
-    val needsScrollState = rememberUpdatedState(needsScroll)
-    val periodState = rememberUpdatedState(periodPx)
+    val pointerDownState = rememberUpdatedState(pointerDown)
     val isDraggedState = rememberUpdatedState(isDragged)
+    val fitsState = rememberUpdatedState(fitsCompletely)
 
-    LaunchedEffect(speedDpPerSec, resetKey) {
-        scrollState.scrollTo(0)
-        delay(250L)
+    LaunchedEffect(listState.layoutInfo, itemCount, viewportWidthPx, resetKey) {
+        if (fitsCompletely || viewportWidthPx <= 0) return@LaunchedEffect
+        val info = listState.layoutInfo
+        if (info.viewportEndOffset > 0 && info.visibleItemsInfo.isNotEmpty()) {
+            val firstVis = info.visibleItemsInfo.first()
+            val lastCycleVis = info.visibleItemsInfo.firstOrNull { it.index == anchorIndex + itemCount - 1 }
+            if (firstVis.index == anchorIndex && firstVis.offset >= info.viewportStartOffset &&
+                lastCycleVis != null && (lastCycleVis.offset + lastCycleVis.size) <= info.viewportEndOffset - 4
+            ) {
+                fitsCompletely = true
+            }
+        }
+    }
+
+    LaunchedEffect(speedDpPerSec, resetKey, itemCount) {
+        listState.scrollToItem(anchorIndex, 0)
+        delay(320L)
         val speedPxPerSec = with(density) { speedDpPerSec.dp.toPx() }
-        var accPx = 0.0
         var lastFrameNs = 0L
+        var carryPx = 0f
         while (isActive) {
-            val pPx = periodState.value
-            val maxV = scrollState.maxValue
-            if (!needsScrollState.value || pPx <= 0 || maxV <= 0) {
+            if (fitsState.value) {
                 lastFrameNs = 0L
-                delay(80L)
+                delay(200L)
                 continue
             }
-            if (isDraggedState.value || scrollState.isScrollInProgress) {
+            if (pointerDownState.value || isDraggedState.value || listState.isScrollInProgress) {
                 lastFrameNs = 0L
+                carryPx = 0f
                 delay(120L)
-                if (!isDraggedState.value && !scrollState.isScrollInProgress) {
-                    delay(850L)
-                    accPx = (scrollState.value % pPx).toDouble()
+                if (!pointerDownState.value && !isDraggedState.value && !listState.isScrollInProgress) {
+                    delay(880L)
                 }
                 continue
             }
+            var stepDelta = 0f
             withFrameNanos { frameNs ->
                 if (lastFrameNs != 0L) {
-                    val dtSec = (frameNs - lastFrameNs).coerceIn(0L, 100_000_000L) / 1_000_000_000.0
-                    accPx += speedPxPerSec * dtSec
-                    if (accPx >= pPx) {
-                        accPx %= pPx.toDouble()
+                    val dtSec = (frameNs - lastFrameNs).coerceIn(0L, 100_000_000L) / 1_000_000_000f
+                    carryPx += speedPxPerSec * dtSec
+                    if (carryPx >= 1f) {
+                        stepDelta = carryPx
+                        carryPx = 0f
                     }
                 }
                 lastFrameNs = frameNs
             }
-            val targetInt = accPx.toInt().coerceIn(0, scrollState.maxValue)
-            if (targetInt != scrollState.value && !isDraggedState.value && !scrollState.isScrollInProgress) {
+            if (stepDelta >= 1f && !pointerDownState.value && !isDraggedState.value && !listState.isScrollInProgress) {
                 try {
-                    scrollState.scrollTo(targetInt)
-                } catch (_: CancellationException) {
+                    listState.dispatchRawDelta(stepDelta)
+                } catch (_: Throwable) {
                     lastFrameNs = 0L
                 }
             }
         }
     }
 
-    Row(
-        modifier = modifier
-            .onSizeChanged { viewportWidthPx = it.width }
-            .horizontalScroll(scrollState)
-            .padding(contentPadding),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
+    if (fitsCompletely) {
         Row(
-            modifier = Modifier.onSizeChanged { periodPx = it.width },
-            verticalAlignment = Alignment.CenterVertically
+            modifier = modifier
+                .onSizeChanged { viewportWidthPx = it.width }
+                .padding(contentPadding),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(itemSpacing)
         ) {
-            Row(
-                modifier = Modifier.onSizeChanged { firstCopyWidthPx = it.width },
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(itemSpacing),
-                content = content
-            )
-            if (needsScroll) {
-                Spacer(modifier = Modifier.width(loopGap))
+            for (idx in 0 until itemCount) {
+                itemContent(idx)
             }
         }
-        if (needsScroll) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(itemSpacing),
-                content = content
-            )
+    } else {
+        LazyRow(
+            state = listState,
+            modifier = modifier
+                .onSizeChanged { viewportWidthPx = it.width }
+                .pointerInput(Unit) {
+                    awaitPointerEventScope {
+                        while (true) {
+                            val event = awaitPointerEvent(PointerEventPass.Initial)
+                            pointerDown = event.changes.any { it.pressed }
+                        }
+                    }
+                },
+            contentPadding = contentPadding,
+            horizontalArrangement = Arrangement.spacedBy(itemSpacing),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            items(count = totalVirtualCount) { virtualIdx ->
+                val realIdx = ((virtualIdx % itemCount) + itemCount) % itemCount
+                itemContent(realIdx)
+            }
         }
     }
 }

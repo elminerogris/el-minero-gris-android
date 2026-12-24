@@ -1,12 +1,20 @@
 package com.elminerogris.agente
 
 import android.content.Context
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -489,6 +497,7 @@ fun MinerDetailNativeScreen(
     var farmCityOverride by remember(initialMiner.ip, detail?.farmCity) { mutableStateOf(detail?.farmCity.orEmpty()) }
     var farmLatOverride by remember(initialMiner.ip, detail?.farmLat) { mutableStateOf(detail?.farmLat ?: -17.7833) }
     var farmLonOverride by remember(initialMiner.ip, detail?.farmLon) { mutableStateOf(detail?.farmLon ?: -63.1821) }
+    var showAllAsicsStrip by remember(initialMiner.ip) { mutableStateOf(false) }
     val hwFormatter = remember { NumberFormat.getIntegerInstance(Locale.US) }
     val orderedSiblings = remember(siblingMiners, initialMiner.farmId, initialMiner.ip) {
         if (siblingMiners.size <= 1) return@remember siblingMiners
@@ -506,6 +515,9 @@ fun MinerDetailNativeScreen(
     }
     val prevSibling = if (curSibIdx > 0) orderedSiblings[curSibIdx - 1] else null
     val nextSibling = if (curSibIdx >= 0 && curSibIdx + 1 < orderedSiblings.size) orderedSiblings[curSibIdx + 1] else null
+    val switcherIsSameFarm = remember(siblingMiners, initialMiner.farmId) {
+        siblingMiners.count { initialMiner.farmId.isNotEmpty() && it.farmId == initialMiner.farmId } > 1
+    }
 
     activeTooltip?.let { tip ->
         SmartInfoTooltipDialog(tip = tip, palette = palette) { activeTooltip = null }
@@ -539,54 +551,180 @@ fun MinerDetailNativeScreen(
                     verticalArrangement = Arrangement.spacedBy(9.dp)
                 ) {
                     if (orderedSiblings.size > 1 && curSibIdx >= 0 && onSelectSiblingMiner != null) {
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clip(RoundedCornerShape(8.dp))
-                                .background(palette.well)
-                                .border(1.dp, palette.borderSubtle, RoundedCornerShape(8.dp))
-                                .padding(horizontal = 9.dp, vertical = 5.dp),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            AutoSizeSingleLineText(
-                                text = "${initialMiner.granjaNombre.ifEmpty { "Flota ASIC" }} · Equipo ${curSibIdx + 1} de ${orderedSiblings.size}",
-                                color = palette.textMuted,
-                                maxFontSize = 10.5.sp,
-                                minFontSize = 8.sp,
-                                fontWeight = FontWeight.SemiBold,
-                                modifier = Modifier.weight(1f)
-                            )
-                            Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-                                Row(
-                                    modifier = Modifier
-                                        .clip(RoundedCornerShape(6.dp))
-                                        .background(if (prevSibling != null) palette.card else Color.Transparent)
-                                        .border(1.dp, if (prevSibling != null) palette.border else palette.borderSubtle, RoundedCornerShape(6.dp))
-                                        .clickable(enabled = prevSibling != null) {
-                                            prevSibling?.let(onSelectSiblingMiner)
-                                        }
-                                        .padding(horizontal = 8.dp, vertical = 4.dp),
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(2.dp)
-                                ) {
-                                    MgVectorIcon(icon = MgIconType.CHEVRON_LEFT, tint = if (prevSibling != null) palette.cyan else palette.textMuted.copy(alpha = 0.4f), size = 12.dp)
-                                    Text("Ant", color = if (prevSibling != null) palette.textMain else palette.textMuted.copy(alpha = 0.4f), fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                        Column(verticalArrangement = Arrangement.spacedBy(7.dp)) {
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clip(RoundedCornerShape(8.dp))
+                                    .background(palette.well)
+                                    .border(1.dp, palette.borderSubtle, RoundedCornerShape(8.dp))
+                                    .padding(horizontal = 7.dp, vertical = 5.dp),
+                                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                val switcherLabel = if (switcherIsSameFarm && initialMiner.granjaNombre.isNotEmpty()) {
+                                    initialMiner.granjaNombre
+                                } else {
+                                    "Todos los ASICs"
                                 }
                                 Row(
                                     modifier = Modifier
+                                        .weight(1f)
                                         .clip(RoundedCornerShape(6.dp))
-                                        .background(if (nextSibling != null) palette.card else Color.Transparent)
-                                        .border(1.dp, if (nextSibling != null) palette.border else palette.borderSubtle, RoundedCornerShape(6.dp))
-                                        .clickable(enabled = nextSibling != null) {
-                                            nextSibling?.let(onSelectSiblingMiner)
-                                        }
+                                        .background(if (showAllAsicsStrip) palette.blue.copy(alpha = 0.16f) else palette.card.copy(alpha = 0.65f))
+                                        .border(
+                                            1.dp,
+                                            if (showAllAsicsStrip) palette.cyan.copy(alpha = 0.65f) else palette.borderSubtle,
+                                            RoundedCornerShape(6.dp)
+                                        )
+                                        .clickable { showAllAsicsStrip = !showAllAsicsStrip }
                                         .padding(horizontal = 8.dp, vertical = 4.dp),
                                     verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(2.dp)
+                                    horizontalArrangement = Arrangement.spacedBy(5.dp)
                                 ) {
-                                    Text("Sig", color = if (nextSibling != null) palette.textMain else palette.textMuted.copy(alpha = 0.4f), fontSize = 10.sp, fontWeight = FontWeight.Bold)
-                                    MgVectorIcon(icon = MgIconType.CHEVRON_RIGHT, tint = if (nextSibling != null) palette.cyan else palette.textMuted.copy(alpha = 0.4f), size = 12.dp)
+                                    Box(
+                                        modifier = Modifier
+                                            .size(6.dp)
+                                            .clip(CircleShape)
+                                            .background(badgeStatusCol)
+                                    )
+                                    AutoSizeSingleLineText(
+                                        text = "$switcherLabel · ${curSibIdx + 1}/${orderedSiblings.size}",
+                                        color = if (showAllAsicsStrip) palette.cyan else palette.textMain,
+                                        maxFontSize = 10.5.sp,
+                                        minFontSize = 8.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        modifier = Modifier.weight(1f)
+                                    )
+                                    Text(
+                                        text = if (showAllAsicsStrip) "▲" else "▾",
+                                        color = if (showAllAsicsStrip) palette.cyan else palette.textMuted,
+                                        fontSize = 10.sp,
+                                        fontWeight = FontWeight.Bold
+                                    )
+                                }
+                                Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                                    Row(
+                                        modifier = Modifier
+                                            .clip(RoundedCornerShape(6.dp))
+                                            .background(if (prevSibling != null) palette.card else Color.Transparent)
+                                            .border(1.dp, if (prevSibling != null) palette.border else palette.borderSubtle, RoundedCornerShape(6.dp))
+                                            .clickable(enabled = prevSibling != null) {
+                                                prevSibling?.let(onSelectSiblingMiner)
+                                            }
+                                            .padding(horizontal = 8.dp, vertical = 4.dp),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(2.dp)
+                                    ) {
+                                        MgVectorIcon(icon = MgIconType.CHEVRON_LEFT, tint = if (prevSibling != null) palette.cyan else palette.textMuted.copy(alpha = 0.4f), size = 12.dp)
+                                        Text("Ant", color = if (prevSibling != null) palette.textMain else palette.textMuted.copy(alpha = 0.4f), fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                                    }
+                                    Row(
+                                        modifier = Modifier
+                                            .clip(RoundedCornerShape(6.dp))
+                                            .background(if (nextSibling != null) palette.card else Color.Transparent)
+                                            .border(1.dp, if (nextSibling != null) palette.border else palette.borderSubtle, RoundedCornerShape(6.dp))
+                                            .clickable(enabled = nextSibling != null) {
+                                                nextSibling?.let(onSelectSiblingMiner)
+                                            }
+                                            .padding(horizontal = 8.dp, vertical = 4.dp),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(2.dp)
+                                    ) {
+                                        Text("Sig", color = if (nextSibling != null) palette.textMain else palette.textMuted.copy(alpha = 0.4f), fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                                        MgVectorIcon(icon = MgIconType.CHEVRON_RIGHT, tint = if (nextSibling != null) palette.cyan else palette.textMuted.copy(alpha = 0.4f), size = 12.dp)
+                                    }
+                                }
+                            }
+
+                            AnimatedVisibility(
+                                visible = showAllAsicsStrip,
+                                enter = expandVertically() + fadeIn(),
+                                exit = shrinkVertically() + fadeOut()
+                            ) {
+                                val stripState = rememberLazyListState()
+                                LaunchedEffect(showAllAsicsStrip, curSibIdx) {
+                                    if (showAllAsicsStrip && curSibIdx >= 0) {
+                                        stripState.animateScrollToItem((curSibIdx - 1).coerceAtLeast(0))
+                                    }
+                                }
+                                LazyRow(
+                                    state = stripState,
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .clip(RoundedCornerShape(8.dp))
+                                        .background(palette.wellDeep.copy(alpha = 0.72f))
+                                        .border(1.dp, palette.borderSubtle, RoundedCornerShape(8.dp))
+                                        .padding(vertical = 6.dp),
+                                    contentPadding = PaddingValues(horizontal = 7.dp),
+                                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                ) {
+                                    itemsIndexed(
+                                        items = orderedSiblings,
+                                        key = { idx, item -> "${item.agentId}_${item.ip}_$idx" }
+                                    ) { _, sib ->
+                                        val isCurrent = sib.ip == initialMiner.ip &&
+                                            (initialMiner.agentId.isEmpty() || sib.agentId == initialMiner.agentId)
+                                        val dotCol = when {
+                                            !sib.online -> palette.red
+                                            sib.esSleep -> palette.amber
+                                            else -> palette.green
+                                        }
+                                        val shortUnit = sib.unidad.substringBefore("/").ifEmpty { "TH" }
+                                        val metricTxt = when {
+                                            !sib.online -> "OFF · .${sib.ip.substringAfterLast('.')}"
+                                            sib.esSleep -> "REPOSO · ${sib.tempMax}°C"
+                                            else -> "${String.format(Locale.US, "%.1f", sib.hashrate)} $shortUnit · ${sib.tempMax}°C"
+                                        }
+                                        Column(
+                                            modifier = Modifier
+                                                .widthIn(min = 96.dp, max = 148.dp)
+                                                .clip(RoundedCornerShape(7.dp))
+                                                .background(
+                                                    if (isCurrent) palette.blue.copy(alpha = 0.18f) else palette.card
+                                                )
+                                                .border(
+                                                    width = if (isCurrent) 1.3.dp else 1.dp,
+                                                    color = if (isCurrent) palette.cyan else palette.borderSubtle,
+                                                    shape = RoundedCornerShape(7.dp)
+                                                )
+                                                .clickable {
+                                                    showAllAsicsStrip = false
+                                                    if (!isCurrent) onSelectSiblingMiner(sib)
+                                                }
+                                                .padding(horizontal = 8.dp, vertical = 5.dp),
+                                            verticalArrangement = Arrangement.spacedBy(2.dp)
+                                        ) {
+                                            Row(
+                                                verticalAlignment = Alignment.CenterVertically,
+                                                horizontalArrangement = Arrangement.spacedBy(4.dp)
+                                            ) {
+                                                Box(
+                                                    modifier = Modifier
+                                                        .size(5.5.dp)
+                                                        .clip(CircleShape)
+                                                        .background(dotCol)
+                                                )
+                                                Text(
+                                                    text = sib.nombre.ifEmpty { sib.ip },
+                                                    color = if (isCurrent) palette.cyan else palette.textMain,
+                                                    fontSize = 10.8.sp,
+                                                    fontWeight = if (isCurrent) FontWeight.ExtraBold else FontWeight.Bold,
+                                                    maxLines = 1,
+                                                    overflow = TextOverflow.Ellipsis
+                                                )
+                                            }
+                                            Text(
+                                                text = metricTxt,
+                                                color = if (isCurrent) palette.textMain else palette.textMuted,
+                                                fontSize = 9.2.sp,
+                                                fontWeight = FontWeight.SemiBold,
+                                                fontFamily = FontFamily.Monospace,
+                                                maxLines = 1,
+                                                overflow = TextOverflow.Ellipsis
+                                            )
+                                        }
+                                    }
                                 }
                             }
                         }
