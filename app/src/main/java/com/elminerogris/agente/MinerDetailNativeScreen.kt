@@ -616,8 +616,16 @@ fun MinerDetailNativeScreen(
                             val displaySample = editNameTxt.ifEmpty { "Nombre..." }
                             val textPx = remember(displaySample) {
                                 nameMeasurer.measure(
-                                    text = displaySample,
+                                    text = "$displaySample ",
                                     style = TextStyle(fontSize = 14.sp, fontWeight = FontWeight.ExtraBold),
+                                    maxLines = 1,
+                                    softWrap = false
+                                ).size.width
+                            }
+                            val counterPx = remember(editNameTxt.length) {
+                                nameMeasurer.measure(
+                                    text = "${editNameTxt.length}/13",
+                                    style = TextStyle(fontSize = 8.5.sp, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Monospace),
                                     maxLines = 1,
                                     softWrap = false
                                 ).size.width
@@ -634,9 +642,9 @@ fun MinerDetailNativeScreen(
                                         .onSizeChanged { availFieldW = it.width },
                                     contentAlignment = Alignment.CenterStart
                                 ) {
-                                    val desiredDp = with(localDensity) { textPx.toDp() } + 28.dp
+                                    val desiredDp = with(localDensity) { (textPx + counterPx).toDp() } + 30.dp
                                     val maxAllowedDp = if (availFieldW > 0) with(localDensity) { availFieldW.toDp() } else desiredDp
-                                    val targetDp = desiredDp.coerceIn(106.dp, maxAllowedDp.coerceAtLeast(106.dp))
+                                    val targetDp = desiredDp.coerceIn(112.dp, maxAllowedDp.coerceAtLeast(112.dp))
                                     val boxBorderCol = if (showNameLimitNotice || editNameTxt.length >= 13) palette.amber else palette.cyan
                                     Row(
                                         modifier = Modifier

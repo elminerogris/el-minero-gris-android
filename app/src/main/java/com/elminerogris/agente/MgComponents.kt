@@ -1572,14 +1572,13 @@ fun FleetPowerTelemetryCard(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
-                        Text(
+                        AutoSizeSingleLineText(
                             text = m.nombre.ifBlank { m.ip },
                             color = palette.textMain,
-                            fontSize = 11.5.sp,
+                            maxFontSize = 11.5.sp,
+                            minFontSize = 7.8.sp,
                             fontWeight = FontWeight.Bold,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier.width(64.dp)
+                            modifier = Modifier.width(74.dp)
                         )
                         Box(
                             modifier = Modifier
