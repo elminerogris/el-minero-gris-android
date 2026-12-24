@@ -74,7 +74,9 @@ enum class MgIconType {
     AGENT_NODES,
     CAMERA,
     SHARE,
-    CHEVRON_LEFT
+    CHEVRON_LEFT,
+    CHEVRON_DOWN,
+    CHEVRON_UP
 }
 
 @Composable
@@ -741,6 +743,22 @@ fun MgVectorIcon(
                     moveTo(15f * s, 6f * s)
                     lineTo(9f * s, 12f * s)
                     lineTo(15f * s, 18f * s)
+                }
+                drawPath(chev, tint, style = st)
+            }
+            MgIconType.CHEVRON_DOWN -> {
+                val chev = Path().apply {
+                    moveTo(5.5f * s, 8.8f * s)
+                    lineTo(12f * s, 15.3f * s)
+                    lineTo(18.5f * s, 8.8f * s)
+                }
+                drawPath(chev, tint, style = st)
+            }
+            MgIconType.CHEVRON_UP -> {
+                val chev = Path().apply {
+                    moveTo(5.5f * s, 15.2f * s)
+                    lineTo(12f * s, 8.7f * s)
+                    lineTo(18.5f * s, 15.2f * s)
                 }
                 drawPath(chev, tint, style = st)
             }

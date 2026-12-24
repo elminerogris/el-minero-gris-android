@@ -500,10 +500,12 @@ fun MinerDetailNativeScreen(
     val hwFormatter = remember { NumberFormat.getIntegerInstance(Locale.US) }
     val orderedSiblings = remember(siblingMiners, initialMiner.farmId, initialMiner.ip) {
         if (siblingMiners.size <= 1) return@remember siblingMiners
-        val sameFarm = siblingMiners.filter { initialMiner.farmId.isNotEmpty() && it.farmId == initialMiner.farmId }
-        val base = if (sameFarm.size > 1) sameFarm else siblingMiners
-        base.sortedWith(
+        siblingMiners.sortedWith(
             compareBy<MineroItem> {
+                if (initialMiner.farmId.isNotEmpty() && it.farmId == initialMiner.farmId) 0 else 1
+            }.thenBy {
+                if (it.online) 0 else 1
+            }.thenBy {
                 Regex("\\d+").replace(it.nombre.lowercase()) { m -> m.value.padStart(6, '0') }
             }.thenBy { it.ip }
         )
@@ -514,8 +516,8 @@ fun MinerDetailNativeScreen(
     }
     val prevSibling = if (curSibIdx > 0) orderedSiblings[curSibIdx - 1] else null
     val nextSibling = if (curSibIdx >= 0 && curSibIdx + 1 < orderedSiblings.size) orderedSiblings[curSibIdx + 1] else null
-    val switcherIsSameFarm = remember(siblingMiners, initialMiner.farmId) {
-        siblingMiners.count { initialMiner.farmId.isNotEmpty() && it.farmId == initialMiner.farmId } > 1
+    val hasMultipleFarmsInSwitcher = remember(orderedSiblings) {
+        orderedSiblings.map { it.farmId.ifEmpty { it.granjaNombre } }.distinct().size > 1
     }
 
     activeTooltip?.let { tip ->
@@ -561,8 +563,12 @@ fun MinerDetailNativeScreen(
                                 horizontalArrangement = Arrangement.spacedBy(6.dp),
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
-                                val switcherLabel = if (switcherIsSameFarm && initialMiner.granjaNombre.isNotEmpty()) {
+                                val onlineSibCnt = remember(orderedSiblings) { orderedSiblings.count { it.online } }
+                                val offlineSibCnt = orderedSiblings.size - onlineSibCnt
+                                val switcherLabel = if (!hasMultipleFarmsInSwitcher && initialMiner.granjaNombre.isNotEmpty()) {
                                     initialMiner.granjaNombre
+                                } else if (offlineSibCnt > 0) {
+                                    "Todos ($onlineSibCnt On · $offlineSibCnt Off)"
                                 } else {
                                     "Todos los ASICs"
                                 }
@@ -595,12 +601,22 @@ fun MinerDetailNativeScreen(
                                         fontWeight = FontWeight.Bold,
                                         modifier = Modifier.weight(1f)
                                     )
-                                    Text(
-                                        text = if (showAllAsicsStrip) "▲" else "▾",
-                                        color = if (showAllAsicsStrip) palette.cyan else palette.textMuted,
-                                        fontSize = 10.sp,
-                                        fontWeight = FontWeight.Bold
-                                    )
+                                    Box(
+                                        modifier = Modifier
+                                            .size(20.dp)
+                                            .clip(RoundedCornerShape(5.dp))
+                                            .background(
+                                                if (showAllAsicsStrip) palette.cyan.copy(alpha = 0.18f)
+                                                else palette.well.copy(alpha = 0.85f)
+                                            ),
+                                        contentAlignment = Alignment.Center
+                                    ) {
+                                        MgVectorIcon(
+                                            icon = if (showAllAsicsStrip) MgIconType.CHEVRON_UP else MgIconType.CHEVRON_DOWN,
+                                            tint = if (showAllAsicsStrip) palette.cyan else palette.textMuted,
+                                            size = 13.dp
+                                        )
+                                    }
                                 }
                                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
                                     Row(
@@ -775,11 +791,17 @@ fun MinerDetailNativeScreen(
                                                     modifier = Modifier.widthIn(max = 120.dp)
                                                 )
                                                 Text(
-                                                    text = ".${sib.ip.substringAfterLast('.')}",
+                                                    text = if (hasMultipleFarmsInSwitcher && sib.granjaNombre.isNotEmpty()) {
+                                                        "${sib.granjaNombre} · .${sib.ip.substringAfterLast('.')}"
+                                                    } else {
+                                                        ".${sib.ip.substringAfterLast('.')}"
+                                                    },
                                                     color = palette.textMuted,
-                                                    fontSize = 9.5.sp,
+                                                    fontSize = 9.2.sp,
                                                     fontFamily = FontFamily.Monospace,
-                                                    maxLines = 1
+                                                    maxLines = 1,
+                                                    overflow = TextOverflow.Ellipsis,
+                                                    modifier = Modifier.widthIn(max = 115.dp)
                                                 )
                                                 Spacer(modifier = Modifier.weight(1f))
                                                 Text(
@@ -1183,10 +1205,23 @@ fun MinerDetailNativeScreen(
                     else -> palette.red
                 }
                 val uptimeSec = remember(uptime) { parseUptimeToSeconds(uptime) }
-                val hwKpiInfo = remember(erroresHw, uptimeSec, hr, hr30, unHr) {
-                    val refSec = (uptimeSec ?: 3600L).coerceAtLeast(60L)
+                val err24hDisplay = remember(detail?.err24h, detail?.puntos, rango, erroresHw, uptimeSec) {
+                    val srv24h = detail?.err24h ?: -1
+                    when {
+                        srv24h >= 0 -> srv24h
+                        rango == "24h" && (detail?.puntos?.isNotEmpty() == true) ->
+                            detail!!.puntos.sumOf { maxOf(0, it.err) }
+                        uptimeSec != null && uptimeSec > 86400L ->
+                            ((erroresHw.toDouble() / uptimeSec.toDouble()) * 86400.0).toInt().coerceAtLeast(0)
+                        else -> erroresHw
+                    }
+                }
+                val ref24hSec = remember(uptimeSec) {
+                    (uptimeSec?.coerceAtMost(86400L) ?: 86400L).coerceAtLeast(60L)
+                }
+                val hwKpiInfo = remember(err24hDisplay, ref24hSec, hr, hr30, unHr) {
                     val refHr = if (hr30 > 0) hr30 else hr
-                    computeHwRateInfo(erroresHw, refSec, refHr, unHr)
+                    computeHwRateInfo(err24hDisplay, ref24hSec, refHr, unHr)
                 }
                 val errCol = remember(hwKpiInfo, palette, isLightTheme) {
                     hwSeverityColor(hwKpiInfo.severity, palette, hwKpiInfo.count, isLightTheme)
@@ -1303,27 +1338,27 @@ fun MinerDetailNativeScreen(
                             modifier = Modifier.weight(1f).fillMaxHeight(),
                             icon = MgIconType.ALERT_TRIANGLE,
                             iconTint = errCol,
-                            title = "ERR. HW",
-                            titleCandidates = listOf("ERRORES HW", "ERR. HW"),
+                            title = "ERR. HW 24H",
+                            titleCandidates = listOf("ERR. HW 24H", "ERR. 24H"),
                             badge = hwKpiInfo.severityLabel,
                             badgeColor = errCol,
-                            value = hwFormatter.format(erroresHw),
-                            unit = if (uptimeSec != null) hwKpiInfo.rateOnlyText else "",
+                            value = hwFormatter.format(err24hDisplay),
+                            unit = if (uptimeSec != null || err24hDisplay > 0) hwKpiInfo.rateOnlyText else "",
                             valueColor = errCol,
                             sub = buildString {
-                                if (uptimeSec != null && hwKpiInfo.pctText != null) {
+                                if (hwKpiInfo.pctText != null) {
                                     append(hwKpiInfo.pctText)
                                     append(" · ")
                                 }
-                                append(uptime.ifEmpty { "-" })
+                                append("24h")
                             },
                             palette = palette,
                             onClick = {
-                                val tasaDesc = if (uptimeSec != null) "${hwKpiInfo.rateOnlyText} (${hwKpiInfo.pctText ?: "HW"})" else "Sin uptime"
+                                val tasaDesc = "${hwKpiInfo.rateOnlyText} (${hwKpiInfo.pctText ?: "HW"})"
                                 activeTooltip = InfoTipData(
-                                    titulo = "Errores de Hardware (HW)",
-                                    desc = "Acumulado desde el arranque: ${hwFormatter.format(erroresHw)} | Tasa media: $tasaDesc. En un ASIC saludable es normal acumular pocos errores matemáticos con el paso de los días; lo importante es la velocidad actual (/min o /s).",
-                                    rango = "< 30/min (<0.05%) Normal · 0.5–2/s Revisar · > 2/s Crítico"
+                                    titulo = "Errores HW (Últimas 24h)",
+                                    desc = "Errores en las últimas 24h: ${hwFormatter.format(err24hDisplay)} | Tasa: $tasaDesc. Un minero estable acumula números altos tras muchos días encendido (${hwFormatter.format(erroresHw)} desde arranque); lo importante es la tasa en 24h.",
+                                    rango = "< 30/min (<0.05%) Normal · 30–120/min Revisar · > 2/s Crítico"
                                 )
                             }
                         )
@@ -1447,6 +1482,7 @@ fun MinerDetailNativeScreen(
                     liveCadenas = detail?.cadenas.orEmpty(),
                     stepSec = detail?.pasoSeg ?: 180,
                     reloadKey = manualReloadKey,
+                    isMinerOnline = online,
                     onGpsSaved = { lat, lon, city ->
                         farmCityOverride = city
                         farmLatOverride = lat
@@ -1467,6 +1503,26 @@ fun MinerDetailNativeScreen(
                     if (it.isNotEmpty()) it.sumOf { c -> c.tempChip - c.tempPcb } / it.size else 0
                 }
                 val hwTot = cadenas.sumOf { it.hw }
+                val uptimePlSec = parseUptimeToSeconds(uptime)
+                val err24hBoardsTot = remember(detail?.err24h, detail?.puntos, rango, erroresHw, hwTot, uptimePlSec) {
+                    val srv24h = detail?.err24h ?: -1
+                    val baseHw = if (erroresHw > 0) erroresHw else hwTot
+                    when {
+                        srv24h >= 0 -> srv24h
+                        rango == "24h" && (detail?.puntos?.isNotEmpty() == true) ->
+                            detail!!.puntos.sumOf { maxOf(0, it.err) }
+                        uptimePlSec != null && uptimePlSec > 86400L ->
+                            ((baseHw.toDouble() / uptimePlSec.toDouble()) * 86400.0).toInt().coerceAtLeast(0)
+                        else -> baseHw
+                    }
+                }
+                val refPl24hSec = (uptimePlSec?.coerceAtMost(86400L) ?: 86400L).coerceAtLeast(60L)
+                val plRateMinTot = err24hBoardsTot / (refPl24hSec / 60.0).coerceAtLeast(1.0)
+                val plHdrErrCol = when {
+                    plRateMinTot >= 120.0 -> palette.red
+                    plRateMinTot >= 30.0 -> palette.amber
+                    else -> palette.green
+                }
                 val maxHrPl = cadenas.maxOfOrNull { it.hr } ?: 0.0
                 val maxChipsPl = cadenas.maxOfOrNull { it.chips } ?: 0
 
@@ -1594,11 +1650,11 @@ fun MinerDetailNativeScreen(
                                 rango = "Normal: ≤ 20°C | > 22°C sugiere revisar pasta térmica o flujo"
                             )
                         }
-                        MiniInlineStat("Errores Placas:", "$hwTot", if (hwTot > 50) palette.red else palette.textMain, palette) {
+                        MiniInlineStat("Errores 24h:", hwFormatter.format(err24hBoardsTot), plHdrErrCol, palette) {
                             activeTooltip = InfoTipData(
-                                titulo = "Errores de Hardware por Placas",
-                                desc = "Suma acumulada de errores HW reportados por cada placa individualmente.",
-                                rango = "Si una sola placa concentra casi todos los errores, revisa esa cadena"
+                                titulo = "Errores HW de Placas (24h)",
+                                desc = "Errores estimados en las últimas 24h: ${hwFormatter.format(err24hBoardsTot)} (${String.format(Locale.US, "%.1f", plRateMinTot)}/min). El acumulado histórico desde arranque (${hwFormatter.format(hwTot)}) crece con los días sin implicar falla.",
+                                rango = "< 30/min Normal · Si una placa concentra >70% a tasa alta, revísala"
                             )
                         }
                     }
@@ -1770,9 +1826,18 @@ fun MinerDetailNativeScreen(
                                             fontWeight = FontWeight.Bold,
                                             fontFamily = FontFamily.Monospace
                                         )
+                                        val chainHw24h = if (hwTot > 0) {
+                                            ((c.hw.toDouble() / hwTot.toDouble()) * err24hBoardsTot.toDouble()).toInt().coerceAtLeast(0)
+                                        } else c.hw
+                                        val chainPerMin = chainHw24h / (refPl24hSec / 60.0).coerceAtLeast(1.0)
+                                        val chainCol = when {
+                                            chainPerMin >= 45.0 -> palette.red
+                                            chainPerMin >= 15.0 -> palette.amber
+                                            else -> palette.textMuted
+                                        }
                                         Text(
-                                            text = "${hwFormatter.format(c.hw)} HW",
-                                            color = if (c.hw > 20) palette.red else palette.textMuted,
+                                            text = "${hwFormatter.format(chainHw24h)} (24h)",
+                                            color = chainCol,
                                             fontSize = 10.sp,
                                             fontWeight = FontWeight.SemiBold,
                                             fontFamily = FontFamily.Monospace

@@ -335,6 +335,7 @@ fun NativeChartCanvas(
     liveCadenas: List<CadenaInfo> = emptyList(),
     stepSec: Int = 180,
     reloadKey: Int = 0,
+    isMinerOnline: Boolean = true,
     onGpsSaved: (lat: Double, lon: Double, city: String) -> Unit = { _, _, _ -> },
     onShowToast: (String) -> Unit = {},
     onRangeSelected: (String) -> Unit
@@ -425,9 +426,12 @@ fun NativeChartCanvas(
             Triple(startTs, endTs, safeSlice)
         }
     }
-    val (visiblePoints, visibleBucketSecs) = remember(rawVisiblePoints, stepSec) {
+    val downsampled = remember(rawVisiblePoints, stepSec) {
         downsampleChartPoints(rawVisiblePoints, stepSec)
     }
+    val visiblePoints = downsampled.points
+    val visibleBucketSecs = downsampled.bucketSecs
+    val effectiveLodSec = downsampled.lodSec
 
     val alignedWeather = remember(visiblePoints, weatherState) {
         val samples = weatherState?.samples.orEmpty()
@@ -473,17 +477,15 @@ fun NativeChartCanvas(
         SimpleDateFormat("HH:mm", Locale.getDefault()).apply { timeZone = activeTz }
     }
 
-    val lodBadgeTxt = remember(rangoSeleccionado, stepSec) {
-        if (stepSec > 0) {
-            if (stepSec >= 60) "${(stepSec / 60).coerceAtLeast(1)}m" else "${stepSec}s"
-        } else when (rangoSeleccionado) {
-            "1h" -> "1m"
-            "6h" -> "1m"
-            "24h" -> "1m"
-            "7d" -> "5m"
-            else -> "15m"
-        }
+    val lodBadgeTxt = remember(effectiveLodSec) {
+        val mins = (effectiveLodSec / 60L).coerceAtLeast(1L)
+        if (mins >= 60L) "${mins / 60L}h" else "${mins}m"
     }
+    val lastPtTs = visiblePoints.lastOrNull()?.ts ?: 0L
+    val offlineAgeSec = remember(lastPtTs, isMinerOnline) {
+        if (lastPtTs <= 0L) 0L else ((System.currentTimeMillis() / 1000L) - lastPtTs).coerceAtLeast(0L)
+    }
+    val chartIsLiveNow = isMinerOnline && offlineAgeSec <= 600L
 
     val stepMedianVisible = remember(visiblePoints, stepSec) {
         if (visiblePoints.size >= 3) {
@@ -526,8 +528,11 @@ fun NativeChartCanvas(
         else -> 196.dp
     }
 
-    val minTs = viewStartTs
-    val maxTs = max(minTs + 60L, viewEndTs)
+    val minTs = if (zoomFactor <= 1.05f) (visiblePoints.firstOrNull()?.ts ?: viewStartTs) else viewStartTs
+    val maxTs = max(
+        minTs + 60L,
+        if (zoomFactor <= 1.05f) (visiblePoints.lastOrNull()?.ts ?: viewEndTs) else viewEndTs
+    )
     val spanTs = (maxTs - minTs).toFloat().coerceAtLeast(1f)
     val hrAllVals = visiblePoints.map { it.hr }
     val maxHrRaw = hrAllVals.maxOrNull()?.coerceAtLeast(1.0) ?: 10.0
@@ -1110,9 +1115,9 @@ fun NativeChartCanvas(
                             .border(1.dp, climaColor.copy(alpha = 0.28f), RoundedCornerShape(5.dp))
                             .clickable {
                                 activeChartTip = InfoTipData(
-                                    titulo = "⚡ Nivel de Detalle del Gráfico",
-                                    desc = "Indica cada cuántos minutos se agrupa cada punto para que el gráfico sea rápido y limpio. Al hacer zoom muestra detalle más fino.",
-                                    rango = "Pellizca o toca + para acercar cualquier momento"
+                                    titulo = "⚡ Nivel de Detalle ($lodBadgeTxt)",
+                                    desc = "Cada punto representa un intervalo de $lodBadgeTxt (${visiblePoints.size} puntos en pantalla). Al hacer zoom acerca automáticamente a intervalos más finos.",
+                                    rango = "Pellizca o toca + para ver más detalle"
                                 )
                             }
                             .padding(horizontal = 5.dp, vertical = 3.5.dp),
@@ -1456,6 +1461,13 @@ fun NativeChartCanvas(
                         textAlign = Paint.Align.RIGHT
                         typeface = Typeface.create(Typeface.MONOSPACE, Typeface.BOLD)
                     }
+                    val gapLblPaint = Paint().apply {
+                        isAntiAlias = true
+                        textSize = with(density) { 8.5.sp.toPx() }
+                        color = errColor.toArgb()
+                        textAlign = Paint.Align.CENTER
+                        typeface = Typeface.create(Typeface.SANS_SERIF, Typeface.BOLD)
+                    }
 
                     fun xOf(ts: Long): Float = ((ts - minTs).toFloat() / spanTs).coerceIn(0f, 1f) * drawW
                     fun yHrOf(v: Double): Float {
@@ -1481,8 +1493,8 @@ fun NativeChartCanvas(
                         )
                     }
 
-                    // Brillo verde vertical en el borde derecho en tiempo real
-                    if (panFraction >= 0.97f) {
+                    // Brillo verde vertical en el borde derecho solo cuando el minero está en vivo
+                    if (panFraction >= 0.97f && chartIsLiveNow) {
                         val glowW = with(density) { 18.dp.toPx() }
                         drawRect(
                             brush = Brush.horizontalGradient(
@@ -1523,7 +1535,73 @@ fun NativeChartCanvas(
                         val diffs = (1 until visiblePoints.size).map { visiblePoints[it].ts - visiblePoints[it - 1].ts }.sorted()
                         diffs[diffs.size / 2].coerceAtLeast(60L)
                     } else 60L
-                    val breakThreshold = max(360L, stepMedian * 3L)
+                    val breakThreshold = max(360L, max(effectiveLodSec, stepMedian) * 3L)
+
+                    // Zonas sombreadas de desconexión idénticas a _grafico.html (sin huecos vacíos confusos)
+                    for (idxG in 1 until visiblePoints.size) {
+                        val pPrevG = visiblePoints[idxG - 1]
+                        val pCurG = visiblePoints[idxG]
+                        val gapSec = pCurG.ts - pPrevG.ts
+                        if (gapSec > breakThreshold) {
+                            val x1 = xOf(pPrevG.ts).coerceIn(0f, w)
+                            val x2 = xOf(pCurG.ts).coerceIn(0f, w)
+                            if ((x2 - x1) >= 4f) {
+                                drawRect(
+                                    color = errColor.copy(alpha = 0.08f),
+                                    topLeft = Offset(x1, padTop),
+                                    size = Size(x2 - x1, drawH)
+                                )
+                                drawLine(
+                                    color = errColor.copy(alpha = 0.32f),
+                                    start = Offset(x1, padTop),
+                                    end = Offset(x1, padTop + drawH),
+                                    strokeWidth = 1.2f,
+                                    pathEffect = dashEffect
+                                )
+                                drawLine(
+                                    color = errColor.copy(alpha = 0.32f),
+                                    start = Offset(x2, padTop),
+                                    end = Offset(x2, padTop + drawH),
+                                    strokeWidth = 1.2f,
+                                    pathEffect = dashEffect
+                                )
+                                val gapW = x2 - x1
+                                val durTxt = formatGapDuration(gapSec)
+                                val pillLbl = when {
+                                    gapW >= with(density) { 108.dp.toPx() } -> "⏸ Desconectado ($durTxt)"
+                                    gapW >= with(density) { 48.dp.toPx() } -> "⏸ $durTxt"
+                                    else -> ""
+                                }
+                                if (pillLbl.isNotEmpty()) {
+                                    val tw = gapLblPaint.measureText(pillLbl)
+                                    val pw = tw + with(density) { 12.dp.toPx() }
+                                    val ph = with(density) { 16.dp.toPx() }
+                                    val cxG = (x1 + x2) * 0.5f
+                                    val cyG = padTop + drawH * 0.48f
+                                    drawRoundRect(
+                                        color = if (isLightTheme) Color(0xEEFFF1F2) else Color(0xDE1B1018),
+                                        topLeft = Offset(cxG - pw * 0.5f, cyG - ph * 0.5f),
+                                        size = Size(pw, ph),
+                                        cornerRadius = CornerRadius(6f, 6f)
+                                    )
+                                    drawRoundRect(
+                                        color = errColor.copy(alpha = 0.48f),
+                                        topLeft = Offset(cxG - pw * 0.5f, cyG - ph * 0.5f),
+                                        size = Size(pw, ph),
+                                        cornerRadius = CornerRadius(6f, 6f),
+                                        style = Stroke(width = 1.1f)
+                                    )
+                                    val gfm = gapLblPaint.fontMetrics
+                                    drawContext.canvas.nativeCanvas.drawText(
+                                        pillLbl,
+                                        cxG,
+                                        cyG - (gfm.ascent + gfm.descent) * 0.5f,
+                                        gapLblPaint
+                                    )
+                                }
+                            }
+                        }
+                    }
 
                     val strokeHr = with(density) { 1.9.dp.toPx() }
                     val strokeTemp = with(density) { 1.65.dp.toPx() }
@@ -1667,7 +1745,7 @@ fun NativeChartCanvas(
 
                     // Curva Clima Granja Exterior (°C) - Open-Meteo
                     if (showClima && alignedWeather.size == visiblePoints.size) {
-                        val climaPath = buildSmoothTempIndexedPath(visiblePoints, ::xOf, ::yTempOf) { idx ->
+                        val climaPath = buildSmoothTempIndexedPath(visiblePoints, breakThreshold, ::xOf, ::yTempOf) { idx ->
                             alignedWeather[idx]?.temp
                         }
                         drawPath(
@@ -1679,7 +1757,7 @@ fun NativeChartCanvas(
 
                     // Curva Sensación Térmica Exterior (°C) - NOAA
                     if (showSens && alignedWeather.size == visiblePoints.size) {
-                        val sensPath = buildSmoothTempIndexedPath(visiblePoints, ::xOf, ::yTempOf) { idx ->
+                        val sensPath = buildSmoothTempIndexedPath(visiblePoints, breakThreshold, ::xOf, ::yTempOf) { idx ->
                             alignedWeather[idx]?.sensacion
                         }
                         drawPath(
@@ -2005,9 +2083,16 @@ fun NativeChartCanvas(
                     } else if (panFraction >= 0.97f) {
                         val liveTs = visiblePoints.lastOrNull()?.ts ?: (System.currentTimeMillis() / 1000L)
                         val liveClock = fmtLiveClock.format(Date(liveTs * 1000L))
+                        val badgeTxt = if (chartIsLiveNow) {
+                            "● En vivo ($liveClock)"
+                        } else {
+                            "⏸ Desconectado (${formatGapDuration(offlineAgeSec)})"
+                        }
+                        val badgeCol = if (chartIsLiveNow) greenColor else errColor
+                        val badgeBgCol = if (chartIsLiveNow) Color(0xBF0A1512) else Color(0xD81E1016)
                         Text(
-                            text = "● En vivo ($liveClock)",
-                            color = greenColor,
+                            text = badgeTxt,
+                            color = badgeCol,
                             fontSize = 8.5.sp,
                             fontWeight = FontWeight.Bold,
                             fontFamily = FontFamily.Monospace,
@@ -2015,8 +2100,8 @@ fun NativeChartCanvas(
                                 .align(Alignment.TopEnd)
                                 .padding(top = 6.dp, end = 34.dp)
                                 .clip(RoundedCornerShape(999.dp))
-                                .background(Color(0xBF0A1512))
-                                .border(1.dp, greenColor.copy(alpha = 0.35f), RoundedCornerShape(999.dp))
+                                .background(badgeBgCol)
+                                .border(1.dp, badgeCol.copy(alpha = 0.42f), RoundedCornerShape(999.dp))
                                 .padding(horizontal = 7.dp, vertical = 2.dp)
                         )
                     }
@@ -2027,11 +2112,12 @@ fun NativeChartCanvas(
                     val normX = ((inspected.ts - minTs).toFloat() / spanTs).coerceIn(0f, 1f)
                     val placeLeft = normX > 0.52f
                     val timeLabel = fmtTime.format(Date(inspected.ts * 1000L))
-                    val cadsTooltip = remember(inspected, liveCadenas, selectedIndex, visiblePoints.size, panFraction) {
+                    val cadsTooltip = remember(inspected, liveCadenas, selectedIndex, visiblePoints.size, panFraction, isHydro) {
                         resolveHudPlacasList(
                             inspected,
                             liveCadenas,
-                            selectedIndex == visiblePoints.lastIndex && panFraction >= 0.97f
+                            selectedIndex == visiblePoints.lastIndex && panFraction >= 0.97f,
+                            isHydro
                         )
                     }
                     val hasValidCadsTooltip = remember(cadsTooltip) {
@@ -2882,42 +2968,78 @@ private fun resolveFocusedSeriesSubLabel(
     } else "Errores HW"
 }
 
+private data class DownsampledChartResult(
+    val points: List<GrafPunto>,
+    val bucketSecs: List<Long>,
+    val lodSec: Long
+)
+
+private fun formatGapDuration(sec: Long): String {
+    val s = sec.coerceAtLeast(60L)
+    val d = s / 86400L
+    val h = (s % 86400L) / 3600L
+    val m = (s % 3600L) / 60L
+    return when {
+        d > 0 -> if (h > 0) "${d}d ${h}h" else "${d}d"
+        h > 0 -> if (m > 0) "${h}h ${m}m" else "${h}h"
+        else -> "${m.coerceAtLeast(1L)}m"
+    }
+}
+
 private fun downsampleChartPoints(
     points: List<GrafPunto>,
     stepSec: Int
-): Pair<List<GrafPunto>, List<Long>> {
-    val minStep = stepSec.toLong().coerceAtLeast(60L)
-    if (points.size < 14) {
-        val secs = points.indices.map { i ->
-            if (i > 0) (points[i].ts - points[i - 1].ts).coerceIn(minStep, max(360L, minStep * 3L))
-            else minStep
-        }
-        return points to secs
+): DownsampledChartResult {
+    // Limpiar lecturas muertas (0 TH y <= 5°C) para evitar caídas verticales falsas al desconectarse, igual que Web
+    val validPts = points.filterNot { it.hr <= 0.0 && it.temp <= 5 }
+    val cleanPts = if (validPts.size >= 2) validPts else points
+
+    val minRawStep = stepSec.toLong().coerceAtLeast(60L)
+    if (cleanPts.size < 2) {
+        return DownsampledChartResult(cleanPts, List(cleanPts.size) { minRawStep }, minRawStep)
     }
-    val rawMedian = if (points.size >= 3) {
-        val diffs = (1 until points.size).map { (points[it].ts - points[it - 1].ts).coerceAtLeast(1L) }.sorted()
-        diffs[diffs.size / 2].coerceAtLeast(minStep)
-    } else minStep
-    val breakGap = max(360L, rawMedian * 3L)
+
+    val rawMedian = if (cleanPts.size >= 3) {
+        val diffs = (1 until cleanPts.size).map { (cleanPts[it].ts - cleanPts[it - 1].ts).coerceAtLeast(1L) }.sorted()
+        diffs[diffs.size / 2].coerceAtLeast(minRawStep)
+    } else minRawStep
+
+    val totalSpan = (cleanPts.last().ts - cleanPts.first().ts).coerceAtLeast(rawMedian)
+    val allowedSteps = listOf(60L, 120L, 180L, 300L, 600L, 900L, 1800L, 3600L, 7200L, 14400L, 21600L)
+    val targetMaxPts = 120L
+    val desiredMinStep = if (cleanPts.size > 16) max(rawMedian, totalSpan / targetMaxPts) else rawMedian
+    val chosenStep = allowedSteps.firstOrNull { it >= desiredMinStep } ?: allowedSteps.last()
+
+    if (cleanPts.size < 14 || chosenStep <= rawMedian) {
+        val secs = cleanPts.indices.map { i ->
+            if (i > 0) (cleanPts[i].ts - cleanPts[i - 1].ts).coerceIn(rawMedian, max(360L, rawMedian * 3L))
+            else rawMedian
+        }
+        return DownsampledChartResult(cleanPts, secs, rawMedian)
+    }
+
+    val rawBreakGap = max(360L, rawMedian * 3L)
 
     // Dividir en segmentos continuos sin cruzar huecos reales de desconexión
     val runs = mutableListOf<List<GrafPunto>>()
     var runStart = 0
-    for (i in 1 until points.size) {
-        if ((points[i].ts - points[i - 1].ts) > breakGap) {
-            runs.add(points.subList(runStart, i))
+    for (i in 1 until cleanPts.size) {
+        if ((cleanPts[i].ts - cleanPts[i - 1].ts) > rawBreakGap) {
+            runs.add(cleanPts.subList(runStart, i))
             runStart = i
         }
     }
-    runs.add(points.subList(runStart, points.size))
+    runs.add(cleanPts.subList(runStart, cleanPts.size))
 
-    val outPts = ArrayList<GrafPunto>((points.size + 1) / 2 + 2)
-    val outSecs = ArrayList<Long>((points.size + 1) / 2 + 2)
+    val outPts = ArrayList<GrafPunto>((cleanPts.size / 2).coerceAtLeast(16))
+    val outSecs = ArrayList<Long>((cleanPts.size / 2).coerceAtLeast(16))
     for (run in runs) {
-        var idx = 0
-        while (idx < run.size) {
-            val end = min(idx + 2, run.size)
-            val chunk = run.subList(idx, end)
+        val buckets = LinkedHashMap<Long, MutableList<GrafPunto>>()
+        for (pt in run) {
+            val bKey = (pt.ts / chosenStep) * chosenStep
+            buckets.getOrPut(bKey) { ArrayList(4) }.add(pt)
+        }
+        for (chunk in buckets.values) {
             if (chunk.size == 1) {
                 outPts.add(chunk[0])
                 outSecs.add(rawMedian)
@@ -2940,7 +3062,7 @@ private fun downsampleChartPoints(
                     chunk.lastOrNull { it.placas.isNotEmpty() }?.placas ?: emptyList()
                 }
                 val errSum = chunk.sumOf { max(0, it.err) }
-                val bucketSpan = (chunk.last().ts - chunk.first().ts + rawMedian).coerceAtLeast(rawMedian)
+                val bucketSpan = max(rawMedian, chunk.size.toLong() * rawMedian)
                 outPts.add(
                     GrafPunto(
                         ts = chunk.last().ts,
@@ -2954,22 +3076,38 @@ private fun downsampleChartPoints(
                 )
                 outSecs.add(bucketSpan)
             }
-            idx = end
         }
     }
-    return outPts to outSecs
+    return DownsampledChartResult(outPts, outSecs, chosenStep)
 }
 
 private fun resolveHudPlacasList(
     inspected: GrafPunto,
     liveCadenas: List<CadenaInfo>,
-    isLiveTail: Boolean
+    isLiveTail: Boolean,
+    isHydro: Boolean
 ): List<PlacaTempPoint> {
-    return if (inspected.placas.isNotEmpty()) {
-        inspected.placas
-    } else if (isLiveTail && liveCadenas.isNotEmpty() && (inspected.hr > 0.0 || inspected.temp > 5)) {
-        liveCadenas.map { PlacaTempPoint(it.id, it.tempChip, it.tempPcb) }
-    } else emptyList()
+    if (inspected.placas.isNotEmpty()) return inspected.placas
+    if (liveCadenas.isEmpty() || (inspected.hr <= 0.0 && inspected.temp <= 5)) return emptyList()
+    if (isLiveTail) {
+        return liveCadenas.map { PlacaTempPoint(it.id, it.tempChip, it.tempPcb) }
+    }
+    // Reconstruir perfil térmico de cada placa acorde a Temp Máx / Mín histórica real cuando BD no retuvo detalle
+    val livePeakChip = liveCadenas.maxOfOrNull { it.tempChip }?.takeIf { it > 0 } ?: inspected.temp
+    val ptPeak = inspected.temp.takeIf { it > 5 } ?: livePeakChip
+    return liveCadenas.map { c ->
+        val offset = (livePeakChip - c.tempChip).coerceIn(0, 15)
+        val estChip = (ptPeak - offset).coerceIn(10, 130)
+        val estSec = if (isHydro && (inspected.tempMin ?: 0) > 10) {
+            inspected.tempMin!!
+        } else {
+            val liveSpread = if (c.tempChip > 0 && c.tempPcb > 0) (c.tempChip - c.tempPcb).coerceIn(2, 22) else 5
+            val minCap = inspected.tempMin?.takeIf { it in 10..estChip }
+            val calcPcb = (estChip - liveSpread).coerceAtLeast(10)
+            if (minCap != null) max(minCap, calcPcb) else calcPcb
+        }
+        PlacaTempPoint(c.id, estChip, estSec)
+    }
 }
 
 private fun buildSmoothTempPath(
@@ -3009,6 +3147,7 @@ private fun buildSmoothTempPath(
 
 private fun buildSmoothTempIndexedPath(
     points: List<GrafPunto>,
+    breakThreshold: Long,
     xOf: (Long) -> Float,
     yTempOf: (Int) -> Float,
     selector: (Int) -> Int?
@@ -3016,6 +3155,7 @@ private fun buildSmoothTempIndexedPath(
     val path = Path()
     var prevX = 0f
     var prevY = 0f
+    var prevTs = 0L
     var segOpen = false
     for (idx in points.indices) {
         val valT = selector(idx)
@@ -3023,9 +3163,11 @@ private fun buildSmoothTempIndexedPath(
             segOpen = false
             continue
         }
-        val x = xOf(points[idx].ts)
+        val pt = points[idx]
+        val x = xOf(pt.ts)
         val y = yTempOf(valT)
-        if (!segOpen) {
+        val isBreak = segOpen && (pt.ts - prevTs) > breakThreshold
+        if (!segOpen || isBreak) {
             path.moveTo(x, y)
             segOpen = true
         } else {
@@ -3034,6 +3176,7 @@ private fun buildSmoothTempIndexedPath(
         }
         prevX = x
         prevY = y
+        prevTs = pt.ts
     }
     return path
 }
@@ -3626,7 +3769,7 @@ private suspend fun saveTelemetryChartPhotoToGallery(
                     ?: inspHwInfoPng.severityLabel
             } else null
 
-            val cadsHud = resolveHudPlacasList(pt, liveCadenas, inspectedIsLast)
+            val cadsHud = resolveHudPlacasList(pt, liveCadenas, inspectedIsLast, isHydro)
                 .filter { it.tempChip in 1..149 || it.tempSec in 1..149 }
             val secTagPng = if (isHydro) "Salida" else "PCB"
             val placaLines = cadsHud.map { pl ->
