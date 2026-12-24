@@ -10,6 +10,7 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -89,6 +90,7 @@ fun AlertasWatchdogNativeScreen(
         }
     }
 
+    val alertasListState = rememberLazyListState()
     MgPullToRefreshBox(
         refreshing = loading,
         onRefresh = { load() },
@@ -96,11 +98,12 @@ fun AlertasWatchdogNativeScreen(
         modifier = Modifier.fillMaxSize()
     ) {
         LazyColumn(
+            state = alertasListState,
             modifier = Modifier.fillMaxSize(),
             contentPadding = PaddingValues(14.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-        item {
+        item(key = "al_header") {
             PageHeaderBanner(
                 icon = MgIconType.SHIELD,
                 title = "Alertas",
@@ -114,7 +117,7 @@ fun AlertasWatchdogNativeScreen(
             )
         }
 
-        item {
+        item(key = "al_subtabs") {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -154,7 +157,7 @@ fun AlertasWatchdogNativeScreen(
 
         if (subTab == 0) {
             if (alertas.isEmpty()) {
-                item {
+                item(key = "al_empty") {
                     SectionCard(palette) {
                         Text(
                             text = "No hay eventos recientes registrados todavía.",
@@ -222,7 +225,7 @@ fun AlertasWatchdogNativeScreen(
                 }
             }
         } else if (subTab == 1) {
-            item {
+            item(key = "al_wd_card") {
                 SectionCard(palette) {
                     Text("WATCHDOG INTELIGENTE 24/7", color = palette.cyan, fontSize = 11.5.sp, fontWeight = FontWeight.Bold)
                     ProSwitchRow(
@@ -252,7 +255,7 @@ fun AlertasWatchdogNativeScreen(
                 }
             }
 
-            item {
+            item(key = "al_prot_card") {
                 SectionCard(palette) {
                     Text("PROTECCIÓN TÉRMICA & VENTILADORES", color = palette.amber, fontSize = 11.5.sp, fontWeight = FontWeight.Bold)
                     ProSwitchRow(
@@ -306,7 +309,7 @@ fun AlertasWatchdogNativeScreen(
                 }
             }
 
-            item {
+            item(key = "al_save_wd_btn") {
                 Button(
                     onClick = { saveAll() },
                     enabled = !saving,
@@ -319,7 +322,7 @@ fun AlertasWatchdogNativeScreen(
                 }
             }
         } else {
-            item {
+            item(key = "al_tg_card") {
                 SectionCard(palette) {
                     Text("NOTIFICACIONES TELEGRAM", color = palette.cyan, fontSize = 11.5.sp, fontWeight = FontWeight.Bold)
                     ProSwitchRow(
@@ -365,7 +368,7 @@ fun AlertasWatchdogNativeScreen(
                 }
             }
 
-            item {
+            item(key = "al_curt_card") {
                 SectionCard(palette) {
                     Text("HORARIO TARIFA PICO (CURTAILMENT)", color = palette.gold, fontSize = 11.5.sp, fontWeight = FontWeight.Bold)
                     ProSwitchRow(
@@ -407,7 +410,7 @@ fun AlertasWatchdogNativeScreen(
                 }
             }
 
-            item {
+            item(key = "al_save_tg_btn") {
                 Button(
                     onClick = { saveAll() },
                     enabled = !saving,

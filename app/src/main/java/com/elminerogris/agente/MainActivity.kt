@@ -1095,6 +1095,26 @@ class MainActivity : AppCompatActivity() {
                     onOpenAgentLog = { mostrarHistorialLogDialog() },
                     onOpenWifiSettings = { startActivity(Intent(Settings.ACTION_WIFI_SETTINGS)) },
                     onOpenWebPage = { ruta -> abrirWebOverlay(ruta) },
+                    onCredentialsUpdated = { newU, newKey ->
+                        val prefs = getSharedPreferences("emg_prefs", Context.MODE_PRIVATE)
+                        val ed = prefs.edit()
+                        if (!newU.isNullOrBlank()) ed.putString("username", newU)
+                        if (!newKey.isNullOrBlank()) ed.putString("api_key", newKey)
+                        ed.apply()
+                        if (!newKey.isNullOrBlank() && AgentKeepAlive.debeEstarActivo(this@MainActivity)) {
+                            try {
+                                val refreshIntent = Intent(this@MainActivity, AgentService::class.java).apply {
+                                    action = AgentService.ACTION_REFRESH_CONFIG
+                                }
+                                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                                    ContextCompat.startForegroundService(this@MainActivity, refreshIntent)
+                                } else {
+                                    startService(refreshIntent)
+                                }
+                            } catch (_: Exception) {}
+                        }
+                        refrescarEstadoCompose()
+                    },
                     onCheckUpdate = {
                         UpdateManager.verificarDesdeCompose(this@MainActivity, scope) { msg ->
                             runOnUiThread { Toast.makeText(this@MainActivity, msg, Toast.LENGTH_SHORT).show() }

@@ -14,6 +14,7 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -209,6 +210,7 @@ fun GranjasNativeScreen(
         )
     }
 
+    val granjasListState = rememberLazyListState()
     MgPullToRefreshBox(
         refreshing = refreshing,
         onRefresh = onRefresh,
@@ -216,12 +218,13 @@ fun GranjasNativeScreen(
         modifier = Modifier.fillMaxSize()
     ) {
         LazyColumn(
+            state = granjasListState,
             modifier = Modifier.fillMaxSize(),
             contentPadding = PaddingValues(12.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
         // Header idéntico a _header.html ("Mis Granjas" + "Escanear Red")
-        item {
+        item(key = "granjas_header") {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -272,7 +275,7 @@ fun GranjasNativeScreen(
         }
 
         if (dash.granjas.isEmpty()) {
-            item {
+            item(key = "granjas_empty") {
                 SectionCard(palette) {
                     Text(
                         text = "Aún no hay granjas activas detectadas",
@@ -726,7 +729,10 @@ private fun FarmWebCard(
                     modifier = Modifier.padding(vertical = 4.dp)
                 )
             } else {
-                farmMiners.chunked(3).forEach { rowItems ->
+                var showAllTilesInFarm by remember(g.farmId) { mutableStateOf(false) }
+                val tileLimit = if (farmMiners.size > 18 && !showAllTilesInFarm) 18 else farmMiners.size
+                val visibleTiles = remember(farmMiners, tileLimit) { farmMiners.take(tileLimit) }
+                visibleTiles.chunked(3).forEach { rowItems ->
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.spacedBy(6.dp)
@@ -742,6 +748,26 @@ private fun FarmWebCard(
                         repeat(3 - rowItems.size) {
                             Spacer(modifier = Modifier.weight(1f))
                         }
+                    }
+                }
+                if (farmMiners.size > 18) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(8.dp))
+                            .background(palette.well)
+                            .border(1.dp, palette.borderSubtle, RoundedCornerShape(8.dp))
+                            .clickable { showAllTilesInFarm = !showAllTilesInFarm }
+                            .padding(vertical = 6.dp),
+                        horizontalArrangement = Arrangement.Center,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = if (showAllTilesInFarm) "Mostrar resumen (18 de ${farmMiners.size}) ▴" else "Ver todos los ${farmMiners.size} ASICs de esta granja ▾",
+                            color = palette.cyan,
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.Bold
+                        )
                     }
                 }
             }

@@ -9,6 +9,7 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -91,6 +92,7 @@ fun MinerGrisAppRoot(
     onOpenAgentLog: () -> Unit = {},
     onOpenWifiSettings: () -> Unit = {},
     onOpenWebPage: (String) -> Unit,
+    onCredentialsUpdated: (String?, String?) -> Unit = { _, _ -> },
     onCheckUpdate: () -> Unit = {},
     onLogout: () -> Unit,
     onShowToast: (String) -> Unit
@@ -101,7 +103,7 @@ fun MinerGrisAppRoot(
         LoginNativeScreen(
             palette = p,
             onLoginSuccess = onLoginSuccess,
-            onOpenWebPage = onOpenWebPage
+            onShowToast = onShowToast
         )
         return
     }
@@ -453,9 +455,12 @@ fun MinerGrisAppRoot(
                         usuario = dash.usuario,
                         minerosTotal = dash.resumen.total,
                         granjasUsadas = dash.granjas.size.coerceAtLeast(dash.usuario.granjasUsadas),
+                        minerosList = dash.mineros,
                         agentSnapshot = agentSnapshot,
                         onSetThemeMode = onSetThemeMode,
                         onSaved = { refreshTrigger++ },
+                        onCredentialsUpdated = onCredentialsUpdated,
+                        onOpenMiner = { onSelectMiner(it) },
                         onToggleAgenteService = onToggleAgenteService,
                         onToggleGps = onToggleGps,
                         onRequestBatteryShield = onRequestBatteryShield,
@@ -465,7 +470,6 @@ fun MinerGrisAppRoot(
                         onRunDiagnostics = onRunDiagnostics,
                         onOpenAgentLog = onOpenAgentLog,
                         onOpenWifiSettings = onOpenWifiSettings,
-                        onOpenWebPage = onOpenWebPage,
                         onCheckUpdate = onCheckUpdate,
                         onLogout = onLogout,
                         onShowToast = onShowToast
@@ -483,14 +487,38 @@ fun MinerGrisAppRoot(
 private fun LoginNativeScreen(
     palette: MgPalette,
     onLoginSuccess: (JSONObject) -> Unit,
-    onOpenWebPage: (String) -> Unit
+    onShowToast: (String) -> Unit
 ) {
     var user by remember { mutableStateOf("") }
     var pass by remember { mutableStateOf("") }
     var showPass by remember { mutableStateOf(false) }
     var loading by remember { mutableStateOf(false) }
     var errorMsg by remember { mutableStateOf<String?>(null) }
+    var showRegisterModal by remember { mutableStateOf(false) }
+    var showRecoverModal by remember { mutableStateOf(false) }
+    var legalDocIsPrivacy by remember { mutableStateOf<Boolean?>(null) }
     val scope = rememberCoroutineScope()
+
+    if (showRegisterModal) {
+        NativeRegisterDialog(
+            palette = palette,
+            onDismiss = { showRegisterModal = false },
+            onSuccess = onLoginSuccess,
+            onShowToast = onShowToast
+        )
+    }
+
+    if (showRecoverModal) {
+        NativeRecoverDialog(
+            palette = palette,
+            onDismiss = { showRecoverModal = false },
+            onShowToast = onShowToast
+        )
+    }
+
+    legalDocIsPrivacy?.let { isPriv ->
+        NativeLegalDocumentDialog(isPrivacy = isPriv, palette = palette) { legalDocIsPrivacy = null }
+    }
 
     fun submit() {
         if (user.trim().isEmpty() || pass.isEmpty()) {
@@ -593,7 +621,7 @@ private fun LoginNativeScreen(
                     color = palette.cyan,
                     fontSize = 12.sp,
                     fontWeight = FontWeight.Medium,
-                    modifier = Modifier.clickable { onOpenWebPage("/recuperar") }
+                    modifier = Modifier.clickable { showRecoverModal = true }
                 )
             }
 
@@ -610,7 +638,7 @@ private fun LoginNativeScreen(
             )
 
             OutlinedButton(
-                onClick = { onOpenWebPage("/register") },
+                onClick = { showRegisterModal = true },
                 modifier = Modifier.fillMaxWidth().height(44.dp),
                 shape = RoundedCornerShape(10.dp)
             ) {
@@ -624,14 +652,14 @@ private fun LoginNativeScreen(
                 text = "Política de Privacidad",
                 color = palette.textMuted,
                 fontSize = 12.sp,
-                modifier = Modifier.clickable { onOpenWebPage("/privacidad") }
+                modifier = Modifier.clickable { legalDocIsPrivacy = true }
             )
             Text("·", color = palette.textMuted, fontSize = 12.sp)
             Text(
                 text = "Términos de Uso",
                 color = palette.textMuted,
                 fontSize = 12.sp,
-                modifier = Modifier.clickable { onOpenWebPage("/terminos") }
+                modifier = Modifier.clickable { legalDocIsPrivacy = false }
             )
         }
     }
@@ -700,6 +728,7 @@ private fun ResumenNativeScreen(
     var savingTarifa by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
 
+    val resumenListState = rememberLazyListState()
     MgPullToRefreshBox(
         refreshing = refreshing,
         onRefresh = onRefresh,
@@ -707,11 +736,12 @@ private fun ResumenNativeScreen(
         modifier = Modifier.fillMaxSize()
     ) {
         LazyColumn(
+            state = resumenListState,
             modifier = Modifier.fillMaxSize(),
             contentPadding = PaddingValues(14.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-        item {
+        item(key = "res_header") {
             PageHeaderBanner(
                 icon = MgIconType.DASHBOARD,
                 title = "Resumen de Flota",
@@ -723,7 +753,7 @@ private fun ResumenNativeScreen(
         }
 
         if (r.total == 0) {
-            item {
+            item(key = "res_onboarding") {
                 OnboardingChecklistCard(
                     palette = palette,
                     agentRunning = agentSnapshot.running,
@@ -735,7 +765,7 @@ private fun ResumenNativeScreen(
             }
         }
 
-        item {
+        item(key = "res_kpis_1") {
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 ProKpiCard(
                     modifier = Modifier.weight(1f),
@@ -768,7 +798,7 @@ private fun ResumenNativeScreen(
             }
         }
 
-        item {
+        item(key = "res_kpis_2") {
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 ProKpiCard(
                     modifier = Modifier.weight(1f),
@@ -801,7 +831,7 @@ private fun ResumenNativeScreen(
             }
         }
 
-        item {
+        item(key = "res_kpis_3") {
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 val btcStr = if (btc.precioBtc > 1000) "$${String.format(Locale.US, "%,.0f", btc.precioBtc)}" else "..."
                 ProKpiCard(
@@ -830,7 +860,7 @@ private fun ResumenNativeScreen(
         }
 
         // Calculadora de Rentabilidad BTC (estilo resumen.html móvil)
-        item {
+        item(key = "res_calc") {
             val hrCalc = calcHrTxt.replace(',', '.').toDoubleOrNull()?.coerceAtLeast(0.0) ?: 0.0
             val wattsCalc = calcWattsTxt.replace(',', '.').toDoubleOrNull()?.coerceAtLeast(0.0) ?: 0.0
             val kwhCalc = calcKwhTxt.replace(',', '.').toDoubleOrNull()?.coerceAtLeast(0.0) ?: 0.0
@@ -921,7 +951,7 @@ private fun ResumenNativeScreen(
             }
         }
 
-        item {
+        item(key = "res_quick_rail") {
             HairlineQuickActionRail(
                 items = listOf(
                     QuickRailItem("01", "Escanear", MgIconType.RADAR, palette.cyan, onOpenScanner),
@@ -933,7 +963,7 @@ private fun ResumenNativeScreen(
             )
         }
 
-        item {
+        item(key = "res_fleet_tel") {
             FleetPowerTelemetryCard(
                 palette = palette,
                 dash = dash,
@@ -945,7 +975,7 @@ private fun ResumenNativeScreen(
 
         // Estado compacto de Agente / Blindaje 24/7 sin interrumpir la vista principal
         if (!agentSnapshot.running || !agentSnapshot.blindado) {
-            item {
+            item(key = "res_agent_warn") {
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -975,7 +1005,7 @@ private fun ResumenNativeScreen(
         }
 
         if (dash.mineros.isNotEmpty()) {
-            item {
+            item(key = "res_list_filter") {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween,
@@ -1007,7 +1037,7 @@ private fun ResumenNativeScreen(
         }
 
         if (dash.alertasRecientes.isNotEmpty()) {
-            item {
+            item(key = "res_recent_alerts") {
                 SectionCard(palette) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
@@ -1067,6 +1097,17 @@ private fun MiniCalcBox(label: String, valStr: String, col: Color, palette: MgPa
     }
 }
 
+private fun naturalOrderKey(raw: String): String =
+    Regex("\\d+").replace(raw.lowercase()) { m -> m.value.padStart(6, '0') }
+
+private fun minerHasActiveAlert(m: MineroItem): Boolean = m.online && (
+    isMinerThermalWarning(m) ||
+    (parseUptimeToSeconds(m.uptime)?.let { upSec ->
+        computeHwRateInfo(m.errores, upSec, m.hashrate, m.unidad).severity != HwSeverity.NORMAL
+    } ?: false) ||
+    m.pctRej > 1.5
+)
+
 @Composable
 private fun MinerosNativeScreen(
     palette: MgPalette,
@@ -1091,17 +1132,24 @@ private fun MinerosNativeScreen(
         }
     }
     var selectedFarm by remember { mutableStateOf("all") }
-    var sortKey by remember { mutableStateOf("hr") } // hr, temp, nombre, efi, gan
-    var sortDesc by remember { mutableStateOf(true) }
+    var groupByFarm by remember { mutableStateOf(true) }
+    var sortKey by remember { mutableStateOf("nombre") } // nombre (estable por defecto), hr, temp, efi, gan
+    var sortDesc by remember { mutableStateOf(false) }
     var selectionMode by remember { mutableStateOf(false) }
     var selectedIps by remember { mutableStateOf<Set<String>>(emptySet()) }
     var sendingBulk by remember { mutableStateOf(false) }
     var pendingBulkConfirm by remember { mutableStateOf<Pair<String, String>?>(null) }
     var showBulkPoolsModal by remember { mutableStateOf(false) }
+    val listState = rememberLazyListState()
+    val expandedFarms = remember { mutableStateMapOf<String, Boolean>() }
+    var farmsSeeded by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
 
     val farmsList = remember(dash.mineros) {
-        dash.mineros.map { it.granjaNombre }.distinct().sorted()
+        dash.mineros.map { it.granjaNombre }.distinct().sortedBy { naturalOrderKey(it) }
+    }
+    val alertsBadgeCount = remember(dash.mineros) {
+        dash.mineros.count { minerHasActiveAlert(it) }
     }
 
     val filtered = remember(dash.mineros, query, filterState, selectedFarm, sortKey, sortDesc) {
@@ -1111,13 +1159,7 @@ private fun MinerosNativeScreen(
             val passState = when (filterState) {
                 "online" -> m.online && !m.esSleep
                 "offline" -> !m.online
-                "alerta" -> m.online && (
-                    isMinerThermalWarning(m) ||
-                    (parseUptimeToSeconds(m.uptime)?.let { upSec ->
-                        computeHwRateInfo(m.errores, upSec, m.hashrate, m.unidad).severity != HwSeverity.NORMAL
-                    } ?: false) ||
-                    m.pctRej > 1.5
-                )
+                "alerta" -> minerHasActiveAlert(m)
                 "sleep" -> m.online && m.esSleep
                 else -> true
             }
@@ -1126,20 +1168,88 @@ private fun MinerosNativeScreen(
                 m.ip.lowercase().contains(q) ||
                 m.modelo.lowercase().contains(q) ||
                 m.worker1.lowercase().contains(q) ||
-                m.pool1.lowercase().contains(q)
+                m.pool1.lowercase().contains(q) ||
+                m.granjaNombre.lowercase().contains(q)
             passFarm && passState && passQuery
         }
-        val comparator = Comparator<MineroItem> { a, b ->
+        val tieComp = Comparator<MineroItem> { a, b ->
+            val stA = if (!a.online) 2 else if (a.esSleep) 1 else 0
+            val stB = if (!b.online) 2 else if (b.esSleep) 1 else 0
+            val stCmp = stA.compareTo(stB)
+            if (stCmp != 0) stCmp
+            else naturalOrderKey(a.nombre.ifBlank { a.ip }).compareTo(naturalOrderKey(b.nombre.ifBlank { b.ip }))
+                .let { if (it != 0) it else a.ip.compareTo(b.ip) }
+        }
+        val primaryComp = Comparator<MineroItem> { a, b ->
             when (sortKey) {
-                "temp" -> a.tempMax.compareTo(b.tempMax)
-                "nombre" -> a.nombre.lowercase().compareTo(b.nombre.lowercase())
-                "efi" -> a.eficiencia.compareTo(b.eficiencia)
-                "gan" -> a.gananciaDiaUsd.compareTo(b.gananciaDiaUsd)
-                else -> a.hashrate.compareTo(b.hashrate)
+                "temp" -> (if (sortDesc) b.tempMax.compareTo(a.tempMax) else a.tempMax.compareTo(b.tempMax))
+                "efi" -> (if (sortDesc) b.eficiencia.compareTo(a.eficiencia) else a.eficiencia.compareTo(b.eficiencia))
+                "gan" -> (if (sortDesc) b.gananciaDiaUsd.compareTo(a.gananciaDiaUsd) else a.gananciaDiaUsd.compareTo(b.gananciaDiaUsd))
+                "hr" -> {
+                    val c = if (sortDesc) b.hashrate.compareTo(a.hashrate) else a.hashrate.compareTo(b.hashrate)
+                    c
+                }
+                else -> {
+                    val cmp = naturalOrderKey(a.nombre.ifBlank { a.ip }).compareTo(naturalOrderKey(b.nombre.ifBlank { b.ip }))
+                    if (sortDesc) -cmp else cmp
+                }
             }
         }
-        if (sortDesc) list.sortedWith(comparator.reversed()) else list.sortedWith(comparator)
+        if (sortKey == "nombre") {
+            val stOrdered = Comparator<MineroItem> { a, b ->
+                val stA = if (!a.online) 2 else if (a.esSleep) 1 else 0
+                val stB = if (!b.online) 2 else if (b.esSleep) 1 else 0
+                val sC = stA.compareTo(stB)
+                if (sC != 0) sC else primaryComp.compare(a, b)
+                    .let { if (it != 0) it else a.ip.compareTo(b.ip) }
+            }
+            list.sortedWith(stOrdered)
+        } else {
+            list.sortedWith { a, b ->
+                val p = primaryComp.compare(a, b)
+                if (p != 0) p else tieComp.compare(a, b)
+            }
+        }
     }
+
+    data class MineroFarmGroup(
+        val key: String,
+        val name: String,
+        val miners: List<MineroItem>,
+        val onlineCount: Int,
+        val hashrateTh: Double,
+        val maxTemp: Int
+    )
+
+    val farmGroups = remember(filtered) {
+        filtered
+            .groupBy { it.farmId.ifEmpty { it.granjaNombre.ifEmpty { "default" } } }
+            .map { (fKey, rawList) ->
+                val fName = rawList.firstOrNull { it.granjaNombre.isNotBlank() }?.granjaNombre
+                    ?: if (fKey == "default") "Granja Principal" else "Granja $fKey"
+                val onCnt = rawList.count { it.online }
+                val sumHr = rawList.filter { it.online && !it.esSleep && it.unidad == "TH/s" }.sumOf { it.hashrate }
+                val peakT = rawList.filter { it.online }.maxOfOrNull { it.tempMax } ?: 0
+                MineroFarmGroup(fKey, fName, rawList, onCnt, sumHr, peakT)
+            }
+            .sortedWith(
+                compareBy<MineroFarmGroup> { if (it.onlineCount > 0) 0 else 1 }
+                    .thenBy { naturalOrderKey(it.name) }
+            )
+    }
+
+    LaunchedEffect(farmGroups.size) {
+        if (!farmsSeeded && farmGroups.isNotEmpty()) {
+            val expandAllDefault = farmGroups.size <= 2 && dash.mineros.size <= 24
+            farmGroups.forEachIndexed { idx, fg ->
+                expandedFarms[fg.key] = expandAllDefault || idx == 0
+            }
+            farmsSeeded = true
+        }
+    }
+
+    val forceAutoExpand = query.isNotBlank() || filterState != "all" || selectedFarm != "all"
+    val allExpandedNow = farmGroups.isNotEmpty() && farmGroups.all { (expandedFarms[it.key] ?: false) }
 
     fun execBulk(accion: String, extra: Map<String, String> = emptyMap()) {
         if (sendingBulk || selectedIps.isEmpty()) return
@@ -1262,7 +1372,7 @@ private fun MinerosNativeScreen(
             ProInputField(
                 value = query,
                 onValueChange = { query = it },
-                placeholder = "Buscar por nombre, IP, modelo o worker...",
+                placeholder = "Buscar por granja, nombre, IP, modelo o worker...",
                 palette = palette
             )
 
@@ -1274,7 +1384,7 @@ private fun MinerosNativeScreen(
                 FilterPill("Todos (${dash.resumen.total})", filterState == "all", palette) { filterState = "all" }
                 FilterPill("Online (${dash.resumen.minando})", filterState == "online", palette, palette.green) { filterState = "online" }
                 FilterPill("Offline (${dash.resumen.offline})", filterState == "offline", palette, palette.red) { filterState = "offline" }
-                FilterPill("Alertas (${dash.resumen.alertaTemp + dash.resumen.alertaHw})", filterState == "alerta", palette, palette.amber) { filterState = "alerta" }
+                FilterPill("Alertas ($alertsBadgeCount)", filterState == "alerta", palette, palette.amber) { filterState = "alerta" }
                 if (dash.resumen.sleep > 0) {
                     FilterPill("Reposo (${dash.resumen.sleep})", filterState == "sleep", palette, palette.amber) { filterState = "sleep" }
                 }
@@ -1283,21 +1393,40 @@ private fun MinerosNativeScreen(
             var showSortMenu by remember { mutableStateOf(false) }
             var showFarmMenu by remember { mutableStateOf(false) }
             val sortLabelMap = mapOf(
+                "nombre" to "Nombre",
                 "hr" to "Hashrate",
                 "temp" to "Temperatura",
                 "gan" to "Ganancia",
-                "efi" to "Eficiencia",
-                "nombre" to "Nombre"
+                "efi" to "Eficiencia"
             )
             Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
+                modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
+                FilterPill(
+                    label = if (groupByFarm) "Por Granjas (${farmGroups.size})" else "Vista Plana",
+                    active = groupByFarm,
+                    palette = palette,
+                    accent = palette.cyan
+                ) { groupByFarm = !groupByFarm }
+
+                if (groupByFarm && farmGroups.size > 1 && !forceAutoExpand) {
+                    FilterPill(
+                        label = if (allExpandedNow) "Contraer todas" else "Ver todas",
+                        active = allExpandedNow,
+                        palette = palette,
+                        accent = palette.blue
+                    ) {
+                        val next = !allExpandedNow
+                        farmGroups.forEach { expandedFarms[it.key] = next }
+                    }
+                }
+
                 Box {
                     FilterPill(
-                        label = "Orden: ${sortLabelMap[sortKey] ?: "Hashrate"} ${if (sortDesc) "↓" else "↑"}",
-                        active = true,
+                        label = "Orden: ${sortLabelMap[sortKey] ?: "Nombre"} ${if (sortDesc) "↓" else "↑"}",
+                        active = sortKey != "nombre",
                         palette = palette,
                         accent = palette.purple
                     ) { showSortMenu = true }
@@ -1306,7 +1435,7 @@ private fun MinerosNativeScreen(
                         onDismissRequest = { showSortMenu = false },
                         modifier = Modifier.background(palette.card)
                     ) {
-                        listOf("hr" to "Hashrate", "temp" to "Temperatura", "gan" to "Ganancia", "efi" to "Eficiencia", "nombre" to "Nombre").forEach { (k, lbl) ->
+                        listOf("nombre" to "Nombre (Estable)", "hr" to "Hashrate", "temp" to "Temperatura", "gan" to "Ganancia", "efi" to "Eficiencia").forEach { (k, lbl) ->
                             val isCurr = sortKey == k
                             DropdownMenuItem(
                                 text = {
@@ -1424,29 +1553,160 @@ private fun MinerosNativeScreen(
                 }
             } else {
                 LazyColumn(
+                    state = listState,
                     modifier = Modifier.fillMaxSize(),
                     contentPadding = PaddingValues(14.dp),
                     verticalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
-                    items(filtered, key = { "${it.agentId}_${it.ip}" }) { m ->
-                        val selKey = "${m.agentId}|${m.ip}"
-                        val isSel = selectedIps.contains(selKey)
-                        MinerProRowCard(
-                            palette = palette,
-                            m = m,
-                            selectionMode = selectionMode,
-                            selected = isSel,
-                            onClick = {
-                                if (selectionMode) {
-                                    selectedIps = if (isSel) selectedIps - selKey else selectedIps + selKey
-                                } else {
-                                    onOpenMiner(m)
-                                }
-                            },
-                            onToggleSelect = {
-                                selectedIps = if (isSel) selectedIps - selKey else selectedIps + selKey
+                    if (groupByFarm && farmGroups.isNotEmpty()) {
+                        farmGroups.forEach { fg ->
+                            val isExp = forceAutoExpand || (expandedFarms[fg.key] ?: false)
+                            val dotCol = when {
+                                fg.onlineCount == fg.miners.size && fg.miners.isNotEmpty() -> palette.green
+                                fg.onlineCount > 0 -> palette.amber
+                                else -> palette.red
                             }
-                        )
+                            val farmKeysSet = fg.miners.map { "${it.agentId}|${it.ip}" }.toSet()
+                            val allFarmSelected = selectionMode && farmKeysSet.isNotEmpty() && farmKeysSet.all { it in selectedIps }
+
+                            item(key = "mineros_farm_hdr_${fg.key}", contentType = "farm_hdr") {
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .clip(RoundedCornerShape(12.dp))
+                                        .background(if (isExp) palette.blue.copy(alpha = 0.12f) else palette.card)
+                                        .border(
+                                            width = if (isExp) 1.2.dp else 1.dp,
+                                            color = if (isExp) palette.cyan.copy(alpha = 0.55f) else palette.border,
+                                            shape = RoundedCornerShape(12.dp)
+                                        )
+                                        .clickable {
+                                            if (!forceAutoExpand) {
+                                                expandedFarms[fg.key] = !isExp
+                                            }
+                                        }
+                                        .padding(horizontal = 12.dp, vertical = 10.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                ) {
+                                    if (selectionMode) {
+                                        Checkbox(
+                                            checked = allFarmSelected,
+                                            onCheckedChange = {
+                                                selectedIps = if (allFarmSelected) selectedIps - farmKeysSet else selectedIps + farmKeysSet
+                                            },
+                                            modifier = Modifier.size(22.dp)
+                                        )
+                                    } else {
+                                        Box(modifier = Modifier.size(9.dp).clip(CircleShape).background(dotCol))
+                                    }
+                                    Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                            MgVectorIcon(icon = MgIconType.FARMS, tint = if (isExp) palette.cyan else palette.textMuted, size = 14.dp)
+                                            AutoSizeSingleLineText(
+                                                text = fg.name,
+                                                color = if (isExp) palette.textMain else palette.textSec,
+                                                maxFontSize = 13.5.sp,
+                                                minFontSize = 10.5.sp,
+                                                fontWeight = FontWeight.ExtraBold,
+                                                modifier = Modifier.weight(1f, fill = false)
+                                            )
+                                        }
+                                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                                            Text(
+                                                text = "${fg.onlineCount}/${fg.miners.size} On",
+                                                color = dotCol,
+                                                fontSize = 10.8.sp,
+                                                fontWeight = FontWeight.Bold,
+                                                fontFamily = FontFamily.Monospace
+                                            )
+                                            if (fg.hashrateTh > 0.0) {
+                                                Text(
+                                                    text = "${String.format(Locale.US, "%.1f", fg.hashrateTh)} TH/s",
+                                                    color = palette.blue,
+                                                    fontSize = 10.8.sp,
+                                                    fontWeight = FontWeight.Bold,
+                                                    fontFamily = FontFamily.Monospace
+                                                )
+                                            }
+                                            if (fg.maxTemp > 0) {
+                                                Text(
+                                                    text = "Máx ${fg.maxTemp}°C",
+                                                    color = palette.textMuted,
+                                                    fontSize = 10.5.sp,
+                                                    fontFamily = FontFamily.Monospace
+                                                )
+                                            }
+                                        }
+                                    }
+                                    Box(
+                                        modifier = Modifier
+                                            .size(26.dp)
+                                            .clip(RoundedCornerShape(7.dp))
+                                            .background(palette.well)
+                                            .border(1.dp, palette.borderSubtle, RoundedCornerShape(7.dp)),
+                                        contentAlignment = Alignment.Center
+                                    ) {
+                                        MgVectorIcon(
+                                            icon = if (isExp) MgIconType.CHEVRON_UP else MgIconType.CHEVRON_DOWN,
+                                            tint = if (isExp) palette.cyan else palette.textMuted,
+                                            size = 14.dp
+                                        )
+                                    }
+                                }
+                            }
+                            if (isExp) {
+                                items(
+                                    items = fg.miners,
+                                    key = { "grp_${fg.key}_${it.agentId}_${it.ip}" },
+                                    contentType = { "miner_row" }
+                                ) { m ->
+                                    val selKey = "${m.agentId}|${m.ip}"
+                                    val isSel = selectedIps.contains(selKey)
+                                    MinerProRowCard(
+                                        palette = palette,
+                                        m = m,
+                                        selectionMode = selectionMode,
+                                        selected = isSel,
+                                        onClick = {
+                                            if (selectionMode) {
+                                                selectedIps = if (isSel) selectedIps - selKey else selectedIps + selKey
+                                            } else {
+                                                onOpenMiner(m)
+                                            }
+                                        },
+                                        onToggleSelect = {
+                                            selectedIps = if (isSel) selectedIps - selKey else selectedIps + selKey
+                                        }
+                                    )
+                                }
+                            }
+                        }
+                    } else {
+                        items(
+                            items = filtered,
+                            key = { "flat_${it.farmId}_${it.agentId}_${it.ip}" },
+                            contentType = { "miner_row" }
+                        ) { m ->
+                            val selKey = "${m.agentId}|${m.ip}"
+                            val isSel = selectedIps.contains(selKey)
+                            MinerProRowCard(
+                                palette = palette,
+                                m = m,
+                                selectionMode = selectionMode,
+                                selected = isSel,
+                                onClick = {
+                                    if (selectionMode) {
+                                        selectedIps = if (isSel) selectedIps - selKey else selectedIps + selKey
+                                    } else {
+                                        onOpenMiner(m)
+                                    }
+                                },
+                                onToggleSelect = {
+                                    selectedIps = if (isSel) selectedIps - selKey else selectedIps + selKey
+                                }
+                            )
+                        }
                     }
                 }
             }
@@ -1608,9 +1868,12 @@ private fun CuentaTabScreen(
     usuario: UsuarioInfo,
     minerosTotal: Int,
     granjasUsadas: Int,
+    minerosList: List<MineroItem>,
     agentSnapshot: AgentLocalSnapshot,
     onSetThemeMode: (String) -> Unit,
     onSaved: () -> Unit,
+    onCredentialsUpdated: (String?, String?) -> Unit,
+    onOpenMiner: (MineroItem) -> Unit,
     onToggleAgenteService: (Boolean) -> Unit,
     onToggleGps: (Boolean) -> Unit,
     onRequestBatteryShield: () -> Unit,
@@ -1620,13 +1883,18 @@ private fun CuentaTabScreen(
     onRunDiagnostics: () -> Unit,
     onOpenAgentLog: () -> Unit,
     onOpenWifiSettings: () -> Unit,
-    onOpenWebPage: (String) -> Unit,
     onCheckUpdate: () -> Unit = {},
     onLogout: () -> Unit,
     onShowToast: (String) -> Unit
 ) {
     val scope = rememberCoroutineScope()
     var showPlanesModal by remember { mutableStateOf(false) }
+    var activeModule by remember { mutableStateOf<CuentaModuleType?>(null) }
+    var legalDocIsPrivacy by remember { mutableStateOf<Boolean?>(null) }
+    val esTecnico = remember(usuario.rol) { usuario.rol.equals("tecnico", ignoreCase = true) }
+    val esAdminReal = remember(usuario.esAdmin, usuario.username, esTecnico) {
+        !esTecnico && (usuario.esAdmin || usuario.username.equals("Admin", ignoreCase = true))
+    }
     var tarifaTxt by remember(usuario.tarifaKwh) {
         mutableStateOf(String.format(Locale.US, "%.4f", usuario.tarifaKwh).trimEnd('0').trimEnd('.').ifEmpty { "0" })
     }
@@ -1711,6 +1979,28 @@ private fun CuentaTabScreen(
             },
             onShowToast = onShowToast
         )
+    }
+
+    activeModule?.let { modType ->
+        CuentaModuleHostDialog(
+            module = modType,
+            palette = palette,
+            apiKey = apiKey,
+            usuario = usuario,
+            onDismiss = { activeModule = null },
+            onDashboardRefresh = onSaved,
+            onCredentialsRotated = onCredentialsUpdated,
+            onOpenMinerByIp = { ipTarget ->
+                val hit = minerosList.firstOrNull { it.ip == ipTarget }
+                if (hit != null) onOpenMiner(hit)
+                else onShowToast("ASIC $ipTarget no encontrado en caché actual")
+            },
+            onShowToast = onShowToast
+        )
+    }
+
+    legalDocIsPrivacy?.let { isPriv ->
+        NativeLegalDocumentDialog(isPrivacy = isPriv, palette = palette) { legalDocIsPrivacy = null }
     }
 
     Column(
@@ -2050,117 +2340,121 @@ private fun CuentaTabScreen(
             }
         }
 
-        // 3. Parámetros de Rentabilidad y Credenciales ASIC
-        SectionCard(palette = palette) {
-            Text("RENTABILIDAD & ACCESO ASIC", color = palette.textMuted, fontSize = 10.5.sp, fontWeight = FontWeight.Bold)
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                ProInputField(
-                    modifier = Modifier.weight(1f),
-                    value = tarifaTxt,
-                    onValueChange = { tarifaTxt = it },
-                    placeholder = "0.06",
-                    label = "Tarifa USD/kWh",
-                    keyboardType = KeyboardType.Decimal,
-                    palette = palette
-                )
-                ProInputField(
-                    modifier = Modifier.weight(1f),
-                    value = poolTxt,
-                    onValueChange = { poolTxt = it },
-                    placeholder = "1.0",
-                    label = "Pool Fee %",
-                    keyboardType = KeyboardType.Decimal,
-                    palette = palette
-                )
-            }
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                ProInputField(
-                    modifier = Modifier.weight(1f),
-                    value = minerUserTxt,
-                    onValueChange = { minerUserTxt = it },
-                    placeholder = "root",
-                    label = "Usuario ASIC",
-                    palette = palette
-                )
-                ProInputField(
-                    modifier = Modifier.weight(1f),
-                    value = minerPassTxt,
-                    onValueChange = { minerPassTxt = it },
-                    placeholder = "(sin cambio)",
-                    label = "Clave ASIC",
-                    isPassword = true,
-                    palette = palette
-                )
-            }
-            Button(
-                onClick = {
-                    if (savingParams) return@Button
-                    scope.launch {
-                        savingParams = true
-                        val res = AppApiClient.saveTarifaAndSettings(
-                            apiKey = apiKey,
-                            tarifaKwh = tarifaTxt.replace(',', '.').toDoubleOrNull(),
-                            comisionPool = poolTxt.replace(',', '.').toDoubleOrNull(),
-                            minerUser = minerUserTxt.trim(),
-                            minerPass = minerPassTxt.trim()
-                        )
-                        savingParams = false
-                        onShowToast(if (res.ok) (res.data ?: "Parámetros guardados") else (res.errorMsg ?: "Error"))
-                        if (res.ok) onSaved()
-                    }
-                },
-                enabled = !savingParams,
-                modifier = Modifier.fillMaxWidth().height(42.dp),
-                shape = RoundedCornerShape(9.dp),
-                colors = ButtonDefaults.buttonColors(containerColor = palette.blue)
-            ) {
-                MgVectorIcon(icon = MgIconType.SAVE, tint = Color.White, size = 14.dp)
-                Spacer(modifier = Modifier.width(6.dp))
-                Text(if (savingParams) "Guardando..." else "Guardar Parámetros", color = Color.White, fontSize = 12.5.sp, fontWeight = FontWeight.Bold)
+        // 3. Parámetros de Rentabilidad y Credenciales ASIC (solo Propietario)
+        if (!esTecnico) {
+            SectionCard(palette = palette) {
+                Text("RENTABILIDAD & ACCESO ASIC", color = palette.textMuted, fontSize = 10.5.sp, fontWeight = FontWeight.Bold)
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    ProInputField(
+                        modifier = Modifier.weight(1f),
+                        value = tarifaTxt,
+                        onValueChange = { tarifaTxt = it },
+                        placeholder = "0.06",
+                        label = "Tarifa USD/kWh",
+                        keyboardType = KeyboardType.Decimal,
+                        palette = palette
+                    )
+                    ProInputField(
+                        modifier = Modifier.weight(1f),
+                        value = poolTxt,
+                        onValueChange = { poolTxt = it },
+                        placeholder = "1.0",
+                        label = "Pool Fee %",
+                        keyboardType = KeyboardType.Decimal,
+                        palette = palette
+                    )
+                }
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    ProInputField(
+                        modifier = Modifier.weight(1f),
+                        value = minerUserTxt,
+                        onValueChange = { minerUserTxt = it },
+                        placeholder = "root",
+                        label = "Usuario ASIC",
+                        palette = palette
+                    )
+                    ProInputField(
+                        modifier = Modifier.weight(1f),
+                        value = minerPassTxt,
+                        onValueChange = { minerPassTxt = it },
+                        placeholder = "(sin cambio)",
+                        label = "Clave ASIC",
+                        isPassword = true,
+                        palette = palette
+                    )
+                }
+                Button(
+                    onClick = {
+                        if (savingParams) return@Button
+                        scope.launch {
+                            savingParams = true
+                            val res = AppApiClient.saveTarifaAndSettings(
+                                apiKey = apiKey,
+                                tarifaKwh = tarifaTxt.replace(',', '.').toDoubleOrNull(),
+                                comisionPool = poolTxt.replace(',', '.').toDoubleOrNull(),
+                                minerUser = minerUserTxt.trim(),
+                                minerPass = minerPassTxt.trim()
+                            )
+                            savingParams = false
+                            onShowToast(if (res.ok) (res.data ?: "Parámetros guardados") else (res.errorMsg ?: "Error"))
+                            if (res.ok) onSaved()
+                        }
+                    },
+                    enabled = !savingParams,
+                    modifier = Modifier.fillMaxWidth().height(42.dp),
+                    shape = RoundedCornerShape(9.dp),
+                    colors = ButtonDefaults.buttonColors(containerColor = palette.blue)
+                ) {
+                    MgVectorIcon(icon = MgIconType.SAVE, tint = Color.White, size = 14.dp)
+                    Spacer(modifier = Modifier.width(6.dp))
+                    Text(if (savingParams) "Guardando..." else "Guardar Parámetros", color = Color.White, fontSize = 12.5.sp, fontWeight = FontWeight.Bold)
+                }
             }
         }
 
-        // 4. Módulos y Seguridad de Granja (estética con icono + descripción)
-        SectionCard(palette = palette) {
-            Text("HERRAMIENTAS Y SEGURIDAD", color = palette.textMuted, fontSize = 10.5.sp, fontWeight = FontWeight.Bold)
-            data class AccountModuleItem(val icon: MgIconType, val tint: Color, val title: String, val desc: String, val route: String)
-            val itemsWeb = buildList {
-                add(AccountModuleItem(MgIconType.SERVER_RACKS, palette.cyan, "Racks y Posiciones", "Organiza estantes y distribución física", "/racks"))
-                add(AccountModuleItem(MgIconType.EXTERNAL, palette.green, "Enlaces de Hosting", "Panel público de solo lectura para clientes", "/hosting"))
-                add(AccountModuleItem(MgIconType.CHIP, palette.blue, "Firmware OTA", "Actualizaciones masivas de firmware", "/firmware"))
-                add(AccountModuleItem(MgIconType.USER, palette.amber, "Técnicos y Permisos", "Delegar sedes con accesos controlados", "/tecnicos"))
-                add(AccountModuleItem(MgIconType.LOCK, palette.purple, "Seguridad y 2FA", "Dispositivos de confianza y clave", "/ajustes"))
-                if (usuario.username.equals("Admin", ignoreCase = true)) {
-                    add(AccountModuleItem(MgIconType.SLIDERS, palette.red, "Panel Administrador", "Gestión avanzada del sistema", "/admin"))
+        // 4. Módulos y Seguridad de Granja (100% nativo dentro de la app, sin salir al navegador)
+        if (!esTecnico) {
+            SectionCard(palette = palette) {
+                Text("HERRAMIENTAS Y SEGURIDAD", color = palette.textMuted, fontSize = 10.5.sp, fontWeight = FontWeight.Bold)
+                data class AccountModuleItem(val moduleType: CuentaModuleType, val tint: Color)
+                val itemsNative = buildList {
+                    add(AccountModuleItem(CuentaModuleType.RACKS, palette.cyan))
+                    add(AccountModuleItem(CuentaModuleType.HOSTING, palette.green))
+                    add(AccountModuleItem(CuentaModuleType.FIRMWARE, palette.blue))
+                    add(AccountModuleItem(CuentaModuleType.TECNICOS, palette.amber))
+                    add(AccountModuleItem(CuentaModuleType.SEGURIDAD, palette.purple))
+                    if (esAdminReal) {
+                        add(AccountModuleItem(CuentaModuleType.ADMIN, palette.red))
+                    }
                 }
-            }
-            itemsWeb.forEach { mod ->
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clip(RoundedCornerShape(10.dp))
-                        .background(palette.well)
-                        .border(1.dp, palette.borderSubtle, RoundedCornerShape(10.dp))
-                        .clickable { onOpenWebPage(mod.route) }
-                        .padding(horizontal = 11.dp, vertical = 10.dp),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Box(
+                itemsNative.forEach { mod ->
+                    Row(
                         modifier = Modifier
-                            .size(30.dp)
-                            .clip(RoundedCornerShape(8.dp))
-                            .background(mod.tint.copy(alpha = 0.14f))
-                            .border(1.dp, mod.tint.copy(alpha = 0.30f), RoundedCornerShape(8.dp)),
-                        contentAlignment = Alignment.Center
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(10.dp))
+                            .background(palette.well)
+                            .border(1.dp, palette.borderSubtle, RoundedCornerShape(10.dp))
+                            .clickable { activeModule = mod.moduleType }
+                            .padding(horizontal = 11.dp, vertical = 10.dp),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                        verticalAlignment = Alignment.CenterVertically
                     ) {
-                        MgVectorIcon(icon = mod.icon, tint = mod.tint, size = 15.dp)
+                        Box(
+                            modifier = Modifier
+                                .size(30.dp)
+                                .clip(RoundedCornerShape(8.dp))
+                                .background(mod.tint.copy(alpha = 0.14f))
+                                .border(1.dp, mod.tint.copy(alpha = 0.30f), RoundedCornerShape(8.dp)),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            MgVectorIcon(icon = mod.moduleType.icon, tint = mod.tint, size = 15.dp)
+                        }
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(mod.moduleType.title, color = palette.textMain, fontSize = 12.5.sp, fontWeight = FontWeight.Bold)
+                            Text(mod.moduleType.subtitle, color = palette.textMuted, fontSize = 10.5.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        }
+                        MgVectorIcon(icon = MgIconType.CHEVRON_RIGHT, tint = palette.cyan, size = 15.dp)
                     }
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(mod.title, color = palette.textMain, fontSize = 12.5.sp, fontWeight = FontWeight.Bold)
-                        Text(mod.desc, color = palette.textMuted, fontSize = 10.5.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    }
-                    MgVectorIcon(icon = MgIconType.CHEVRON_RIGHT, tint = palette.cyan, size = 15.dp)
                 }
             }
         }
@@ -2185,7 +2479,7 @@ private fun CuentaTabScreen(
                     .fillMaxWidth()
                     .clip(RoundedCornerShape(9.dp))
                     .background(palette.well)
-                    .clickable { onOpenWebPage("/privacidad") }
+                    .clickable { legalDocIsPrivacy = true }
                     .padding(horizontal = 12.dp, vertical = 10.dp),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
@@ -2198,7 +2492,7 @@ private fun CuentaTabScreen(
                     .fillMaxWidth()
                     .clip(RoundedCornerShape(9.dp))
                     .background(palette.well)
-                    .clickable { onOpenWebPage("/terminos") }
+                    .clickable { legalDocIsPrivacy = false }
                     .padding(horizontal = 12.dp, vertical = 10.dp),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically

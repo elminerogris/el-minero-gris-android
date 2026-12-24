@@ -524,6 +524,7 @@ fun MinerDetailNativeScreen(
         SmartInfoTooltipDialog(tip = tip, palette = palette) { activeTooltip = null }
     }
 
+    val detailListState = rememberLazyListState()
     Scaffold(containerColor = palette.bg) { innerPadding ->
         MgPullToRefreshBox(
             refreshing = loading,
@@ -535,12 +536,13 @@ fun MinerDetailNativeScreen(
                 .background(palette.bg)
         ) {
             LazyColumn(
+                state = detailListState,
                 modifier = Modifier.fillMaxSize(),
                 contentPadding = PaddingValues(vertical = 12.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
             // 1. CABECERA DEL DISPOSITIVO (.top-miner-header)
-            item {
+            item(key = "md_header") {
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -1285,7 +1287,7 @@ fun MinerDetailNativeScreen(
 
             // Banner Offline (.offline-alert-pro)
             if (!online) {
-                item {
+                item(key = "md_offline") {
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -1307,7 +1309,7 @@ fun MinerDetailNativeScreen(
             }
 
             // 2. GRILLA DE 6 TARJETAS KPI SUPERIORES (3 filas x 2 columnas)
-            item {
+            item(key = "md_kpis") {
                 val cadenasTmp = detail?.cadenas.orEmpty()
                 val hrPorPlaca = if (cadenasTmp.isNotEmpty()) {
                     String.format(Locale.US, "%.2f", hr / cadenasTmp.size.toDouble())
@@ -1578,7 +1580,7 @@ fun MinerDetailNativeScreen(
             }
 
             // 3. GRÁFICO HISTÓRICO FULL-BLEED (_grafico.html -> NativeChartCanvas)
-            item {
+            item(key = "md_chart") {
                 NativeChartCanvas(
                     puntos = detail?.puntos ?: emptyList(),
                     unidad = unHr,
@@ -1616,7 +1618,7 @@ fun MinerDetailNativeScreen(
             }
 
             // 4. PLACAS DE HASH Y TELEMETRÍA DE CHIPS (_placas_hash.html)
-            item {
+            item(key = "md_placas") {
                 val cadenas = detail?.cadenas.orEmpty()
                 val chipsTot = cadenas.sumOf { it.chips }
                 val freqProm = cadenas.filter { it.freq > 0 }.let { if (it.isNotEmpty()) it.sumOf { c -> c.freq } / it.size else 0 }
@@ -1981,7 +1983,7 @@ fun MinerDetailNativeScreen(
             }
 
             // 5. POOLS DE MINERÍA (STRATUM) INLINE (_pools.html móvil)
-            item {
+            item(key = "md_pools") {
                 val pools = detail?.pools.orEmpty()
                 val presetActivo = remember(url1, url2, url3) { detectarPresetDesdeUrls(url1, url2, url3) }
                 val sugeridos = detail?.workersSugeridos.orEmpty()
@@ -2326,7 +2328,7 @@ fun MinerDetailNativeScreen(
             }
 
             // 6A. IDENTIDAD Y ESPECIFICACIONES DEL ASIC (_red_info.html tarjeta 1)
-            item {
+            item(key = "md_identidad") {
                 val credU = detail?.credUser?.ifEmpty { "root" } ?: "root"
                 val credP = detail?.credPass?.ifEmpty { "root" } ?: "root"
                 val macVal = detail?.mac ?: initialMiner.mac
@@ -2528,7 +2530,7 @@ fun MinerDetailNativeScreen(
             }
 
             // 6B. CONFIGURACIÓN DE RED LAN (_red_info.html móvil 100% + iconos desde 0)
-            item {
+            item(key = "md_red_lan") {
                 val redPrimaryBtnLabel = when {
                     !netDirty -> "Guardar Red"
                     isDhcp -> "Aplicar Modo DHCP"
@@ -2971,7 +2973,7 @@ fun MinerDetailNativeScreen(
             }
 
             // 7. WATCHDOG INDIVIDUAL (.wd-card-pro)
-            item {
+            item(key = "md_watchdog") {
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -3054,7 +3056,7 @@ fun MinerDetailNativeScreen(
             }
 
             // 8. CONSOLA DE DIAGNÓSTICO (_panel_control.html al final, sin sección legacy de overclock)
-            item {
+            item(key = "md_log_console") {
                 SectionCard(palette = palette, modifier = Modifier.padding(horizontal = 12.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(7.dp)) {
                         MgVectorIcon(icon = MgIconType.TERMINAL, tint = palette.cyan, size = 16.dp)

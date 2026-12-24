@@ -58,6 +58,7 @@ import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.input.pointer.pointerInput
@@ -433,6 +434,20 @@ fun NativeChartCanvas(
     val (viewStartTs, viewEndTs, rawVisiblePoints) = remember(
         rangePoints, zoomFactor, panFraction, rangoDurSec, isDisconnectedLong, lastKnownActivityTs, nowWallAnchor
     ) {
+        fun sliceWindowWithNeighbors(pts: List<GrafPunto>, sTs: Long, eTs: Long, bridgeLimitSec: Long): List<GrafPunto> {
+            if (pts.isEmpty()) return emptyList()
+            val firstIn = pts.indexOfFirst { it.ts >= sTs }
+            val lastIn = pts.indexOfLast { it.ts <= eTs }
+            if (firstIn < 0 || lastIn < 0 || firstIn > lastIn) {
+                val anchorBefore = pts.lastOrNull { it.ts < sTs && (sTs - it.ts) <= bridgeLimitSec }
+                val anchorAfter = pts.firstOrNull { it.ts > eTs && (it.ts - eTs) <= bridgeLimitSec }
+                return listOfNotNull(anchorBefore, anchorAfter)
+            }
+            val startIdx = if (firstIn > 0 && (pts[firstIn].ts - pts[firstIn - 1].ts) <= bridgeLimitSec) firstIn - 1 else firstIn
+            val endIdx = if (lastIn + 1 < pts.size && (pts[lastIn + 1].ts - pts[lastIn].ts) <= bridgeLimitSec) lastIn + 1 else lastIn
+            return pts.subList(startIdx, endIdx + 1)
+        }
+        val bridgeMax = max(1800L, (rangoDurSec / 12L))
         if (isDisconnectedLong) {
             val fullMax = max(nowWallAnchor, lastKnownActivityTs)
             val fullMin = fullMax - rangoDurSec
@@ -442,7 +457,7 @@ fun NativeChartCanvas(
             val startD = fullMin + ((maxStart - fullMin) * panFraction.coerceIn(0f, 1f))
             val startTs = startD.toLong()
             val endTs = (startD + windowSpan).toLong().coerceAtLeast(startTs + 60L)
-            val sliced = rangePoints.filter { it.ts in startTs..endTs }
+            val sliced = sliceWindowWithNeighbors(rangePoints, startTs, endTs, bridgeMax)
             Triple(startTs, endTs, sliced)
         } else if (rangePoints.size < 2) {
             Triple(0L, 0L, rangePoints)
@@ -455,9 +470,8 @@ fun NativeChartCanvas(
             val startD = fullMin + ((maxStart - fullMin) * panFraction.coerceIn(0f, 1f))
             val startTs = startD.toLong()
             val endTs = (startD + windowSpan).toLong().coerceAtLeast(startTs + 60L)
-            val sliced = rangePoints.filter { it.ts in startTs..endTs }
-            val safeSlice = if (sliced.size >= 2) sliced else rangePoints
-            Triple(startTs, endTs, safeSlice)
+            val sliced = if (zoomFactor <= 1.02f) rangePoints else sliceWindowWithNeighbors(rangePoints, startTs, endTs, bridgeMax)
+            Triple(startTs, endTs, sliced)
         }
     }
     val downsampled = remember(rawVisiblePoints, stepSec, viewStartTs, viewEndTs) {
@@ -1283,7 +1297,8 @@ fun NativeChartCanvas(
         }
 
         // 3. Lienzo 100% Full-Bleed de borde izquierdo a borde derecho con Zoom Pinch + Pan + Doble toque + Crosshair
-        if (!isFullOfflineWindow && visiblePoints.size < 2) {
+        val hasRenderableRange = isFullOfflineWindow || rangePoints.size >= 2
+        if (!hasRenderableRange) {
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -1302,8 +1317,6 @@ fun NativeChartCanvas(
             val currentVisiblePoints by rememberUpdatedState(visiblePoints)
             val currentMinTs by rememberUpdatedState(minTs)
             val currentSpanTs by rememberUpdatedState(spanTs)
-            val currentZoom by rememberUpdatedState(zoomFactor)
-            val currentPan by rememberUpdatedState(panFraction)
             val currentSelectedIndex by rememberUpdatedState(selectedIndex)
 
             var lastTapTimeMs by remember { mutableStateOf(0L) }
@@ -1328,7 +1341,10 @@ fun NativeChartCanvas(
                                 var maxPointers = 1
                                 var totalDragX = 0f
                                 var totalDragY = 0f
-                                var movedPastSlop = false
+                                // 0=undecided, 1=pinch, 2=pan_horiz, 3=crosshair, 4=yield_vertical
+                                var gestureMode = 0
+                                var liveZoom = zoomFactor
+                                var livePan = panFraction
 
                                 while (true) {
                                     val event = awaitPointerEvent()
@@ -1337,52 +1353,71 @@ fun NativeChartCanvas(
                                     if (activeChanges.size > maxPointers) maxPointers = activeChanges.size
 
                                     if (activeChanges.size >= 2) {
-                                        movedPastSlop = true
+                                        gestureMode = 1
                                         val zoomDelta = event.calculateZoom()
                                         val panDelta = event.calculatePan()
                                         val centroid = event.calculateCentroid(useCurrent = false)
                                         val widthF = size.width.toFloat().coerceAtLeast(10f)
 
                                         if (abs(zoomDelta - 1f) > 0.004f || abs(panDelta.x) > 0.5f) {
-                                            val oldZ = currentZoom
+                                            val oldZ = liveZoom
                                             val newZ = (oldZ * zoomDelta).coerceIn(1f, 8f)
                                             val cFrac = if (centroid.x.isFinite()) (centroid.x / widthF).coerceIn(0f, 1f) else 0.5f
-                                            var nextPan = currentPan
-                                            if (newZ > 1.02f) {
-                                                // Mantener anclado el centro del pellizco + desplazamiento horizontal
-                                                val panShiftFromDrag = -(panDelta.x / (widthF * newZ))
-                                                val anchorShift = if (oldZ > 1f) (cFrac - 0.5f) * ((1f / oldZ) - (1f / newZ)) else (cFrac - 0.5f) * 0.25f
+                                            var nextPan = livePan
+                                            if (newZ > 1.03f) {
+                                                val denomPan = (newZ - 1f).coerceAtLeast(0.08f)
+                                                val panShiftFromDrag = -(panDelta.x / widthF) / denomPan
+                                                val anchorShift = if (oldZ > 1.01f) {
+                                                    (cFrac - 0.5f) * ((1f / oldZ) - (1f / newZ)) * (newZ / denomPan)
+                                                } else {
+                                                    (cFrac - 0.5f) * 0.28f
+                                                }
                                                 nextPan = (nextPan + panShiftFromDrag + anchorShift).coerceIn(0f, 1f)
                                             } else {
                                                 nextPan = 1f
                                             }
-                                            zoomFactor = if (newZ <= 1.03f) 1f else newZ
-                                            panFraction = nextPan
+                                            liveZoom = if (newZ <= 1.03f) 1f else newZ
+                                            livePan = nextPan
+                                            zoomFactor = liveZoom
+                                            panFraction = livePan
                                             selectedIndex = null
                                             selectedTouchY = null
                                         }
                                         event.changes.forEach { if (it.positionChanged()) it.consume() }
-                                    } else {
+                                    } else if (gestureMode != 1) {
                                         val ch = activeChanges[0]
                                         val dx = ch.position.x - ch.previousPosition.x
                                         val dy = ch.position.y - ch.previousPosition.y
                                         totalDragX += dx
                                         totalDragY += dy
-                                        if (abs(totalDragX) > touchSlopPx || abs(totalDragY) > touchSlopPx) {
-                                            movedPastSlop = true
+
+                                        val widthF = size.width.toFloat().coerceAtLeast(10f)
+                                        val heightF = size.height.toFloat().coerceAtLeast(10f)
+
+                                        if (gestureMode == 0) {
+                                            val panSlop = if (liveZoom > 1.05f) touchSlopPx * 0.35f else touchSlopPx * 0.65f
+                                            if (abs(totalDragX) > panSlop || abs(totalDragY) > touchSlopPx) {
+                                                val isHoriz = abs(totalDragX) >= abs(totalDragY) * 0.58f
+                                                gestureMode = when {
+                                                    liveZoom > 1.05f && isHoriz -> 2
+                                                    isHoriz || (currentSelectedIndex != null && abs(totalDragY) <= touchSlopPx * 1.4f) -> 3
+                                                    else -> 4
+                                                }
+                                            }
                                         }
-                                        val inspectingNow = currentSelectedIndex != null
-                                        val axisHorizontal = abs(totalDragX) > abs(totalDragY) * 0.55f
-                                        if (movedPastSlop && (axisHorizontal || inspectingNow)) {
-                                            val widthF = size.width.toFloat().coerceAtLeast(10f)
-                                            val heightF = size.height.toFloat().coerceAtLeast(10f)
-                                            if (currentZoom > 1.05f && axisHorizontal) {
-                                                // Con zoom activo: arrastrar 1 dedo hace paneo suave izquierda/derecha
-                                                val shift = -(dx / (widthF * currentZoom)) * 1.35f
-                                                panFraction = (currentPan + shift).coerceIn(0f, 1f)
+
+                                        when (gestureMode) {
+                                            2 -> {
+                                                // Paneo horizontal 1:1 con el dedo cuando el gráfico está ampliado
+                                                val denomPan = (liveZoom - 1f).coerceAtLeast(0.08f)
+                                                val shift = -(dx / widthF) / denomPan
+                                                livePan = (livePan + shift).coerceIn(0f, 1f)
+                                                panFraction = livePan
                                                 selectedIndex = null
                                                 selectedTouchY = null
-                                            } else {
+                                                ch.consume()
+                                            }
+                                            3 -> {
                                                 // Crosshair interactivo en X e Y (sube/baja para apuntar a cada curva)
                                                 val frac = (ch.position.x / widthF).coerceIn(0f, 1f)
                                                 val pts = currentVisiblePoints
@@ -1391,20 +1426,23 @@ fun NativeChartCanvas(
                                                     selectedIndex = nearestIndexByTs(pts, targetTs)
                                                     selectedTouchY = ch.position.y.coerceIn(0f, heightF)
                                                 }
+                                                ch.consume()
                                             }
-                                            ch.consume()
+                                            4 -> {
+                                                // Vertical puro sin captura: ceder suavemente al scroll padre (LazyColumn)
+                                            }
                                         }
                                     }
                                 }
 
                                 // Si fue un toque rápido (sin pinch ni arrastre)
-                                if (!movedPastSlop && maxPointers == 1) {
+                                if (gestureMode == 0 && maxPointers == 1) {
                                     val nowMs = System.currentTimeMillis()
                                     val widthF = size.width.toFloat().coerceAtLeast(10f)
                                     val heightF = size.height.toFloat().coerceAtLeast(10f)
                                     val isDoubleTap = (nowMs - lastTapTimeMs) < 300L && abs(downX - lastTapX) < with(density) { 42.dp.toPx() }
                                     if (isDoubleTap) {
-                                        if (currentZoom > 1.05f) {
+                                        if (liveZoom > 1.05f) {
                                             zoomFactor = 1f
                                             panFraction = 1f
                                         } else {
@@ -1517,7 +1555,7 @@ fun NativeChartCanvas(
                         typeface = Typeface.create(Typeface.SANS_SERIF, Typeface.BOLD)
                     }
 
-                    fun xOf(ts: Long): Float = ((ts - minTs).toFloat() / spanTs).coerceIn(0f, 1f) * drawW
+                    fun xOf(ts: Long): Float = ((ts - minTs).toFloat() / spanTs) * drawW
                     fun yHrOf(v: Double): Float {
                         val norm = ((v - hrScaleMin) / hrRange).toFloat().coerceIn(0f, 1f)
                         return padTop + drawH - (norm * drawH)
@@ -1561,262 +1599,264 @@ fun NativeChartCanvas(
                         )
                     }
 
-                    // Barras de errores HW al fondo en un solo color uniforme y limpio
-                    if (showErr) {
-                        val barW = max(2.5f, (drawW / visiblePoints.size.toFloat()) * 0.45f).coerceAtMost(8f)
-                        val barColorSingle = hwGraphCol.copy(alpha = 0.50f)
-                        for (idxB in visiblePoints.indices) {
-                            val pt = visiblePoints[idxB]
-                            if (pt.err <= 0) continue
-                            val x = xOf(pt.ts)
-                            val barH = ((pt.err.toFloat() / errMax) * (drawH * 0.28f)).coerceAtLeast(3f)
-                            drawRoundRect(
-                                color = barColorSingle,
-                                topLeft = Offset(x - barW / 2f, padTop + drawH - barH),
-                                size = Size(barW, barH),
-                                cornerRadius = CornerRadius(2f, 2f)
-                            )
-                        }
-                    }
-
                     val stepMedian = if (visiblePoints.size >= 3) {
                         val diffs = (1 until visiblePoints.size).map { visiblePoints[it].ts - visiblePoints[it - 1].ts }.sorted()
                         diffs[diffs.size / 2].coerceAtLeast(60L)
                     } else 60L
                     val breakThreshold = max(360L, max(effectiveLodSec, stepMedian) * 3L)
 
-                    fun drawOfflineBand(x1Raw: Float, x2Raw: Float, durSecBand: Long) {
-                        val x1 = x1Raw.coerceIn(0f, w)
-                        val x2 = x2Raw.coerceIn(0f, w)
-                        if ((x2 - x1) < 4f) return
-                        drawRect(
-                            color = errColor.copy(alpha = 0.09f),
-                            topLeft = Offset(x1, padTop),
-                            size = Size(x2 - x1, drawH)
-                        )
-                        if (x1 > 2f) {
-                            drawLine(errColor.copy(alpha = 0.35f), Offset(x1, padTop), Offset(x1, padTop + drawH), strokeWidth = 1.2f, pathEffect = dashEffect)
-                        }
-                        if (x2 < w - 2f) {
-                            drawLine(errColor.copy(alpha = 0.35f), Offset(x2, padTop), Offset(x2, padTop + drawH), strokeWidth = 1.2f, pathEffect = dashEffect)
-                        }
-                        val gapW = x2 - x1
-                        val durTxt = formatGapDuration(durSecBand)
-                        val pillLbl = when {
-                            gapW >= with(density) { 108.dp.toPx() } -> "⏸ Desconectado ($durTxt)"
-                            gapW >= with(density) { 48.dp.toPx() } -> "⏸ $durTxt"
-                            else -> ""
-                        }
-                        if (pillLbl.isNotEmpty()) {
-                            val tw = gapLblPaint.measureText(pillLbl)
-                            val pw = tw + with(density) { 12.dp.toPx() }
-                            val ph = with(density) { 16.dp.toPx() }
-                            val cxG = (x1 + x2) * 0.5f
-                            val cyG = padTop + drawH * 0.48f
-                            drawRoundRect(
-                                color = if (isLightTheme) Color(0xEEFFF1F2) else Color(0xDE1B1018),
-                                topLeft = Offset(cxG - pw * 0.5f, cyG - ph * 0.5f),
-                                size = Size(pw, ph),
-                                cornerRadius = CornerRadius(6f, 6f)
-                            )
-                            drawRoundRect(
-                                color = errColor.copy(alpha = 0.48f),
-                                topLeft = Offset(cxG - pw * 0.5f, cyG - ph * 0.5f),
-                                size = Size(pw, ph),
-                                cornerRadius = CornerRadius(6f, 6f),
-                                style = Stroke(width = 1.1f)
-                            )
-                            val gfm = gapLblPaint.fontMetrics
-                            drawContext.canvas.nativeCanvas.drawText(
-                                pillLbl,
-                                cxG,
-                                cyG - (gfm.ascent + gfm.descent) * 0.5f,
-                                gapLblPaint
-                            )
-                        }
-                    }
-
-                    // Zonas sombreadas de desconexión idénticas a _grafico.html (sin huecos vacíos confusos)
-                    if (isFullOfflineWindow) {
-                        val totalOffDur = if (offlineAgeSec > 0L) offlineAgeSec else (maxTs - minTs)
-                        drawOfflineBand(0f, w, totalOffDur)
-                    } else {
-                        for (idxG in 1 until visiblePoints.size) {
-                            val pPrevG = visiblePoints[idxG - 1]
-                            val pCurG = visiblePoints[idxG]
-                            val gapSec = pCurG.ts - pPrevG.ts
-                            if (gapSec > breakThreshold) {
-                                drawOfflineBand(xOf(pPrevG.ts), xOf(pCurG.ts), gapSec)
+                    clipRect(left = 0f, top = padTop, right = w, bottom = padTop + drawH) {
+                        // Barras de errores HW al fondo en un solo color uniforme y limpio
+                        if (showErr) {
+                            val barW = max(2.5f, (drawW / visiblePoints.size.coerceAtLeast(1).toFloat()) * 0.45f).coerceAtMost(8f)
+                            val barColorSingle = hwGraphCol.copy(alpha = 0.50f)
+                            for (idxB in visiblePoints.indices) {
+                                val pt = visiblePoints[idxB]
+                                if (pt.err <= 0) continue
+                                val x = xOf(pt.ts)
+                                val barH = ((pt.err.toFloat() / errMax) * (drawH * 0.28f)).coerceAtLeast(3f)
+                                drawRoundRect(
+                                    color = barColorSingle,
+                                    topLeft = Offset(x - barW / 2f, padTop + drawH - barH),
+                                    size = Size(barW, barH),
+                                    cornerRadius = CornerRadius(2f, 2f)
+                                )
                             }
                         }
-                        if (isDisconnectedLong && visiblePoints.isNotEmpty() && maxTs > visiblePoints.last().ts + breakThreshold) {
-                            val tailStartTs = visiblePoints.last().ts
-                            drawOfflineBand(xOf(tailStartTs), xOf(maxTs), maxTs - tailStartTs)
+
+                        fun drawOfflineBand(x1Raw: Float, x2Raw: Float, durSecBand: Long) {
+                            val x1 = x1Raw.coerceIn(0f, w)
+                            val x2 = x2Raw.coerceIn(0f, w)
+                            if ((x2 - x1) < 4f) return
+                            drawRect(
+                                color = errColor.copy(alpha = 0.09f),
+                                topLeft = Offset(x1, padTop),
+                                size = Size(x2 - x1, drawH)
+                            )
+                            if (x1 > 2f) {
+                                drawLine(errColor.copy(alpha = 0.35f), Offset(x1, padTop), Offset(x1, padTop + drawH), strokeWidth = 1.2f, pathEffect = dashEffect)
+                            }
+                            if (x2 < w - 2f) {
+                                drawLine(errColor.copy(alpha = 0.35f), Offset(x2, padTop), Offset(x2, padTop + drawH), strokeWidth = 1.2f, pathEffect = dashEffect)
+                            }
+                            val gapW = x2 - x1
+                            val durTxt = formatGapDuration(durSecBand)
+                            val pillLbl = when {
+                                gapW >= with(density) { 108.dp.toPx() } -> "⏸ Desconectado ($durTxt)"
+                                gapW >= with(density) { 48.dp.toPx() } -> "⏸ $durTxt"
+                                else -> ""
+                            }
+                            if (pillLbl.isNotEmpty()) {
+                                val tw = gapLblPaint.measureText(pillLbl)
+                                val pw = tw + with(density) { 12.dp.toPx() }
+                                val ph = with(density) { 16.dp.toPx() }
+                                val cxG = (x1 + x2) * 0.5f
+                                val cyG = padTop + drawH * 0.48f
+                                drawRoundRect(
+                                    color = if (isLightTheme) Color(0xEEFFF1F2) else Color(0xDE1B1018),
+                                    topLeft = Offset(cxG - pw * 0.5f, cyG - ph * 0.5f),
+                                    size = Size(pw, ph),
+                                    cornerRadius = CornerRadius(6f, 6f)
+                                )
+                                drawRoundRect(
+                                    color = errColor.copy(alpha = 0.48f),
+                                    topLeft = Offset(cxG - pw * 0.5f, cyG - ph * 0.5f),
+                                    size = Size(pw, ph),
+                                    cornerRadius = CornerRadius(6f, 6f),
+                                    style = Stroke(width = 1.1f)
+                                )
+                                val gfm = gapLblPaint.fontMetrics
+                                drawContext.canvas.nativeCanvas.drawText(
+                                    pillLbl,
+                                    cxG,
+                                    cyG - (gfm.ascent + gfm.descent) * 0.5f,
+                                    gapLblPaint
+                                )
+                            }
                         }
-                    }
 
-                    val strokeHr = with(density) { 1.9.dp.toPx() }
-                    val strokeTemp = with(density) { 1.65.dp.toPx() }
-                    val strokeSub = with(density) { 1.4.dp.toPx() }
-
-                    // Curva Hashrate + gradiente vertical suave
-                    if (showHr) {
-                        val linePath = Path()
-                        val areaPath = Path()
-                        var prevX = 0f
-                        var prevY = 0f
-                        var segOpen = false
-                        var segStartX = 0f
-
-                        visiblePoints.forEachIndexed { idx, pt ->
-                            val x = xOf(pt.ts)
-                            val y = yHrOf(pt.hr)
-                            val isBreak = idx > 0 && (pt.ts - visiblePoints[idx - 1].ts) > breakThreshold
-                            if (!segOpen || isBreak) {
-                                if (segOpen) {
-                                    areaPath.lineTo(prevX, padTop + drawH)
-                                    areaPath.lineTo(segStartX, padTop + drawH)
-                                    areaPath.close()
+                        // Zonas sombreadas de desconexión idénticas a _grafico.html (sin huecos vacíos confusos)
+                        if (isFullOfflineWindow || visiblePoints.isEmpty()) {
+                            val totalOffDur = if (offlineAgeSec > 0L) offlineAgeSec else (maxTs - minTs)
+                            drawOfflineBand(0f, w, totalOffDur)
+                        } else {
+                            for (idxG in 1 until visiblePoints.size) {
+                                val pPrevG = visiblePoints[idxG - 1]
+                                val pCurG = visiblePoints[idxG]
+                                val gapSec = pCurG.ts - pPrevG.ts
+                                if (gapSec > breakThreshold) {
+                                    drawOfflineBand(xOf(pPrevG.ts), xOf(pCurG.ts), gapSec)
                                 }
-                                linePath.moveTo(x, y)
-                                areaPath.moveTo(x, y)
-                                segStartX = x
-                                segOpen = true
-                            } else {
-                                val midX = (prevX + x) * 0.5f
-                                linePath.cubicTo(midX, prevY, midX, y, x, y)
-                                areaPath.cubicTo(midX, prevY, midX, y, x, y)
                             }
-                            prevX = x
-                            prevY = y
-                        }
-                        if (segOpen) {
-                            areaPath.lineTo(prevX, padTop + drawH)
-                            areaPath.lineTo(segStartX, padTop + drawH)
-                            areaPath.close()
+                            if (isDisconnectedLong && maxTs > visiblePoints.last().ts + breakThreshold) {
+                                val tailStartTs = visiblePoints.last().ts
+                                drawOfflineBand(xOf(tailStartTs), xOf(maxTs), maxTs - tailStartTs)
+                            }
                         }
 
-                        drawPath(
-                            path = areaPath,
-                            brush = Brush.verticalGradient(
-                                colors = listOf(hrColor.copy(alpha = 0.28f), hrColor.copy(alpha = 0.01f)),
-                                startY = padTop,
-                                endY = padTop + drawH
-                            )
-                        )
-                        drawPath(
-                            path = linePath,
-                            color = hrColor,
-                            style = Stroke(width = strokeHr, cap = StrokeCap.Round, join = StrokeJoin.Round)
-                        )
-                    }
+                        val strokeHr = with(density) { 1.9.dp.toPx() }
+                        val strokeTemp = with(density) { 1.65.dp.toPx() }
+                        val strokeSub = with(density) { 1.4.dp.toPx() }
 
-                    // Banda sombreada entre Temp Máx y Agua Salida / PCB
-                    if (showTemp && showTMin && hasTMinData) {
-                        var iStart = 0
-                        while (iStart < visiblePoints.size) {
-                            if (visiblePoints[iStart].temp <= 5 || (visiblePoints[iStart].tempMin ?: 0) <= 10) {
-                                iStart++
-                                continue
-                            }
-                            val runPts = mutableListOf<GrafPunto>()
-                            runPts.add(visiblePoints[iStart])
-                            var j = iStart + 1
-                            while (j < visiblePoints.size) {
-                                val pCur = visiblePoints[j]
-                                val pPrev = visiblePoints[j - 1]
-                                if (pCur.temp <= 5 || (pCur.tempMin ?: 0) <= 10 || (pCur.ts - pPrev.ts) > breakThreshold) break
-                                runPts.add(pCur)
-                                j++
-                            }
-                            if (runPts.size >= 2) {
-                                val band = Path()
-                                band.moveTo(xOf(runPts[0].ts), yTempOf(runPts[0].temp))
-                                for (k in 1 until runPts.size) {
-                                    val x0 = xOf(runPts[k - 1].ts)
-                                    val y0 = yTempOf(runPts[k - 1].temp)
-                                    val x1 = xOf(runPts[k].ts)
-                                    val y1 = yTempOf(runPts[k].temp)
-                                    val mx = (x0 + x1) * 0.5f
-                                    band.cubicTo(mx, y0, mx, y1, x1, y1)
+                        // Curva Hashrate + gradiente vertical suave
+                        if (showHr) {
+                            val linePath = Path()
+                            val areaPath = Path()
+                            var prevX = 0f
+                            var prevY = 0f
+                            var segOpen = false
+                            var segStartX = 0f
+
+                            visiblePoints.forEachIndexed { idx, pt ->
+                                val x = xOf(pt.ts)
+                                val y = yHrOf(pt.hr)
+                                val isBreak = idx > 0 && (pt.ts - visiblePoints[idx - 1].ts) > breakThreshold
+                                if (!segOpen || isBreak) {
+                                    if (segOpen) {
+                                        areaPath.lineTo(prevX, padTop + drawH)
+                                        areaPath.lineTo(segStartX, padTop + drawH)
+                                        areaPath.close()
+                                    }
+                                    linePath.moveTo(x, y)
+                                    areaPath.moveTo(x, y)
+                                    segStartX = x
+                                    segOpen = true
+                                } else {
+                                    val midX = (prevX + x) * 0.5f
+                                    linePath.cubicTo(midX, prevY, midX, y, x, y)
+                                    areaPath.cubicTo(midX, prevY, midX, y, x, y)
                                 }
-                                for (k in runPts.lastIndex downTo 0) {
-                                    val x1 = xOf(runPts[k].ts)
-                                    val y1 = yTempOf(runPts[k].tempMin!!)
-                                    if (k == runPts.lastIndex) {
-                                        band.lineTo(x1, y1)
-                                    } else {
-                                        val x0 = xOf(runPts[k + 1].ts)
-                                        val y0 = yTempOf(runPts[k + 1].tempMin!!)
+                                prevX = x
+                                prevY = y
+                            }
+                            if (segOpen) {
+                                areaPath.lineTo(prevX, padTop + drawH)
+                                areaPath.lineTo(segStartX, padTop + drawH)
+                                areaPath.close()
+                            }
+
+                            drawPath(
+                                path = areaPath,
+                                brush = Brush.verticalGradient(
+                                    colors = listOf(hrColor.copy(alpha = 0.28f), hrColor.copy(alpha = 0.01f)),
+                                    startY = padTop,
+                                    endY = padTop + drawH
+                                )
+                            )
+                            drawPath(
+                                path = linePath,
+                                color = hrColor,
+                                style = Stroke(width = strokeHr, cap = StrokeCap.Round, join = StrokeJoin.Round)
+                            )
+                        }
+
+                        // Banda sombreada entre Temp Máx y Agua Salida / PCB
+                        if (showTemp && showTMin && hasTMinData) {
+                            var iStart = 0
+                            while (iStart < visiblePoints.size) {
+                                if (visiblePoints[iStart].temp <= 5 || (visiblePoints[iStart].tempMin ?: 0) <= 10) {
+                                    iStart++
+                                    continue
+                                }
+                                val runPts = mutableListOf<GrafPunto>()
+                                runPts.add(visiblePoints[iStart])
+                                var j = iStart + 1
+                                while (j < visiblePoints.size) {
+                                    val pCur = visiblePoints[j]
+                                    val pPrev = visiblePoints[j - 1]
+                                    if (pCur.temp <= 5 || (pCur.tempMin ?: 0) <= 10 || (pCur.ts - pPrev.ts) > breakThreshold) break
+                                    runPts.add(pCur)
+                                    j++
+                                }
+                                if (runPts.size >= 2) {
+                                    val band = Path()
+                                    band.moveTo(xOf(runPts[0].ts), yTempOf(runPts[0].temp))
+                                    for (k in 1 until runPts.size) {
+                                        val x0 = xOf(runPts[k - 1].ts)
+                                        val y0 = yTempOf(runPts[k - 1].temp)
+                                        val x1 = xOf(runPts[k].ts)
+                                        val y1 = yTempOf(runPts[k].temp)
                                         val mx = (x0 + x1) * 0.5f
                                         band.cubicTo(mx, y0, mx, y1, x1, y1)
                                     }
+                                    for (k in runPts.lastIndex downTo 0) {
+                                        val x1 = xOf(runPts[k].ts)
+                                        val y1 = yTempOf(runPts[k].tempMin!!)
+                                        if (k == runPts.lastIndex) {
+                                            band.lineTo(x1, y1)
+                                        } else {
+                                            val x0 = xOf(runPts[k + 1].ts)
+                                            val y0 = yTempOf(runPts[k + 1].tempMin!!)
+                                            val mx = (x0 + x1) * 0.5f
+                                            band.cubicTo(mx, y0, mx, y1, x1, y1)
+                                        }
+                                    }
+                                    band.close()
+                                    drawPath(path = band, color = tempColor.copy(alpha = 0.08f))
                                 }
-                                band.close()
-                                drawPath(path = band, color = tempColor.copy(alpha = 0.08f))
+                                iStart = j
                             }
-                            iStart = j
                         }
-                    }
 
-                    // Curva Temp Máx
-                    if (showTemp) {
-                        val tempPath = buildSmoothTempPath(visiblePoints, breakThreshold, ::xOf, ::yTempOf) {
-                            it.temp.takeIf { v -> v > 5 }
+                        // Curva Temp Máx
+                        if (showTemp) {
+                            val tempPath = buildSmoothTempPath(visiblePoints, breakThreshold, ::xOf, ::yTempOf) {
+                                it.temp.takeIf { v -> v > 5 }
+                            }
+                            drawPath(
+                                path = tempPath,
+                                color = tempColor,
+                                style = Stroke(width = strokeTemp, cap = StrokeCap.Round, join = StrokeJoin.Round)
+                            )
                         }
-                        drawPath(
-                            path = tempPath,
-                            color = tempColor,
-                            style = Stroke(width = strokeTemp, cap = StrokeCap.Round, join = StrokeJoin.Round)
-                        )
-                    }
 
-                    // Curva Agua Salida / Temp PCB Mín
-                    if (showTMin && hasTMinData) {
-                        val tMinPath = buildSmoothTempPath(visiblePoints, breakThreshold, ::xOf, ::yTempOf) {
-                            it.tempMin?.takeIf { v -> v > 10 }
+                        // Curva Agua Salida / Temp PCB Mín
+                        if (showTMin && hasTMinData) {
+                            val tMinPath = buildSmoothTempPath(visiblePoints, breakThreshold, ::xOf, ::yTempOf) {
+                                it.tempMin?.takeIf { v -> v > 10 }
+                            }
+                            drawPath(
+                                path = tMinPath,
+                                color = tMinColor,
+                                style = Stroke(width = strokeSub, cap = StrokeCap.Round, join = StrokeJoin.Round)
+                            )
                         }
-                        drawPath(
-                            path = tMinPath,
-                            color = tMinColor,
-                            style = Stroke(width = strokeSub, cap = StrokeCap.Round, join = StrokeJoin.Round)
-                        )
-                    }
 
-                    // Curva Agua Entrada / Ambiente Interno
-                    if (showAmb && hasAmbData) {
-                        val ambPath = buildSmoothTempPath(visiblePoints, breakThreshold, ::xOf, ::yTempOf) {
-                            it.amb?.takeIf { v -> v > 0 }
+                        // Curva Agua Entrada / Ambiente Interno
+                        if (showAmb && hasAmbData) {
+                            val ambPath = buildSmoothTempPath(visiblePoints, breakThreshold, ::xOf, ::yTempOf) {
+                                it.amb?.takeIf { v -> v > 0 }
+                            }
+                            drawPath(
+                                path = ambPath,
+                                color = ambColor,
+                                style = Stroke(width = strokeSub, cap = StrokeCap.Round, join = StrokeJoin.Round)
+                            )
                         }
-                        drawPath(
-                            path = ambPath,
-                            color = ambColor,
-                            style = Stroke(width = strokeSub, cap = StrokeCap.Round, join = StrokeJoin.Round)
-                        )
-                    }
 
-                    // Curva Clima Granja Exterior (°C) - Open-Meteo
-                    if (showClima && alignedWeather.size == visiblePoints.size) {
-                        val climaPath = buildSmoothTempIndexedPath(visiblePoints, breakThreshold, ::xOf, ::yTempOf) { idx ->
-                            alignedWeather[idx]?.temp
+                        // Curva Clima Granja Exterior (°C) - Open-Meteo
+                        if (showClima && alignedWeather.size == visiblePoints.size) {
+                            val climaPath = buildSmoothTempIndexedPath(visiblePoints, breakThreshold, ::xOf, ::yTempOf) { idx ->
+                                alignedWeather[idx]?.temp
+                            }
+                            drawPath(
+                                path = climaPath,
+                                color = climaColor,
+                                style = Stroke(width = strokeSub, cap = StrokeCap.Round, join = StrokeJoin.Round)
+                            )
                         }
-                        drawPath(
-                            path = climaPath,
-                            color = climaColor,
-                            style = Stroke(width = strokeSub, cap = StrokeCap.Round, join = StrokeJoin.Round)
-                        )
-                    }
 
-                    // Curva Sensación Térmica Exterior (°C) - NOAA
-                    if (showSens && alignedWeather.size == visiblePoints.size) {
-                        val sensPath = buildSmoothTempIndexedPath(visiblePoints, breakThreshold, ::xOf, ::yTempOf) { idx ->
-                            alignedWeather[idx]?.sensacion
+                        // Curva Sensación Térmica Exterior (°C) - NOAA
+                        if (showSens && alignedWeather.size == visiblePoints.size) {
+                            val sensPath = buildSmoothTempIndexedPath(visiblePoints, breakThreshold, ::xOf, ::yTempOf) { idx ->
+                                alignedWeather[idx]?.sensacion
+                            }
+                            drawPath(
+                                path = sensPath,
+                                color = sensColor,
+                                style = Stroke(width = strokeSub, cap = StrokeCap.Round, join = StrokeJoin.Round)
+                            )
                         }
-                        drawPath(
-                            path = sensPath,
-                            color = sensColor,
-                            style = Stroke(width = strokeSub, cap = StrokeCap.Round, join = StrokeJoin.Round)
-                        )
                     }
 
                     // Etiquetas Y flotantes con contorno ceñido 1px al borde de cada número (sin fondo cuadrado)
@@ -2093,7 +2133,23 @@ fun NativeChartCanvas(
                     }
                 }
 
-                // Pill "Ir a Ahora" cuando hay zoom y no estamos al final (igual que _grafico.html)
+                // Pill indicador de paneo horizontal y "Ir a Ahora" cuando hay zoom activo
+                if (zoomFactor > 1.05f && inspected == null) {
+                    Text(
+                        text = "◀ Desliza · ${String.format(Locale.US, "%.1f", zoomFactor)}x",
+                        color = climaColor,
+                        fontSize = 9.sp,
+                        fontWeight = FontWeight.Bold,
+                        fontFamily = FontFamily.Monospace,
+                        modifier = Modifier
+                            .align(Alignment.BottomStart)
+                            .padding(bottom = 26.dp, start = 10.dp)
+                            .clip(RoundedCornerShape(999.dp))
+                            .background(Color(0xD90A1220))
+                            .border(1.dp, climaColor.copy(alpha = 0.45f), RoundedCornerShape(999.dp))
+                            .padding(horizontal = 8.dp, vertical = 3.5.dp)
+                    )
+                }
                 if (zoomFactor > 1.05f && panFraction < 0.97f) {
                     Text(
                         text = "Ir a Ahora ▸",
@@ -3501,7 +3557,7 @@ private suspend fun saveTelemetryChartPhotoToGallery(
         val maxTemp = if ((points.maxOfOrNull { it.temp } ?: 80).coerceAtLeast(corteTemp + 10) > 95) 110f else 100f
         val errMax = (points.maxOfOrNull { it.err } ?: 0).toFloat().coerceAtLeast(max(25f, stepSec.toFloat().coerceAtLeast(60f) * 0.5f))
 
-        fun xP(ts: Long) = padL + (((ts - minTs).toFloat() / spanTs).coerceIn(0f, 1f) * chartW)
+        fun xP(ts: Long) = padL + (((ts - minTs).toFloat() / spanTs) * chartW)
         fun yHrP(hr: Double) = padT + chartH - ((hr / maxHr).toFloat().coerceIn(0f, 1f) * chartH)
         fun yTmpP(t: Int) = padT + chartH - ((t.toFloat() / maxTemp).toFloat().coerceIn(0f, 1f) * chartH)
 
@@ -3564,6 +3620,9 @@ private suspend fun saveTelemetryChartPhotoToGallery(
 
         val pngHwBarHex = if (isLightTheme) 0x80059669.toInt() else 0x8034D399.toInt()
         val pngHwSolidHex = if (isLightTheme) 0xFF059669.toInt() else 0xFF34D399.toInt()
+
+        c.save()
+        c.clipRect(padL, padT, padL + chartW, padT + chartH)
 
         if (showErr) {
             val bw = max(4f, chartW / points.size.toFloat() * 0.4f).coerceAtMost(10f)
@@ -3639,6 +3698,8 @@ private suspend fun saveTelemetryChartPhotoToGallery(
         if (showAmb) drawNativeCurve(0xFF00E676.toInt(), 3.0f) { i -> points[i].amb?.takeIf { it > 0 }?.let(::yTmpP) }
         if (showClima && weather.size == points.size) drawNativeCurve(0xFF38BDF8.toInt(), 2.8f) { i -> weather[i]?.temp?.let(::yTmpP) }
         if (showSens && weather.size == points.size) drawNativeCurve(0xFFC084FC.toInt(), 2.8f) { i -> weather[i]?.sensacion?.let(::yTmpP) }
+
+        c.restore()
 
         if ((showTemp || showTMin) && corteTemp in 45..105) {
             val yCut = yTmpP(corteTemp)

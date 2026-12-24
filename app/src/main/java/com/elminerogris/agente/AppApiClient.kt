@@ -1,8 +1,11 @@
 package com.elminerogris.agente
 
+import android.content.ContentResolver
+import android.net.Uri
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import okhttp3.MediaType.Companion.toMediaType
+import okhttp3.MultipartBody
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
@@ -562,4 +565,111 @@ object AppApiClient {
             unauthorized = res.unauthorized
         )
     }
+
+    suspend fun registerUser(username: String, email: String, password: String): ApiResult<JSONObject> {
+        val payload = JSONObject()
+            .put("username", username.trim())
+            .put("email", email.trim())
+            .put("password", password)
+        return postJson("/api/app/register", null, payload)
+    }
+
+    suspend fun recoverPasswordRequest(usernameOrEmail: String): ApiResult<JSONObject> {
+        val payload = JSONObject()
+            .put("paso", "solicitar")
+            .put("username", usernameOrEmail.trim())
+        return postJson("/api/app/recuperar", null, payload)
+    }
+
+    suspend fun recoverPasswordVerify(
+        usernameOrEmail: String,
+        codigo: String,
+        nuevaPass: String,
+        confirmPass: String
+    ): ApiResult<JSONObject> {
+        val payload = JSONObject()
+            .put("paso", "verificar")
+            .put("username", usernameOrEmail.trim())
+            .put("codigo", codigo.trim())
+            .put("nueva_pass", nuevaPass)
+            .put("confirm_pass", confirmPass)
+        return postJson("/api/app/recuperar", null, payload)
+    }
+
+    suspend fun fetchSeguridad(apiKey: String): ApiResult<JSONObject> = getJson("/api/app/seguridad", apiKey)
+
+    suspend fun postSeguridadAction(apiKey: String, payload: JSONObject): ApiResult<JSONObject> =
+        postJson("/api/app/seguridad", apiKey, payload)
+
+    suspend fun fetchHosting(apiKey: String): ApiResult<JSONObject> = getJson("/api/app/hosting", apiKey)
+
+    suspend fun postHostingAction(apiKey: String, payload: JSONObject): ApiResult<JSONObject> =
+        postJson("/api/app/hosting", apiKey, payload)
+
+    suspend fun fetchTecnicos(apiKey: String): ApiResult<JSONObject> = getJson("/api/app/tecnicos", apiKey)
+
+    suspend fun postTecnicosAction(apiKey: String, payload: JSONObject): ApiResult<JSONObject> =
+        postJson("/api/app/tecnicos", apiKey, payload)
+
+    suspend fun fetchRacks(apiKey: String): ApiResult<JSONObject> = getJson("/api/app/racks", apiKey)
+
+    suspend fun postRacksAction(apiKey: String, payload: JSONObject): ApiResult<JSONObject> =
+        postJson("/api/app/racks", apiKey, payload)
+
+    suspend fun fetchFirmware(apiKey: String): ApiResult<JSONObject> = getJson("/api/app/firmware", apiKey)
+
+    suspend fun postFirmwareAction(apiKey: String, payload: JSONObject): ApiResult<JSONObject> =
+        postJson("/api/app/firmware", apiKey, payload)
+
+    suspend fun uploadFirmwareFile(
+        apiKey: String,
+        resolver: ContentResolver,
+        fileUri: Uri,
+        fileName: String,
+        nombre: String,
+        modelo: String,
+        version: String
+    ): ApiResult<JSONObject> = withContext(Dispatchers.IO) {
+        try {
+            val bytes = resolver.openInputStream(fileUri)?.use { it.readBytes() }
+                ?: return@withContext ApiResult(ok = false, errorMsg = "No se pudo leer el archivo seleccionado")
+            val bodyBuilder = MultipartBody.Builder().setType(MultipartBody.FORM)
+                .addFormDataPart("nombre", nombre.ifBlank { fileName })
+                .addFormDataPart("modelo_compatible", modelo)
+                .addFormDataPart("version", version)
+                .addFormDataPart(
+                    "archivo",
+                    fileName,
+                    bytes.toRequestBody("application/octet-stream".toMediaType())
+                )
+            val req = Request.Builder()
+                .url("$BASE_URL/api/app/firmware/subir")
+                .addHeader("X-API-KEY", apiKey)
+                .post(bodyBuilder.build())
+                .build()
+            val uploadClient = client.newBuilder()
+                .readTimeout(90, TimeUnit.SECONDS)
+                .writeTimeout(90, TimeUnit.SECONDS)
+                .build()
+            uploadClient.newCall(req).execute().use { resp ->
+                val raw = resp.body?.string().orEmpty()
+                if (resp.code == 401) {
+                    return@withContext ApiResult(ok = false, unauthorized = true, errorMsg = "Sesión expirada")
+                }
+                val obj = try { JSONObject(raw) } catch (_: Exception) { null }
+                if (resp.isSuccessful && obj != null && obj.optBoolean("ok", false)) {
+                    ApiResult(ok = true, data = obj, rawJson = raw)
+                } else {
+                    ApiResult(ok = false, errorMsg = obj?.optString("msg").orEmpty().ifEmpty { "Error subiendo firmware (${resp.code})" })
+                }
+            }
+        } catch (_: Exception) {
+            ApiResult(ok = false, errorMsg = "Error de red subiendo firmware")
+        }
+    }
+
+    suspend fun fetchAdmin(apiKey: String): ApiResult<JSONObject> = getJson("/api/app/admin", apiKey)
+
+    suspend fun postAdminAction(apiKey: String, payload: JSONObject): ApiResult<JSONObject> =
+        postJson("/api/app/admin", apiKey, payload)
 }

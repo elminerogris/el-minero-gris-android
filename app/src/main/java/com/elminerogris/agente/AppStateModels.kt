@@ -7,6 +7,9 @@ import java.io.File
 
 data class UsuarioInfo(
     val username: String = "",
+    val rol: String = "owner",
+    val esAdmin: Boolean = false,
+    val totpActivo: Boolean = false,
     val plan: String = "Gratis",
     val planDetalle: String = "Gratis",
     val saldoUsdt: Double = 0.0,
@@ -346,6 +349,9 @@ object AppJsonParser {
             val planRaw = uObj.optString("plan", "Gratis")
             val usuario = UsuarioInfo(
                 username = uObj.optString("username", ""),
+                rol = uObj.optString("rol", "owner"),
+                esAdmin = uObj.optBoolean("es_admin", false),
+                totpActivo = uObj.optBoolean("totp_activo", false),
                 plan = planRaw,
                 planDetalle = uObj.optString("plan_detalle", planRaw).ifEmpty { planRaw },
                 saldoUsdt = uObj.optDouble("saldo_usdt", 0.0),
