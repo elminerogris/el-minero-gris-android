@@ -219,6 +219,7 @@ fun CuentaModuleHostDialog(
     onDashboardRefresh: () -> Unit,
     onCredentialsRotated: (newUsername: String?, newApiKey: String?) -> Unit,
     onOpenMinerByIp: (String) -> Unit,
+    onEnterSupportMode: (targetUser: String, targetApiKey: String) -> Unit = { _, _ -> },
     onShowToast: (String) -> Unit
 ) {
     Dialog(
@@ -271,6 +272,10 @@ fun CuentaModuleHostDialog(
                     apiKey = apiKey,
                     onBack = onDismiss,
                     onDashboardRefresh = onDashboardRefresh,
+                    onEnterSupportMode = { tUser, tKey ->
+                        onDismiss()
+                        onEnterSupportMode(tUser, tKey)
+                    },
                     onShowToast = onShowToast
                 )
             }
@@ -1603,6 +1608,7 @@ private fun AdminPanelModuleScreen(
     apiKey: String,
     onBack: () -> Unit,
     onDashboardRefresh: () -> Unit,
+    onEnterSupportMode: (String, String) -> Unit,
     onShowToast: (String) -> Unit
 ) {
     val scope = rememberCoroutineScope()
@@ -1612,6 +1618,29 @@ private fun AdminPanelModuleScreen(
     var userSearch by remember { mutableStateOf("") }
     var announcementTxt by remember { mutableStateOf("") }
     var editingUser by remember { mutableStateOf<JSONObject?>(null) }
+    var enteringSupportUid by remember { mutableIntStateOf(0) }
+
+    fun triggerSupportMode(uid: Int) {
+        if (uid <= 0 || enteringSupportUid != 0) return
+        enteringSupportUid = uid
+        scope.launch {
+            val res = AppApiClient.postAdminAction(apiKey, JSONObject().put("accion", "entrar_soporte").put("user_id", uid))
+            enteringSupportUid = 0
+            if (res.ok && res.data != null) {
+                val tUser = res.data.optString("target_username", "")
+                val tKey = res.data.optString("target_api_key", "")
+                if (tUser.isNotEmpty() && tKey.isNotEmpty()) {
+                    editingUser = null
+                    onShowToast(res.data.optString("msg", "Modo Soporte: @$tUser"))
+                    onEnterSupportMode(tUser, tKey)
+                } else {
+                    onShowToast("Respuesta de soporte inválida")
+                }
+            } else {
+                onShowToast(res.errorMsg ?: "No se pudo abrir Modo Soporte")
+            }
+        }
+    }
 
     LaunchedEffect(apiKey, nonce) {
         loading = true
@@ -1647,6 +1676,24 @@ private fun AdminPanelModuleScreen(
             title = { Text("Gestionar @$uNom", color = palette.textMain, fontWeight = FontWeight.ExtraBold) },
             text = {
                 Column(modifier = Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    if (!uNom.equals("Admin", ignoreCase = true)) {
+                        Button(
+                            enabled = enteringSupportUid != uid,
+                            onClick = { triggerSupportMode(uid) },
+                            modifier = Modifier.fillMaxWidth().height(40.dp),
+                            colors = ButtonDefaults.buttonColors(containerColor = palette.cyan)
+                        ) {
+                            MgVectorIcon(icon = MgIconType.SHIELD_CHECK, tint = Color(0xFF042F2E), size = 15.dp)
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Text(
+                                text = if (enteringSupportUid == uid) "Abriendo soporte..." else "Entrar en Modo Soporte",
+                                color = Color(0xFF042F2E),
+                                fontWeight = FontWeight.ExtraBold,
+                                fontSize = 12.sp
+                            )
+                        }
+                    }
+
                     Text("Regalar días Pro:", color = palette.gold, fontSize = 11.sp, fontWeight = FontWeight.Bold)
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         ProInputField(modifier = Modifier.weight(1f), value = giftDays, onValueChange = { giftDays = it.filter(Char::isDigit) }, placeholder = "30", label = "Días Pro", keyboardType = KeyboardType.Number, palette = palette)
@@ -1774,6 +1821,9 @@ private fun AdminPanelModuleScreen(
             items(users, key = { "au_${it.optInt("id")}" }) { u ->
                 val isProU = u.optString("plan") == "Pro"
                 val suspU = u.optBoolean("suspendido")
+                val uRowId = u.optInt("id")
+                val uRowNom = u.optString("username")
+                val isSelfAdmin = uRowNom.equals("Admin", ignoreCase = true)
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -1785,11 +1835,33 @@ private fun AdminPanelModuleScreen(
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                        Text("@${u.optString("username")} (${u.optInt("mineros")} ASICs)", color = palette.textMain, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                    Column(modifier = Modifier.weight(1f).padding(end = 6.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        Text("@$uRowNom (${u.optInt("mineros")} ASICs)", color = palette.textMain, fontSize = 13.sp, fontWeight = FontWeight.Bold)
                         Text("${u.optString("email").ifBlank { "Sin email" }} · $${String.format(Locale.US, "%.2f", u.optDouble("saldo"))}", color = palette.textMuted, fontSize = 10.5.sp)
                     }
-                    StatusPillBadge(if (suspU) "Susp." else u.optString("plan"), if (suspU) palette.red else if (isProU) palette.green else palette.cyan)
+                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                        if (!isSelfAdmin) {
+                            Row(
+                                modifier = Modifier
+                                    .clip(RoundedCornerShape(999.dp))
+                                    .background(palette.cyan.copy(alpha = 0.14f))
+                                    .border(1.dp, palette.cyan.copy(alpha = 0.45f), RoundedCornerShape(999.dp))
+                                    .clickable(enabled = enteringSupportUid != uRowId) { triggerSupportMode(uRowId) }
+                                    .padding(horizontal = 8.dp, vertical = 4.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(4.dp)
+                            ) {
+                                Text(
+                                    text = if (enteringSupportUid == uRowId) "..." else "Soporte",
+                                    color = palette.cyan,
+                                    fontSize = 10.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    maxLines = 1
+                                )
+                            }
+                        }
+                        StatusPillBadge(if (suspU) "Susp." else u.optString("plan"), if (suspU) palette.red else if (isProU) palette.green else palette.cyan)
+                    }
                 }
             }
         }

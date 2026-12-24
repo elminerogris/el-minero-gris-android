@@ -108,44 +108,55 @@ fun MinerGrisAppRoot(
         return
     }
 
-    var dashboard by remember(apiKey) {
-        mutableStateOf(AppCacheStore.loadDashboard(context, username.ifEmpty { apiKey }))
+    var supportTarget by remember(apiKey) { mutableStateOf<Pair<String, String>?>(null) }
+    val effectiveApiKey = supportTarget?.second ?: apiKey
+    val effectiveUsername = supportTarget?.first ?: username
+
+    var dashboard by remember(effectiveApiKey) {
+        mutableStateOf(AppCacheStore.loadDashboard(context, effectiveUsername.ifEmpty { effectiveApiKey }))
     }
     var loadingDash by remember { mutableStateOf(false) }
     var networkError by remember { mutableStateOf<String?>(null) }
     var refreshTrigger by remember { mutableIntStateOf(0) }
     var showScannerModal by remember { mutableStateOf(false) }
     var showQuickJump by remember { mutableStateOf(false) }
+    var minerosSearchActive by remember { mutableStateOf(false) }
+    var minerosSearchQuery by remember { mutableStateOf("") }
     var minerosFilterRequest by remember { mutableStateOf<Pair<String, Int>?>(null) }
     val infoAnchorState = remember { InfoAnchorState() }
 
-    LaunchedEffect(apiKey, refreshTrigger) {
+    LaunchedEffect(effectiveApiKey, refreshTrigger) {
         loadingDash = true
-        val res = AppApiClient.fetchDashboard(apiKey)
+        val res = AppApiClient.fetchDashboard(effectiveApiKey)
         loadingDash = false
         if (res.unauthorized) {
-            onShowToast("Sesión expirada, inicia sesión nuevamente")
-            onLogout()
+            if (supportTarget != null) {
+                supportTarget = null
+                onShowToast("Sesión de soporte expirada; regresando a @Admin")
+            } else {
+                onShowToast("Sesión expirada, inicia sesión nuevamente")
+                onLogout()
+            }
             return@LaunchedEffect
         }
         if (res.ok && res.data != null) {
             dashboard = res.data
             networkError = null
-            res.rawJson?.let { AppCacheStore.saveDashboard(context, username.ifEmpty { apiKey }, it) }
+            res.rawJson?.let { AppCacheStore.saveDashboard(context, effectiveUsername.ifEmpty { effectiveApiKey }, it) }
         } else {
             networkError = res.errorMsg ?: "Sin conexión"
         }
     }
 
-    LaunchedEffect(apiKey, selectedMiner?.ip) {
+    LaunchedEffect(effectiveApiKey, selectedMiner?.ip) {
         while (isActive) {
             delay(20_000L)
             if (selectedMiner == null) {
-                val res = AppApiClient.fetchDashboard(apiKey)
+                val res = AppApiClient.fetchDashboard(effectiveApiKey)
                 if (res.ok && res.data != null) {
                     dashboard = res.data
                     networkError = null
-                    res.rawJson?.let { AppCacheStore.saveDashboard(context, username.ifEmpty { apiKey }, it) }
+                    res.rawJson?.let { AppCacheStore.saveDashboard(context, effectiveUsername.ifEmpty { effectiveApiKey }, it) }
                 }
             }
         }
@@ -154,7 +165,7 @@ fun MinerGrisAppRoot(
     if (showScannerModal) {
         SmartScannerModal(
             palette = p,
-            apiKey = apiKey,
+            apiKey = effectiveApiKey,
             granjas = dashboard?.granjas ?: emptyList(),
             onDismiss = { showScannerModal = false },
             onAdded = { refreshTrigger++ },
@@ -179,13 +190,13 @@ fun MinerGrisAppRoot(
             modifier = Modifier.fillMaxSize()
         ) {
             if (selectedMiner != null) {
-                key(selectedMiner.agentId, selectedMiner.farmId, selectedMiner.ip) {
+                key(effectiveApiKey, selectedMiner.agentId, selectedMiner.farmId, selectedMiner.ip) {
                     MinerDetailNativeScreen(
                         context = context,
                         palette = p,
                         isLightTheme = isLightTheme,
-                        apiKey = apiKey,
-                        ownerKey = username.ifEmpty { apiKey },
+                        apiKey = effectiveApiKey,
+                        ownerKey = effectiveUsername.ifEmpty { effectiveApiKey },
                         initialMiner = selectedMiner,
                         siblingMiners = dashboard?.mineros ?: emptyList(),
                         onSelectSiblingMiner = { onSelectMiner(it) },
@@ -195,8 +206,14 @@ fun MinerGrisAppRoot(
                         },
                         onOpenWebPage = onOpenWebPage,
                         onUnauthorized = {
-                            onShowToast("Sesión expirada")
-                            onLogout()
+                            if (supportTarget != null) {
+                                supportTarget = null
+                                onSelectMiner(null)
+                                onShowToast("Modo soporte finalizado")
+                            } else {
+                                onShowToast("Sesión expirada")
+                                onLogout()
+                            }
                         },
                         onShowToast = onShowToast
                     )
@@ -205,6 +222,7 @@ fun MinerGrisAppRoot(
                 Scaffold(
         containerColor = p.bg,
         topBar = {
+            Column(modifier = Modifier.fillMaxWidth()) {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -249,8 +267,8 @@ fun MinerGrisAppRoot(
                         val subLabel = when {
                             loadingDash && dashboard == null -> "Sincronizando flota..."
                             networkError != null && dashboard != null -> "Caché local · Sin red"
-                            dashboard != null -> "@${dashboard!!.usuario.username.ifEmpty { username }} · ${dashboard!!.resumen.online}/${dashboard!!.resumen.total} online"
-                            else -> "@$username"
+                            dashboard != null -> "@${dashboard!!.usuario.username.ifEmpty { effectiveUsername }} · ${dashboard!!.resumen.online}/${dashboard!!.resumen.total} online"
+                            else -> "@$effectiveUsername"
                         }
                         Text(
                             text = subLabel,
@@ -262,12 +280,21 @@ fun MinerGrisAppRoot(
                     }
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(7.dp), verticalAlignment = Alignment.CenterVertically) {
-                    if (dashboard != null) {
+                    if (dashboard != null || selectedTab == AppTab.MINEROS) {
+                        val searchActiveMin = (selectedTab == AppTab.MINEROS && minerosSearchActive)
                         VectorActionPill(
                             icon = MgIconType.SEARCH,
                             palette = p,
-                            tint = p.cyan
-                        ) { showQuickJump = true }
+                            tint = if (searchActiveMin) p.green else p.cyan,
+                            highlightBorder = if (searchActiveMin) p.green.copy(alpha = 0.7f) else null
+                        ) {
+                            if (selectedTab == AppTab.MINEROS) {
+                                minerosSearchActive = !minerosSearchActive
+                                if (!minerosSearchActive) minerosSearchQuery = ""
+                            } else {
+                                showQuickJump = true
+                            }
+                        }
                     }
                     Row(
                         modifier = Modifier
@@ -303,6 +330,46 @@ fun MinerGrisAppRoot(
                         tint = if (loadingDash) p.cyan else p.textMain
                     ) { if (!loadingDash) refreshTrigger++ }
                 }
+            }
+            if (supportTarget != null) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .background(p.amber.copy(alpha = 0.16f))
+                        .border(1.dp, p.amber.copy(alpha = 0.45f))
+                        .padding(horizontal = 12.dp, vertical = 6.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.weight(1f)) {
+                        MgVectorIcon(icon = MgIconType.SHIELD_CHECK, tint = p.amber, size = 14.dp)
+                        AutoSizeSingleLineText(
+                            text = "Modo Soporte activo: viendo @${supportTarget!!.first}",
+                            color = p.amber,
+                            maxFontSize = 11.5.sp,
+                            minFontSize = 9.sp,
+                            fontWeight = FontWeight.Bold,
+                            modifier = Modifier.weight(1f, fill = false)
+                        )
+                    }
+                    Row(
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(999.dp))
+                            .background(p.red.copy(alpha = 0.18f))
+                            .border(1.dp, p.red.copy(alpha = 0.55f), RoundedCornerShape(999.dp))
+                            .clickable {
+                                supportTarget = null
+                                onSelectMiner(null)
+                                refreshTrigger++
+                                onShowToast("Saliste del Modo Soporte")
+                            }
+                            .padding(horizontal = 9.dp, vertical = 3.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text("Salir ✕", color = p.red, fontSize = 10.5.sp, fontWeight = FontWeight.ExtraBold)
+                    }
+                }
+            }
             }
         },
         bottomBar = {
@@ -388,7 +455,7 @@ fun MinerGrisAppRoot(
                 when (selectedTab) {
                     AppTab.RESUMEN -> ResumenNativeScreen(
                         palette = p,
-                        apiKey = apiKey,
+                        apiKey = effectiveApiKey,
                         dash = dash,
                         refreshing = loadingDash,
                         agentSnapshot = agentSnapshot,
@@ -407,23 +474,35 @@ fun MinerGrisAppRoot(
                     )
                     AppTab.MINEROS -> MinerosNativeScreen(
                         palette = p,
-                        apiKey = apiKey,
+                        apiKey = effectiveApiKey,
                         dash = dash,
                         refreshing = loadingDash,
+                        searchQuery = minerosSearchQuery,
+                        searchVisible = minerosSearchActive,
+                        onSearchQueryChange = { minerosSearchQuery = it },
+                        onCloseSearch = {
+                            minerosSearchActive = false
+                            minerosSearchQuery = ""
+                        },
                         externalFilterRequest = minerosFilterRequest,
                         onConsumeExternalFilter = { minerosFilterRequest = null },
                         onOpenMiner = { onSelectMiner(it) },
                         onOpenScanner = { showScannerModal = true },
                         onRefresh = { refreshTrigger++ },
                         onUnauthorized = {
-                            onShowToast("Sesión expirada")
-                            onLogout()
+                            if (supportTarget != null) {
+                                supportTarget = null
+                                onShowToast("Modo soporte finalizado")
+                            } else {
+                                onShowToast("Sesión expirada")
+                                onLogout()
+                            }
                         },
                         onShowToast = onShowToast
                     )
                     AppTab.GRANJAS -> GranjasNativeScreen(
                         palette = p,
-                        apiKey = apiKey,
+                        apiKey = effectiveApiKey,
                         dash = dash,
                         refreshing = loadingDash,
                         onOpenScanner = { showScannerModal = true },
@@ -432,18 +511,28 @@ fun MinerGrisAppRoot(
                         onOpenWebPage = onOpenWebPage,
                         onRefresh = { refreshTrigger++ },
                         onUnauthorized = {
-                            onShowToast("Sesión expirada")
-                            onLogout()
+                            if (supportTarget != null) {
+                                supportTarget = null
+                                onShowToast("Modo soporte finalizado")
+                            } else {
+                                onShowToast("Sesión expirada")
+                                onLogout()
+                            }
                         },
                         onShowToast = onShowToast
                     )
                     AppTab.ALERTAS -> AlertasWatchdogNativeScreen(
                         palette = p,
-                        apiKey = apiKey,
+                        apiKey = effectiveApiKey,
                         initialAlertas = dash.alertasRecientes,
                         onUnauthorized = {
-                            onShowToast("Sesión expirada")
-                            onLogout()
+                            if (supportTarget != null) {
+                                supportTarget = null
+                                onShowToast("Modo soporte finalizado")
+                            } else {
+                                onShowToast("Sesión expirada")
+                                onLogout()
+                            }
                         },
                         onShowToast = onShowToast
                     )
@@ -451,16 +540,29 @@ fun MinerGrisAppRoot(
                         palette = p,
                         isLightTheme = isLightTheme,
                         themeMode = themeMode,
-                        apiKey = apiKey,
+                        apiKey = effectiveApiKey,
                         usuario = dash.usuario,
                         minerosTotal = dash.resumen.total,
                         granjasUsadas = dash.granjas.size.coerceAtLeast(dash.usuario.granjasUsadas),
                         minerosList = dash.mineros,
                         agentSnapshot = agentSnapshot,
+                        supportModeUser = supportTarget?.first,
                         onSetThemeMode = onSetThemeMode,
                         onSaved = { refreshTrigger++ },
                         onCredentialsUpdated = onCredentialsUpdated,
                         onOpenMiner = { onSelectMiner(it) },
+                        onEnterSupportMode = { tUser, tKey ->
+                            supportTarget = tUser to tKey
+                            onSelectMiner(null)
+                            onSelectTab(AppTab.RESUMEN)
+                            refreshTrigger++
+                        },
+                        onExitSupportMode = {
+                            supportTarget = null
+                            onSelectMiner(null)
+                            refreshTrigger++
+                            onShowToast("Regresaste a tu cuenta @Admin")
+                        },
                         onToggleAgenteService = onToggleAgenteService,
                         onToggleGps = onToggleGps,
                         onRequestBatteryShield = onRequestBatteryShield,
@@ -1114,6 +1216,10 @@ private fun MinerosNativeScreen(
     apiKey: String,
     dash: AppDashboardData,
     refreshing: Boolean = false,
+    searchQuery: String = "",
+    searchVisible: Boolean = false,
+    onSearchQueryChange: (String) -> Unit = {},
+    onCloseSearch: () -> Unit = {},
     externalFilterRequest: Pair<String, Int>? = null,
     onConsumeExternalFilter: () -> Unit = {},
     onOpenMiner: (MineroItem) -> Unit,
@@ -1123,7 +1229,7 @@ private fun MinerosNativeScreen(
     onShowToast: (String) -> Unit
 ) {
     val ctx = LocalContext.current
-    var query by remember { mutableStateOf("") }
+    val query = searchQuery
     var filterState by remember { mutableStateOf("all") }
     LaunchedEffect(externalFilterRequest) {
         if (externalFilterRequest != null) {
@@ -1131,8 +1237,6 @@ private fun MinerosNativeScreen(
             onConsumeExternalFilter()
         }
     }
-    var selectedFarm by remember { mutableStateOf("all") }
-    var groupByFarm by remember { mutableStateOf(true) }
     var sortKey by remember { mutableStateOf("nombre") } // nombre (estable por defecto), hr, temp, efi, gan
     var sortDesc by remember { mutableStateOf(false) }
     var selectionMode by remember { mutableStateOf(false) }
@@ -1140,22 +1244,20 @@ private fun MinerosNativeScreen(
     var sendingBulk by remember { mutableStateOf(false) }
     var pendingBulkConfirm by remember { mutableStateOf<Pair<String, String>?>(null) }
     var showBulkPoolsModal by remember { mutableStateOf(false) }
+    var showFilterMenu by remember { mutableStateOf(false) }
+    var showSortMenu by remember { mutableStateOf(false) }
     val listState = rememberLazyListState()
     val expandedFarms = remember { mutableStateMapOf<String, Boolean>() }
     var farmsSeeded by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
 
-    val farmsList = remember(dash.mineros) {
-        dash.mineros.map { it.granjaNombre }.distinct().sortedBy { naturalOrderKey(it) }
-    }
     val alertsBadgeCount = remember(dash.mineros) {
         dash.mineros.count { minerHasActiveAlert(it) }
     }
 
-    val filtered = remember(dash.mineros, query, filterState, selectedFarm, sortKey, sortDesc) {
+    val filtered = remember(dash.mineros, query, filterState, sortKey, sortDesc) {
         val q = query.trim().lowercase()
         val list = dash.mineros.filter { m ->
-            val passFarm = (selectedFarm == "all" || m.granjaNombre == selectedFarm)
             val passState = when (filterState) {
                 "online" -> m.online && !m.esSleep
                 "offline" -> !m.online
@@ -1170,7 +1272,7 @@ private fun MinerosNativeScreen(
                 m.worker1.lowercase().contains(q) ||
                 m.pool1.lowercase().contains(q) ||
                 m.granjaNombre.lowercase().contains(q)
-            passFarm && passState && passQuery
+            passState && passQuery
         }
         val tieComp = Comparator<MineroItem> { a, b ->
             val stA = if (!a.online) 2 else if (a.esSleep) 1 else 0
@@ -1185,10 +1287,7 @@ private fun MinerosNativeScreen(
                 "temp" -> (if (sortDesc) b.tempMax.compareTo(a.tempMax) else a.tempMax.compareTo(b.tempMax))
                 "efi" -> (if (sortDesc) b.eficiencia.compareTo(a.eficiencia) else a.eficiencia.compareTo(b.eficiencia))
                 "gan" -> (if (sortDesc) b.gananciaDiaUsd.compareTo(a.gananciaDiaUsd) else a.gananciaDiaUsd.compareTo(b.gananciaDiaUsd))
-                "hr" -> {
-                    val c = if (sortDesc) b.hashrate.compareTo(a.hashrate) else a.hashrate.compareTo(b.hashrate)
-                    c
-                }
+                "hr" -> (if (sortDesc) b.hashrate.compareTo(a.hashrate) else a.hashrate.compareTo(b.hashrate))
                 else -> {
                     val cmp = naturalOrderKey(a.nombre.ifBlank { a.ip }).compareTo(naturalOrderKey(b.nombre.ifBlank { b.ip }))
                     if (sortDesc) -cmp else cmp
@@ -1248,7 +1347,7 @@ private fun MinerosNativeScreen(
         }
     }
 
-    val forceAutoExpand = query.isNotBlank() || filterState != "all" || selectedFarm != "all"
+    val forceAutoExpand = query.isNotBlank() || filterState != "all"
     val allExpandedNow = farmGroups.isNotEmpty() && farmGroups.all { (expandedFarms[it.key] ?: false) }
 
     fun execBulk(accion: String, extra: Map<String, String> = emptyMap()) {
@@ -1310,132 +1409,203 @@ private fun MinerosNativeScreen(
             modifier = Modifier
                 .fillMaxWidth()
                 .background(palette.topBar)
-                .padding(horizontal = 14.dp, vertical = 10.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp)
+                .border(1.dp, palette.borderSubtle)
+                .padding(horizontal = 10.dp, vertical = 7.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp)
         ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text("Flota ASIC (${filtered.size})", color = palette.textMain, fontSize = 15.sp, fontWeight = FontWeight.ExtraBold)
-                    FilterPill(
-                        label = if (selectionMode) "Listo (${selectedIps.size})" else "Seleccionar",
-                        active = selectionMode,
-                        palette = palette,
-                        accent = palette.cyan
-                    ) {
-                        selectionMode = !selectionMode
-                        if (!selectionMode) selectedIps = emptySet()
-                    }
-                }
-                Row(horizontalArrangement = Arrangement.spacedBy(7.dp), verticalAlignment = Alignment.CenterVertically) {
-                    if (dash.mineros.isNotEmpty()) {
-                        VectorActionPill(
-                            icon = MgIconType.SHARE,
-                            palette = palette,
-                            tint = palette.textMain
-                        ) {
-                            val r = dash.resumen
-                            val alertasTxt = dash.mineros.filter { !it.online || isMinerThermalWarning(it) }
-                                .take(8)
-                                .joinToString("\n") { m ->
-                                    val st = if (!m.online) "OFFLINE" else "${m.tempMax}°C · ${String.format(Locale.US, "%.1f", m.hashrate)} ${m.unidad}"
-                                    "• ${m.nombre} (${m.ip}): $st"
-                                }
-                            val report = buildString {
-                                append("El Minero Gris — Reporte de Flota\n")
-                                append("Online: ${r.online}/${r.total} | Hashrate: ${String.format(Locale.US, "%.1f", r.hashrateTh)} TH/s\n")
-                                append("Consumo: ${r.consumoKw} kW | Temp Máx: ${r.tempMax}°C | Neto/día: $${String.format(Locale.US, "%.2f", r.gananciaDiaUsd)}")
-                                if (alertasTxt.isNotEmpty()) append("\n\nEquipos a revisar:\n$alertasTxt")
-                            }
-                            runCatching {
-                                val send = Intent(Intent.ACTION_SEND).apply {
-                                    type = "text/plain"
-                                    putExtra(Intent.EXTRA_SUBJECT, "MinerGris · Reporte de Flota")
-                                    putExtra(Intent.EXTRA_TEXT, report)
-                                }
-                                ctx.startActivity(Intent.createChooser(send, "Compartir reporte de flota"))
-                            }.onFailure { onShowToast("No se pudo abrir compartir") }
-                        }
-                    }
-                    GradientActionButton(
-                        icon = MgIconType.RADAR,
-                        label = "Buscar ASICs",
-                        palette = palette,
-                        accent = palette.cyan
-                    ) { onOpenScanner() }
-                }
+            val filterLabel = when (filterState) {
+                "online" -> "Online"
+                "offline" -> "Offline"
+                "alerta" -> "Alertas"
+                "sleep" -> "Reposo"
+                else -> "Todos"
             }
-
-            ProInputField(
-                value = query,
-                onValueChange = { query = it },
-                placeholder = "Buscar por granja, nombre, IP, modelo o worker...",
-                palette = palette
-            )
-
-            Row(
-                modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                FilterPill("Todos (${dash.resumen.total})", filterState == "all", palette) { filterState = "all" }
-                FilterPill("Online (${dash.resumen.minando})", filterState == "online", palette, palette.green) { filterState = "online" }
-                FilterPill("Offline (${dash.resumen.offline})", filterState == "offline", palette, palette.red) { filterState = "offline" }
-                FilterPill("Alertas ($alertsBadgeCount)", filterState == "alerta", palette, palette.amber) { filterState = "alerta" }
-                if (dash.resumen.sleep > 0) {
-                    FilterPill("Reposo (${dash.resumen.sleep})", filterState == "sleep", palette, palette.amber) { filterState = "sleep" }
-                }
+            val filterAccent = when (filterState) {
+                "online" -> palette.green
+                "offline" -> palette.red
+                "alerta", "sleep" -> palette.amber
+                else -> palette.blue
             }
-
-            var showSortMenu by remember { mutableStateOf(false) }
-            var showFarmMenu by remember { mutableStateOf(false) }
             val sortLabelMap = mapOf(
                 "nombre" to "Nombre",
                 "hr" to "Hashrate",
-                "temp" to "Temperatura",
+                "temp" to "Temp",
                 "gan" to "Ganancia",
                 "efi" to "Eficiencia"
             )
+            val sortName = sortLabelMap[sortKey] ?: "Nombre"
+            val sortArrow = if (sortDesc) "↓" else "↑"
+
+            // Fila única ultra-compacta con ajuste de tamaño automático:
+            // [Todos ▾] [Contraer todos / Expandir] [Orden: Nombre] [Buscar ASIC]
             Row(
-                modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(5.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                FilterPill(
-                    label = if (groupByFarm) "Por Granjas (${farmGroups.size})" else "Vista Plana",
-                    active = groupByFarm,
-                    palette = palette,
-                    accent = palette.cyan
-                ) { groupByFarm = !groupByFarm }
-
-                if (groupByFarm && farmGroups.size > 1 && !forceAutoExpand) {
-                    FilterPill(
-                        label = if (allExpandedNow) "Contraer todas" else "Ver todas",
-                        active = allExpandedNow,
-                        palette = palette,
-                        accent = palette.blue
+                // 1. Botón desplegable Todos (Todos, Online, Offline, Alertas...)
+                Box(modifier = Modifier.weight(0.88f)) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(34.dp)
+                            .clip(RoundedCornerShape(8.dp))
+                            .background(filterAccent.copy(alpha = 0.16f))
+                            .border(1.dp, filterAccent.copy(alpha = 0.55f), RoundedCornerShape(8.dp))
+                            .clickable { showFilterMenu = true }
+                            .padding(horizontal = 6.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.Center
                     ) {
-                        val next = !allExpandedNow
-                        farmGroups.forEach { expandedFarms[it.key] = next }
+                        AutoSizeSingleLineText(
+                            text = "$filterLabel ▾",
+                            color = if (filterState == "all") palette.textMain else filterAccent,
+                            maxFontSize = 11.sp,
+                            minFontSize = 7.5.sp,
+                            fontWeight = FontWeight.Bold,
+                            textAlign = TextAlign.Center
+                        )
+                    }
+                    DropdownMenu(
+                        expanded = showFilterMenu,
+                        onDismissRequest = { showFilterMenu = false },
+                        modifier = Modifier.background(palette.card)
+                    ) {
+                        val filterItems = buildList {
+                            add(Triple("all", "Todos (${dash.resumen.total})", palette.blue))
+                            add(Triple("online", "Online (${dash.resumen.minando})", palette.green))
+                            add(Triple("offline", "Offline (${dash.resumen.offline})", palette.red))
+                            add(Triple("alerta", "Alertas ($alertsBadgeCount)", palette.amber))
+                            if (dash.resumen.sleep > 0) {
+                                add(Triple("sleep", "Reposo (${dash.resumen.sleep})", palette.amber))
+                            }
+                        }
+                        filterItems.forEach { (k, lbl, col) ->
+                            val isSel = filterState == k
+                            DropdownMenuItem(
+                                text = {
+                                    Text(
+                                        text = lbl,
+                                        color = if (isSel) col else palette.textMain,
+                                        fontWeight = if (isSel) FontWeight.ExtraBold else FontWeight.Medium,
+                                        fontSize = 12.5.sp
+                                    )
+                                },
+                                onClick = { filterState = k; showFilterMenu = false }
+                            )
+                        }
+                        HorizontalDivider(color = palette.borderSubtle)
+                        DropdownMenuItem(
+                            text = {
+                                Text(
+                                    text = if (selectionMode) "Salir de selección (${selectedIps.size})" else "Seleccionar varios",
+                                    color = if (selectionMode) palette.cyan else palette.textSec,
+                                    fontWeight = FontWeight.SemiBold,
+                                    fontSize = 12.sp
+                                )
+                            },
+                            onClick = {
+                                selectionMode = !selectionMode
+                                if (!selectionMode) selectedIps = emptySet()
+                                showFilterMenu = false
+                            }
+                        )
+                        if (dash.mineros.isNotEmpty()) {
+                            DropdownMenuItem(
+                                text = { Text("Compartir reporte de flota", color = palette.textSec, fontSize = 12.sp) },
+                                onClick = {
+                                    showFilterMenu = false
+                                    val r = dash.resumen
+                                    val alertasTxt = dash.mineros.filter { !it.online || isMinerThermalWarning(it) }
+                                        .take(8)
+                                        .joinToString("\n") { m ->
+                                            val st = if (!m.online) "OFFLINE" else "${m.tempMax}°C · ${String.format(Locale.US, "%.1f", m.hashrate)} ${m.unidad}"
+                                            "• ${m.nombre} (${m.ip}): $st"
+                                        }
+                                    val report = buildString {
+                                        append("El Minero Gris — Reporte de Flota\n")
+                                        append("Online: ${r.online}/${r.total} | Hashrate: ${String.format(Locale.US, "%.1f", r.hashrateTh)} TH/s\n")
+                                        append("Consumo: ${r.consumoKw} kW | Temp Máx: ${r.tempMax}°C | Neto/día: $${String.format(Locale.US, "%.2f", r.gananciaDiaUsd)}")
+                                        if (alertasTxt.isNotEmpty()) append("\n\nEquipos a revisar:\n$alertasTxt")
+                                    }
+                                    runCatching {
+                                        val send = Intent(Intent.ACTION_SEND).apply {
+                                            type = "text/plain"
+                                            putExtra(Intent.EXTRA_SUBJECT, "MinerGris · Reporte de Flota")
+                                            putExtra(Intent.EXTRA_TEXT, report)
+                                        }
+                                        ctx.startActivity(Intent.createChooser(send, "Compartir reporte de flota"))
+                                    }.onFailure { onShowToast("No se pudo abrir compartir") }
+                                }
+                            )
+                        }
                     }
                 }
 
-                Box {
-                    FilterPill(
-                        label = "Orden: ${sortLabelMap[sortKey] ?: "Nombre"} ${if (sortDesc) "↓" else "↑"}",
-                        active = sortKey != "nombre",
-                        palette = palette,
-                        accent = palette.purple
-                    ) { showSortMenu = true }
+                // 2. Botón Contraer todos / Expandir todos
+                val toggleExpBg = if (allExpandedNow) palette.blue.copy(alpha = 0.16f) else palette.well
+                val toggleExpBorder = if (allExpandedNow) palette.blue else palette.border
+                Row(
+                    modifier = Modifier
+                        .weight(1.10f)
+                        .height(34.dp)
+                        .clip(RoundedCornerShape(8.dp))
+                        .background(toggleExpBg)
+                        .border(1.dp, toggleExpBorder, RoundedCornerShape(8.dp))
+                        .clickable {
+                            if (forceAutoExpand) {
+                                filterState = "all"
+                                onCloseSearch()
+                            } else {
+                                val next = !allExpandedNow
+                                farmGroups.forEach { expandedFarms[it.key] = next }
+                            }
+                        }
+                        .padding(horizontal = 6.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.Center
+                ) {
+                    AdaptiveCandidateText(
+                        candidates = if (allExpandedNow) listOf("Contraer todos", "Contraer") else listOf("Expandir todos", "Ver todos"),
+                        color = if (allExpandedNow) palette.blue else palette.textMain,
+                        maxFontSize = 11.sp,
+                        minFontSize = 7.2.sp,
+                        fontWeight = FontWeight.Bold,
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                }
+
+                // 3. Botón Orden: Nombre (desplegable)
+                Box(modifier = Modifier.weight(1.08f)) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(34.dp)
+                            .clip(RoundedCornerShape(8.dp))
+                            .background(if (sortKey != "nombre") palette.purple.copy(alpha = 0.16f) else palette.well)
+                            .border(1.dp, if (sortKey != "nombre") palette.purple else palette.border, RoundedCornerShape(8.dp))
+                            .clickable { showSortMenu = true }
+                            .padding(horizontal = 6.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.Center
+                    ) {
+                        AdaptiveCandidateText(
+                            candidates = listOf("Orden: $sortName $sortArrow", "$sortName $sortArrow"),
+                            color = if (sortKey != "nombre") palette.purple else palette.textMain,
+                            maxFontSize = 11.sp,
+                            minFontSize = 7.2.sp,
+                            fontWeight = FontWeight.Bold,
+                            textAlign = TextAlign.Center,
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                    }
                     DropdownMenu(
                         expanded = showSortMenu,
                         onDismissRequest = { showSortMenu = false },
                         modifier = Modifier.background(palette.card)
                     ) {
-                        listOf("nombre" to "Nombre (Estable)", "hr" to "Hashrate", "temp" to "Temperatura", "gan" to "Ganancia", "efi" to "Eficiencia").forEach { (k, lbl) ->
+                        listOf("nombre" to "Nombre", "hr" to "Hashrate", "temp" to "Temperatura", "gan" to "Ganancia", "efi" to "Eficiencia").forEach { (k, lbl) ->
                             val isCurr = sortKey == k
                             DropdownMenuItem(
                                 text = {
@@ -1458,46 +1628,51 @@ private fun MinerosNativeScreen(
                     }
                 }
 
-                if (farmsList.size > 1) {
-                    Box {
-                        FilterPill(
-                            label = if (selectedFarm == "all") "Sede: Todas ▾" else "$selectedFarm ▾",
-                            active = selectedFarm != "all",
-                            palette = palette,
-                            accent = palette.cyan
-                        ) { showFarmMenu = true }
-                        DropdownMenu(
-                            expanded = showFarmMenu,
-                            onDismissRequest = { showFarmMenu = false },
-                            modifier = Modifier.background(palette.card)
-                        ) {
-                            DropdownMenuItem(
-                                text = {
-                                    Text(
-                                        "Todas las sedes",
-                                        color = if (selectedFarm == "all") palette.cyan else palette.textMain,
-                                        fontWeight = if (selectedFarm == "all") FontWeight.Bold else FontWeight.Medium,
-                                        fontSize = 12.5.sp
-                                    )
-                                },
-                                onClick = { selectedFarm = "all"; showFarmMenu = false }
-                            )
-                            farmsList.forEach { fn ->
-                                DropdownMenuItem(
-                                    text = {
-                                        Text(
-                                            fn,
-                                            color = if (selectedFarm == fn) palette.cyan else palette.textMain,
-                                            fontWeight = if (selectedFarm == fn) FontWeight.Bold else FontWeight.Medium,
-                                            fontSize = 12.5.sp
-                                        )
-                                    },
-                                    onClick = { selectedFarm = fn; showFarmMenu = false }
-                                )
-                            }
-                        }
-                    }
+                // 4. Botón Buscar ASIC (abre SmartScannerModal)
+                Row(
+                    modifier = Modifier
+                        .weight(0.94f)
+                        .height(34.dp)
+                        .clip(RoundedCornerShape(8.dp))
+                        .background(palette.cyan.copy(alpha = 0.16f))
+                        .border(1.dp, palette.cyan.copy(alpha = 0.55f), RoundedCornerShape(8.dp))
+                        .clickable { onOpenScanner() }
+                        .padding(horizontal = 6.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.Center
+                ) {
+                    MgVectorIcon(icon = MgIconType.RADAR, tint = palette.cyan, size = 12.5.dp)
+                    Spacer(modifier = Modifier.width(3.dp))
+                    AutoSizeSingleLineText(
+                        text = "Buscar ASIC",
+                        color = palette.cyan,
+                        maxFontSize = 11.sp,
+                        minFontSize = 7.2.sp,
+                        fontWeight = FontWeight.Bold,
+                        modifier = Modifier.weight(1f, fill = false)
+                    )
                 }
+            }
+
+            // Buscador interno activado únicamente cuando se pulsa la lupa superior en Mineros
+            if (searchVisible || query.isNotEmpty()) {
+                ProInputField(
+                    value = query,
+                    onValueChange = onSearchQueryChange,
+                    placeholder = "Buscar ASIC por nombre, IP, modelo o granja...",
+                    palette = palette,
+                    imeAction = ImeAction.Search,
+                    trailingContent = {
+                        Text(
+                            text = "✕",
+                            color = palette.textMuted,
+                            fontSize = 14.sp,
+                            modifier = Modifier
+                                .clickable { onCloseSearch() }
+                                .padding(horizontal = 4.dp, vertical = 2.dp)
+                        )
+                    }
+                )
             }
 
             if (selectionMode) {
@@ -1555,10 +1730,10 @@ private fun MinerosNativeScreen(
                 LazyColumn(
                     state = listState,
                     modifier = Modifier.fillMaxSize(),
-                    contentPadding = PaddingValues(14.dp),
-                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
+                    verticalArrangement = Arrangement.spacedBy(7.dp)
                 ) {
-                    if (groupByFarm && farmGroups.isNotEmpty()) {
+                    if (farmGroups.isNotEmpty()) {
                         farmGroups.forEach { fg ->
                             val isExp = forceAutoExpand || (expandedFarms[fg.key] ?: false)
                             val dotCol = when {
@@ -1573,19 +1748,19 @@ private fun MinerosNativeScreen(
                                 Row(
                                     modifier = Modifier
                                         .fillMaxWidth()
-                                        .clip(RoundedCornerShape(12.dp))
+                                        .clip(RoundedCornerShape(10.dp))
                                         .background(if (isExp) palette.blue.copy(alpha = 0.12f) else palette.card)
                                         .border(
                                             width = if (isExp) 1.2.dp else 1.dp,
                                             color = if (isExp) palette.cyan.copy(alpha = 0.55f) else palette.border,
-                                            shape = RoundedCornerShape(12.dp)
+                                            shape = RoundedCornerShape(10.dp)
                                         )
                                         .clickable {
                                             if (!forceAutoExpand) {
                                                 expandedFarms[fg.key] = !isExp
                                             }
                                         }
-                                        .padding(horizontal = 12.dp, vertical = 10.dp),
+                                        .padding(horizontal = 10.dp, vertical = 7.dp),
                                     verticalAlignment = Alignment.CenterVertically,
                                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                                 ) {
@@ -1595,62 +1770,47 @@ private fun MinerosNativeScreen(
                                             onCheckedChange = {
                                                 selectedIps = if (allFarmSelected) selectedIps - farmKeysSet else selectedIps + farmKeysSet
                                             },
-                                            modifier = Modifier.size(22.dp)
+                                            modifier = Modifier.size(20.dp)
                                         )
                                     } else {
-                                        Box(modifier = Modifier.size(9.dp).clip(CircleShape).background(dotCol))
+                                        Box(modifier = Modifier.size(8.dp).clip(CircleShape).background(dotCol))
                                     }
-                                    Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                                            MgVectorIcon(icon = MgIconType.FARMS, tint = if (isExp) palette.cyan else palette.textMuted, size = 14.dp)
-                                            AutoSizeSingleLineText(
-                                                text = fg.name,
-                                                color = if (isExp) palette.textMain else palette.textSec,
-                                                maxFontSize = 13.5.sp,
-                                                minFontSize = 10.5.sp,
-                                                fontWeight = FontWeight.ExtraBold,
-                                                modifier = Modifier.weight(1f, fill = false)
-                                            )
-                                        }
-                                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                                    Row(
+                                        modifier = Modifier.weight(1f),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                    ) {
+                                        MgVectorIcon(icon = MgIconType.FARMS, tint = if (isExp) palette.cyan else palette.textMuted, size = 13.dp)
+                                        AutoSizeSingleLineText(
+                                            text = fg.name,
+                                            color = if (isExp) palette.textMain else palette.textSec,
+                                            maxFontSize = 13.sp,
+                                            minFontSize = 10.sp,
+                                            fontWeight = FontWeight.ExtraBold,
+                                            modifier = Modifier.weight(1f, fill = false)
+                                        )
+                                    }
+                                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                                        Text(
+                                            text = "${fg.onlineCount}/${fg.miners.size} On",
+                                            color = dotCol,
+                                            fontSize = 10.sp,
+                                            fontWeight = FontWeight.Bold,
+                                            fontFamily = FontFamily.Monospace
+                                        )
+                                        if (fg.hashrateTh > 0.0) {
                                             Text(
-                                                text = "${fg.onlineCount}/${fg.miners.size} On",
-                                                color = dotCol,
-                                                fontSize = 10.8.sp,
+                                                text = "${String.format(Locale.US, "%.0f", fg.hashrateTh)}T",
+                                                color = palette.blue,
+                                                fontSize = 10.sp,
                                                 fontWeight = FontWeight.Bold,
                                                 fontFamily = FontFamily.Monospace
                                             )
-                                            if (fg.hashrateTh > 0.0) {
-                                                Text(
-                                                    text = "${String.format(Locale.US, "%.1f", fg.hashrateTh)} TH/s",
-                                                    color = palette.blue,
-                                                    fontSize = 10.8.sp,
-                                                    fontWeight = FontWeight.Bold,
-                                                    fontFamily = FontFamily.Monospace
-                                                )
-                                            }
-                                            if (fg.maxTemp > 0) {
-                                                Text(
-                                                    text = "Máx ${fg.maxTemp}°C",
-                                                    color = palette.textMuted,
-                                                    fontSize = 10.5.sp,
-                                                    fontFamily = FontFamily.Monospace
-                                                )
-                                            }
                                         }
-                                    }
-                                    Box(
-                                        modifier = Modifier
-                                            .size(26.dp)
-                                            .clip(RoundedCornerShape(7.dp))
-                                            .background(palette.well)
-                                            .border(1.dp, palette.borderSubtle, RoundedCornerShape(7.dp)),
-                                        contentAlignment = Alignment.Center
-                                    ) {
                                         MgVectorIcon(
                                             icon = if (isExp) MgIconType.CHEVRON_UP else MgIconType.CHEVRON_DOWN,
                                             tint = if (isExp) palette.cyan else palette.textMuted,
-                                            size = 14.dp
+                                            size = 13.dp
                                         )
                                     }
                                 }
@@ -1668,6 +1828,7 @@ private fun MinerosNativeScreen(
                                         m = m,
                                         selectionMode = selectionMode,
                                         selected = isSel,
+                                        compact = true,
                                         onClick = {
                                             if (selectionMode) {
                                                 selectedIps = if (isSel) selectedIps - selKey else selectedIps + selKey
@@ -1682,31 +1843,6 @@ private fun MinerosNativeScreen(
                                 }
                             }
                         }
-                    } else {
-                        items(
-                            items = filtered,
-                            key = { "flat_${it.farmId}_${it.agentId}_${it.ip}" },
-                            contentType = { "miner_row" }
-                        ) { m ->
-                            val selKey = "${m.agentId}|${m.ip}"
-                            val isSel = selectedIps.contains(selKey)
-                            MinerProRowCard(
-                                palette = palette,
-                                m = m,
-                                selectionMode = selectionMode,
-                                selected = isSel,
-                                onClick = {
-                                    if (selectionMode) {
-                                        selectedIps = if (isSel) selectedIps - selKey else selectedIps + selKey
-                                    } else {
-                                        onOpenMiner(m)
-                                    }
-                                },
-                                onToggleSelect = {
-                                    selectedIps = if (isSel) selectedIps - selKey else selectedIps + selKey
-                                }
-                            )
-                        }
                     }
                 }
             }
@@ -1720,6 +1856,7 @@ private fun MinerProRowCard(
     m: MineroItem,
     selectionMode: Boolean,
     selected: Boolean,
+    compact: Boolean = false,
     onClick: () -> Unit,
     onToggleSelect: () -> Unit
 ) {
@@ -1750,16 +1887,16 @@ private fun MinerProRowCard(
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(13.dp))
+            .clip(RoundedCornerShape(if (compact) 10.dp else 13.dp))
             .background(palette.card)
             .border(
                 1.dp,
                 if (selected) palette.blue else if (!m.online) palette.red.copy(alpha = 0.35f) else palette.border,
-                RoundedCornerShape(13.dp)
+                RoundedCornerShape(if (compact) 10.dp else 13.dp)
             )
             .clickable { onClick() }
-            .padding(12.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp)
+            .padding(horizontal = if (compact) 10.dp else 12.dp, vertical = if (compact) 6.dp else 12.dp),
+        verticalArrangement = Arrangement.spacedBy(if (compact) 4.dp else 8.dp)
     ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -1768,18 +1905,18 @@ private fun MinerProRowCard(
         ) {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                horizontalArrangement = Arrangement.spacedBy(if (compact) 6.dp else 8.dp),
                 modifier = Modifier.weight(1f).padding(end = 6.dp)
             ) {
                 if (selectionMode) {
-                    Checkbox(checked = selected, onCheckedChange = { onToggleSelect() }, modifier = Modifier.size(22.dp))
+                    Checkbox(checked = selected, onCheckedChange = { onToggleSelect() }, modifier = Modifier.size(if (compact) 20.dp else 22.dp))
                 } else {
-                    Box(modifier = Modifier.size(9.dp).clip(CircleShape).background(statusDotCol))
+                    Box(modifier = Modifier.size(if (compact) 8.dp else 9.dp).clip(CircleShape).background(statusDotCol))
                 }
                 AutoSizeSingleLineAnnotatedText(
                     text = singleLineHeader,
-                    maxFontSize = 13.5.sp,
-                    minFontSize = 9.5.sp,
+                    maxFontSize = if (compact) 12.5.sp else 13.5.sp,
+                    minFontSize = 9.sp,
                     modifier = Modifier.weight(1f)
                 )
             }
@@ -1789,19 +1926,19 @@ private fun MinerProRowCard(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .clip(RoundedCornerShape(9.dp))
+                .clip(RoundedCornerShape(if (compact) 7.dp else 9.dp))
                 .background(palette.well)
-                .padding(horizontal = 10.dp, vertical = 7.dp),
+                .padding(horizontal = if (compact) 8.dp else 10.dp, vertical = if (compact) 4.dp else 7.dp),
             horizontalArrangement = Arrangement.spacedBy(4.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             Column(modifier = Modifier.weight(1.12f)) {
-                AutoSizeSingleLineText("HASHRATE", color = palette.textMuted, maxFontSize = 9.sp, minFontSize = 6.8.sp, fontWeight = FontWeight.Bold)
+                AutoSizeSingleLineText("HASHRATE", color = palette.textMuted, maxFontSize = if (compact) 8.sp else 9.sp, minFontSize = 6.5.sp, fontWeight = FontWeight.Bold)
                 AutoSizeSingleLineText(
                     text = if (m.online) "${String.format(Locale.US, "%.1f", m.hashrate)} ${m.unidad}" else "0 ${m.unidad}",
                     color = if (m.online) palette.blue else palette.textMuted,
-                    maxFontSize = 12.5.sp,
-                    minFontSize = 9.sp,
+                    maxFontSize = if (compact) 11.5.sp else 12.5.sp,
+                    minFontSize = 8.5.sp,
                     fontWeight = FontWeight.Bold,
                     fontFamily = FontFamily.Monospace
                 )
@@ -1810,8 +1947,8 @@ private fun MinerProRowCard(
                 AdaptiveCandidateText(
                     candidates = listOf("TEMPERATURA", "TEMP.", "TEMP"),
                     color = palette.textMuted,
-                    maxFontSize = 9.sp,
-                    minFontSize = 6.6.sp,
+                    maxFontSize = if (compact) 8.sp else 9.sp,
+                    minFontSize = 6.4.sp,
                     fontWeight = FontWeight.Bold,
                     textAlign = TextAlign.Center,
                     modifier = Modifier.fillMaxWidth()
@@ -1819,8 +1956,8 @@ private fun MinerProRowCard(
                 AutoSizeSingleLineText(
                     text = if (m.online) "${m.tempMax}°C" else "-",
                     color = tempColorM,
-                    maxFontSize = 12.5.sp,
-                    minFontSize = 9.sp,
+                    maxFontSize = if (compact) 11.5.sp else 12.5.sp,
+                    minFontSize = 8.5.sp,
                     fontWeight = FontWeight.Bold,
                     fontFamily = FontFamily.Monospace,
                     textAlign = TextAlign.Center,
@@ -1828,12 +1965,12 @@ private fun MinerProRowCard(
                 )
             }
             Column(modifier = Modifier.weight(0.92f), horizontalAlignment = Alignment.CenterHorizontally) {
-                AutoSizeSingleLineText("CONSUMO", color = palette.textMuted, maxFontSize = 9.sp, minFontSize = 6.8.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
+                AutoSizeSingleLineText("CONSUMO", color = palette.textMuted, maxFontSize = if (compact) 8.sp else 9.sp, minFontSize = 6.5.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
                 AutoSizeSingleLineText(
                     text = if (m.online && m.consumoKw > 0) "${m.consumoKw} kW" else "-",
                     color = palette.cyan,
-                    maxFontSize = 12.sp,
-                    minFontSize = 8.8.sp,
+                    maxFontSize = if (compact) 11.2.sp else 12.sp,
+                    minFontSize = 8.5.sp,
                     fontWeight = FontWeight.SemiBold,
                     fontFamily = FontFamily.Monospace,
                     textAlign = TextAlign.Center,
@@ -1841,12 +1978,12 @@ private fun MinerProRowCard(
                 )
             }
             Column(modifier = Modifier.weight(0.93f), horizontalAlignment = Alignment.End) {
-                AutoSizeSingleLineText("GANANCIA", color = palette.textMuted, maxFontSize = 9.sp, minFontSize = 6.8.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.End, modifier = Modifier.fillMaxWidth())
+                AutoSizeSingleLineText("GANANCIA", color = palette.textMuted, maxFontSize = if (compact) 8.sp else 9.sp, minFontSize = 6.5.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.End, modifier = Modifier.fillMaxWidth())
                 AutoSizeSingleLineText(
                     text = if (m.online && m.gananciaDiaUsd > 0) "$${String.format(Locale.US, "%.2f", m.gananciaDiaUsd)}/d" else "$0.00",
                     color = if (m.online && m.gananciaDiaUsd > 0) palette.green else palette.textMuted,
-                    maxFontSize = 12.sp,
-                    minFontSize = 8.8.sp,
+                    maxFontSize = if (compact) 11.2.sp else 12.sp,
+                    minFontSize = 8.5.sp,
                     fontWeight = FontWeight.Bold,
                     fontFamily = FontFamily.Monospace,
                     textAlign = TextAlign.End,
@@ -1870,10 +2007,13 @@ private fun CuentaTabScreen(
     granjasUsadas: Int,
     minerosList: List<MineroItem>,
     agentSnapshot: AgentLocalSnapshot,
+    supportModeUser: String? = null,
     onSetThemeMode: (String) -> Unit,
     onSaved: () -> Unit,
     onCredentialsUpdated: (String?, String?) -> Unit,
     onOpenMiner: (MineroItem) -> Unit,
+    onEnterSupportMode: (String, String) -> Unit = { _, _ -> },
+    onExitSupportMode: () -> Unit = {},
     onToggleAgenteService: (Boolean) -> Unit,
     onToggleGps: (Boolean) -> Unit,
     onRequestBatteryShield: () -> Unit,
@@ -1995,6 +2135,7 @@ private fun CuentaTabScreen(
                 if (hit != null) onOpenMiner(hit)
                 else onShowToast("ASIC $ipTarget no encontrado en caché actual")
             },
+            onEnterSupportMode = onEnterSupportMode,
             onShowToast = onShowToast
         )
     }
@@ -2010,6 +2151,21 @@ private fun CuentaTabScreen(
             .padding(14.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
+        if (supportModeUser != null) {
+            SectionCard(palette = palette, borderColor = palette.amber.copy(alpha = 0.65f)) {
+                Text("MODO SOPORTE ACTIVO", color = palette.amber, fontSize = 10.5.sp, fontWeight = FontWeight.ExtraBold, fontFamily = FontFamily.Monospace)
+                Text("Estás operando el panel de @$supportModeUser sin alterar tu agente local de @Admin.", color = palette.textSec, fontSize = 12.sp)
+                Button(
+                    onClick = onExitSupportMode,
+                    modifier = Modifier.fillMaxWidth().height(40.dp),
+                    shape = RoundedCornerShape(9.dp),
+                    colors = ButtonDefaults.buttonColors(containerColor = palette.red)
+                ) {
+                    Text("Salir de Modo Soporte", color = Color.White, fontWeight = FontWeight.Bold)
+                }
+            }
+        }
+
         // 1. Perfil y Estado del Plan
         val planTitulo = usuario.planDetalle.ifEmpty { usuario.plan }
         PageHeaderBanner(
