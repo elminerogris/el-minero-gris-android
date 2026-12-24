@@ -359,6 +359,7 @@ fun NativeChartCanvas(
     val sensColor = Color(0xFFC084FC)
     val errColor = Color(0xFFFF5252)
     val greenColor = Color(0xFF00E676)
+    val hwGraphCol = if (isLightTheme) Color(0xFF059669) else Color(0xFF34D399)
 
     var showHr by remember { mutableStateOf(true) }
     var showTemp by remember { mutableStateOf(true) }
@@ -495,26 +496,6 @@ fun NativeChartCanvas(
         if (idx <= 0 || idx >= visiblePoints.size) return baseStep
         val gap = visiblePoints[idx].ts - visiblePoints[idx - 1].ts
         return if (gap in baseStep..breakThresholdVisible) gap else baseStep
-    }
-
-    val peakHwSeverityVisible = remember(visiblePoints, stepMedianVisible, unidad) {
-        var worst = HwSeverity.NORMAL
-        for (i in visiblePoints.indices) {
-            val p = visiblePoints[i]
-            if (p.err <= 0 || p.hr <= 0.0) continue
-            val dSec = if (i > 0 && (p.ts - visiblePoints[i - 1].ts) in stepSec.toLong()..breakThresholdVisible) {
-                p.ts - visiblePoints[i - 1].ts
-            } else {
-                stepSec.toLong().coerceAtLeast(1L)
-            }
-            val sev = computeHwRateInfo(p.err, dSec, p.hr, unidad).severity
-            if (sev == HwSeverity.CRITICAL) {
-                worst = HwSeverity.CRITICAL
-                break
-            }
-            if (sev == HwSeverity.WARNING) worst = HwSeverity.WARNING
-        }
-        worst
     }
 
     val inspected = selectedIndex?.let { idx -> visiblePoints.getOrNull(idx) }
@@ -809,22 +790,21 @@ fun NativeChartCanvas(
                 .padding(horizontal = 10.dp, vertical = 8.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            // Stats Bar en 1 SOLA FILA deslizable + 3 flechas mirando a la izquierda (3ra->2da->1ra) que desaparecen al recorrer
-            val statsScrollState = rememberScrollState()
+            // Stats Bar en 1 SOLA FILA con desplazamiento automático infinito (~1 letra/seg) y soporte táctil manual
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
                     .clip(RoundedCornerShape(8.dp))
                     .background(wellBg)
                     .border(1.dp, borderCol, RoundedCornerShape(8.dp))
+                    .padding(horizontal = 8.dp, vertical = 7.dp)
             ) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .horizontalScroll(statsScrollState)
-                        .padding(start = 10.dp, end = 34.dp, top = 7.dp, bottom = 7.dp),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                    verticalAlignment = Alignment.CenterVertically
+                AutoScrollInfiniteMarqueeRow(
+                    modifier = Modifier.fillMaxWidth(),
+                    speedDpPerSec = 8.0f,
+                    itemSpacing = 12.dp,
+                    loopGap = 24.dp,
+                    resetKey = reloadKey
                 ) {
                     ChartStatInline(
                         label = "Prom:",
@@ -924,14 +904,6 @@ fun NativeChartCanvas(
                         }
                     )
                 }
-
-                BlinkingLeftChevrons(
-                    scrollState = statsScrollState,
-                    reloadKey = reloadKey,
-                    fadeBg = wellBg,
-                    tint = climaColor,
-                    modifier = Modifier.align(Alignment.CenterEnd)
-                )
             }
 
             // Leyendas idénticas a la web en 1 SOLA FILA deslizable + 3 flechas mirando a la izquierda (3ra->2da->1ra)
@@ -1032,7 +1004,7 @@ fun NativeChartCanvas(
                     ChartLegendItem(
                         title = "Errores HW",
                         active = showErr,
-                        accent = hwSeverityColor(peakHwSeverityVisible, palette, count = if (visiblePoints.any { it.err > 0 }) 1 else 0, isLightTheme = isLightTheme),
+                        accent = hwGraphCol,
                         icon = MgIconType.ALERT_TRIANGLE,
                         tip = InfoTipData(
                             titulo = "Errores de Hardware (HW)",
@@ -1043,35 +1015,23 @@ fun NativeChartCanvas(
                 )
             }
 
-            val legendScrollState = rememberScrollState()
-            Box(modifier = Modifier.fillMaxWidth()) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .horizontalScroll(legendScrollState)
-                        .padding(end = 34.dp),
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    legendItems.forEach { item ->
-                        WebStyleLegendPill(
-                            item = item,
-                            wellSoftBg = wellSoftBg,
-                            borderCol = borderCol,
-                            textMain = textMain,
-                            muted = textMuted,
-                            onLongPress = { activeChartTip = item.tip }
-                        )
-                    }
+            AutoScrollInfiniteMarqueeRow(
+                modifier = Modifier.fillMaxWidth(),
+                speedDpPerSec = 8.0f,
+                itemSpacing = 6.dp,
+                loopGap = 18.dp,
+                resetKey = reloadKey
+            ) {
+                legendItems.forEach { item ->
+                    WebStyleLegendPill(
+                        item = item,
+                        wellSoftBg = wellSoftBg,
+                        borderCol = borderCol,
+                        textMain = textMain,
+                        muted = textMuted,
+                        onLongPress = { activeChartTip = item.tip }
+                    )
                 }
-
-                BlinkingLeftChevrons(
-                    scrollState = legendScrollState,
-                    reloadKey = reloadKey,
-                    fadeBg = cardBg,
-                    tint = climaColor,
-                    modifier = Modifier.align(Alignment.CenterEnd)
-                )
             }
 
             // Toolbar alineada a la DERECHA: [100% ↺] [- +] [⚡ 3m] | [1h] [6h] [24h] [7d] [30d]
@@ -1441,11 +1401,10 @@ fun NativeChartCanvas(
                     val drawH = (h - padTop - padBottom).coerceAtLeast(10f)
 
                     val axisTextSizePx = with(density) { 9.2.sp.toPx() }
-                    val axisStrokeCol = (if (isLightTheme) Color.White else Color(0xFF04070E)).toArgb()
-                    val axisPillCol = if (isLightTheme) Color(0xE0FFFFFF) else Color(0xCC060912)
-                    val axisOutlineW = with(density) { 1.15.dp.toPx() }
-                    val hrTickCol = if (isLightTheme) Color(0xFF1D4ED8) else Color(0xFF93C5FD)
-                    val tempTickCol = if (isLightTheme) Color(0xFFB45309) else Color(0xFFFDE68A)
+                    val axisStrokeCol = (if (isLightTheme) Color(0xFFF8FAFC) else Color(0xFF000000)).toArgb()
+                    val axisOutlineW = max(2.2f, with(density) { 1.05.dp.toPx() * 1.4f })
+                    val hrTickCol = if (isLightTheme) Color(0xFF1D4ED8) else Color(0xFF60A5FA)
+                    val tempTickCol = if (isLightTheme) Color(0xFFB45309) else Color(0xFFFACC15)
                     val hrLabelStrokePaint = Paint().apply {
                         isAntiAlias = true
                         textSize = axisTextSizePx
@@ -1547,24 +1506,17 @@ fun NativeChartCanvas(
                         )
                     }
 
-                    // Barras de errores HW al fondo con semáforo dinámico por tasa real (/min o /s)
+                    // Barras de errores HW al fondo en un solo color uniforme y limpio
                     if (showErr) {
                         val barW = max(2.5f, (drawW / visiblePoints.size.toFloat()) * 0.45f).coerceAtMost(8f)
+                        val barColorSingle = hwGraphCol.copy(alpha = 0.50f)
                         for (idxB in visiblePoints.indices) {
                             val pt = visiblePoints[idxB]
                             if (pt.err <= 0) continue
-                            val dSecB = effectivePointDeltaSec(idxB)
-                            val hwBarInfo = computeHwRateInfo(pt.err, dSecB, pt.hr, unidad)
-                            val barBaseCol = hwSeverityColor(hwBarInfo.severity, palette, pt.err, isLightTheme)
-                            val barAlpha = when (hwBarInfo.severity) {
-                                HwSeverity.CRITICAL -> 0.85f
-                                HwSeverity.WARNING -> 0.72f
-                                HwSeverity.NORMAL -> 0.36f
-                            }
                             val x = xOf(pt.ts)
                             val barH = ((pt.err.toFloat() / errMax) * (drawH * 0.28f)).coerceAtLeast(3f)
                             drawRoundRect(
-                                color = barBaseCol.copy(alpha = barAlpha),
+                                color = barColorSingle,
                                 topLeft = Offset(x - barW / 2f, padTop + drawH - barH),
                                 size = Size(barW, barH),
                                 cornerRadius = CornerRadius(2f, 2f)
@@ -1742,13 +1694,8 @@ fun NativeChartCanvas(
                         )
                     }
 
-                    // Etiquetas Y flotantes con píldora translúcida y contorno negro/blanco 1px + tono pastel para nunca mezclarse con las curvas
+                    // Etiquetas Y flotantes con contorno ceñido 1px al borde de cada número (sin fondo cuadrado)
                     val insetX = with(density) { 5.dp.toPx() }
-                    val tickPadX = with(density) { 3.dp.toPx() }
-                    val tickPadY = with(density) { 1.5.dp.toPx() }
-                    val tickPillR = CornerRadius(with(density) { 3.dp.toPx() }, with(density) { 3.dp.toPx() })
-                    val tickFm = hrLabelPaint.fontMetrics
-                    val tickTextH = tickFm.descent - tickFm.ascent
                     for (step in 0..gridSteps) {
                         val frac = step / gridSteps.toFloat()
                         val y = padTop + drawH - (frac * drawH)
@@ -1757,26 +1704,12 @@ fun NativeChartCanvas(
                             val valHr = hrScaleMin + (frac * hrRange)
                             val lblHr = if (valHr >= 100.0 || valHr == 0.0) String.format(Locale.US, "%.0f", valHr)
                             else String.format(Locale.US, "%.1f", valHr)
-                            val wHr = hrLabelPaint.measureText(lblHr)
-                            drawRoundRect(
-                                color = axisPillCol,
-                                topLeft = Offset(insetX - tickPadX, yBaseline + tickFm.ascent - tickPadY),
-                                size = Size(wHr + tickPadX * 2f, tickTextH + tickPadY * 2f),
-                                cornerRadius = tickPillR
-                            )
                             drawContext.canvas.nativeCanvas.drawText(lblHr, insetX, yBaseline, hrLabelStrokePaint)
                             drawContext.canvas.nativeCanvas.drawText(lblHr, insetX, yBaseline, hrLabelPaint)
                         }
                         if (showTemp || showTMin || showAmb || showClima || showSens) {
                             val valTemp = (tempScaleMin + (frac * (tempScaleMax - tempScaleMin))).roundToInt()
                             val lblT = "${valTemp}°"
-                            val wTmp = tempLabelPaint.measureText(lblT)
-                            drawRoundRect(
-                                color = axisPillCol,
-                                topLeft = Offset(w - insetX - wTmp - tickPadX, yBaseline + tickFm.ascent - tickPadY),
-                                size = Size(wTmp + tickPadX * 2f, tickTextH + tickPadY * 2f),
-                                cornerRadius = tickPillR
-                            )
                             drawContext.canvas.nativeCanvas.drawText(lblT, w - insetX, yBaseline, tempLabelStrokePaint)
                             drawContext.canvas.nativeCanvas.drawText(lblT, w - insetX, yBaseline, tempLabelPaint)
                         }
@@ -1934,11 +1867,8 @@ fun NativeChartCanvas(
                         if (focusRes != null) {
                             val focusIdVal = focusRes.first
                             val fy = focusRes.second.coerceIn(padTop + 4f, padTop + drawH - 4f)
-                            val focusedHwCol = inspectedHwInfo?.let {
-                                hwSeverityColor(it.severity, palette, pt.err, isLightTheme)
-                            } ?: errColor
                             val fCol = resolveFocusedSeriesColor(
-                                focusIdVal, hrColor, tempColor, tMinColor, ambColor, climaColor, sensColor, focusedHwCol
+                                focusIdVal, hrColor, tempColor, tMinColor, ambColor, climaColor, sensColor, hwGraphCol
                             )
                             drawLine(
                                 color = fCol.copy(alpha = 0.54f),
@@ -2285,7 +2215,7 @@ fun NativeChartCanvas(
                                 }
                             }
                             val hwInfo = inspectedHwInfo ?: computeHwRateInfo(inspected.err, inspectedDeltaSec, inspected.hr, unidad)
-                            val hwDotAndValCol = hwSeverityColor(hwInfo.severity, palette, inspected.err, isLightTheme)
+                            val hwDotAndValCol = hwGraphCol
                             val hwMainTxt = if (inspected.err <= 0) "0/min" else hwInfo.compactText
                             val errDimmed = dRow("err")
                             ChartHudMetricRow(hwDotAndValCol, fitLbl("err", hwMainTxt), hwMainTxt, hwDotAndValCol, fRow("err"), errDimmed, isLightTheme)
@@ -2298,11 +2228,7 @@ fun NativeChartCanvas(
                                     }
                                     append(hwInfo.severityLabel)
                                 }
-                                val subCol = if (hwInfo.severity == HwSeverity.NORMAL) {
-                                    if (errDimmed) textMuted.copy(alpha = 0.48f) else textMuted
-                                } else {
-                                    if (errDimmed) hwDotAndValCol.copy(alpha = 0.52f) else hwDotAndValCol
-                                }
+                                val subCol = if (errDimmed) textMuted.copy(alpha = 0.48f) else textMuted
                                 AutoSizeSingleLineText(
                                     text = hwSubTxt,
                                     color = subCol,
@@ -3332,14 +3258,25 @@ private suspend fun saveTelemetryChartPhotoToGallery(
         fun yHrP(hr: Double) = padT + chartH - ((hr / maxHr).toFloat().coerceIn(0f, 1f) * chartH)
         fun yTmpP(t: Int) = padT + chartH - ((t.toFloat() / maxTemp).toFloat().coerceIn(0f, 1f) * chartH)
 
-        val lblPaintL = Paint(subPaint).apply { color = if (isLightTheme) 0xFF1D4ED8.toInt() else 0xFF93C5FD.toInt(); textAlign = Paint.Align.RIGHT; textSize = 18f }
-        val lblPaintR = Paint(subPaint).apply { color = if (isLightTheme) 0xFFB45309.toInt() else 0xFFFDE68A.toInt(); textAlign = Paint.Align.LEFT; textSize = 18f }
+        val lblStrokeColPng = if (isLightTheme) 0xFFF8FAFC.toInt() else 0xFF000000.toInt()
+        val lblPaintL = Paint(subPaint).apply { color = if (isLightTheme) 0xFF1D4ED8.toInt() else 0xFF60A5FA.toInt(); textAlign = Paint.Align.RIGHT; textSize = 18f }
+        val lblStrokeL = Paint(lblPaintL).apply { color = lblStrokeColPng; style = Paint.Style.STROKE; strokeWidth = 2.6f; strokeJoin = Paint.Join.ROUND }
+        val lblPaintR = Paint(subPaint).apply { color = if (isLightTheme) 0xFFB45309.toInt() else 0xFFFACC15.toInt(); textAlign = Paint.Align.LEFT; textSize = 18f }
+        val lblStrokeR = Paint(lblPaintR).apply { color = lblStrokeColPng; style = Paint.Style.STROKE; strokeWidth = 2.6f; strokeJoin = Paint.Join.ROUND }
         for (i in 0..5) {
             val f = i / 5f
             val y = padT + chartH - f * chartH
             c.drawLine(padL, y, w - padR, y, gridPaint)
-            if (showHr) c.drawText(String.format(Locale.US, "%.0f", f * maxHr), padL - 10f, y + 6f, lblPaintL)
-            if (showTemp) c.drawText("${(f * maxTemp).roundToInt()}°", w - padR + 10f, y + 6f, lblPaintR)
+            if (showHr) {
+                val txL = String.format(Locale.US, "%.0f", f * maxHr)
+                c.drawText(txL, padL - 10f, y + 6f, lblStrokeL)
+                c.drawText(txL, padL - 10f, y + 6f, lblPaintL)
+            }
+            if (showTemp) {
+                val txR = "${(f * maxTemp).roundToInt()}°"
+                c.drawText(txR, w - padR + 10f, y + 6f, lblStrokeR)
+                c.drawText(txR, w - padR + 10f, y + 6f, lblPaintR)
+            }
         }
 
         val stepMedianPng = if (points.size >= 3) {
@@ -3348,26 +3285,15 @@ private suspend fun saveTelemetryChartPhotoToGallery(
         } else stepSec.toLong().coerceAtLeast(60L)
         val breakPng = max(360L, stepMedianPng * 3L)
 
-        fun pngHwColorHex(sev: HwSeverity, count: Int, forBar: Boolean): Int = when (sev) {
-            HwSeverity.CRITICAL -> if (forBar) 0xD9FF5252.toInt() else 0xFFFF5252.toInt()
-            HwSeverity.WARNING -> if (forBar) 0xB8F59E0B.toInt() else 0xFFFFB300.toInt()
-            HwSeverity.NORMAL -> if (count <= 0) {
-                if (isLightTheme) 0xFF64748B.toInt() else 0xFF94A3B8.toInt()
-            } else {
-                if (forBar) 0x5934D399 else (if (isLightTheme) 0xFF059669.toInt() else 0xFF34D399.toInt())
-            }
-        }
+        val pngHwBarHex = if (isLightTheme) 0x80059669.toInt() else 0x8034D399.toInt()
+        val pngHwSolidHex = if (isLightTheme) 0xFF059669.toInt() else 0xFF34D399.toInt()
 
         if (showErr) {
             val bw = max(4f, chartW / points.size.toFloat() * 0.4f).coerceAtMost(10f)
+            val errP = Paint().apply { color = pngHwBarHex; style = Paint.Style.FILL }
             for (idxP in points.indices) {
                 val pt = points[idxP]
                 if (pt.err <= 0) continue
-                val dSecP = if (idxP > 0 && (pt.ts - points[idxP - 1].ts) in stepSec.toLong()..breakPng) {
-                    pt.ts - points[idxP - 1].ts
-                } else stepSec.toLong().coerceAtLeast(1L)
-                val sevP = computeHwRateInfo(pt.err, dSecP, pt.hr, unidad).severity
-                val errP = Paint().apply { color = pngHwColorHex(sevP, pt.err, forBar = true); style = Paint.Style.FILL }
                 val x = xP(pt.ts)
                 val bh = ((pt.err.toFloat() / errMax) * (chartH * 0.25f)).coerceAtLeast(4f)
                 c.drawRect(x - bw / 2f, padT + chartH - bh, x + bw / 2f, padT + chartH, errP)
@@ -3491,7 +3417,7 @@ private suspend fun saveTelemetryChartPhotoToGallery(
                 pt.ts - points[inspIdxPng - 1].ts
             } else stepSec.toLong().coerceAtLeast(1L)
             val inspHwInfoPng = if (pt.hr > 0.0) computeHwRateInfo(pt.err, inspDeltaPng, pt.hr, unidad) else null
-            val inspHwHexPng = inspHwInfoPng?.let { pngHwColorHex(it.severity, pt.err, forBar = false) } ?: 0xFFFF5252.toInt()
+            val inspHwHexPng = pngHwSolidHex
 
             fun colorHexFor(id: String): Int = when (id) {
                 "hr" -> 0xFF3366FF.toInt()

@@ -18,9 +18,12 @@ import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.interaction.collectIsDraggedAsState
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
@@ -60,6 +63,7 @@ import androidx.compose.ui.layout.Measurable
 import androidx.compose.ui.layout.MeasurePolicy
 import androidx.compose.ui.layout.MeasureResult
 import androidx.compose.ui.layout.MeasureScope
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.semantics
@@ -84,13 +88,16 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import java.util.Locale
 import kotlin.math.abs
@@ -1180,6 +1187,114 @@ fun SmartInfoTooltipDialog(
  * encendiéndose en ola derecha -> izquierda: 3ra -> 2da -> 1ra -> 3ra.
  * Desaparece en cuanto el usuario recorre la fila hacia la derecha y vuelve a aparecer al recargar.
  */
+/**
+ * Desfile infinito continuo (~1 letra/seg) cuando el contenido excede el ancho visible.
+ * Mantiene soporte completo de arrastre táctil manual y clics en sus hijos.
+ */
+@Composable
+fun AutoScrollInfiniteMarqueeRow(
+    modifier: Modifier = Modifier,
+    speedDpPerSec: Float = 8.0f,
+    itemSpacing: Dp = 8.dp,
+    loopGap: Dp = 20.dp,
+    contentPadding: PaddingValues = PaddingValues(0.dp),
+    resetKey: Any = Unit,
+    content: @Composable RowScope.() -> Unit
+) {
+    val scrollState = rememberScrollState()
+    val isDragged by scrollState.interactionSource.collectIsDraggedAsState()
+    val density = LocalDensity.current
+    var viewportWidthPx by remember { mutableIntStateOf(0) }
+    var periodPx by remember { mutableIntStateOf(0) }
+    var firstCopyWidthPx by remember { mutableIntStateOf(0) }
+    val horPadPx = with(density) {
+        (contentPadding.calculateLeftPadding(LayoutDirection.Ltr) +
+            contentPadding.calculateRightPadding(LayoutDirection.Ltr)).toPx()
+    }.roundToInt()
+    val needsScroll = firstCopyWidthPx > 0 &&
+        viewportWidthPx > 0 &&
+        firstCopyWidthPx > (viewportWidthPx - horPadPx + 4)
+
+    val needsScrollState = rememberUpdatedState(needsScroll)
+    val periodState = rememberUpdatedState(periodPx)
+    val isDraggedState = rememberUpdatedState(isDragged)
+
+    LaunchedEffect(speedDpPerSec, resetKey) {
+        scrollState.scrollTo(0)
+        delay(250L)
+        val speedPxPerSec = with(density) { speedDpPerSec.dp.toPx() }
+        var accPx = 0.0
+        var lastFrameNs = 0L
+        while (isActive) {
+            val pPx = periodState.value
+            val maxV = scrollState.maxValue
+            if (!needsScrollState.value || pPx <= 0 || maxV <= 0) {
+                lastFrameNs = 0L
+                delay(80L)
+                continue
+            }
+            if (isDraggedState.value || scrollState.isScrollInProgress) {
+                lastFrameNs = 0L
+                delay(120L)
+                if (!isDraggedState.value && !scrollState.isScrollInProgress) {
+                    delay(850L)
+                    accPx = (scrollState.value % pPx).toDouble()
+                }
+                continue
+            }
+            withFrameNanos { frameNs ->
+                if (lastFrameNs != 0L) {
+                    val dtSec = (frameNs - lastFrameNs).coerceIn(0L, 100_000_000L) / 1_000_000_000.0
+                    accPx += speedPxPerSec * dtSec
+                    if (accPx >= pPx) {
+                        accPx %= pPx.toDouble()
+                    }
+                }
+                lastFrameNs = frameNs
+            }
+            val targetInt = accPx.toInt().coerceIn(0, scrollState.maxValue)
+            if (targetInt != scrollState.value && !isDraggedState.value && !scrollState.isScrollInProgress) {
+                try {
+                    scrollState.scrollTo(targetInt)
+                } catch (_: CancellationException) {
+                    lastFrameNs = 0L
+                }
+            }
+        }
+    }
+
+    Row(
+        modifier = modifier
+            .onSizeChanged { viewportWidthPx = it.width }
+            .horizontalScroll(scrollState)
+            .padding(contentPadding),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Row(
+            modifier = Modifier.onSizeChanged { periodPx = it.width },
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Row(
+                modifier = Modifier.onSizeChanged { firstCopyWidthPx = it.width },
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(itemSpacing),
+                content = content
+            )
+            if (needsScroll) {
+                Spacer(modifier = Modifier.width(loopGap))
+            }
+        }
+        if (needsScroll) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(itemSpacing),
+                content = content
+            )
+        }
+    }
+}
+
+/* Flechas indicadoras 3→2→1 en ola: */
 @Composable
 fun BlinkingLeftChevrons(
     scrollState: ScrollState,
