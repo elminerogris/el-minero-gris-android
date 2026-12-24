@@ -531,9 +531,9 @@ fun NativeChartCanvas(
     val density = LocalDensity.current
     val screenWdp = LocalConfiguration.current.screenWidthDp
     val hudMinW = when {
-        screenWdp < 340 -> 126.dp
-        screenWdp < 420 -> 140.dp
-        else -> 152.dp
+        screenWdp < 340 -> 82.dp
+        screenWdp < 420 -> 92.dp
+        else -> 98.dp
     }
     val hudMaxW = when {
         screenWdp < 340 -> 148.dp
@@ -2309,6 +2309,7 @@ fun NativeChartCanvas(
                                     maxFontSize = 7.8.sp,
                                     minFontSize = 6.5.sp,
                                     fontFamily = FontFamily.Monospace,
+                                    safetyPaddingDp = 0.dp,
                                     modifier = Modifier.fillMaxWidth().padding(start = 8.dp)
                                 )
                             }
@@ -2802,7 +2803,7 @@ private fun ChartHudMetricRow(
                     Modifier
                         .clip(RoundedCornerShape(4.dp))
                         .background(dotColor.copy(alpha = 0.18f))
-                        .padding(horizontal = 4.dp, vertical = 1.dp)
+                        .padding(horizontal = 3.dp, vertical = 1.dp)
                 } else {
                     Modifier
                 }
@@ -2829,7 +2830,7 @@ private fun ChartHudMetricRow(
                 softWrap = false
             )
         }
-        Spacer(modifier = Modifier.width(6.dp))
+        Spacer(modifier = Modifier.width(5.dp))
         Row(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(4.dp)
@@ -2923,7 +2924,8 @@ private fun ChartHudPlacasColumn(
                     color = textMuted,
                     maxFontSize = 8.sp,
                     minFontSize = 6.5.sp,
-                    fontFamily = FontFamily.Monospace
+                    fontFamily = FontFamily.Monospace,
+                    safetyPaddingDp = 0.dp
                 )
             }
         }
@@ -3688,21 +3690,24 @@ private suspend fun saveTelemetryChartPhotoToGallery(
                 HudPngRow(id, bestLbl, vTxt, hex)
             }
 
-            var maxRowW = hudHdrPaint.measureText(hdrTxt)
+            var neededHudW = 32f + hudHdrPaint.measureText(hdrTxt)
             rows.forEach { r ->
-                val rw = 24f + hudRowPaint.measureText("${r.lbl}   ${r.value}") + if (focusedSeriesId == r.id) 34f else 10f
-                if (rw > maxRowW) maxRowW = rw
+                val lblW = hudRowPaint.measureText(r.lbl)
+                val valW = hudRowPaint.measureText(r.value)
+                val arrowW = if (focusedSeriesId == r.id) 30f else 0f
+                val rw = 60f + lblW + valW + arrowW
+                if (rw > neededHudW) neededHudW = rw
             }
             placaLines.forEach { plLine ->
-                val pw = 14f + hudSubPaint.measureText(plLine)
-                if (pw > maxRowW) maxRowW = pw
+                val pw = 48f + hudSubPaint.measureText(plLine)
+                if (pw > neededHudW) neededHudW = pw
             }
             hwSubLinePng?.let { hwLine ->
-                val hww = 14f + hudSubPaint.measureText(hwLine)
-                if (hww > maxRowW) maxRowW = hww
+                val hww = 48f + hudSubPaint.measureText(hwLine)
+                if (hww > neededHudW) neededHudW = hww
             }
 
-            val hudW = (maxRowW + 30f).coerceIn(245f, 405f)
+            val hudW = neededHudW.coerceIn(190f, 405f)
             val hudPadX = 16f
             val rowH = 30f
             val placaRowH = 22f
