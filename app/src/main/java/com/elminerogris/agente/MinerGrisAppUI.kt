@@ -30,6 +30,7 @@ import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -1524,47 +1525,65 @@ private fun MinerProRowCard(
                 .clip(RoundedCornerShape(9.dp))
                 .background(palette.well)
                 .padding(horizontal = 10.dp, vertical = 7.dp),
-            horizontalArrangement = Arrangement.SpaceBetween,
+            horizontalArrangement = Arrangement.spacedBy(4.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Column {
-                Text("HASHRATE", color = palette.textMuted, fontSize = 9.sp, fontWeight = FontWeight.Bold)
-                Text(
+            Column(modifier = Modifier.weight(1.12f)) {
+                AutoSizeSingleLineText("HASHRATE", color = palette.textMuted, maxFontSize = 9.sp, minFontSize = 6.8.sp, fontWeight = FontWeight.Bold)
+                AutoSizeSingleLineText(
                     text = if (m.online) "${String.format(Locale.US, "%.1f", m.hashrate)} ${m.unidad}" else "0 ${m.unidad}",
                     color = if (m.online) palette.blue else palette.textMuted,
-                    fontSize = 12.5.sp,
+                    maxFontSize = 12.5.sp,
+                    minFontSize = 9.sp,
                     fontWeight = FontWeight.Bold,
                     fontFamily = FontFamily.Monospace
                 )
             }
-            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                Text("TEMP", color = palette.textMuted, fontSize = 9.sp, fontWeight = FontWeight.Bold)
-                Text(
+            Column(modifier = Modifier.weight(1.03f), horizontalAlignment = Alignment.CenterHorizontally) {
+                AdaptiveCandidateText(
+                    candidates = listOf("TEMPERATURA", "TEMP.", "TEMP"),
+                    color = palette.textMuted,
+                    maxFontSize = 9.sp,
+                    minFontSize = 6.6.sp,
+                    fontWeight = FontWeight.Bold,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.fillMaxWidth()
+                )
+                AutoSizeSingleLineText(
                     text = if (m.online) "${m.tempMax}°C" else "-",
                     color = tempColorM,
-                    fontSize = 12.5.sp,
+                    maxFontSize = 12.5.sp,
+                    minFontSize = 9.sp,
                     fontWeight = FontWeight.Bold,
-                    fontFamily = FontFamily.Monospace
+                    fontFamily = FontFamily.Monospace,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.fillMaxWidth()
                 )
             }
-            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                Text("CONSUMO", color = palette.textMuted, fontSize = 9.sp, fontWeight = FontWeight.Bold)
-                Text(
+            Column(modifier = Modifier.weight(0.92f), horizontalAlignment = Alignment.CenterHorizontally) {
+                AutoSizeSingleLineText("CONSUMO", color = palette.textMuted, maxFontSize = 9.sp, minFontSize = 6.8.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
+                AutoSizeSingleLineText(
                     text = if (m.online && m.consumoKw > 0) "${m.consumoKw} kW" else "-",
                     color = palette.cyan,
-                    fontSize = 12.sp,
+                    maxFontSize = 12.sp,
+                    minFontSize = 8.8.sp,
                     fontWeight = FontWeight.SemiBold,
-                    fontFamily = FontFamily.Monospace
+                    fontFamily = FontFamily.Monospace,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.fillMaxWidth()
                 )
             }
-            Column(horizontalAlignment = Alignment.End) {
-                Text("GANANCIA", color = palette.textMuted, fontSize = 9.sp, fontWeight = FontWeight.Bold)
-                Text(
+            Column(modifier = Modifier.weight(0.93f), horizontalAlignment = Alignment.End) {
+                AutoSizeSingleLineText("GANANCIA", color = palette.textMuted, maxFontSize = 9.sp, minFontSize = 6.8.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.End, modifier = Modifier.fillMaxWidth())
+                AutoSizeSingleLineText(
                     text = if (m.online && m.gananciaDiaUsd > 0) "$${String.format(Locale.US, "%.2f", m.gananciaDiaUsd)}/d" else "$0.00",
                     color = if (m.online && m.gananciaDiaUsd > 0) palette.green else palette.textMuted,
-                    fontSize = 12.sp,
+                    maxFontSize = 12.sp,
+                    minFontSize = 8.8.sp,
                     fontWeight = FontWeight.Bold,
-                    fontFamily = FontFamily.Monospace
+                    fontFamily = FontFamily.Monospace,
+                    textAlign = TextAlign.End,
+                    modifier = Modifier.fillMaxWidth()
                 )
             }
         }
@@ -1845,12 +1864,13 @@ private fun CuentaTabScreen(
                     ) {
                         MgVectorIcon(icon = ico, tint = if (active) palette.cyan else palette.textMuted, size = 13.dp)
                         Spacer(modifier = Modifier.width(5.dp))
-                        Text(
+                        AutoSizeSingleLineText(
                             text = lbl,
                             color = if (active) palette.textMain else palette.textMuted,
-                            fontSize = 11.5.sp,
+                            maxFontSize = 11.5.sp,
+                            minFontSize = 8.5.sp,
                             fontWeight = if (active) FontWeight.Bold else FontWeight.Medium,
-                            maxLines = 1
+                            modifier = Modifier.weight(1f, fill = false)
                         )
                     }
                 }
@@ -1966,7 +1986,7 @@ private fun CuentaTabScreen(
                             shape = RoundedCornerShape(8.dp),
                             contentPadding = PaddingValues(horizontal = 6.dp)
                         ) {
-                            Text("Ajustes marca", color = palette.cyan, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                            AutoSizeSingleLineText("Ajustes marca", color = palette.cyan, maxFontSize = 11.sp, minFontSize = 8.5.sp, fontWeight = FontWeight.Bold)
                         }
                         OutlinedButton(
                             onClick = onToggleOemAck,
@@ -1974,7 +1994,7 @@ private fun CuentaTabScreen(
                             shape = RoundedCornerShape(8.dp),
                             contentPadding = PaddingValues(horizontal = 6.dp)
                         ) {
-                            Text("✓ Listo", color = palette.green, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                            AutoSizeSingleLineText("✓ Listo", color = palette.green, maxFontSize = 11.sp, minFontSize = 8.5.sp, fontWeight = FontWeight.Bold)
                         }
                     }
                 }
@@ -1994,10 +2014,11 @@ private fun CuentaTabScreen(
                     size = 15.dp
                 )
                 Spacer(modifier = Modifier.width(8.dp))
-                Text(
+                AutoSizeSingleLineText(
                     text = if (agentSnapshot.running) "Detener Agente Local" else "Iniciar Agente 24/7",
                     color = Color.White,
-                    fontSize = 12.5.sp,
+                    maxFontSize = 12.5.sp,
+                    minFontSize = 9.5.sp,
                     fontWeight = FontWeight.Bold
                 )
             }
@@ -2009,7 +2030,7 @@ private fun CuentaTabScreen(
                     shape = RoundedCornerShape(9.dp),
                     contentPadding = PaddingValues(horizontal = 8.dp)
                 ) {
-                    Text("Probar Conexión", color = palette.cyan, fontSize = 11.5.sp, fontWeight = FontWeight.Bold)
+                    AutoSizeSingleLineText("Probar Conexión", color = palette.cyan, maxFontSize = 11.5.sp, minFontSize = 8.5.sp, fontWeight = FontWeight.Bold)
                 }
                 OutlinedButton(
                     onClick = onOpenAgentLog,
@@ -2017,7 +2038,7 @@ private fun CuentaTabScreen(
                     shape = RoundedCornerShape(9.dp),
                     contentPadding = PaddingValues(horizontal = 8.dp)
                 ) {
-                    Text("Ver Log Técnico", color = palette.textSec, fontSize = 11.5.sp, fontWeight = FontWeight.SemiBold)
+                    AutoSizeSingleLineText("Ver Log Técnico", color = palette.textSec, maxFontSize = 11.5.sp, minFontSize = 8.5.sp, fontWeight = FontWeight.SemiBold)
                 }
             }
         }

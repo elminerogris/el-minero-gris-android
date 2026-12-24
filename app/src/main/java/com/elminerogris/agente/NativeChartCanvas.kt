@@ -531,15 +531,15 @@ fun NativeChartCanvas(
     val density = LocalDensity.current
     val screenWdp = LocalConfiguration.current.screenWidthDp
     val hudMinW = when {
-        screenWdp < 340 -> 132.dp
-        screenWdp < 420 -> 148.dp
-        else -> 162.dp
+        screenWdp < 340 -> 126.dp
+        screenWdp < 420 -> 140.dp
+        else -> 152.dp
     }
     val hudMaxW = when {
-        screenWdp < 340 -> 160.dp
-        screenWdp < 400 -> 182.dp
-        screenWdp < 480 -> 198.dp
-        else -> 224.dp
+        screenWdp < 340 -> 148.dp
+        screenWdp < 400 -> 166.dp
+        screenWdp < 480 -> 178.dp
+        else -> 196.dp
     }
 
     val minTs = viewStartTs
@@ -2286,16 +2286,32 @@ fun NativeChartCanvas(
                             }
                             val hwInfo = inspectedHwInfo ?: computeHwRateInfo(inspected.err, inspectedDeltaSec, inspected.hr, unidad)
                             val hwDotAndValCol = hwSeverityColor(hwInfo.severity, palette, inspected.err, isLightTheme)
-                            val hwValWithPct = hwInfo.pctText?.let { "${hwInfo.count} (${hwInfo.rateOnlyText} · $it)" }
-                            val hwValCandidate = if (
-                                hwValWithPct != null &&
-                                mValPaint.measureText(hwValWithPct) + mLblPaint.measureText("HW") + fixedRowChromePx <= hudInnerMaxPx
-                            ) {
-                                hwValWithPct
-                            } else {
-                                hwInfo.compactText
+                            val hwMainTxt = if (inspected.err <= 0) "0/min" else hwInfo.compactText
+                            val errDimmed = dRow("err")
+                            ChartHudMetricRow(hwDotAndValCol, fitLbl("err", hwMainTxt), hwMainTxt, hwDotAndValCol, fRow("err"), errDimmed, isLightTheme)
+                            if (inspected.err > 0) {
+                                val hwSubTxt = buildString {
+                                    hwInfo.pctText?.let {
+                                        append("HW ")
+                                        append(it)
+                                        append(" · ")
+                                    }
+                                    append(hwInfo.severityLabel)
+                                }
+                                val subCol = if (hwInfo.severity == HwSeverity.NORMAL) {
+                                    if (errDimmed) textMuted.copy(alpha = 0.48f) else textMuted
+                                } else {
+                                    if (errDimmed) hwDotAndValCol.copy(alpha = 0.52f) else hwDotAndValCol
+                                }
+                                AutoSizeSingleLineText(
+                                    text = hwSubTxt,
+                                    color = subCol,
+                                    maxFontSize = 7.8.sp,
+                                    minFontSize = 6.5.sp,
+                                    fontFamily = FontFamily.Monospace,
+                                    modifier = Modifier.fillMaxWidth().padding(start = 8.dp)
+                                )
                             }
-                            ChartHudMetricRow(hwDotAndValCol, fitLbl("err", hwValCandidate), hwValCandidate, hwDotAndValCol, fRow("err"), dRow("err"), isLightTheme)
                         }
                     }
                 }
@@ -2940,7 +2956,7 @@ private fun resolveHudLabelCandidates(id: String, isHydro: Boolean): List<String
     "amb" -> if (isHydro) listOf("Agua Entrada", "A. Entrada", "Entrada", "Ent") else listOf("Entrada/Amb", "Ambiente", "Amb")
     "sens" -> listOf("Sensación", "Sens.")
     "clima" -> listOf("Clima Granja", "Clima")
-    else -> listOf("Errores HW", "Err. HW", "HW")
+    else -> listOf("Err. HW", "HW")
 }
 
 private fun pickAdaptiveHudLabel(
@@ -3622,8 +3638,13 @@ private suspend fun saveTelemetryChartPhotoToGallery(
                 if (showClima) rowsRaw.add(Triple("clima", "${ws.temp}°C", 0xFF38BDF8.toInt()))
             }
             if (pt.hr > 0.0 && inspHwInfoPng != null) {
-                rowsRaw.add(Triple("err", inspHwInfoPng.compactText, inspHwHexPng))
+                val hwMainPng = if (pt.err <= 0) "0/min" else inspHwInfoPng.compactText
+                rowsRaw.add(Triple("err", hwMainPng, inspHwHexPng))
             }
+            val hwSubLinePng = if (pt.hr > 0.0 && pt.err > 0 && inspHwInfoPng != null) {
+                inspHwInfoPng.pctText?.let { "HW $it · ${inspHwInfoPng.severityLabel}" }
+                    ?: inspHwInfoPng.severityLabel
+            } else null
 
             val cadsHud = resolveHudPlacasList(pt, liveCadenas, inspectedIsLast)
                 .filter { it.tempChip in 1..149 || it.tempSec in 1..149 }
@@ -3654,13 +3675,13 @@ private suspend fun saveTelemetryChartPhotoToGallery(
                 typeface = Typeface.MONOSPACE
             }
 
-            val pngMaxContentW = 405f
+            val pngMaxContentW = 355f
             val rows = rowsRaw.map { (id, vTxt, hex) ->
                 val arrowExtra = if (focusedSeriesId == id) 32f else 0f
                 val bestLbl = pickAdaptiveHudLabel(
                     candidates = resolveHudLabelCandidates(id, isHydro),
                     valueText = vTxt,
-                    maxContentWidthPx = pngMaxContentW - arrowExtra - 44f,
+                    maxContentWidthPx = pngMaxContentW - arrowExtra - 40f,
                     labelPaint = hudRowPaint,
                     valuePaint = hudRowPaint
                 )
@@ -3676,12 +3697,17 @@ private suspend fun saveTelemetryChartPhotoToGallery(
                 val pw = 14f + hudSubPaint.measureText(plLine)
                 if (pw > maxRowW) maxRowW = pw
             }
+            hwSubLinePng?.let { hwLine ->
+                val hww = 14f + hudSubPaint.measureText(hwLine)
+                if (hww > maxRowW) maxRowW = hww
+            }
 
-            val hudW = (maxRowW + 34f).coerceIn(260f, 460f)
+            val hudW = (maxRowW + 30f).coerceIn(245f, 405f)
             val hudPadX = 16f
             val rowH = 30f
             val placaRowH = 22f
-            val hudH = 44f + (rows.size * rowH) + (placaLines.size * placaRowH) + 14f
+            val extraHwH = if (hwSubLinePng != null) placaRowH else 0f
+            val hudH = 44f + (rows.size * rowH) + (placaLines.size * placaRowH) + extraHwH + 14f
             val hudLeft = if (hudOnLeftPng) padL + 18f else w - padR - hudW - 18f
             val hudTop = padT + 14f
 
@@ -3762,6 +3788,10 @@ private suspend fun saveTelemetryChartPhotoToGallery(
                         c.drawText(plLine, hudLeft + hudPadX + 16f, curY - 4f, hudSubPaint)
                         curY += placaRowH
                     }
+                }
+                if (r.id == "err" && hwSubLinePng != null) {
+                    c.drawText(hwSubLinePng, hudLeft + hudPadX + 16f, curY - 4f, hudSubPaint)
+                    curY += placaRowH
                 }
             }
         }

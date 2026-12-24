@@ -250,13 +250,13 @@ fun GranjasNativeScreen(
                     ) {
                         MgVectorIcon(icon = MgIconType.SERVER_RACKS, tint = palette.cyan, size = 18.dp)
                     }
-                    Text(
+                    AutoSizeSingleLineText(
                         text = "Mis Granjas",
                         color = palette.textMain,
-                        fontSize = 16.sp,
+                        maxFontSize = 16.sp,
+                        minFontSize = 11.5.sp,
                         fontWeight = FontWeight.ExtraBold,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
+                        modifier = Modifier.weight(1f)
                     )
                 }
 
@@ -413,14 +413,13 @@ private fun FarmWebCard(
                 horizontalArrangement = Arrangement.spacedBy(5.dp)
             ) {
                 MgVectorIcon(icon = MgIconType.SERVER_RACKS, tint = palette.cyan, size = 15.dp)
-                Text(
+                AutoSizeSingleLineText(
                     text = g.nombre,
                     color = palette.textMain,
-                    fontSize = 14.sp,
+                    maxFontSize = 14.sp,
+                    minFontSize = 10.sp,
                     fontWeight = FontWeight.ExtraBold,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.widthIn(max = 112.dp)
+                    modifier = Modifier.widthIn(max = 118.dp)
                 )
                 Box(
                     modifier = Modifier
@@ -444,14 +443,14 @@ private fun FarmWebCard(
                     horizontalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
                     MgVectorIcon(icon = MgIconType.LOCATION, tint = palette.cyan, size = 10.5.dp)
-                    Text(
+                    AutoSizeSingleLineText(
                         text = g.ciudad.ifEmpty { "Ubicación" },
                         color = palette.textSec,
-                        fontSize = 10.sp,
+                        maxFontSize = 10.sp,
+                        minFontSize = 7.5.sp,
                         fontFamily = FontFamily.Monospace,
                         fontWeight = FontWeight.SemiBold,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
+                        modifier = Modifier.weight(1f, fill = false)
                     )
                 }
             }
@@ -683,7 +682,7 @@ private fun FarmWebCard(
                     horizontalArrangement = Arrangement.spacedBy(5.dp)
                 ) {
                     MgVectorIcon(icon = MgIconType.EXTERNAL, tint = Color(0xFFF8FAFC), size = 12.dp)
-                    Text("Entrar al Router", color = Color(0xFFF8FAFC), fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                    AutoSizeSingleLineText("Entrar al Router", color = Color(0xFFF8FAFC), maxFontSize = 11.sp, minFontSize = 8.2.sp, fontWeight = FontWeight.Bold)
                 }
             } else {
                 Text("Sin acceso remoto", color = palette.textMuted, fontSize = 10.5.sp)
@@ -704,16 +703,18 @@ private fun FarmWebCard(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.weight(1f)) {
                     MgVectorIcon(icon = MgIconType.CHIP_SPEC, tint = palette.cyan, size = 14.dp)
-                    Text(
+                    AutoSizeSingleLineText(
                         text = "EQUIPOS ASIC ($totalMin)",
                         color = palette.textMuted,
-                        fontSize = 11.sp,
-                        fontWeight = FontWeight.Bold
+                        maxFontSize = 11.sp,
+                        minFontSize = 8.5.sp,
+                        fontWeight = FontWeight.Bold,
+                        modifier = Modifier.weight(1f, fill = false)
                     )
                 }
-                Text("Toca para ver detalle", color = palette.textMuted, fontSize = 10.sp)
+                AutoSizeSingleLineText("Toca para ver detalle", color = palette.textMuted, maxFontSize = 10.sp, minFontSize = 8.sp)
             }
 
             if (farmMiners.isEmpty()) {

@@ -549,13 +549,12 @@ fun MinerDetailNativeScreen(
                             horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Text(
+                            AutoSizeSingleLineText(
                                 text = "${initialMiner.granjaNombre.ifEmpty { "Flota ASIC" }} · Equipo ${curSibIdx + 1} de ${orderedSiblings.size}",
                                 color = palette.textMuted,
-                                fontSize = 10.5.sp,
+                                maxFontSize = 10.5.sp,
+                                minFontSize = 8.sp,
                                 fontWeight = FontWeight.SemiBold,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
                                 modifier = Modifier.weight(1f)
                             )
                             Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -1077,7 +1076,7 @@ fun MinerDetailNativeScreen(
                             iconTint = palette.purple,
                             title = "CONSUMO",
                             titleCandidates = listOf("CONSUMO"),
-                            badge = if (efi > 0) "${String.format(Locale.US, "%.1f", efi)} J/T" else unEfi,
+                            badge = if (efi > 0) "${String.format(Locale.US, "%.1f", efi)} $unEfi" else unEfi,
                             badgeColor = efiCol,
                             value = "$consKw",
                             unit = "kW",
@@ -1158,13 +1157,47 @@ fun MinerDetailNativeScreen(
                             customBody = {
                                 if (isHydroCooling && hydroPair != null) {
                                     Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                                        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                                            Text("Ent", color = palette.textMuted, fontSize = 9.5.sp)
-                                            Text(hydroPair.first, color = palette.green, fontSize = 11.5.sp, fontWeight = FontWeight.ExtraBold, fontFamily = FontFamily.Monospace)
+                                        Row(
+                                            modifier = Modifier.fillMaxWidth(),
+                                            horizontalArrangement = Arrangement.spacedBy(4.dp),
+                                            verticalAlignment = Alignment.CenterVertically
+                                        ) {
+                                            AdaptiveCandidateText(
+                                                candidates = listOf("Entrada", "Ent.", "Ent"),
+                                                color = palette.textMuted,
+                                                maxFontSize = 9.8.sp,
+                                                minFontSize = 7.2.sp,
+                                                modifier = Modifier.weight(1f)
+                                            )
+                                            AutoSizeSingleLineText(
+                                                text = hydroPair.first,
+                                                color = palette.green,
+                                                maxFontSize = 11.5.sp,
+                                                minFontSize = 8.5.sp,
+                                                fontWeight = FontWeight.ExtraBold,
+                                                fontFamily = FontFamily.Monospace
+                                            )
                                         }
-                                        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                                            Text("Sal", color = palette.textMuted, fontSize = 9.5.sp)
-                                            Text(hydroPair.second, color = palette.cyan, fontSize = 11.5.sp, fontWeight = FontWeight.ExtraBold, fontFamily = FontFamily.Monospace)
+                                        Row(
+                                            modifier = Modifier.fillMaxWidth(),
+                                            horizontalArrangement = Arrangement.spacedBy(4.dp),
+                                            verticalAlignment = Alignment.CenterVertically
+                                        ) {
+                                            AdaptiveCandidateText(
+                                                candidates = listOf("Salida", "Sal.", "Sal"),
+                                                color = palette.textMuted,
+                                                maxFontSize = 9.8.sp,
+                                                minFontSize = 7.2.sp,
+                                                modifier = Modifier.weight(1f)
+                                            )
+                                            AutoSizeSingleLineText(
+                                                text = hydroPair.second,
+                                                color = palette.cyan,
+                                                maxFontSize = 11.5.sp,
+                                                minFontSize = 8.5.sp,
+                                                fontWeight = FontWeight.ExtraBold,
+                                                fontFamily = FontFamily.Monospace
+                                            )
                                         }
                                     }
                                 } else {
@@ -1254,13 +1287,13 @@ fun MinerDetailNativeScreen(
                                 .clickable { showBoardsGuia = !showBoardsGuia }
                         ) {
                             MgVectorIcon(icon = MgIconType.CHIP, tint = palette.cyan, size = 16.dp)
-                            Text(
+                            AutoSizeSingleLineText(
                                 text = "Placas de Hash",
                                 color = palette.textMain,
-                                fontSize = 14.sp,
+                                maxFontSize = 14.sp,
+                                minFontSize = 10.5.sp,
                                 fontWeight = FontWeight.Bold,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
+                                modifier = Modifier.weight(1f)
                             )
                         }
 
@@ -1274,7 +1307,7 @@ fun MinerDetailNativeScreen(
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(5.dp)
                         ) {
-                            Text("Corte:", color = palette.textMuted, fontSize = 10.5.sp, fontWeight = FontWeight.SemiBold)
+                            AutoSizeSingleLineText("Corte:", color = palette.textMuted, maxFontSize = 10.5.sp, minFontSize = 8.5.sp, fontWeight = FontWeight.SemiBold)
                             Box(
                                 modifier = Modifier
                                     .width(34.dp)
@@ -1598,7 +1631,14 @@ fun MinerDetailNativeScreen(
                                 .clickable { showPoolsGuia = !showPoolsGuia }
                         ) {
                             MgVectorIcon(icon = MgIconType.POOLS_DB, tint = palette.cyan, size = 16.dp)
-                            Text("Pools de Minería", color = palette.textMain, fontSize = 14.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+                            AutoSizeSingleLineText(
+                                text = "Pools de Minería",
+                                color = palette.textMain,
+                                maxFontSize = 14.sp,
+                                minFontSize = 10.5.sp,
+                                fontWeight = FontWeight.Bold,
+                                modifier = Modifier.weight(1f)
+                            )
                         }
 
                         Row(
@@ -1612,10 +1652,11 @@ fun MinerDetailNativeScreen(
                             horizontalArrangement = Arrangement.spacedBy(5.dp)
                         ) {
                             MgVectorIcon(icon = MgIconType.SAVE, tint = if (poolsChanged) Color.White else palette.textMuted, size = 12.dp)
-                            Text(
+                            AutoSizeSingleLineText(
                                 text = "Guardar",
                                 color = if (poolsChanged) Color.White else palette.textSec,
-                                fontSize = 11.sp,
+                                maxFontSize = 11.sp,
+                                minFontSize = 9.sp,
                                 fontWeight = FontWeight.Bold
                             )
                         }
@@ -1917,7 +1958,14 @@ fun MinerDetailNativeScreen(
                     ) {
                         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(7.dp), modifier = Modifier.weight(1f)) {
                             MgVectorIcon(icon = MgIconType.CHIP_SPEC, tint = palette.cyan, size = 17.dp)
-                            Text("Identidad y Especificaciones del ASIC", color = palette.textMain, fontSize = 13.5.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            AutoSizeSingleLineText(
+                                text = "Identidad y Especificaciones del ASIC",
+                                color = palette.textMain,
+                                maxFontSize = 13.5.sp,
+                                minFontSize = 9.5.sp,
+                                fontWeight = FontWeight.Bold,
+                                modifier = Modifier.weight(1f)
+                            )
                         }
                         Box(modifier = Modifier.clickable {
                             activeTooltip = InfoTipData(
@@ -2058,7 +2106,14 @@ fun MinerDetailNativeScreen(
                             horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Text("Tiempo activo: $uptime", color = palette.textMuted, fontSize = 11.sp, fontFamily = FontFamily.Monospace)
+                            AutoSizeSingleLineText(
+                                text = "Tiempo activo: $uptime",
+                                color = palette.textMuted,
+                                maxFontSize = 11.sp,
+                                minFontSize = 8.2.sp,
+                                fontFamily = FontFamily.Monospace,
+                                modifier = Modifier.weight(1f).padding(end = 8.dp)
+                            )
                             Row(
                                 modifier = Modifier
                                     .clip(RoundedCornerShape(6.dp))
@@ -2073,7 +2128,7 @@ fun MinerDetailNativeScreen(
                                 horizontalArrangement = Arrangement.spacedBy(5.dp)
                             ) {
                                 MgVectorIcon(icon = MgIconType.COPY, tint = palette.blue, size = 12.dp)
-                                Text("Copiar Datos", color = palette.blue, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                                AutoSizeSingleLineText("Copiar Datos", color = palette.blue, maxFontSize = 11.sp, minFontSize = 8.5.sp, fontWeight = FontWeight.Bold)
                             }
                         }
                     }
@@ -2111,13 +2166,13 @@ fun MinerDetailNativeScreen(
                             modifier = Modifier.weight(1f)
                         ) {
                             MgVectorIcon(icon = MgIconType.LAN_GLOBE, tint = palette.cyan, size = 17.dp)
-                            Text(
+                            AutoSizeSingleLineText(
                                 text = "Configuración de Red LAN",
                                 color = palette.textMain,
-                                fontSize = 13.8.sp,
+                                maxFontSize = 13.8.sp,
+                                minFontSize = 9.5.sp,
                                 fontWeight = FontWeight.Bold,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
+                                modifier = Modifier.weight(1f)
                             )
                         }
                         Box(
@@ -2209,13 +2264,13 @@ fun MinerDetailNativeScreen(
                                 ) {
                                     MgVectorIcon(icon = icoOpt, tint = if (activeOpt) optCol else palette.textMuted, size = 13.dp)
                                     Spacer(modifier = Modifier.width(5.dp))
-                                    Text(
+                                    AutoSizeSingleLineText(
                                         text = lblOpt,
                                         color = if (activeOpt) optCol else palette.textMuted,
-                                        fontSize = 11.sp,
+                                        maxFontSize = 11.sp,
+                                        minFontSize = 7.8.sp,
                                         fontWeight = FontWeight.Bold,
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis
+                                        modifier = Modifier.weight(1f, fill = false)
                                     )
                                 }
                             }
@@ -2352,7 +2407,7 @@ fun MinerDetailNativeScreen(
                                                 .border(1.dp, palette.borderSubtle, RoundedCornerShape(6.dp))
                                                 .padding(horizontal = 8.dp, vertical = 5.dp)
                                         ) {
-                                            Text("IP / Máscara: Automática", color = palette.textSec, fontSize = 10.sp)
+                                            AutoSizeSingleLineText("IP / Máscara: Automática", color = palette.textSec, maxFontSize = 10.sp, minFontSize = 7.5.sp, modifier = Modifier.fillMaxWidth())
                                         }
                                         Box(
                                             modifier = Modifier
@@ -2362,7 +2417,7 @@ fun MinerDetailNativeScreen(
                                                 .border(1.dp, palette.borderSubtle, RoundedCornerShape(6.dp))
                                                 .padding(horizontal = 8.dp, vertical = 5.dp)
                                         ) {
-                                            Text("Gateway / DNS: Por router", color = palette.textSec, fontSize = 10.sp)
+                                            AutoSizeSingleLineText("Gateway / DNS: Por router", color = palette.textSec, maxFontSize = 10.sp, minFontSize = 7.5.sp, modifier = Modifier.fillMaxWidth())
                                         }
                                     }
                                     Text(
@@ -2546,9 +2601,9 @@ fun MinerDetailNativeScreen(
                                 horizontalArrangement = Arrangement.SpaceBetween,
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
-                                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.weight(1f)) {
                                     MgVectorIcon(icon = MgIconType.RESTART, tint = palette.blue, size = 15.dp)
-                                    Text("Watchdog Individual", color = palette.textMain, fontSize = 13.5.sp, fontWeight = FontWeight.Bold)
+                                    AutoSizeSingleLineText("Watchdog Individual", color = palette.textMain, maxFontSize = 13.5.sp, minFontSize = 10.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f, fill = false))
                                 }
                                 Text(
                                     text = "IP: ${initialMiner.ip}",
