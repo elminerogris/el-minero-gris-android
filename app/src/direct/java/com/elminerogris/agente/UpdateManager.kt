@@ -38,14 +38,14 @@ object UpdateManager {
     @Volatile
     private var ultimoCheckUpdate: Long = 0L
 
-    fun etiquetaBotonInicial(): String = "Buscar actualizaciones de la app"
+    fun etiquetaBotonInicial(): String = mTr("Buscar actualizaciones de la app")
 
     fun verificarDesdeCompose(activity: Activity, scope: CoroutineScope, onResultado: (String) -> Unit) {
-        onResultado("Verificando actualizaciones...")
+        onResultado(mTr("Verificando actualizaciones..."))
         scope.launch {
             val info = withContext(Dispatchers.IO) { obtenerVersionNube() }
             if (info == null) {
-                onResultado("Sin conexión para verificar actualización")
+                onResultado(mTr("Sin conexión para verificar actualización"))
                 return@launch
             }
             val nubeCode = info.optInt("version_code", 1)
@@ -63,10 +63,10 @@ object UpdateManager {
 
             if (nubeCode > localCode) {
                 apkUpdateUrl = apkUrl
-                onResultado("Nueva versión v$nubeName disponible — abriendo descarga")
+                onResultado(mTrf("Nueva versión v%1\$s disponible — abriendo descarga", nubeName))
                 abrirEnlaceDescarga(activity)
             } else {
-                onResultado("Ya tienes la última versión (v$localName)")
+                onResultado(mTrf("Ya tienes la última versión (v%1\$s)", localName))
             }
         }
     }
@@ -75,7 +75,7 @@ object UpdateManager {
         if (apkUpdateUrl.isNotEmpty()) {
             abrirEnlaceDescarga(activity)
         } else {
-            btn.text = "Verificando versión..."
+            btn.text = mTr("Verificando versión...")
             verificarEnUI(activity, btn, scope, manual = true)
         }
     }
@@ -105,9 +105,9 @@ object UpdateManager {
 
             if (nubeCode > localCode && apkUrl.isNotEmpty()) {
                 apkUpdateUrl = apkUrl
-                btn.text = "Descargar nueva versión v$nubeName"
+                btn.text = mTrf("Descargar nueva versión v%1\$s", nubeName)
             } else if (manual) {
-                btn.text = "App actualizada (v$nubeName)"
+                btn.text = mTrf("App actualizada (v%1\$s)", nubeName)
                 delay(2500)
                 btn.text = etiquetaBotonInicial()
             }
@@ -122,7 +122,7 @@ object UpdateManager {
             }
             context.startActivity(intent)
         } catch (_: Exception) {
-            Toast.makeText(context, "No se pudo abrir el enlace de descarga", Toast.LENGTH_SHORT).show()
+            Toast.makeText(context, mTr("No se pudo abrir el enlace de descarga"), Toast.LENGTH_SHORT).show()
         }
     }
 
@@ -205,7 +205,7 @@ object UpdateManager {
             val channelId = "emg_update_channel"
             val nm = context.getSystemService(NotificationManager::class.java) ?: return
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                val ch = NotificationChannel(channelId, "Actualizaciones MinerGris", NotificationManager.IMPORTANCE_HIGH)
+                val ch = NotificationChannel(channelId, mTr("Actualizaciones MinerGris"), NotificationManager.IMPORTANCE_HIGH)
                 nm.createNotificationChannel(ch)
             }
             val uri = FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", file)
@@ -231,8 +231,8 @@ object UpdateManager {
                 builder.setColor(0xFF3366FF.toInt())
             }
             val notif = builder
-                .setContentTitle("⬆️ MinerGris v$versionName disponible")
-                .setContentText("Toca aquí para instalar la nueva versión")
+                .setContentTitle(mTrf("⬆️ MinerGris v%1\$s disponible", versionName))
+                .setContentText(mTr("Toca aquí para instalar la nueva versión"))
                 .setSmallIcon(R.drawable.ic_stat_minergris)
                 .setContentIntent(pendingIntent)
                 .setAutoCancel(true)

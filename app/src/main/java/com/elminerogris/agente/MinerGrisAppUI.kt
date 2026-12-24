@@ -80,6 +80,8 @@ fun MinerGrisAppRoot(
     onSelectMiner: (MineroItem?) -> Unit,
     onToggleTheme: () -> Unit,
     onSetThemeMode: (String) -> Unit = {},
+    langMode: String = "auto",
+    onSetLangMode: (String) -> Unit = {},
     onLoginSuccess: (JSONObject) -> Unit,
     onOpenAgenteLocal: () -> Unit,
     onToggleAgenteService: (Boolean) -> Unit,
@@ -102,6 +104,8 @@ fun MinerGrisAppRoot(
     if (apiKey.isEmpty()) {
         LoginNativeScreen(
             palette = p,
+            langMode = langMode,
+            onSetLangMode = onSetLangMode,
             onLoginSuccess = onLoginSuccess,
             onShowToast = onShowToast
         )
@@ -132,9 +136,9 @@ fun MinerGrisAppRoot(
         if (res.unauthorized) {
             if (supportTarget != null) {
                 supportTarget = null
-                onShowToast("Sesión de soporte expirada; regresando a @Admin")
+                onShowToast(mTr("Sesión de soporte expirada; regresando a @Admin"))
             } else {
-                onShowToast("Sesión expirada, inicia sesión nuevamente")
+                onShowToast(mTr("Sesión expirada, inicia sesión nuevamente"))
                 onLogout()
             }
             return@LaunchedEffect
@@ -144,7 +148,7 @@ fun MinerGrisAppRoot(
             networkError = null
             res.rawJson?.let { AppCacheStore.saveDashboard(context, effectiveUsername.ifEmpty { effectiveApiKey }, it) }
         } else {
-            networkError = res.errorMsg ?: "Sin conexión"
+            networkError = res.errorMsg ?: mTr("Sin conexión")
         }
     }
 
@@ -209,9 +213,9 @@ fun MinerGrisAppRoot(
                             if (supportTarget != null) {
                                 supportTarget = null
                                 onSelectMiner(null)
-                                onShowToast("Modo soporte finalizado")
+                                onShowToast(mTr("Modo soporte finalizado"))
                             } else {
-                                onShowToast("Sesión expirada")
+                                onShowToast(mTr("Sesión expirada"))
                                 onLogout()
                             }
                         },
@@ -253,7 +257,8 @@ fun MinerGrisAppRoot(
                                 fontSize = 15.5.sp,
                                 fontWeight = FontWeight.ExtraBold
                             )
-                            val planLabel = dashboard?.usuario?.plan ?: "Gratis"
+                            val activeLang = LocalAppLang.current
+                            val planLabel = MgI18n.trPlanName(dashboard?.usuario?.plan, activeLang)
                             val planCol = if (dashboard?.usuario?.esPro == true) p.green else p.cyan
                             Box(
                                 modifier = Modifier
@@ -265,9 +270,9 @@ fun MinerGrisAppRoot(
                             }
                         }
                         val subLabel = when {
-                            loadingDash && dashboard == null -> "Sincronizando flota..."
-                            networkError != null && dashboard != null -> "Caché local · Sin red"
-                            dashboard != null -> "@${dashboard!!.usuario.username.ifEmpty { effectiveUsername }} · ${dashboard!!.resumen.online}/${dashboard!!.resumen.total} online"
+                            loadingDash && dashboard == null -> tr("Sincronizando flota...")
+                            networkError != null && dashboard != null -> tr("Caché local · Sin red")
+                            dashboard != null -> "@${dashboard!!.usuario.username.ifEmpty { effectiveUsername }} · ${dashboard!!.resumen.online}/${dashboard!!.resumen.total} ${tr("en línea")}"
                             else -> "@$effectiveUsername"
                         }
                         Text(
@@ -317,7 +322,7 @@ fun MinerGrisAppRoot(
                                 .background(if (agentSnapshot.running) p.green else p.amber)
                         )
                         Text(
-                            text = if (agentSnapshot.running) "Agente" else "Pausa",
+                            text = if (agentSnapshot.running) tr("Agente") else tr("Pausa"),
                             color = if (agentSnapshot.running) p.green else p.amber,
                             fontSize = 10.5.sp,
                             fontWeight = FontWeight.Bold
@@ -344,7 +349,7 @@ fun MinerGrisAppRoot(
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.weight(1f)) {
                         MgVectorIcon(icon = MgIconType.SHIELD_CHECK, tint = p.amber, size = 14.dp)
                         AutoSizeSingleLineText(
-                            text = "Modo Soporte activo: viendo @${supportTarget!!.first}",
+                            text = trf("Modo Soporte activo: viendo @%1\$s", supportTarget!!.first),
                             color = p.amber,
                             maxFontSize = 11.5.sp,
                             minFontSize = 9.sp,
@@ -361,12 +366,12 @@ fun MinerGrisAppRoot(
                                 supportTarget = null
                                 onSelectMiner(null)
                                 refreshTrigger++
-                                onShowToast("Saliste del Modo Soporte")
+                                onShowToast(mTr("Saliste del Modo Soporte"))
                             }
                             .padding(horizontal = 9.dp, vertical = 3.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Text("Salir ✕", color = p.red, fontSize = 10.5.sp, fontWeight = FontWeight.ExtraBold)
+                        Text(tr("Salir ✕"), color = p.red, fontSize = 10.5.sp, fontWeight = FontWeight.ExtraBold)
                     }
                 }
             }
@@ -412,12 +417,13 @@ fun MinerGrisAppRoot(
                                 size = 18.dp
                             )
                             Spacer(modifier = Modifier.height(3.dp))
-                            Text(
-                                text = tab.label,
+                            AutoSizeSingleLineText(
+                                text = tr(tab.label),
                                 color = if (active) p.textMain else p.textMuted,
-                                fontSize = 10.5.sp,
+                                maxFontSize = 10.5.sp,
+                                minFontSize = 8.sp,
                                 fontWeight = if (active) FontWeight.Bold else FontWeight.Medium,
-                                maxLines = 1
+                                textAlign = TextAlign.Center
                             )
                         }
                     }
@@ -441,13 +447,13 @@ fun MinerGrisAppRoot(
                 ) {
                     MgVectorIcon(icon = MgIconType.WIFI, tint = p.amber, size = 40.dp)
                     Spacer(modifier = Modifier.height(10.dp))
-                    Text(networkError ?: "Sin conexión", color = p.textMain, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                    Text(networkError ?: tr("Sin conexión"), color = p.textMain, fontSize = 16.sp, fontWeight = FontWeight.Bold)
                     Spacer(modifier = Modifier.height(14.dp))
                     Button(
                         onClick = { refreshTrigger++ },
                         colors = ButtonDefaults.buttonColors(containerColor = p.blue)
                     ) {
-                        Text("Reintentar", color = Color.White, fontWeight = FontWeight.Bold)
+                        Text(tr("Reintentar"), color = Color.White, fontWeight = FontWeight.Bold)
                     }
                 }
             } else {
@@ -492,9 +498,9 @@ fun MinerGrisAppRoot(
                         onUnauthorized = {
                             if (supportTarget != null) {
                                 supportTarget = null
-                                onShowToast("Modo soporte finalizado")
+                                onShowToast(mTr("Modo soporte finalizado"))
                             } else {
-                                onShowToast("Sesión expirada")
+                                onShowToast(mTr("Sesión expirada"))
                                 onLogout()
                             }
                         },
@@ -513,9 +519,9 @@ fun MinerGrisAppRoot(
                         onUnauthorized = {
                             if (supportTarget != null) {
                                 supportTarget = null
-                                onShowToast("Modo soporte finalizado")
+                                onShowToast(mTr("Modo soporte finalizado"))
                             } else {
-                                onShowToast("Sesión expirada")
+                                onShowToast(mTr("Sesión expirada"))
                                 onLogout()
                             }
                         },
@@ -528,9 +534,9 @@ fun MinerGrisAppRoot(
                         onUnauthorized = {
                             if (supportTarget != null) {
                                 supportTarget = null
-                                onShowToast("Modo soporte finalizado")
+                                onShowToast(mTr("Modo soporte finalizado"))
                             } else {
-                                onShowToast("Sesión expirada")
+                                onShowToast(mTr("Sesión expirada"))
                                 onLogout()
                             }
                         },
@@ -540,6 +546,7 @@ fun MinerGrisAppRoot(
                         palette = p,
                         isLightTheme = isLightTheme,
                         themeMode = themeMode,
+                        langMode = langMode,
                         apiKey = effectiveApiKey,
                         usuario = dash.usuario,
                         minerosTotal = dash.resumen.total,
@@ -548,6 +555,7 @@ fun MinerGrisAppRoot(
                         agentSnapshot = agentSnapshot,
                         supportModeUser = supportTarget?.first,
                         onSetThemeMode = onSetThemeMode,
+                        onSetLangMode = onSetLangMode,
                         onSaved = { refreshTrigger++ },
                         onCredentialsUpdated = onCredentialsUpdated,
                         onOpenMiner = { onSelectMiner(it) },
@@ -561,7 +569,7 @@ fun MinerGrisAppRoot(
                             supportTarget = null
                             onSelectMiner(null)
                             refreshTrigger++
-                            onShowToast("Regresaste a tu cuenta @Admin")
+                            onShowToast(mTr("Regresaste a tu cuenta @Admin"))
                         },
                         onToggleAgenteService = onToggleAgenteService,
                         onToggleGps = onToggleGps,
@@ -586,8 +594,78 @@ fun MinerGrisAppRoot(
 }
 
 @Composable
+private fun LanguagePickerDropdownChip(
+    palette: MgPalette,
+    langMode: String,
+    onSelectLangMode: (String) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    var expanded by remember { mutableStateOf(false) }
+    val activeLang = LocalAppLang.current
+    val labelTxt = if (langMode == "auto") "${tr("Automático")} · ${activeLang.shortIso}" else "${activeLang.nativeName} (${activeLang.shortIso})"
+
+    Box(modifier = modifier) {
+        Row(
+            modifier = Modifier
+                .clip(RoundedCornerShape(9.dp))
+                .background(palette.well)
+                .border(1.dp, palette.cyan.copy(alpha = 0.45f), RoundedCornerShape(9.dp))
+                .clickable { expanded = true }
+                .padding(horizontal = 10.dp, vertical = 6.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(5.dp)
+        ) {
+            MgVectorIcon(icon = MgIconType.GLOBE, tint = palette.cyan, size = 13.dp)
+            AutoSizeSingleLineText(
+                text = "$labelTxt ▾",
+                color = palette.textMain,
+                maxFontSize = 11.sp,
+                minFontSize = 8.5.sp,
+                fontWeight = FontWeight.Bold
+            )
+        }
+        DropdownMenu(
+            expanded = expanded,
+            onDismissRequest = { expanded = false },
+            modifier = Modifier.background(palette.card)
+        ) {
+            val sysLang = remember { MgI18n.resolveSystemLang() }
+            DropdownMenuItem(
+                text = {
+                    val sel = langMode == "auto"
+                    Text(
+                        text = "${tr("Automático")} (${sysLang.nativeName})",
+                        color = if (sel) palette.cyan else palette.textMain,
+                        fontWeight = if (sel) FontWeight.ExtraBold else FontWeight.Medium,
+                        fontSize = 12.5.sp
+                    )
+                },
+                onClick = { onSelectLangMode("auto"); expanded = false }
+            )
+            HorizontalDivider(color = palette.borderSubtle)
+            MgLang.entries.forEach { lOpt ->
+                val sel = langMode == lOpt.code
+                DropdownMenuItem(
+                    text = {
+                        Text(
+                            text = "${lOpt.nativeName} (${lOpt.shortIso})",
+                            color = if (sel) palette.cyan else palette.textMain,
+                            fontWeight = if (sel) FontWeight.ExtraBold else FontWeight.Medium,
+                            fontSize = 12.5.sp
+                        )
+                    },
+                    onClick = { onSelectLangMode(lOpt.code); expanded = false }
+                )
+            }
+        }
+    }
+}
+
+@Composable
 private fun LoginNativeScreen(
     palette: MgPalette,
+    langMode: String = "auto",
+    onSetLangMode: (String) -> Unit = {},
     onLoginSuccess: (JSONObject) -> Unit,
     onShowToast: (String) -> Unit
 ) {
@@ -624,7 +702,7 @@ private fun LoginNativeScreen(
 
     fun submit() {
         if (user.trim().isEmpty() || pass.isEmpty()) {
-            errorMsg = "Ingresa tu usuario/correo y contraseña"
+            errorMsg = mTr("Ingresa tu usuario/correo y contraseña")
             return
         }
         loading = true
@@ -635,7 +713,7 @@ private fun LoginNativeScreen(
             if (res.ok && res.data != null) {
                 onLoginSuccess(res.data)
             } else {
-                errorMsg = res.errorMsg ?: "Credenciales incorrectas"
+                errorMsg = res.errorMsg ?: mTr("Credenciales incorrectas")
             }
         }
     }
@@ -649,7 +727,13 @@ private fun LoginNativeScreen(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center
     ) {
-        Spacer(modifier = Modifier.height(24.dp))
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.End
+        ) {
+            LanguagePickerDropdownChip(palette = palette, langMode = langMode, onSelectLangMode = onSetLangMode)
+        }
+        Spacer(modifier = Modifier.height(10.dp))
         Image(
             painter = painterResource(id = R.drawable.logo_minergris),
             contentDescription = "MinerGris",
@@ -657,7 +741,7 @@ private fun LoginNativeScreen(
         )
         Spacer(modifier = Modifier.height(12.dp))
         Text("El Minero Gris", color = palette.textMain, fontSize = 25.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = (-0.5).sp)
-        Text("Telemetría Industrial ASIC · Gris Systems", color = palette.textMuted, fontSize = 12.sp)
+        Text(tr("Telemetría Industrial ASIC · Gris Systems"), color = palette.textMuted, fontSize = 12.sp)
         Spacer(modifier = Modifier.height(8.dp))
         Box(
             modifier = Modifier
@@ -678,12 +762,12 @@ private fun LoginNativeScreen(
         Spacer(modifier = Modifier.height(20.dp))
 
         SectionCard(palette = palette) {
-            Text("Iniciar Sesión", color = palette.textMain, fontSize = 17.sp, fontWeight = FontWeight.Bold)
+            Text(tr("Iniciar Sesión"), color = palette.textMain, fontSize = 17.sp, fontWeight = FontWeight.Bold)
 
             ProInputField(
                 value = user,
                 onValueChange = { user = it },
-                placeholder = "Usuario o correo",
+                placeholder = tr("Usuario o correo"),
                 palette = palette,
                 imeAction = ImeAction.Next
             )
@@ -691,7 +775,7 @@ private fun LoginNativeScreen(
             ProInputField(
                 value = pass,
                 onValueChange = { pass = it },
-                placeholder = "Contraseña",
+                placeholder = tr("Contraseña"),
                 palette = palette,
                 isPassword = !showPass,
                 imeAction = ImeAction.Done,
@@ -719,7 +803,7 @@ private fun LoginNativeScreen(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    text = "¿Olvidaste tu clave?",
+                    text = tr("¿Olvidaste tu clave?"),
                     color = palette.cyan,
                     fontSize = 12.sp,
                     fontWeight = FontWeight.Medium,
@@ -732,7 +816,7 @@ private fun LoginNativeScreen(
             }
 
             ProMetallicButton(
-                text = if (loading) "Conectando al Panel..." else "Entrar al Panel",
+                text = if (loading) tr("Conectando al Panel...") else tr("Entrar al Panel"),
                 onClick = { submit() },
                 palette = palette,
                 loading = loading,
@@ -744,21 +828,21 @@ private fun LoginNativeScreen(
                 modifier = Modifier.fillMaxWidth().height(44.dp),
                 shape = RoundedCornerShape(10.dp)
             ) {
-                Text("Crear cuenta gratis", color = palette.cyan, fontSize = 13.5.sp, fontWeight = FontWeight.SemiBold)
+                Text(tr("Crear cuenta gratis"), color = palette.cyan, fontSize = 13.5.sp, fontWeight = FontWeight.SemiBold)
             }
         }
 
         Spacer(modifier = Modifier.height(16.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
             Text(
-                text = "Política de Privacidad",
+                text = tr("Política de Privacidad"),
                 color = palette.textMuted,
                 fontSize = 12.sp,
                 modifier = Modifier.clickable { legalDocIsPrivacy = true }
             )
             Text("·", color = palette.textMuted, fontSize = 12.sp)
             Text(
-                text = "Términos de Uso",
+                text = tr("Términos de Uso"),
                 color = palette.textMuted,
                 fontSize = 12.sp,
                 modifier = Modifier.clickable { legalDocIsPrivacy = false }
@@ -846,9 +930,9 @@ private fun ResumenNativeScreen(
         item(key = "res_header") {
             PageHeaderBanner(
                 icon = MgIconType.DASHBOARD,
-                title = "Resumen de Flota",
-                subtitle = if (dash.granjas.isNotEmpty()) "${dash.granjas.size} sede(s) · Telemetría en vivo" else "Panel de Control ASIC",
-                badgeText = "${r.online}/${r.total} Activos",
+                title = tr("Resumen de Flota"),
+                subtitle = if (dash.granjas.isNotEmpty()) trf("%1\$d sede(s) · Telemetría en vivo", dash.granjas.size) else tr("Panel de Control ASIC"),
+                badgeText = "${r.online}/${r.total} ${tr("Activos")}",
                 badgeColor = if (r.offline > 0) palette.amber else palette.green,
                 palette = palette
             )
@@ -873,12 +957,12 @@ private fun ResumenNativeScreen(
                     modifier = Modifier.weight(1f),
                     icon = MgIconType.CHIP,
                     iconTint = palette.blue,
-                    title = "HASHRATE TOTAL",
-                    titleCandidates = listOf("HASHRATE TOTAL", "HASH TOTAL"),
+                    title = tr("HASHRATE TOTAL"),
+                    titleCandidates = listOf(tr("HASHRATE TOTAL"), tr("HASH TOTAL")),
                     value = if (r.hashrateTh > 0) "${String.format(Locale.US, "%.1f", r.hashrateTh)} TH/s"
                     else if (r.ksolTotal > 0) "${String.format(Locale.US, "%.1f", r.ksolTotal)} kSol/s"
                     else "0.0 TH/s",
-                    sub = "${r.minando} minando · ${r.sleep} reposo",
+                    sub = trf("%1\$d minando · %2\$d reposo", r.minando, r.sleep),
                     valueColor = palette.blue,
                     palette = palette,
                     onClick = onGoToMineros
@@ -887,10 +971,10 @@ private fun ResumenNativeScreen(
                     modifier = Modifier.weight(1f),
                     icon = MgIconType.MINERS,
                     iconTint = if (r.offline > 0) palette.amber else palette.green,
-                    title = "ESTADO DE FLOTA",
-                    titleCandidates = listOf("ESTADO DE FLOTA", "FLOTA"),
+                    title = tr("ESTADO DE FLOTA"),
+                    titleCandidates = listOf(tr("ESTADO DE FLOTA"), tr("FLOTA")),
                     value = "${r.online} / ${r.total}",
-                    sub = if (r.offline > 0) "${r.offline} sin conexión" else "100% operativa",
+                    sub = if (r.offline > 0) trf("%1\$d sin conexión", r.offline) else tr("100% operativa"),
                     valueColor = if (r.offline > 0) palette.amber else palette.green,
                     palette = palette,
                     progressFraction = if (r.total > 0) r.online.toFloat() / r.total.toFloat() else 0f,
@@ -906,10 +990,10 @@ private fun ResumenNativeScreen(
                     modifier = Modifier.weight(1f),
                     icon = MgIconType.ZAP,
                     iconTint = palette.cyan,
-                    title = "CONSUMO / EFIC.",
-                    titleCandidates = listOf("CONSUMO / EFIC.", "CONSUMO"),
+                    title = tr("CONSUMO / EFIC."),
+                    titleCandidates = listOf(tr("CONSUMO / EFIC."), tr("CONSUMO")),
                     value = "${r.consumoKw} kW",
-                    sub = if (r.efiMedia > 0) "Media: ${r.efiMedia} J/TH" else "Potencia activa",
+                    sub = if (r.efiMedia > 0) trf("Media: %1\$s J/TH", r.efiMedia.toString()) else tr("Potencia activa"),
                     valueColor = palette.cyan,
                     palette = palette
                 )
@@ -921,8 +1005,8 @@ private fun ResumenNativeScreen(
                     modifier = Modifier.weight(1f),
                     icon = MgIconType.THERMO,
                     iconTint = tempCol,
-                    title = "TEMPERATURA MÁX",
-                    titleCandidates = listOf("TEMPERATURA MÁX", "TEMP. MÁXIMA", "TEMP. MÁX"),
+                    title = tr("TEMPERATURA MÁX"),
+                    titleCandidates = listOf(tr("TEMPERATURA MÁX"), tr("TEMP. MÁXIMA"), tr("TEMP. MÁX")),
                     value = "${r.tempMax}°C",
                     sub = tempLbl,
                     valueColor = tempCol,
@@ -940,9 +1024,9 @@ private fun ResumenNativeScreen(
                     modifier = Modifier.weight(1f),
                     icon = MgIconType.BITCOIN,
                     iconTint = palette.gold,
-                    title = "PRECIO BTC / RED",
+                    title = tr("PRECIO BTC / RED"),
                     value = btcStr,
-                    sub = "Dif ${btc.dificultadT}T · ${btc.redEhs} EH/s",
+                    sub = "${tr("Dif")} ${btc.dificultadT}T · ${btc.redEhs} EH/s",
                     valueColor = palette.gold,
                     palette = palette
                 )
@@ -950,10 +1034,10 @@ private fun ResumenNativeScreen(
                     modifier = Modifier.weight(1f),
                     icon = MgIconType.CALC,
                     iconTint = palette.green,
-                    title = "GANANCIA NETA / DÍA",
+                    title = tr("GANANCIA NETA / DÍA"),
                     value = if (r.gananciaDiaUsd < 0) "-$${String.format(Locale.US, "%.2f", abs(r.gananciaDiaUsd))}"
                     else "$${String.format(Locale.US, "%.2f", r.gananciaDiaUsd)}",
-                    sub = "Mes est.: $${String.format(Locale.US, "%.0f", r.gananciaMesUsd)}",
+                    sub = "${tr("Mes est.:")} $${String.format(Locale.US, "%.0f", r.gananciaMesUsd)}",
                     valueColor = if (r.gananciaDiaUsd < 0) palette.red else palette.green,
                     palette = palette,
                     onClick = { calcExpanded = !calcExpanded }
@@ -995,9 +1079,9 @@ private fun ResumenNativeScreen(
                             MgVectorIcon(icon = MgIconType.CALC, tint = palette.gold, size = 15.dp)
                         }
                         Column {
-                            Text("Calculadora Rentabilidad BTC", color = palette.textMain, fontSize = 13.5.sp, fontWeight = FontWeight.Bold)
+                            Text(tr("Calculadora Rentabilidad BTC"), color = palette.textMain, fontSize = 13.5.sp, fontWeight = FontWeight.Bold)
                             Text(
-                                text = "${String.format(Locale.US, "%.6f", btcDia)} BTC/día · Neto $${String.format(Locale.US, "%.2f", ganDia)}/día",
+                                text = trf("%1\$s BTC/día · Neto \$%2\$s/día", String.format(Locale.US, "%.6f", btcDia), String.format(Locale.US, "%.2f", ganDia)),
                                 color = palette.textMuted,
                                 fontSize = 11.sp,
                                 fontFamily = FontFamily.Monospace
@@ -1005,7 +1089,7 @@ private fun ResumenNativeScreen(
                         }
                     }
                     Text(
-                        text = if (calcExpanded) "Ocultar" else "Simular",
+                        text = if (calcExpanded) tr("Ocultar") else tr("Simular"),
                         color = palette.cyan,
                         fontSize = 12.sp,
                         fontWeight = FontWeight.Bold
@@ -1014,22 +1098,22 @@ private fun ResumenNativeScreen(
 
                 if (calcExpanded) {
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        ProInputField(calcHrTxt, { calcHrTxt = it }, "100", palette, "Hashrate (TH/s)", keyboardType = KeyboardType.Decimal, modifier = Modifier.weight(1f))
-                        ProInputField(calcWattsTxt, { calcWattsTxt = it }, "3000", palette, "Consumo (W)", keyboardType = KeyboardType.Number, modifier = Modifier.weight(1f))
+                        ProInputField(calcHrTxt, { calcHrTxt = it }, "100", palette, tr("Hashrate (TH/s)"), keyboardType = KeyboardType.Decimal, modifier = Modifier.weight(1f))
+                        ProInputField(calcWattsTxt, { calcWattsTxt = it }, "3000", palette, tr("Consumo (W)"), keyboardType = KeyboardType.Number, modifier = Modifier.weight(1f))
                     }
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        ProInputField(calcKwhTxt, { calcKwhTxt = it }, "0.06", palette, "USD / kWh", keyboardType = KeyboardType.Decimal, modifier = Modifier.weight(1f))
-                        ProInputField(calcPoolTxt, { calcPoolTxt = it }, "1.0", palette, "Pool Fee (%)", keyboardType = KeyboardType.Decimal, modifier = Modifier.weight(1f))
+                        ProInputField(calcKwhTxt, { calcKwhTxt = it }, "0.06", palette, tr("USD / kWh"), keyboardType = KeyboardType.Decimal, modifier = Modifier.weight(1f))
+                        ProInputField(calcPoolTxt, { calcPoolTxt = it }, "1.0", palette, tr("Comisión Pool (%)"), keyboardType = KeyboardType.Decimal, modifier = Modifier.weight(1f))
                     }
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        MiniCalcBox("BTC / DÍA", String.format(Locale.US, "%.6f", btcDia), palette.gold, palette, Modifier.weight(1f))
-                        MiniCalcBox("INGRESOS", "$${String.format(Locale.US, "%.2f", ingDia)}", palette.textMain, palette, Modifier.weight(1f))
-                        MiniCalcBox("LUZ / DÍA", "-$${String.format(Locale.US, "%.2f", elecDia)}", palette.red, palette, Modifier.weight(1f))
+                        MiniCalcBox(tr("BTC / DÍA"), String.format(Locale.US, "%.6f", btcDia), palette.gold, palette, Modifier.weight(1f))
+                        MiniCalcBox(tr("INGRESOS"), "$${String.format(Locale.US, "%.2f", ingDia)}", palette.textMain, palette, Modifier.weight(1f))
+                        MiniCalcBox(tr("LUZ / DÍA"), "-$${String.format(Locale.US, "%.2f", elecDia)}", palette.red, palette, Modifier.weight(1f))
                     }
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        MiniCalcBox("GANANCIA MES", "$${String.format(Locale.US, "%.0f", ganDia * 30.0)}", if (ganDia >= 0) palette.green else palette.red, palette, Modifier.weight(1f))
-                        MiniCalcBox("EQUILIBRIO", "$${String.format(Locale.US, "%.4f", eqKwh)}/kWh", palette.cyan, palette, Modifier.weight(1f))
-                        MiniCalcBox("COSTE / BTC", "$${String.format(Locale.US, "%,.0f", costeBtc)}", palette.textMain, palette, Modifier.weight(1f))
+                        MiniCalcBox(tr("GANANCIA MES"), "$${String.format(Locale.US, "%.0f", ganDia * 30.0)}", if (ganDia >= 0) palette.green else palette.red, palette, Modifier.weight(1f))
+                        MiniCalcBox(tr("EQUILIBRIO"), "$${String.format(Locale.US, "%.4f", eqKwh)}/kWh", palette.cyan, palette, Modifier.weight(1f))
+                        MiniCalcBox(tr("COSTE / BTC"), "$${String.format(Locale.US, "%,.0f", costeBtc)}", palette.textMain, palette, Modifier.weight(1f))
                     }
                     Button(
                         onClick = {
@@ -1038,7 +1122,7 @@ private fun ResumenNativeScreen(
                                 savingTarifa = true
                                 val res = AppApiClient.saveTarifaAndSettings(apiKey, tarifaKwh = kwhCalc, comisionPool = poolCalc)
                                 savingTarifa = false
-                                onShowToast(if (res.ok) "Tarifa y comisión guardadas" else (res.errorMsg ?: "Error"))
+                                onShowToast(if (res.ok) mTr("Tarifa y comisión guardadas") else mTr(res.errorMsg ?: "Error"))
                                 if (res.ok) onRefresh()
                             }
                         },
@@ -1047,7 +1131,7 @@ private fun ResumenNativeScreen(
                         shape = RoundedCornerShape(9.dp),
                         colors = ButtonDefaults.buttonColors(containerColor = palette.blue)
                     ) {
-                        Text(if (savingTarifa) "Guardando..." else "Guardar Tarifa y Comisión en Cuenta", color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                        Text(if (savingTarifa) tr("Guardando...") else tr("Guardar Tarifa y Comisión en Cuenta"), color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.Bold)
                     }
                 }
             }
@@ -1056,10 +1140,10 @@ private fun ResumenNativeScreen(
         item(key = "res_quick_rail") {
             HairlineQuickActionRail(
                 items = listOf(
-                    QuickRailItem("01", "Escanear", MgIconType.RADAR, palette.cyan, onOpenScanner),
-                    QuickRailItem("02", "Mineros", MgIconType.MINERS, palette.blue, onGoToMineros),
-                    QuickRailItem("03", "Granjas", MgIconType.FARMS, palette.green, onGoToGranjas),
-                    QuickRailItem("04", "Alertas", MgIconType.ALERTS, palette.amber, onGoToAlertas)
+                    QuickRailItem("01", tr("Escanear"), MgIconType.RADAR, palette.cyan, onOpenScanner),
+                    QuickRailItem("02", tr("Mineros"), MgIconType.MINERS, palette.blue, onGoToMineros),
+                    QuickRailItem("03", tr("Granjas"), MgIconType.FARMS, palette.green, onGoToGranjas),
+                    QuickRailItem("04", tr("Alertas"), MgIconType.ALERTS, palette.amber, onGoToAlertas)
                 ),
                 palette = palette
             )
@@ -1092,8 +1176,8 @@ private fun ResumenNativeScreen(
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.weight(1f)) {
                         MgVectorIcon(icon = MgIconType.SHIELD, tint = palette.amber, size = 15.dp)
                         Text(
-                            text = if (!agentSnapshot.running) "Agente Local en Pausa · Activar en Cuenta"
-                            else "Blindaje 24/7 Pendiente · Optimizar batería",
+                            text = if (!agentSnapshot.running) tr("Agente Local en Pausa · Activar en Cuenta")
+                            else tr("Blindaje 24/7 Pendiente · Optimizar batería"),
                             color = palette.amber,
                             fontSize = 11.5.sp,
                             fontWeight = FontWeight.Bold,
@@ -1114,17 +1198,17 @@ private fun ResumenNativeScreen(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        FilterPill("Online (${onlineActivos.size})", vistaResumenLista == "online", palette, palette.green) {
+                        FilterPill("${tr("En línea")} (${onlineActivos.size})", vistaResumenLista == "online", palette, palette.green) {
                             userChoseVista = true
                             vistaResumenLista = "online"
                         }
-                        FilterPill("Alertas (${allAlertas.size})", vistaResumenLista == "alertas", palette, palette.amber) {
+                        FilterPill("${tr("Alertas")} (${allAlertas.size})", vistaResumenLista == "alertas", palette, palette.amber) {
                             userChoseVista = true
                             vistaResumenLista = "alertas"
                         }
                     }
                     Text(
-                        text = "Ver todos ›",
+                        text = tr("Ver todos ›"),
                         color = palette.cyan,
                         fontSize = 12.sp,
                         fontWeight = FontWeight.SemiBold,
@@ -1146,9 +1230,9 @@ private fun ResumenNativeScreen(
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Text("ACTIVIDAD RECIENTE", color = palette.textMuted, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                        Text(tr("ACTIVIDAD RECIENTE"), color = palette.textMuted, fontSize = 11.sp, fontWeight = FontWeight.Bold)
                         Text(
-                            text = "Abrir Alertas ›",
+                            text = tr("Abrir Alertas ›"),
                             color = palette.cyan,
                             fontSize = 11.5.sp,
                             fontWeight = FontWeight.SemiBold,
@@ -1325,7 +1409,7 @@ private fun MinerosNativeScreen(
             .groupBy { it.farmId.ifEmpty { it.granjaNombre.ifEmpty { "default" } } }
             .map { (fKey, rawList) ->
                 val fName = rawList.firstOrNull { it.granjaNombre.isNotBlank() }?.granjaNombre
-                    ?: if (fKey == "default") "Granja Principal" else "Granja $fKey"
+                    ?: if (fKey == "default") mTr("Granja Principal") else "${mTr("Granja")} $fKey"
                 val onCnt = rawList.count { it.online }
                 val sumHr = rawList.filter { it.online && !it.esSleep && it.unidad == "TH/s" }.sumOf { it.hashrate }
                 val peakT = rawList.filter { it.online }.maxOfOrNull { it.tempMax } ?: 0
@@ -1363,7 +1447,7 @@ private fun MinerosNativeScreen(
                 onUnauthorized()
                 return@launch
             }
-            onShowToast(if (res.ok) (res.data ?: "Aplicado") else (res.errorMsg ?: "Error"))
+            onShowToast(if (res.ok) mTr(res.data ?: "Aplicado") else mTr(res.errorMsg ?: "Error"))
             if (res.ok) {
                 selectedIps = emptySet()
                 selectionMode = false
@@ -1378,15 +1462,15 @@ private fun MinerosNativeScreen(
             onDismissRequest = { pendingBulkConfirm = null },
             containerColor = palette.card,
             title = { Text(titulo, color = palette.textMain, fontWeight = FontWeight.Bold) },
-            text = { Text("Se aplicará '$acc' a ${selectedIps.size} equipo(s) seleccionados.", color = palette.textSec) },
+            text = { Text(trf("Se aplicará '%1\$s' a %2\$d equipo(s) seleccionados.", acc, selectedIps.size), color = palette.textSec) },
             confirmButton = {
                 TextButton(onClick = {
                     pendingBulkConfirm = null
                     execBulk(acc)
-                }) { Text("Confirmar", color = palette.blue, fontWeight = FontWeight.Bold) }
+                }) { Text(tr("Confirmar"), color = palette.blue, fontWeight = FontWeight.Bold) }
             },
             dismissButton = {
-                TextButton(onClick = { pendingBulkConfirm = null }) { Text("Cancelar", color = palette.textMuted) }
+                TextButton(onClick = { pendingBulkConfirm = null }) { Text(tr("Cancelar"), color = palette.textMuted) }
             }
         )
     }
@@ -1394,7 +1478,7 @@ private fun MinerosNativeScreen(
     if (showBulkPoolsModal) {
         PoolsEditorModal(
             palette = palette,
-            title = "Cambiar Pools (${selectedIps.size} equipos)",
+            title = trf("Cambiar Pools (%1\$d equipos)", selectedIps.size),
             initialPools = emptyList(),
             onDismiss = { showBulkPoolsModal = false },
             onSave = { poolMap ->
@@ -1414,11 +1498,18 @@ private fun MinerosNativeScreen(
             verticalArrangement = Arrangement.spacedBy(6.dp)
         ) {
             val filterLabel = when (filterState) {
-                "online" -> "Online"
-                "offline" -> "Offline"
-                "alerta" -> "Alertas"
-                "sleep" -> "Reposo"
-                else -> "Todos"
+                "online" -> tr("En línea")
+                "offline" -> tr("Sin conexión")
+                "alerta" -> tr("Alertas")
+                "sleep" -> tr("Reposo")
+                else -> tr("Todos")
+            }
+            val filterShortLabel = when (filterState) {
+                "online" -> tr("Línea")
+                "offline" -> tr("Sin red")
+                "alerta" -> tr("Alertas")
+                "sleep" -> tr("Reposo")
+                else -> tr("Todos")
             }
             val filterAccent = when (filterState) {
                 "online" -> palette.green
@@ -1427,13 +1518,13 @@ private fun MinerosNativeScreen(
                 else -> palette.blue
             }
             val sortLabelMap = mapOf(
-                "nombre" to "Nombre",
-                "hr" to "Hashrate",
-                "temp" to "Temp",
-                "gan" to "Ganancia",
-                "efi" to "Eficiencia"
+                "nombre" to tr("Nombre"),
+                "hr" to tr("Hashrate"),
+                "temp" to tr("Temp"),
+                "gan" to tr("Ganancia"),
+                "efi" to tr("Eficiencia")
             )
-            val sortName = sortLabelMap[sortKey] ?: "Nombre"
+            val sortName = sortLabelMap[sortKey] ?: tr("Nombre")
             val sortArrow = if (sortDesc) "↓" else "↑"
 
             // Fila única ultra-compacta con ajuste de tamaño automático:
@@ -1443,8 +1534,8 @@ private fun MinerosNativeScreen(
                 horizontalArrangement = Arrangement.spacedBy(5.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                // 1. Botón desplegable Todos (Todos, Online, Offline, Alertas...)
-                Box(modifier = Modifier.weight(0.88f)) {
+                // 1. Botón desplegable Todos (Todos, En línea, Sin conexión, Alertas...)
+                Box(modifier = Modifier.weight(0.92f)) {
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -1457,13 +1548,14 @@ private fun MinerosNativeScreen(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.Center
                     ) {
-                        AutoSizeSingleLineText(
-                            text = "$filterLabel ▾",
+                        AdaptiveCandidateText(
+                            candidates = listOf("$filterLabel ▾", "$filterShortLabel ▾"),
                             color = if (filterState == "all") palette.textMain else filterAccent,
                             maxFontSize = 11.sp,
-                            minFontSize = 7.5.sp,
+                            minFontSize = 7.2.sp,
                             fontWeight = FontWeight.Bold,
-                            textAlign = TextAlign.Center
+                            textAlign = TextAlign.Center,
+                            modifier = Modifier.fillMaxWidth()
                         )
                     }
                     DropdownMenu(
@@ -1472,12 +1564,12 @@ private fun MinerosNativeScreen(
                         modifier = Modifier.background(palette.card)
                     ) {
                         val filterItems = buildList {
-                            add(Triple("all", "Todos (${dash.resumen.total})", palette.blue))
-                            add(Triple("online", "Online (${dash.resumen.minando})", palette.green))
-                            add(Triple("offline", "Offline (${dash.resumen.offline})", palette.red))
-                            add(Triple("alerta", "Alertas ($alertsBadgeCount)", palette.amber))
+                            add(Triple("all", "${tr("Todos")} (${dash.resumen.total})", palette.blue))
+                            add(Triple("online", "${tr("En línea")} (${dash.resumen.minando})", palette.green))
+                            add(Triple("offline", "${tr("Sin conexión")} (${dash.resumen.offline})", palette.red))
+                            add(Triple("alerta", "${tr("Alertas")} ($alertsBadgeCount)", palette.amber))
                             if (dash.resumen.sleep > 0) {
-                                add(Triple("sleep", "Reposo (${dash.resumen.sleep})", palette.amber))
+                                add(Triple("sleep", "${tr("Reposo")} (${dash.resumen.sleep})", palette.amber))
                             }
                         }
                         filterItems.forEach { (k, lbl, col) ->
@@ -1498,7 +1590,7 @@ private fun MinerosNativeScreen(
                         DropdownMenuItem(
                             text = {
                                 Text(
-                                    text = if (selectionMode) "Salir de selección (${selectedIps.size})" else "Seleccionar varios",
+                                    text = if (selectionMode) trf("Salir de selección (%1\$d)", selectedIps.size) else tr("Seleccionar varios"),
                                     color = if (selectionMode) palette.cyan else palette.textSec,
                                     fontWeight = FontWeight.SemiBold,
                                     fontSize = 12.sp
@@ -1512,30 +1604,30 @@ private fun MinerosNativeScreen(
                         )
                         if (dash.mineros.isNotEmpty()) {
                             DropdownMenuItem(
-                                text = { Text("Compartir reporte de flota", color = palette.textSec, fontSize = 12.sp) },
+                                text = { Text(tr("Compartir reporte de flota"), color = palette.textSec, fontSize = 12.sp) },
                                 onClick = {
                                     showFilterMenu = false
                                     val r = dash.resumen
                                     val alertasTxt = dash.mineros.filter { !it.online || isMinerThermalWarning(it) }
                                         .take(8)
                                         .joinToString("\n") { m ->
-                                            val st = if (!m.online) "OFFLINE" else "${m.tempMax}°C · ${String.format(Locale.US, "%.1f", m.hashrate)} ${m.unidad}"
+                                            val st = if (!m.online) mTr("SIN CONEXIÓN") else "${m.tempMax}°C · ${String.format(Locale.US, "%.1f", m.hashrate)} ${m.unidad}"
                                             "• ${m.nombre} (${m.ip}): $st"
                                         }
                                     val report = buildString {
-                                        append("El Minero Gris — Reporte de Flota\n")
-                                        append("Online: ${r.online}/${r.total} | Hashrate: ${String.format(Locale.US, "%.1f", r.hashrateTh)} TH/s\n")
-                                        append("Consumo: ${r.consumoKw} kW | Temp Máx: ${r.tempMax}°C | Neto/día: $${String.format(Locale.US, "%.2f", r.gananciaDiaUsd)}")
-                                        if (alertasTxt.isNotEmpty()) append("\n\nEquipos a revisar:\n$alertasTxt")
+                                        append(mTr("El Minero Gris — Reporte de Flota") + "\n")
+                                        append("${mTr("En línea")}: ${r.online}/${r.total} | ${mTr("Hashrate")}: ${String.format(Locale.US, "%.1f", r.hashrateTh)} TH/s\n")
+                                        append("${mTr("Consumo")}: ${r.consumoKw} kW | ${mTr("Temp Máx")}: ${r.tempMax}°C | ${mTr("Neto/día")}: $${String.format(Locale.US, "%.2f", r.gananciaDiaUsd)}")
+                                        if (alertasTxt.isNotEmpty()) append("\n\n${mTr("Equipos a revisar:")}\n$alertasTxt")
                                     }
                                     runCatching {
                                         val send = Intent(Intent.ACTION_SEND).apply {
                                             type = "text/plain"
-                                            putExtra(Intent.EXTRA_SUBJECT, "MinerGris · Reporte de Flota")
+                                            putExtra(Intent.EXTRA_SUBJECT, mTr("MinerGris · Reporte de Flota"))
                                             putExtra(Intent.EXTRA_TEXT, report)
                                         }
-                                        ctx.startActivity(Intent.createChooser(send, "Compartir reporte de flota"))
-                                    }.onFailure { onShowToast("No se pudo abrir compartir") }
+                                        ctx.startActivity(Intent.createChooser(send, mTr("Compartir reporte de flota")))
+                                    }.onFailure { onShowToast(mTr("No se pudo abrir compartir")) }
                                 }
                             )
                         }
@@ -1547,7 +1639,7 @@ private fun MinerosNativeScreen(
                 val toggleExpBorder = if (allExpandedNow) palette.blue else palette.border
                 Row(
                     modifier = Modifier
-                        .weight(1.10f)
+                        .weight(1.08f)
                         .height(34.dp)
                         .clip(RoundedCornerShape(8.dp))
                         .background(toggleExpBg)
@@ -1566,7 +1658,7 @@ private fun MinerosNativeScreen(
                     horizontalArrangement = Arrangement.Center
                 ) {
                     AdaptiveCandidateText(
-                        candidates = if (allExpandedNow) listOf("Contraer todos", "Contraer") else listOf("Expandir todos", "Ver todos"),
+                        candidates = if (allExpandedNow) listOf(tr("Contraer todos"), tr("Contraer")) else listOf(tr("Expandir todos"), tr("Ver todos")),
                         color = if (allExpandedNow) palette.blue else palette.textMain,
                         maxFontSize = 11.sp,
                         minFontSize = 7.2.sp,
@@ -1577,7 +1669,7 @@ private fun MinerosNativeScreen(
                 }
 
                 // 3. Botón Orden: Nombre (desplegable)
-                Box(modifier = Modifier.weight(1.08f)) {
+                Box(modifier = Modifier.weight(1.06f)) {
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -1591,7 +1683,7 @@ private fun MinerosNativeScreen(
                         horizontalArrangement = Arrangement.Center
                     ) {
                         AdaptiveCandidateText(
-                            candidates = listOf("Orden: $sortName $sortArrow", "$sortName $sortArrow"),
+                            candidates = listOf("${tr("Orden:")} $sortName $sortArrow", "$sortName $sortArrow"),
                             color = if (sortKey != "nombre") palette.purple else palette.textMain,
                             maxFontSize = 11.sp,
                             minFontSize = 7.2.sp,
@@ -1605,12 +1697,12 @@ private fun MinerosNativeScreen(
                         onDismissRequest = { showSortMenu = false },
                         modifier = Modifier.background(palette.card)
                     ) {
-                        listOf("nombre" to "Nombre", "hr" to "Hashrate", "temp" to "Temperatura", "gan" to "Ganancia", "efi" to "Eficiencia").forEach { (k, lbl) ->
+                        listOf("nombre" to tr("Nombre"), "hr" to tr("Hashrate"), "temp" to tr("Temperatura"), "gan" to tr("Ganancia"), "efi" to tr("Eficiencia")).forEach { (k, lbl) ->
                             val isCurr = sortKey == k
                             DropdownMenuItem(
                                 text = {
                                     Text(
-                                        text = if (isCurr) "$lbl (${if (sortDesc) "Mayor a menor ↓" else "Menor a mayor ↑"})" else lbl,
+                                        text = if (isCurr) "$lbl (${if (sortDesc) tr("Mayor a menor ↓") else tr("Menor a mayor ↑")})" else lbl,
                                         color = if (isCurr) palette.purple else palette.textMain,
                                         fontSize = 12.5.sp,
                                         fontWeight = if (isCurr) FontWeight.Bold else FontWeight.Medium
@@ -1644,7 +1736,7 @@ private fun MinerosNativeScreen(
                     MgVectorIcon(icon = MgIconType.RADAR, tint = palette.cyan, size = 12.5.dp)
                     Spacer(modifier = Modifier.width(3.dp))
                     AutoSizeSingleLineText(
-                        text = "Buscar ASIC",
+                        text = tr("Buscar ASIC"),
                         color = palette.cyan,
                         maxFontSize = 11.sp,
                         minFontSize = 7.2.sp,
@@ -1659,7 +1751,7 @@ private fun MinerosNativeScreen(
                 ProInputField(
                     value = query,
                     onValueChange = onSearchQueryChange,
-                    placeholder = "Buscar ASIC por nombre, IP, modelo o granja...",
+                    placeholder = tr("Buscar ASIC por nombre, IP, modelo o granja..."),
                     palette = palette,
                     imeAction = ImeAction.Search,
                     trailingContent = {
@@ -1688,29 +1780,29 @@ private fun MinerosNativeScreen(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     FilterPill(
-                        label = if (selectedIps.size == filtered.size && filtered.isNotEmpty()) "Ninguno" else "Todos",
+                        label = if (selectedIps.size == filtered.size && filtered.isNotEmpty()) tr("Ninguno") else tr("Todos"),
                         active = selectedIps.size == filtered.size && filtered.isNotEmpty(),
                         palette = palette
                     ) {
                         selectedIps = if (selectedIps.size == filtered.size) emptySet() else filtered.map { "${it.agentId}|${it.ip}" }.toSet()
                     }
-                    FilterPill("Pools", selectedIps.isNotEmpty(), palette, palette.blue) {
+                    FilterPill(tr("Pools"), selectedIps.isNotEmpty(), palette, palette.blue) {
                         if (selectedIps.isNotEmpty()) showBulkPoolsModal = true
                     }
-                    FilterPill("Reiniciar", selectedIps.isNotEmpty(), palette, palette.amber) {
-                        if (selectedIps.isNotEmpty()) pendingBulkConfirm = "restart" to "Reiniciar Seleccionados"
+                    FilterPill(tr("Reiniciar"), selectedIps.isNotEmpty(), palette, palette.amber) {
+                        if (selectedIps.isNotEmpty()) pendingBulkConfirm = "restart" to mTr("Reiniciar Seleccionados")
                     }
-                    FilterPill("Reposo", selectedIps.isNotEmpty(), palette, palette.amber) {
-                        if (selectedIps.isNotEmpty()) pendingBulkConfirm = "sleep" to "Poner en Reposo"
+                    FilterPill(tr("Reposo"), selectedIps.isNotEmpty(), palette, palette.amber) {
+                        if (selectedIps.isNotEmpty()) pendingBulkConfirm = "sleep" to mTr("Poner en Reposo")
                     }
-                    FilterPill("Normal", selectedIps.isNotEmpty(), palette, palette.green) {
-                        if (selectedIps.isNotEmpty()) pendingBulkConfirm = "normal" to "Reanudar Minado"
+                    FilterPill(tr("Reanudar"), selectedIps.isNotEmpty(), palette, palette.green) {
+                        if (selectedIps.isNotEmpty()) pendingBulkConfirm = "normal" to mTr("Reanudar Minado")
                     }
                     FilterPill("LED", selectedIps.isNotEmpty(), palette, palette.cyan) {
                         if (selectedIps.isNotEmpty()) execBulk("blink_on")
                     }
-                    FilterPill("Quitar", selectedIps.isNotEmpty(), palette, palette.red) {
-                        if (selectedIps.isNotEmpty()) pendingBulkConfirm = "eliminar" to "Quitar del Panel"
+                    FilterPill(tr("Quitar"), selectedIps.isNotEmpty(), palette, palette.red) {
+                        if (selectedIps.isNotEmpty()) pendingBulkConfirm = "eliminar" to mTr("Quitar del Panel")
                     }
                 }
             }
@@ -1724,7 +1816,7 @@ private fun MinerosNativeScreen(
         ) {
             if (filtered.isEmpty()) {
                 Box(modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()), contentAlignment = Alignment.Center) {
-                    Text("No hay mineros que coincidan", color = palette.textMuted, fontSize = 13.5.sp)
+                    Text(tr("No hay mineros que coincidan"), color = palette.textMuted, fontSize = 13.5.sp)
                 }
             } else {
                 LazyColumn(
@@ -1792,7 +1884,7 @@ private fun MinerosNativeScreen(
                                     }
                                     Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
                                         Text(
-                                            text = "${fg.onlineCount}/${fg.miners.size} On",
+                                            text = MgI18n.trOnCountBadge(fg.onlineCount, fg.miners.size, LocalAppLang.current),
                                             color = dotCol,
                                             fontSize = 10.sp,
                                             fontWeight = FontWeight.Bold,
@@ -1867,11 +1959,7 @@ private fun MinerProRowCard(
         m.esSleep -> palette.amber
         else -> palette.green
     }
-    val statusLbl = when {
-        !m.online -> "Offline"
-        m.esSleep -> "Reposo"
-        else -> "Online"
-    }
+    val statusLbl = MgI18n.trMinerStateBadge(m.online, m.esSleep, LocalAppLang.current)
     val singleLineHeader = remember(m.nombre, m.modelo, palette) {
         buildAnnotatedString {
             withStyle(SpanStyle(color = palette.textMain, fontWeight = FontWeight.Bold)) {
@@ -1933,7 +2021,7 @@ private fun MinerProRowCard(
             verticalAlignment = Alignment.CenterVertically
         ) {
             Column(modifier = Modifier.weight(1.12f)) {
-                AutoSizeSingleLineText("HASHRATE", color = palette.textMuted, maxFontSize = if (compact) 8.sp else 9.sp, minFontSize = 6.5.sp, fontWeight = FontWeight.Bold)
+                AutoSizeSingleLineText(tr("HASHRATE"), color = palette.textMuted, maxFontSize = if (compact) 8.sp else 9.sp, minFontSize = 6.5.sp, fontWeight = FontWeight.Bold)
                 AutoSizeSingleLineText(
                     text = if (m.online) "${String.format(Locale.US, "%.1f", m.hashrate)} ${m.unidad}" else "0 ${m.unidad}",
                     color = if (m.online) palette.blue else palette.textMuted,
@@ -1945,7 +2033,7 @@ private fun MinerProRowCard(
             }
             Column(modifier = Modifier.weight(1.03f), horizontalAlignment = Alignment.CenterHorizontally) {
                 AdaptiveCandidateText(
-                    candidates = listOf("TEMPERATURA", "TEMP.", "TEMP"),
+                    candidates = listOf(tr("TEMPERATURA"), tr("TEMP."), tr("TEMP")),
                     color = palette.textMuted,
                     maxFontSize = if (compact) 8.sp else 9.sp,
                     minFontSize = 6.4.sp,
@@ -1965,7 +2053,7 @@ private fun MinerProRowCard(
                 )
             }
             Column(modifier = Modifier.weight(0.92f), horizontalAlignment = Alignment.CenterHorizontally) {
-                AutoSizeSingleLineText("CONSUMO", color = palette.textMuted, maxFontSize = if (compact) 8.sp else 9.sp, minFontSize = 6.5.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
+                AutoSizeSingleLineText(tr("CONSUMO"), color = palette.textMuted, maxFontSize = if (compact) 8.sp else 9.sp, minFontSize = 6.5.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
                 AutoSizeSingleLineText(
                     text = if (m.online && m.consumoKw > 0) "${m.consumoKw} kW" else "-",
                     color = palette.cyan,
@@ -1978,7 +2066,7 @@ private fun MinerProRowCard(
                 )
             }
             Column(modifier = Modifier.weight(0.93f), horizontalAlignment = Alignment.End) {
-                AutoSizeSingleLineText("GANANCIA", color = palette.textMuted, maxFontSize = if (compact) 8.sp else 9.sp, minFontSize = 6.5.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.End, modifier = Modifier.fillMaxWidth())
+                AutoSizeSingleLineText(tr("GANANCIA"), color = palette.textMuted, maxFontSize = if (compact) 8.sp else 9.sp, minFontSize = 6.5.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.End, modifier = Modifier.fillMaxWidth())
                 AutoSizeSingleLineText(
                     text = if (m.online && m.gananciaDiaUsd > 0) "$${String.format(Locale.US, "%.2f", m.gananciaDiaUsd)}/d" else "$0.00",
                     color = if (m.online && m.gananciaDiaUsd > 0) palette.green else palette.textMuted,
@@ -2001,6 +2089,7 @@ private fun CuentaTabScreen(
     palette: MgPalette,
     isLightTheme: Boolean,
     themeMode: String,
+    langMode: String,
     apiKey: String,
     usuario: UsuarioInfo,
     minerosTotal: Int,
@@ -2009,6 +2098,7 @@ private fun CuentaTabScreen(
     agentSnapshot: AgentLocalSnapshot,
     supportModeUser: String? = null,
     onSetThemeMode: (String) -> Unit,
+    onSetLangMode: (String) -> Unit,
     onSaved: () -> Unit,
     onCredentialsUpdated: (String?, String?) -> Unit,
     onOpenMiner: (MineroItem) -> Unit,
@@ -2053,20 +2143,20 @@ private fun CuentaTabScreen(
             onDismissRequest = { if (!deletingAccount) showDeleteAccountModal = false },
             containerColor = palette.card,
             title = {
-                Text("Eliminar cuenta y datos", color = palette.red, fontWeight = FontWeight.ExtraBold)
+                Text(tr("Eliminar cuenta y datos"), color = palette.red, fontWeight = FontWeight.ExtraBold)
             },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Text(
-                        text = "Esta acción es irreversible. Eliminará tu usuario, clave API, granjas, mineros ASIC vinculados e historial de telemetría de nuestros servidores.",
+                        text = tr("Esta acción es irreversible. Eliminará tu usuario, clave API, granjas, mineros ASIC vinculados e historial de telemetría de nuestros servidores."),
                         color = palette.textSec,
                         fontSize = 12.5.sp
                     )
                     ProInputField(
                         value = deletePassTxt,
                         onValueChange = { deletePassTxt = it },
-                        placeholder = "Tu contraseña actual",
-                        label = "Confirma con tu contraseña",
+                        placeholder = tr("Tu contraseña actual"),
+                        label = tr("Confirma con tu contraseña"),
                         isPassword = true,
                         palette = palette
                     )
@@ -2076,7 +2166,7 @@ private fun CuentaTabScreen(
                 Button(
                     onClick = {
                         if (deletingAccount || deletePassTxt.isBlank()) {
-                            if (deletePassTxt.isBlank()) onShowToast("Ingresa tu contraseña actual")
+                            if (deletePassTxt.isBlank()) onShowToast(mTr("Ingresa tu contraseña actual"))
                             return@Button
                         }
                         scope.launch {
@@ -2085,22 +2175,22 @@ private fun CuentaTabScreen(
                             deletingAccount = false
                             if (res.ok) {
                                 showDeleteAccountModal = false
-                                onShowToast(res.data ?: "Cuenta eliminada permanentemente")
+                                onShowToast(mTr(res.data ?: "Cuenta eliminada permanentemente"))
                                 onLogout()
                             } else {
-                                onShowToast(res.errorMsg ?: "No se pudo eliminar la cuenta")
+                                onShowToast(mTr(res.errorMsg ?: "No se pudo eliminar la cuenta"))
                             }
                         }
                     },
                     enabled = !deletingAccount,
                     colors = ButtonDefaults.buttonColors(containerColor = palette.red)
                 ) {
-                    Text(if (deletingAccount) "Eliminando..." else "Eliminar definitivo", color = Color.White, fontWeight = FontWeight.Bold)
+                    Text(if (deletingAccount) tr("Eliminando...") else tr("Eliminar definitivo"), color = Color.White, fontWeight = FontWeight.Bold)
                 }
             },
             dismissButton = {
                 TextButton(onClick = { if (!deletingAccount) showDeleteAccountModal = false }) {
-                    Text("Cancelar", color = palette.textSec)
+                    Text(tr("Cancelar"), color = palette.textSec)
                 }
             }
         )
@@ -2133,7 +2223,7 @@ private fun CuentaTabScreen(
             onOpenMinerByIp = { ipTarget ->
                 val hit = minerosList.firstOrNull { it.ip == ipTarget }
                 if (hit != null) onOpenMiner(hit)
-                else onShowToast("ASIC $ipTarget no encontrado en caché actual")
+                else onShowToast(mTrf("ASIC %1\$s no encontrado en caché actual", ipTarget))
             },
             onEnterSupportMode = onEnterSupportMode,
             onShowToast = onShowToast
@@ -2153,25 +2243,27 @@ private fun CuentaTabScreen(
     ) {
         if (supportModeUser != null) {
             SectionCard(palette = palette, borderColor = palette.amber.copy(alpha = 0.65f)) {
-                Text("MODO SOPORTE ACTIVO", color = palette.amber, fontSize = 10.5.sp, fontWeight = FontWeight.ExtraBold, fontFamily = FontFamily.Monospace)
-                Text("Estás operando el panel de @$supportModeUser sin alterar tu agente local de @Admin.", color = palette.textSec, fontSize = 12.sp)
+                Text(tr("MODO SOPORTE ACTIVO"), color = palette.amber, fontSize = 10.5.sp, fontWeight = FontWeight.ExtraBold, fontFamily = FontFamily.Monospace)
+                Text(trf("Estás operando el panel de @%1\$s sin alterar tu agente local de @Admin.", supportModeUser), color = palette.textSec, fontSize = 12.sp)
                 Button(
                     onClick = onExitSupportMode,
                     modifier = Modifier.fillMaxWidth().height(40.dp),
                     shape = RoundedCornerShape(9.dp),
                     colors = ButtonDefaults.buttonColors(containerColor = palette.red)
                 ) {
-                    Text("Salir de Modo Soporte", color = Color.White, fontWeight = FontWeight.Bold)
+                    Text(tr("Salir de Modo Soporte"), color = Color.White, fontWeight = FontWeight.Bold)
                 }
             }
         }
 
         // 1. Perfil y Estado del Plan
-        val planTitulo = usuario.planDetalle.ifEmpty { usuario.plan }
+        val activeLang = LocalAppLang.current
+        val planTitulo = MgI18n.trPlanName(usuario.planDetalle.ifEmpty { usuario.plan }, activeLang)
+        val capLimitStr = if (usuario.limiteEfectivo <= 0) tr("Ilimitados") else usuario.limiteEfectivo.toString()
         PageHeaderBanner(
             icon = MgIconType.USER,
-            title = "@${usuario.username.ifEmpty { "Cuenta" }}",
-            subtitle = "Plan $planTitulo · $minerosTotal/${if (usuario.limiteEfectivo <= 0) "Ilimitados" else usuario.limiteEfectivo} equipos",
+            title = "@${usuario.username.ifEmpty { tr("Cuenta") }}",
+            subtitle = trf("Plan %1\$s · %2\$d/%3\$s equipos", planTitulo, minerosTotal, capLimitStr),
             badgeText = planTitulo,
             badgeColor = if (usuario.esPro) palette.green else palette.cyan,
             palette = palette
@@ -2186,7 +2278,7 @@ private fun CuentaTabScreen(
             ) {
                 Column {
                     Text(
-                        text = if (BuildConfig.ES_GOOGLE_PLAY) "CAPACIDAD DE CUENTA" else "MI PLAN Y CAPACIDAD",
+                        text = if (BuildConfig.ES_GOOGLE_PLAY) tr("CAPACIDAD DE CUENTA") else tr("MI PLAN Y CAPACIDAD"),
                         color = palette.cyan,
                         fontSize = 10.sp,
                         fontWeight = FontWeight.Bold,
@@ -2200,7 +2292,7 @@ private fun CuentaTabScreen(
                     )
                     if (!usuario.proHasta.isNullOrEmpty() && (usuario.proDias ?: 0) > 0) {
                         Text(
-                            text = "${usuario.proDias} días activos · Hasta ${usuario.proHasta}",
+                            text = trf("%1\$d días activos · Hasta %2\$s", usuario.proDias ?: 0, usuario.proHasta.orEmpty()),
                             color = palette.green,
                             fontSize = 11.sp,
                             fontWeight = FontWeight.SemiBold
@@ -2216,7 +2308,7 @@ private fun CuentaTabScreen(
                             .border(1.dp, palette.borderSubtle, RoundedCornerShape(9.dp))
                             .padding(horizontal = 10.dp, vertical = 6.dp)
                     ) {
-                        Text("SALDO USDT", color = palette.textMuted, fontSize = 8.5.sp, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Monospace)
+                        Text(tr("SALDO USDT"), color = palette.textMuted, fontSize = 8.5.sp, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Monospace)
                         Text(
                             text = "$${String.format(Locale.US, "%.2f", usuario.saldoUsdt)}",
                             color = palette.green,
@@ -2240,7 +2332,7 @@ private fun CuentaTabScreen(
                     .border(1.dp, palette.borderSubtle, RoundedCornerShape(10.dp))
             ) {
                 Column(modifier = Modifier.weight(1f).padding(10.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text("GRANJAS", color = palette.textMuted, fontSize = 9.sp, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Monospace)
+                    Text(tr("GRANJAS"), color = palette.textMuted, fontSize = 9.sp, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Monospace)
                     Text(
                         text = "$granjasUsadas / ${if (safeGMax >= 999) "∞" else safeGMax}",
                         color = palette.cyan,
@@ -2251,7 +2343,7 @@ private fun CuentaTabScreen(
                 }
                 Box(modifier = Modifier.width(1.dp).fillMaxHeight().background(palette.borderSubtle))
                 Column(modifier = Modifier.weight(1f).padding(10.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text("MINEROS ASIC", color = palette.textMuted, fontSize = 9.sp, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Monospace)
+                    Text(tr("MINEROS ASIC"), color = palette.textMuted, fontSize = 9.sp, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Monospace)
                     Text(
                         text = "$minerosTotal / $safeMMax",
                         color = palette.blue,
@@ -2263,25 +2355,25 @@ private fun CuentaTabScreen(
             }
 
             ProMetallicButton(
-                text = if (BuildConfig.ES_GOOGLE_PLAY) "★ Ver Niveles y Capacidad" else "★ Planes, Cupón y USDT",
+                text = if (BuildConfig.ES_GOOGLE_PLAY) tr("★ Ver Niveles y Capacidad") else tr("★ Planes, Cupón y USDT"),
                 onClick = { showPlanesModal = true },
                 palette = palette
             )
         }
 
-        // 1C. Apariencia (Automático / Oscuro / Claro, sin API cruda)
+        // 1C. Apariencia e Idioma (Automático / Oscuro / Claro + Idioma)
         SectionCard(palette = palette) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Text("APARIENCIA", color = palette.textMuted, fontSize = 10.5.sp, fontWeight = FontWeight.Bold)
+                Text(tr("APARIENCIA E IDIOMA"), color = palette.textMuted, fontSize = 10.5.sp, fontWeight = FontWeight.Bold)
                 Text(
                     text = when (themeMode) {
-                        "auto" -> if (isLightTheme) "Sistema (Claro)" else "Sistema (Oscuro)"
-                        "light" -> "Modo Claro"
-                        else -> "Obsidiana Oscuro"
+                        "auto" -> if (isLightTheme) tr("Sistema (Claro)") else tr("Sistema (Oscuro)")
+                        "light" -> tr("Modo Claro")
+                        else -> tr("Obsidiana Oscuro")
                     },
                     color = palette.cyan,
                     fontSize = 10.5.sp,
@@ -2298,9 +2390,9 @@ private fun CuentaTabScreen(
                     .border(1.dp, palette.borderSubtle, RoundedCornerShape(10.dp))
             ) {
                 listOf(
-                    Triple("auto", "Automático", MgIconType.SETTINGS),
-                    Triple("dark", "Oscuro", MgIconType.MOON),
-                    Triple("light", "Claro", MgIconType.SUN)
+                    Triple("auto", tr("Automático"), MgIconType.SETTINGS),
+                    Triple("dark", tr("Oscuro"), MgIconType.MOON),
+                    Triple("light", tr("Claro"), MgIconType.SUN)
                 ).forEachIndexed { idx, (id, lbl, ico) ->
                     val active = themeMode == id
                     if (idx > 0) {
@@ -2328,6 +2420,14 @@ private fun CuentaTabScreen(
                     }
                 }
             }
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(tr("Idioma de la App"), color = palette.textSec, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                LanguagePickerDropdownChip(palette = palette, langMode = langMode, onSelectLangMode = onSetLangMode)
+            }
         }
 
         // 2. Agente Local 24/7 & Puente LAN + GPS + Diagnóstico (100% nativo Compose)
@@ -2346,10 +2446,10 @@ private fun CuentaTabScreen(
                         tint = if (agentSnapshot.running) palette.green else palette.amber,
                         size = 16.dp
                     )
-                    Text("AGENTE LOCAL 24/7 (LAN)", color = palette.textMain, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                    Text(tr("AGENTE LOCAL 24/7 (LAN)"), color = palette.textMain, fontSize = 12.sp, fontWeight = FontWeight.Bold)
                 }
                 StatusPillBadge(
-                    text = if (agentSnapshot.running) "Activo" else "Pausa",
+                    text = if (agentSnapshot.running) tr("Activo") else tr("Pausa"),
                     color = if (agentSnapshot.running) palette.green else palette.amber,
                     showDot = true
                 )
@@ -2365,20 +2465,20 @@ private fun CuentaTabScreen(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Text("Subred LAN (Toca para Wi-Fi)", color = palette.textMuted, fontSize = 11.5.sp)
+                Text(tr("Subred LAN (Toca para Wi-Fi)"), color = palette.textMuted, fontSize = 11.5.sp)
                 Text("${agentSnapshot.subnet}.x", color = palette.cyan, fontSize = 12.sp, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Monospace)
             }
-            InfoPairRow("Última sincronización", agentSnapshot.lastSync, palette)
+            InfoPairRow(tr("Última sincronización"), agentSnapshot.lastSync, palette)
             InfoPairRow(
-                "Túnel en vivo",
-                if (agentSnapshot.tunnel) "Conectado" else "En espera",
+                tr("Túnel en vivo"),
+                if (agentSnapshot.tunnel) tr("Conectado") else tr("En espera"),
                 palette,
                 valueColor = if (agentSnapshot.tunnel) palette.green else palette.amber
             )
 
             ProSwitchRow(
-                title = "Clima GPS de Granja",
-                subtitle = "Registra temperatura exterior exacta en los gráficos",
+                title = tr("Clima GPS de Granja"),
+                subtitle = tr("Registra temperatura exterior exacta en los gráficos"),
                 checked = agentSnapshot.gpsEnabled,
                 palette = palette
             ) { onToggleGps(it) }
@@ -2402,9 +2502,9 @@ private fun CuentaTabScreen(
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Text("Blindaje Batería 24/7", color = palette.textMain, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                    Text(tr("Blindaje Batería 24/7"), color = palette.textMain, fontSize = 12.sp, fontWeight = FontWeight.Bold)
                     StatusPillBadge(
-                        text = if (agentSnapshot.blindado) "Completo" else "Pendiente",
+                        text = if (agentSnapshot.blindado) tr("Completo") else tr("Pendiente"),
                         color = if (agentSnapshot.blindado) palette.green else palette.amber,
                         showDot = false
                     )
@@ -2416,7 +2516,7 @@ private fun CuentaTabScreen(
                         shape = RoundedCornerShape(8.dp),
                         contentPadding = PaddingValues(horizontal = 10.dp)
                     ) {
-                        Text("Permitir ejecución sin restricciones de batería", color = palette.amber, fontSize = 11.5.sp, fontWeight = FontWeight.Bold)
+                        Text(tr("Permitir ejecución sin restricciones de batería"), color = palette.amber, fontSize = 11.5.sp, fontWeight = FontWeight.Bold)
                     }
                 }
                 if (!agentSnapshot.notifOk) {
@@ -2426,7 +2526,7 @@ private fun CuentaTabScreen(
                         shape = RoundedCornerShape(8.dp),
                         contentPadding = PaddingValues(horizontal = 10.dp)
                     ) {
-                        Text("Activar notificaciones de servicio 24/7", color = palette.amber, fontSize = 11.5.sp, fontWeight = FontWeight.Bold)
+                        Text(tr("Activar notificaciones de servicio 24/7"), color = palette.amber, fontSize = 11.5.sp, fontWeight = FontWeight.Bold)
                     }
                 }
                 if (agentSnapshot.oemTitle.isNotEmpty() && !agentSnapshot.oemAck) {
@@ -2439,7 +2539,7 @@ private fun CuentaTabScreen(
                             shape = RoundedCornerShape(8.dp),
                             contentPadding = PaddingValues(horizontal = 6.dp)
                         ) {
-                            AutoSizeSingleLineText("Ajustes marca", color = palette.cyan, maxFontSize = 11.sp, minFontSize = 8.5.sp, fontWeight = FontWeight.Bold)
+                            AutoSizeSingleLineText(tr("Ajustes marca"), color = palette.cyan, maxFontSize = 11.sp, minFontSize = 8.5.sp, fontWeight = FontWeight.Bold)
                         }
                         OutlinedButton(
                             onClick = onToggleOemAck,
@@ -2447,7 +2547,7 @@ private fun CuentaTabScreen(
                             shape = RoundedCornerShape(8.dp),
                             contentPadding = PaddingValues(horizontal = 6.dp)
                         ) {
-                            AutoSizeSingleLineText("✓ Listo", color = palette.green, maxFontSize = 11.sp, minFontSize = 8.5.sp, fontWeight = FontWeight.Bold)
+                            AutoSizeSingleLineText(tr("✓ Listo"), color = palette.green, maxFontSize = 11.sp, minFontSize = 8.5.sp, fontWeight = FontWeight.Bold)
                         }
                     }
                 }
@@ -2468,7 +2568,7 @@ private fun CuentaTabScreen(
                 )
                 Spacer(modifier = Modifier.width(8.dp))
                 AutoSizeSingleLineText(
-                    text = if (agentSnapshot.running) "Detener Agente Local" else "Iniciar Agente 24/7",
+                    text = if (agentSnapshot.running) tr("Detener Agente Local") else tr("Iniciar Agente 24/7"),
                     color = Color.White,
                     maxFontSize = 12.5.sp,
                     minFontSize = 9.5.sp,
@@ -2483,7 +2583,7 @@ private fun CuentaTabScreen(
                     shape = RoundedCornerShape(9.dp),
                     contentPadding = PaddingValues(horizontal = 8.dp)
                 ) {
-                    AutoSizeSingleLineText("Probar Conexión", color = palette.cyan, maxFontSize = 11.5.sp, minFontSize = 8.5.sp, fontWeight = FontWeight.Bold)
+                    AutoSizeSingleLineText(tr("Probar Conexión"), color = palette.cyan, maxFontSize = 11.5.sp, minFontSize = 8.5.sp, fontWeight = FontWeight.Bold)
                 }
                 OutlinedButton(
                     onClick = onOpenAgentLog,
@@ -2491,7 +2591,7 @@ private fun CuentaTabScreen(
                     shape = RoundedCornerShape(9.dp),
                     contentPadding = PaddingValues(horizontal = 8.dp)
                 ) {
-                    AutoSizeSingleLineText("Ver Log Técnico", color = palette.textSec, maxFontSize = 11.5.sp, minFontSize = 8.5.sp, fontWeight = FontWeight.SemiBold)
+                    AutoSizeSingleLineText(tr("Ver Registro Técnico"), color = palette.textSec, maxFontSize = 11.5.sp, minFontSize = 8.5.sp, fontWeight = FontWeight.SemiBold)
                 }
             }
         }
@@ -2499,14 +2599,14 @@ private fun CuentaTabScreen(
         // 3. Parámetros de Rentabilidad y Credenciales ASIC (solo Propietario)
         if (!esTecnico) {
             SectionCard(palette = palette) {
-                Text("RENTABILIDAD & ACCESO ASIC", color = palette.textMuted, fontSize = 10.5.sp, fontWeight = FontWeight.Bold)
+                Text(tr("RENTABILIDAD & ACCESO ASIC"), color = palette.textMuted, fontSize = 10.5.sp, fontWeight = FontWeight.Bold)
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     ProInputField(
                         modifier = Modifier.weight(1f),
                         value = tarifaTxt,
                         onValueChange = { tarifaTxt = it },
                         placeholder = "0.06",
-                        label = "Tarifa USD/kWh",
+                        label = tr("Tarifa USD/kWh"),
                         keyboardType = KeyboardType.Decimal,
                         palette = palette
                     )
@@ -2515,7 +2615,7 @@ private fun CuentaTabScreen(
                         value = poolTxt,
                         onValueChange = { poolTxt = it },
                         placeholder = "1.0",
-                        label = "Pool Fee %",
+                        label = tr("Comisión Pool %"),
                         keyboardType = KeyboardType.Decimal,
                         palette = palette
                     )
@@ -2526,15 +2626,15 @@ private fun CuentaTabScreen(
                         value = minerUserTxt,
                         onValueChange = { minerUserTxt = it },
                         placeholder = "root",
-                        label = "Usuario ASIC",
+                        label = tr("Usuario ASIC"),
                         palette = palette
                     )
                     ProInputField(
                         modifier = Modifier.weight(1f),
                         value = minerPassTxt,
                         onValueChange = { minerPassTxt = it },
-                        placeholder = "(sin cambio)",
-                        label = "Clave ASIC",
+                        placeholder = tr("(sin cambio)"),
+                        label = tr("Clave ASIC"),
                         isPassword = true,
                         palette = palette
                     )
@@ -2552,7 +2652,7 @@ private fun CuentaTabScreen(
                                 minerPass = minerPassTxt.trim()
                             )
                             savingParams = false
-                            onShowToast(if (res.ok) (res.data ?: "Parámetros guardados") else (res.errorMsg ?: "Error"))
+                            onShowToast(if (res.ok) mTr(res.data ?: "Parámetros guardados") else mTr(res.errorMsg ?: "Error"))
                             if (res.ok) onSaved()
                         }
                     },
@@ -2563,7 +2663,7 @@ private fun CuentaTabScreen(
                 ) {
                     MgVectorIcon(icon = MgIconType.SAVE, tint = Color.White, size = 14.dp)
                     Spacer(modifier = Modifier.width(6.dp))
-                    Text(if (savingParams) "Guardando..." else "Guardar Parámetros", color = Color.White, fontSize = 12.5.sp, fontWeight = FontWeight.Bold)
+                    Text(if (savingParams) tr("Guardando...") else tr("Guardar Parámetros"), color = Color.White, fontSize = 12.5.sp, fontWeight = FontWeight.Bold)
                 }
             }
         }
@@ -2571,7 +2671,7 @@ private fun CuentaTabScreen(
         // 4. Módulos y Seguridad de Granja (100% nativo dentro de la app, sin salir al navegador)
         if (!esTecnico) {
             SectionCard(palette = palette) {
-                Text("HERRAMIENTAS Y SEGURIDAD", color = palette.textMuted, fontSize = 10.5.sp, fontWeight = FontWeight.Bold)
+                Text(tr("HERRAMIENTAS Y SEGURIDAD"), color = palette.textMuted, fontSize = 10.5.sp, fontWeight = FontWeight.Bold)
                 data class AccountModuleItem(val moduleType: CuentaModuleType, val tint: Color)
                 val itemsNative = buildList {
                     add(AccountModuleItem(CuentaModuleType.RACKS, palette.cyan))
@@ -2606,8 +2706,8 @@ private fun CuentaTabScreen(
                             MgVectorIcon(icon = mod.moduleType.icon, tint = mod.tint, size = 15.dp)
                         }
                         Column(modifier = Modifier.weight(1f)) {
-                            Text(mod.moduleType.title, color = palette.textMain, fontSize = 12.5.sp, fontWeight = FontWeight.Bold)
-                            Text(mod.moduleType.subtitle, color = palette.textMuted, fontSize = 10.5.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            Text(tr(mod.moduleType.title), color = palette.textMain, fontSize = 12.5.sp, fontWeight = FontWeight.Bold)
+                            Text(tr(mod.moduleType.subtitle), color = palette.textMuted, fontSize = 10.5.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         }
                         MgVectorIcon(icon = MgIconType.CHEVRON_RIGHT, tint = palette.cyan, size = 15.dp)
                     }
@@ -2627,7 +2727,7 @@ private fun CuentaTabScreen(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Text("Buscar actualización (v${BuildConfig.VERSION_NAME})", color = palette.cyan, fontSize = 12.5.sp, fontWeight = FontWeight.Bold)
+                Text(trf("Buscar actualización (v%1\$s)", BuildConfig.VERSION_NAME), color = palette.cyan, fontSize = 12.5.sp, fontWeight = FontWeight.Bold)
                 MgVectorIcon(icon = MgIconType.REFRESH, tint = palette.cyan, size = 15.dp)
             }
             Row(
@@ -2640,7 +2740,7 @@ private fun CuentaTabScreen(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Text("Política de Privacidad", color = palette.textMain, fontSize = 12.5.sp, fontWeight = FontWeight.Medium)
+                Text(tr("Política de Privacidad"), color = palette.textMain, fontSize = 12.5.sp, fontWeight = FontWeight.Medium)
                 MgVectorIcon(icon = MgIconType.CHEVRON_RIGHT, tint = palette.cyan, size = 15.dp)
             }
             Row(
@@ -2653,7 +2753,7 @@ private fun CuentaTabScreen(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Text("Términos de Uso", color = palette.textMain, fontSize = 12.5.sp, fontWeight = FontWeight.Medium)
+                Text(tr("Términos de Uso"), color = palette.textMain, fontSize = 12.5.sp, fontWeight = FontWeight.Medium)
                 MgVectorIcon(icon = MgIconType.CHEVRON_RIGHT, tint = palette.cyan, size = 15.dp)
             }
         }
@@ -2663,7 +2763,7 @@ private fun CuentaTabScreen(
             modifier = Modifier.fillMaxWidth().height(44.dp),
             shape = RoundedCornerShape(10.dp)
         ) {
-            Text("Cerrar sesión", color = palette.red, fontWeight = FontWeight.Bold)
+            Text(tr("Cerrar sesión"), color = palette.red, fontWeight = FontWeight.Bold)
         }
 
         if (!usuario.username.equals("Admin", ignoreCase = true)) {
@@ -2674,7 +2774,7 @@ private fun CuentaTabScreen(
                 },
                 modifier = Modifier.fillMaxWidth()
             ) {
-                Text("Eliminar mi cuenta y datos permanentemente", color = palette.textMuted, fontSize = 11.5.sp)
+                Text(tr("Eliminar mi cuenta y datos permanentemente"), color = palette.textMuted, fontSize = 11.5.sp)
             }
         }
     }

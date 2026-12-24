@@ -37,6 +37,7 @@ import androidx.activity.OnBackPressedCallback
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.ViewCompositionStrategy
@@ -97,6 +98,8 @@ class MainActivity : AppCompatActivity() {
     private val nativeApiKeyState = mutableStateOf("")
     private val nativeThemeModeState = mutableStateOf("auto")
     private val nativeLightThemeState = mutableStateOf(false)
+    private val nativeLangModeState = mutableStateOf("auto")
+    private val nativeLangState = mutableStateOf(MgLang.ES)
     private val nativeAgentSnapshotState = mutableStateOf(AgentLocalSnapshot())
     private val nativeTabState = mutableStateOf(AppTab.RESUMEN)
     private val nativeSelectedMinerState = mutableStateOf<MineroItem?>(null)
@@ -193,6 +196,9 @@ class MainActivity : AppCompatActivity() {
 
         val prefs = getSharedPreferences("emg_prefs", Context.MODE_PRIVATE)
         obtenerOCrearAgentId(prefs)
+        MgI18n.syncFromPrefs(this)
+        nativeLangModeState.value = MgI18n.activeMode
+        nativeLangState.value = MgI18n.activeLang
         esTemaClaro = resolverTemaClaro(prefs.getString("emg_theme", "auto") ?: "auto")
 
         val dp = resources.displayMetrics.density
@@ -256,7 +262,7 @@ class MainActivity : AppCompatActivity() {
         }
 
         btnVolverPanel = Button(this).apply {
-            text = "← Panel"
+            text = mTr("← Panel")
             isAllCaps = false
             textSize = 12.8f
             setTypeface(null, Typeface.BOLD)
@@ -278,7 +284,7 @@ class MainActivity : AppCompatActivity() {
             layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
         }
         txtTopTitulo = TextView(this).apply {
-            text = "MinerGris · Agente"
+            text = mTr("MinerGris · Agente")
             textSize = 16.5f
             setTypeface(null, Typeface.BOLD)
             setTextColor(Color.WHITE)
@@ -351,7 +357,7 @@ class MainActivity : AppCompatActivity() {
         }
 
         btnIniciarRapido = Button(this).apply {
-            text = "▶   Activar Monitoreo 24/7"
+            text = mTr("▶   Activar Monitoreo 24/7")
             isAllCaps = false
             textSize = 14.8f
             setTypeface(null, Typeface.BOLD)
@@ -364,7 +370,7 @@ class MainActivity : AppCompatActivity() {
         }
 
         btnDetener = Button(this).apply {
-            text = "⏸   Pausar Agente Temporalmente"
+            text = mTr("⏸   Pausar Agente Temporalmente")
             isAllCaps = false
             textSize = 14f
             setTypeface(null, Typeface.BOLD)
@@ -377,7 +383,7 @@ class MainActivity : AppCompatActivity() {
         }
 
         btnCambiarCuenta = TextView(this).apply {
-            text = "Cambiar cuenta vinculada"
+            text = mTr("Cambiar cuenta vinculada")
             textSize = 12.2f
             setTextColor(Color.parseColor("#60A5FA"))
             gravity = Gravity.CENTER
@@ -414,8 +420,8 @@ class MainActivity : AppCompatActivity() {
                 LinearLayout.LayoutParams.WRAP_CONTENT
             ).apply { bottomMargin = 12.dp() }
         }
-        val (boxSede, vSede) = crearCajaMetrica("ID DEL TELÉFONO")
-        val (boxSubred, vSubred) = crearCajaMetrica("RED LAN (WI-FI / CABLE)")
+        val (boxSede, vSede) = crearCajaMetrica(mTr("ID DEL TELÉFONO"))
+        val (boxSubred, vSubred) = crearCajaMetrica(mTr("RED LAN (WI-FI / CABLE)"))
         boxSubredCard = boxSubred
         valSede = vSede
         valSubred = vSubred
@@ -444,13 +450,13 @@ class MainActivity : AppCompatActivity() {
         }
 
         txtLoginTitulo = TextView(this).apply {
-            text = "Vincular tu cuenta"
+            text = mTr("Vincular tu cuenta")
             textSize = 15f
             setTypeface(null, Typeface.BOLD)
             setTextColor(Color.WHITE)
         }
         txtLoginSub = TextView(this).apply {
-            text = "Usa el mismo usuario y contraseña con los que entras al Panel Web."
+            text = mTr("Usa el mismo usuario y contraseña con los que entras al Panel Web.")
             textSize = 12f
             setTextColor(Color.parseColor("#9499B0"))
             setPadding(0, 3.dp(), 0, 12.dp())
@@ -459,7 +465,7 @@ class MainActivity : AppCompatActivity() {
         cardLoginForm.addView(txtLoginSub)
 
         inpUser = EditText(this).apply {
-            hint = "Usuario o correo"
+            hint = mTr("Usuario o correo")
             setText(prefs.getString("username", ""))
             setTextColor(Color.WHITE)
             setHintTextColor(Color.parseColor("#747991"))
@@ -472,7 +478,7 @@ class MainActivity : AppCompatActivity() {
         }
 
         inpPass = EditText(this).apply {
-            hint = "Contraseña"
+            hint = mTr("Contraseña")
             inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD
             setTextColor(Color.WHITE)
             setHintTextColor(Color.parseColor("#747991"))
@@ -492,7 +498,7 @@ class MainActivity : AppCompatActivity() {
         }
 
         btnConectarLogin = Button(this).apply {
-            text = "Conectar e Iniciar Agente"
+            text = mTr("Conectar e Iniciar Agente")
             isAllCaps = false
             textSize = 14.8f
             setTypeface(null, Typeface.BOLD)
@@ -536,7 +542,7 @@ class MainActivity : AppCompatActivity() {
         }
 
         txtTitulo247 = TextView(this).apply {
-            text = "Blindaje 24/7 (Anti-cortes)"
+            text = mTr("Blindaje 24/7 (Anti-cortes)")
             textSize = 13.8f
             setTypeface(null, Typeface.BOLD)
             setTextColor(Color.WHITE)
@@ -569,7 +575,7 @@ class MainActivity : AppCompatActivity() {
         }
 
         txtDesc247 = TextView(this).apply {
-            text = "1) Batería sin restricciones (Android Doze): evita que el sistema suspenda el agente al apagar la pantalla."
+            text = mTr("1) Batería sin restricciones (Android Doze): evita que el sistema suspenda el agente al apagar la pantalla.")
             textSize = 11.6f
             setTextColor(Color.parseColor("#9499B0"))
             setPadding(0, 8.dp(), 0, 5.dp())
@@ -588,7 +594,7 @@ class MainActivity : AppCompatActivity() {
         }
 
         btnActivarNotif247 = Button(this).apply {
-            text = "Activar notificación permanente"
+            text = mTr("Activar notificación permanente")
             isAllCaps = false
             textSize = 12.2f
             setTypeface(null, Typeface.BOLD)
@@ -693,7 +699,7 @@ class MainActivity : AppCompatActivity() {
         }
 
         txtTituloClima = TextView(this).apply {
-            text = "Clima exacto de tus ASICs"
+            text = mTr("Clima exacto de tus ASICs")
             textSize = 13.8f
             setTypeface(null, Typeface.BOLD)
             setTextColor(Color.WHITE)
@@ -708,7 +714,7 @@ class MainActivity : AppCompatActivity() {
         filaClimaHeader.addView(switchClima)
 
         txtDescClima = TextView(this).apply {
-            text = "Opcional: activa el GPS para medir la temperatura exterior exacta de tu granja y mejorar la protección térmica automática."
+            text = mTr("Opcional: activa el GPS para medir la temperatura exterior exacta de tu granja y mejorar la protección térmica automática.")
             textSize = 11.6f
             setTextColor(Color.parseColor("#9499B0"))
             setPadding(0, 6.dp(), 0, 4.dp())
@@ -727,7 +733,7 @@ class MainActivity : AppCompatActivity() {
 
         // ==================== 8. HERRAMIENTAS DE SOPORTE ====================
         txtHerramientasLabel = TextView(this).apply {
-            text = "HERRAMIENTAS Y DIAGNÓSTICO"
+            text = mTr("HERRAMIENTAS Y DIAGNÓSTICO")
             textSize = 11f
             setTypeface(null, Typeface.BOLD)
             setTextColor(Color.parseColor("#747991"))
@@ -736,7 +742,7 @@ class MainActivity : AppCompatActivity() {
         root.addView(txtHerramientasLabel)
 
         btnDiagnostico = Button(this).apply {
-            text = "Probar conexión con mis mineros"
+            text = mTr("Probar conexión con mis mineros")
             isAllCaps = false
             textSize = 13.5f
             setTypeface(null, Typeface.BOLD)
@@ -762,7 +768,7 @@ class MainActivity : AppCompatActivity() {
         }
 
         btnVerLog = Button(this).apply {
-            text = "Historial técnico y eventos del agente"
+            text = mTr("Historial técnico y eventos del agente")
             isAllCaps = false
             textSize = 13.2f
             setTextColor(Color.parseColor("#CBD5E1"))
@@ -946,14 +952,14 @@ class MainActivity : AppCompatActivity() {
             )
 
             addView(TextView(this@MainActivity).apply {
-                text = "SIN CONEXIÓN"
+                text = mTr("SIN CONEXIÓN")
                 textSize = 13f
                 setTypeface(null, Typeface.BOLD)
                 setTextColor(Color.parseColor("#38BDF8"))
                 gravity = Gravity.CENTER
             })
             txtOfflineTitulo = TextView(this@MainActivity).apply {
-                text = "Sin conexión con el servidor"
+                text = mTr("Sin conexión con el servidor")
                 textSize = 18f
                 setTypeface(null, Typeface.BOLD)
                 setTextColor(Color.WHITE)
@@ -961,14 +967,14 @@ class MainActivity : AppCompatActivity() {
                 setPadding(0, 12.dp(), 0, 6.dp())
             }
             txtOfflineDesc = TextView(this@MainActivity).apply {
-                text = "Revisa tu Wi-Fi o cable de red. Tu agente en segundo plano seguirá reconectando automáticamente."
+                text = mTr("Revisa tu Wi-Fi o cable de red. Tu agente en segundo plano seguirá reconectando automáticamente.")
                 textSize = 13f
                 setTextColor(Color.parseColor("#9499B0"))
                 gravity = Gravity.CENTER
                 setPadding(0, 0, 0, 18.dp())
             }
             btnOfflineReintentar = Button(this@MainActivity).apply {
-                text = "Reintentar"
+                text = mTr("Reintentar")
                 isAllCaps = false
                 textSize = 14.5f
                 setTypeface(null, Typeface.BOLD)
@@ -986,7 +992,7 @@ class MainActivity : AppCompatActivity() {
                 }
             }
             btnOfflineAgente = Button(this@MainActivity).apply {
-                text = "Abrir Agente Local y Diagnóstico"
+                text = mTr("Abrir Agente Local y Diagnóstico")
                 isAllCaps = false
                 textSize = 13.5f
                 setTypeface(null, Typeface.BOLD)
@@ -1012,7 +1018,7 @@ class MainActivity : AppCompatActivity() {
             )
 
             btnCerrarWebOverlay = Button(this@MainActivity).apply {
-                text = "← Volver a la app"
+                text = mTr("← Volver a la app")
                 isAllCaps = false
                 textSize = 12.5f
                 setTypeface(null, Typeface.BOLD)
@@ -1065,66 +1071,70 @@ class MainActivity : AppCompatActivity() {
                 FrameLayout.LayoutParams.MATCH_PARENT
             )
             setContent {
-                MinerGrisAppRoot(
-                    context = this@MainActivity,
-                    username = nativeUserState.value,
-                    apiKey = nativeApiKeyState.value,
-                    isLightTheme = nativeLightThemeState.value,
-                    themeMode = nativeThemeModeState.value,
-                    agentSnapshot = nativeAgentSnapshotState.value,
-                    selectedTab = nativeTabState.value,
-                    selectedMiner = nativeSelectedMinerState.value,
-                    onSelectTab = { nativeTabState.value = it },
-                    onSelectMiner = { nativeSelectedMinerState.value = it },
-                    onToggleTheme = { alternarTemaDesdeNativo() },
-                    onSetThemeMode = { modo -> setTemaDesdeNativo(modo) },
-                    onLoginSuccess = { resObj -> manejarLoginNativoExitoso(resObj) },
-                    onOpenAgenteLocal = { nativeTabState.value = AppTab.CUENTA },
-                    onToggleAgenteService = { activar -> alternarServicioAgenteNativo(activar) },
-                    onToggleGps = { activar -> alternarGpsDesdeNativo(activar) },
-                    onRequestBatteryShield = { pedirIgnorarBateria() },
-                    onOpenNotificationSettings = { OemPowerHelper.abrirAjustesNotificacionesApp(this@MainActivity) },
-                    onOpenOemSettings = { OemPowerHelper.abrirAjustesFabricante(this@MainActivity) },
-                    onToggleOemAck = {
-                        val prefs = getSharedPreferences("emg_prefs", Context.MODE_PRIVATE)
-                        val ya = prefs.getBoolean(OemPowerHelper.KEY_OEM_ACK, false)
-                        prefs.edit().putBoolean(OemPowerHelper.KEY_OEM_ACK, !ya).apply()
-                        refrescarEstadoCompose()
-                    },
-                    onRunDiagnostics = { ejecutarDiagnosticoRapido() },
-                    onOpenAgentLog = { mostrarHistorialLogDialog() },
-                    onOpenWifiSettings = { startActivity(Intent(Settings.ACTION_WIFI_SETTINGS)) },
-                    onOpenWebPage = { ruta -> abrirWebOverlay(ruta) },
-                    onCredentialsUpdated = { newU, newKey ->
-                        val prefs = getSharedPreferences("emg_prefs", Context.MODE_PRIVATE)
-                        val ed = prefs.edit()
-                        if (!newU.isNullOrBlank()) ed.putString("username", newU)
-                        if (!newKey.isNullOrBlank()) ed.putString("api_key", newKey)
-                        ed.apply()
-                        if (!newKey.isNullOrBlank() && AgentKeepAlive.debeEstarActivo(this@MainActivity)) {
-                            try {
-                                val refreshIntent = Intent(this@MainActivity, AgentService::class.java).apply {
-                                    action = AgentService.ACTION_REFRESH_CONFIG
-                                }
-                                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                                    ContextCompat.startForegroundService(this@MainActivity, refreshIntent)
-                                } else {
-                                    startService(refreshIntent)
-                                }
-                            } catch (_: Exception) {}
-                        }
-                        refrescarEstadoCompose()
-                    },
-                    onCheckUpdate = {
-                        UpdateManager.verificarDesdeCompose(this@MainActivity, scope) { msg ->
+                CompositionLocalProvider(LocalAppLang provides nativeLangState.value) {
+                    MinerGrisAppRoot(
+                        context = this@MainActivity,
+                        username = nativeUserState.value,
+                        apiKey = nativeApiKeyState.value,
+                        isLightTheme = nativeLightThemeState.value,
+                        themeMode = nativeThemeModeState.value,
+                        langMode = nativeLangModeState.value,
+                        agentSnapshot = nativeAgentSnapshotState.value,
+                        selectedTab = nativeTabState.value,
+                        selectedMiner = nativeSelectedMinerState.value,
+                        onSelectTab = { nativeTabState.value = it },
+                        onSelectMiner = { nativeSelectedMinerState.value = it },
+                        onToggleTheme = { alternarTemaDesdeNativo() },
+                        onSetThemeMode = { modo -> setTemaDesdeNativo(modo) },
+                        onSetLangMode = { langCode -> setIdiomaDesdeNativo(langCode) },
+                        onLoginSuccess = { resObj -> manejarLoginNativoExitoso(resObj) },
+                        onOpenAgenteLocal = { nativeTabState.value = AppTab.CUENTA },
+                        onToggleAgenteService = { activar -> alternarServicioAgenteNativo(activar) },
+                        onToggleGps = { activar -> alternarGpsDesdeNativo(activar) },
+                        onRequestBatteryShield = { pedirIgnorarBateria() },
+                        onOpenNotificationSettings = { OemPowerHelper.abrirAjustesNotificacionesApp(this@MainActivity) },
+                        onOpenOemSettings = { OemPowerHelper.abrirAjustesFabricante(this@MainActivity) },
+                        onToggleOemAck = {
+                            val prefs = getSharedPreferences("emg_prefs", Context.MODE_PRIVATE)
+                            val ya = prefs.getBoolean(OemPowerHelper.KEY_OEM_ACK, false)
+                            prefs.edit().putBoolean(OemPowerHelper.KEY_OEM_ACK, !ya).apply()
+                            refrescarEstadoCompose()
+                        },
+                        onRunDiagnostics = { ejecutarDiagnosticoRapido() },
+                        onOpenAgentLog = { mostrarHistorialLogDialog() },
+                        onOpenWifiSettings = { startActivity(Intent(Settings.ACTION_WIFI_SETTINGS)) },
+                        onOpenWebPage = { ruta -> abrirWebOverlay(ruta) },
+                        onCredentialsUpdated = { newU, newKey ->
+                            val prefs = getSharedPreferences("emg_prefs", Context.MODE_PRIVATE)
+                            val ed = prefs.edit()
+                            if (!newU.isNullOrBlank()) ed.putString("username", newU)
+                            if (!newKey.isNullOrBlank()) ed.putString("api_key", newKey)
+                            ed.apply()
+                            if (!newKey.isNullOrBlank() && AgentKeepAlive.debeEstarActivo(this@MainActivity)) {
+                                try {
+                                    val refreshIntent = Intent(this@MainActivity, AgentService::class.java).apply {
+                                        action = AgentService.ACTION_REFRESH_CONFIG
+                                    }
+                                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                                        ContextCompat.startForegroundService(this@MainActivity, refreshIntent)
+                                    } else {
+                                        startService(refreshIntent)
+                                    }
+                                } catch (_: Exception) {}
+                            }
+                            refrescarEstadoCompose()
+                        },
+                        onCheckUpdate = {
+                            UpdateManager.verificarDesdeCompose(this@MainActivity, scope) { msg ->
+                                runOnUiThread { Toast.makeText(this@MainActivity, msg, Toast.LENGTH_SHORT).show() }
+                            }
+                        },
+                        onLogout = { limpiarSesionYDetenerAgente() },
+                        onShowToast = { msg ->
                             runOnUiThread { Toast.makeText(this@MainActivity, msg, Toast.LENGTH_SHORT).show() }
                         }
-                    },
-                    onLogout = { limpiarSesionYDetenerAgente() },
-                    onShowToast = { msg ->
-                        runOnUiThread { Toast.makeText(this@MainActivity, msg, Toast.LENGTH_SHORT).show() }
-                    }
-                )
+                    )
+                }
             }
         }
 
@@ -1161,7 +1171,7 @@ class MainActivity : AppCompatActivity() {
                 gravity = Gravity.CENTER
             })
             centerCol.addView(TextView(this@MainActivity).apply {
-                text = "ASIC & Farm Monitor"
+                text = mTr("Monitor de ASICs y Granjas")
                 textSize = 12.5f
                 setTextColor(Color.parseColor(if (esTemaClaro) "#64748B" else "#94A3B8"))
                 gravity = Gravity.CENTER
@@ -1300,17 +1310,17 @@ class MainActivity : AppCompatActivity() {
             val u = inpUser.text.toString().trim()
             val p = inpPass.text.toString()
             if (u.isEmpty() || p.isEmpty()) {
-                txtErrorLogin.text = "Escribe tu usuario y contraseña"
+                txtErrorLogin.text = mTr("Escribe tu usuario y contraseña")
                 txtErrorLogin.visibility = View.VISIBLE
                 return@setOnClickListener
             }
             txtErrorLogin.visibility = View.GONE
             btnConectarLogin.isEnabled = false
-            btnConectarLogin.text = "Conectando..."
+            btnConectarLogin.text = mTr("Conectando...")
             scope.launch {
                 val res = withContext(Dispatchers.IO) { hacerLogin(u, p) }
                 btnConectarLogin.isEnabled = true
-                btnConectarLogin.text = "Conectar e Iniciar Agente"
+                btnConectarLogin.text = mTr("Conectar e Iniciar Agente")
                 if (res != null && res.optBoolean("ok", false)) {
                     val subWifi = detectarSubredWifi() ?: res.optString("subnet", "192.168.0")
                     val ed = prefs.edit()
@@ -1455,7 +1465,7 @@ class MainActivity : AppCompatActivity() {
 
     private fun ejecutarDiagnosticoRapido() {
         btnDiagnostico.isEnabled = false
-        btnDiagnostico.text = "Probando red y ASICs..."
+        btnDiagnostico.text = mTr("Probando red y ASICs...")
         val prefs = getSharedPreferences("emg_prefs", Context.MODE_PRIVATE)
         val sub = detectarSubredWifi() ?: (prefs.getString("subnet", "192.168.0") ?: "192.168.0")
         val tunelOk = prefs.getBoolean("tunnel_connected", false)
@@ -1465,7 +1475,11 @@ class MainActivity : AppCompatActivity() {
             val lanInfo = withContext(Dispatchers.IO) { NetworkHelper.obtenerInfoLan(this@MainActivity) }
             val reporte = withContext(Dispatchers.IO) {
                 val sb = StringBuilder()
-                sb.append("• Red Local: ${if (lanInfo.conectada) "OK · ${lanInfo.transporte} (${lanInfo.ipLocal} / $sub.x)" else "ALERTA · Sin Wi-Fi/Ethernet ($sub.x)"}\n")
+                val netTransTxt = MgI18n.trNetStatusText(lanInfo.transporte)
+                sb.append(
+                    if (lanInfo.conectada) mTrf("• Red Local: Conectado · %1\$s (%2\$s / %3\$s.x)\n", netTransTxt, lanInfo.ipLocal, sub)
+                    else mTrf("• Red Local: Alerta · Sin Wi-Fi/Ethernet (%1\$s.x)\n", sub)
+                )
 
                 var conn: HttpURLConnection? = null
                 val nubeOk = try {
@@ -1481,9 +1495,9 @@ class MainActivity : AppCompatActivity() {
                     try { conn?.disconnect() } catch (_: Exception) {}
                 }
 
-                sb.append("• Servidor Web: ${if (nubeOk) "OK · elminerogris.com responde" else "ERROR · Sin conexión a la nube"}\n")
-                sb.append("• Agente 24/7: ${if (running) "OK · Activo" else "Detenido"}\n")
-                sb.append("• Túnel Remoto: ${if (tunelOk) "ACTIVO · Conectado" else "Reconectando..."}\n")
+                sb.append(if (nubeOk) mTr("• Servidor Web: Conectado · elminerogris.com responde\n") else mTr("• Servidor Web: Error · Sin conexión a la nube\n"))
+                sb.append(if (running) mTr("• Agente 24/7: Activo\n") else mTr("• Agente 24/7: Detenido\n"))
+                sb.append(if (tunelOk) mTr("• Túnel Remoto: Activo · Conectado\n") else mTr("• Túnel Remoto: Reconectando...\n"))
 
                 val esAntiguo = NetworkHelper.esHardwareAntiguo(this@MainActivity)
                 val diagSem = Semaphore(if (esAntiguo) 10 else 16)
@@ -1534,7 +1548,7 @@ class MainActivity : AppCompatActivity() {
                     delay(20L)
                 }
 
-                sb.append("• ASICs detectados (4028/Web): ${activosDiag.size}")
+                sb.append(mTrf("• ASICs detectados (4028/Web): %1\$d", activosDiag.size))
                 if (activosDiag.isNotEmpty()) {
                     sb.append("\n  IPs: ${activosDiag.take(10).joinToString(", ")}${if (activosDiag.size > 10) "..." else ""}")
                 }
@@ -1542,13 +1556,13 @@ class MainActivity : AppCompatActivity() {
             }
 
             btnDiagnostico.isEnabled = true
-            btnDiagnostico.text = "Probar conexión con mis mineros"
+            btnDiagnostico.text = mTr("Probar conexión con mis mineros")
 
             AlertDialog.Builder(this@MainActivity)
-                .setTitle("Diagnóstico del Puente Local")
+                .setTitle(mTr("Diagnóstico del Puente Local"))
                 .setMessage(reporte)
-                .setNeutralButton("Ver Log") { _, _ -> mostrarHistorialLogDialog() }
-                .setPositiveButton("Aceptar", null)
+                .setNeutralButton(mTr("Ver Registro")) { _, _ -> mostrarHistorialLogDialog() }
+                .setPositiveButton(mTr("Aceptar"), null)
                 .show()
         }
     }
@@ -1661,13 +1675,16 @@ class MainActivity : AppCompatActivity() {
 
     override fun onConfigurationChanged(newConfig: android.content.res.Configuration) {
         super.onConfigurationChanged(newConfig)
+        MgI18n.syncFromPrefs(this)
+        nativeLangModeState.value = MgI18n.activeMode
+        nativeLangState.value = MgI18n.activeLang
         val prefs = getSharedPreferences("emg_prefs", Context.MODE_PRIVATE)
         val modo = prefs.getString("emg_theme", "auto") ?: "auto"
         if (modo == "auto") {
             esTemaClaro = (newConfig.uiMode and android.content.res.Configuration.UI_MODE_NIGHT_MASK) != android.content.res.Configuration.UI_MODE_NIGHT_YES
             aplicarTemaNativo(forzar = true)
-            refrescarEstadoCompose()
         }
+        refrescarEstadoCompose()
     }
 
     private fun actualizarTodoUI() {
@@ -1725,28 +1742,28 @@ class MainActivity : AppCompatActivity() {
         when {
             running && apiKey.isNotEmpty() -> {
                 cardBanner.background = fondoBanner(if (esTemaClaro) "#ECFDF5" else "#092418", "#10B981")
-                txtBadgeEstado.text = "●  AGENTE ACTIVO 24/7"
+                txtBadgeEstado.text = mTr("●  AGENTE ACTIVO 24/7")
                 txtBadgeEstado.setTextColor(Color.parseColor(greenColor))
-                txtDescEstado.text = "Este teléfono ($user) está enviando los datos de tus mineros a la nube. Puedes minimizar la app o apagar la pantalla."
-                txtTopPill.text = "● ACTIVO"
+                txtDescEstado.text = mTrf("Este teléfono (%1\$s) está enviando los datos de tus mineros a la nube. Puedes minimizar la app o apagar la pantalla.", user)
+                txtTopPill.text = mTr("● ACTIVO")
                 txtTopPill.setTextColor(Color.parseColor(greenColor))
                 txtTopPill.background = fondoPill(if (esTemaClaro) "#D1FAE5" else "#092418", "#10B981")
             }
             apiKey.isNotEmpty() -> {
                 cardBanner.background = fondoBanner(if (esTemaClaro) "#FFFBEB" else "#241B0A", "#F59E0B")
-                txtBadgeEstado.text = "●  AGENTE EN PAUSA"
+                txtBadgeEstado.text = mTr("●  AGENTE EN PAUSA")
                 txtBadgeEstado.setTextColor(Color.parseColor(amberColor))
-                txtDescEstado.text = "Cuenta lista ($user). Activa el monitoreo si este teléfono está conectado a la red de tus mineros."
-                txtTopPill.text = "⏸ PAUSADO"
+                txtDescEstado.text = mTrf("Cuenta lista (%1\$s). Activa el monitoreo si este teléfono está conectado a la red de tus mineros.", user)
+                txtTopPill.text = mTr("⏸ PAUSADO")
                 txtTopPill.setTextColor(Color.parseColor(amberColor))
                 txtTopPill.background = fondoPill(if (esTemaClaro) "#FEF3C7" else "#241B0A", "#F59E0B")
             }
             else -> {
                 cardBanner.background = fondoBanner(if (esTemaClaro) "#EFF6FF" else "#151B2E", "#3B82F6")
-                txtBadgeEstado.text = "●  PASO 1: VINCULA TU CUENTA"
+                txtBadgeEstado.text = mTr("●  PASO 1: VINCULA TU CUENTA")
                 txtBadgeEstado.setTextColor(Color.parseColor(blueColor))
-                txtDescEstado.text = "Inicia sesión abajo (o primero en el Panel Web) para convertir este teléfono en puente local de tus mineros."
-                txtTopPill.text = "SIN VINCULAR"
+                txtDescEstado.text = mTr("Inicia sesión abajo (o primero en el Panel Web) para convertir este teléfono en puente local de tus mineros.")
+                txtTopPill.text = mTr("SIN VINCULAR")
                 txtTopPill.setTextColor(Color.parseColor(blueColor))
                 txtTopPill.background = fondoPill(if (esTemaClaro) "#DBEAFE" else "#151B2E", "#3B82F6")
             }
@@ -1755,22 +1772,22 @@ class MainActivity : AppCompatActivity() {
 
         when {
             !running || apiKey.isEmpty() -> {
-                txtEstadoTunel.text = "○ Acceso remoto: En pausa"
+                txtEstadoTunel.text = mTr("○ Acceso remoto: En pausa")
                 txtEstadoTunel.setTextColor(Color.parseColor(mutedColor))
             }
             tunelOk -> {
-                txtEstadoTunel.text = "● Acceso remoto: Conectado (tiempo real)"
+                txtEstadoTunel.text = mTr("● Acceso remoto: Conectado (tiempo real)")
                 txtEstadoTunel.setTextColor(Color.parseColor(if (esTemaClaro) "#0284C7" else "#38BDF8"))
             }
             else -> {
-                txtEstadoTunel.text = "○ Acceso remoto: Conectando..."
+                txtEstadoTunel.text = mTr("○ Acceso remoto: Conectando...")
                 txtEstadoTunel.setTextColor(Color.parseColor(amberColor))
             }
         }
 
         valAsics.text = "$count"
         valAsics.setTextColor(Color.parseColor(if (count > 0 && running) greenColor else mainColor))
-        valSync.text = if (running) lastSync else "Pausado"
+        valSync.text = if (running) lastSync else mTr("Pausado")
         valSede.text = agentId
         valSubred.text = "${subnetWifi ?: subnetGuardada}.x"
 
@@ -1778,7 +1795,7 @@ class MainActivity : AppCompatActivity() {
         if (tieneSesion) {
             cardLoginForm.visibility = View.GONE
             cardAccionRapida.visibility = View.VISIBLE
-            txtCuentaGuardada.text = "Cuenta vinculada: @$user"
+            txtCuentaGuardada.text = mTrf("Cuenta vinculada: @%1\$s", user)
             if (running) {
                 btnIniciarRapido.visibility = View.GONE
                 btnDetener.visibility = View.VISIBLE
@@ -1794,10 +1811,10 @@ class MainActivity : AppCompatActivity() {
         }
 
         if (lanInfo.conectada && subnetWifi != null) {
-            txtCheckWifi.text = "● ${lanInfo.transporte} OK (tocar para red)"
+            txtCheckWifi.text = mTrf("● %1\$s Conectado (tocar para red)", MgI18n.trNetStatusText(lanInfo.transporte))
             txtCheckWifi.setTextColor(Color.parseColor(greenColor))
         } else {
-            txtCheckWifi.text = "Sin LAN — Toca para Wi-Fi"
+            txtCheckWifi.text = mTr("Sin LAN — Toca para Wi-Fi")
             txtCheckWifi.setTextColor(Color.parseColor(amberColor))
         }
 
@@ -1812,51 +1829,51 @@ class MainActivity : AppCompatActivity() {
         val todoBlindado = batOk && notifOk && oemAck
 
         if (batOk) {
-            txtEstadoModo247.text = "1) Batería sin restricciones (Android): Activo ✓"
+            txtEstadoModo247.text = mTr("1) Batería sin restricciones (Android): Activo ✓")
             txtEstadoModo247.setTextColor(Color.parseColor(greenColor))
         } else {
-            txtEstadoModo247.text = "1) Batería sin restricciones: Desactivado — Toca el interruptor"
+            txtEstadoModo247.text = mTr("1) Batería sin restricciones: Desactivado — Toca el interruptor")
             txtEstadoModo247.setTextColor(Color.parseColor(amberColor))
         }
 
         if (notifOk) {
-            txtEstadoNotif247.text = "2) Notificación permanente: Activa ✓"
+            txtEstadoNotif247.text = mTr("2) Notificación permanente: Activa ✓")
             txtEstadoNotif247.setTextColor(Color.parseColor(greenColor))
             btnActivarNotif247.visibility = View.GONE
         } else {
-            txtEstadoNotif247.text = "2) Notificación permanente bloqueada — Android cerrará la app"
+            txtEstadoNotif247.text = mTr("2) Notificación permanente bloqueada — Android cerrará la app")
             txtEstadoNotif247.setTextColor(Color.parseColor(redColor))
             btnActivarNotif247.visibility = View.VISIBLE
         }
 
         txtOemTitulo.text = if (oemAck) {
-            "3) Reglas ${perfilOem.marcaDisplay}: Configuradas ✓"
+            mTrf("3) Reglas %1\$s: Configuradas ✓", perfilOem.marcaDisplay)
         } else {
-            "3) Reglas ${perfilOem.marcaDisplay} (Importante)"
+            mTrf("3) Reglas %1\$s (Importante)", perfilOem.marcaDisplay)
         }
         txtOemTitulo.setTextColor(Color.parseColor(if (oemAck) greenColor else amberColor))
         txtOemPasos.text = perfilOem.resumenPasos
-        btnAbrirOem.text = "Ajustes ${perfilOem.marcaDisplay.substringBefore(" ")}"
-        btnConfirmarOem.text = if (oemAck) "✓ Configurado" else "✓ Ya lo configuré"
+        btnAbrirOem.text = mTrf("Ajustes %1\$s", perfilOem.marcaDisplay.substringBefore(" "))
+        btnConfirmarOem.text = if (oemAck) mTr("✓ Configurado") else mTr("✓ Ya lo configuré")
 
         val mostrarDetalle247 = blindajeExpandidoManual ?: !todoBlindado
         boxBlindajeDetalle.visibility = if (mostrarDetalle247) View.VISIBLE else View.GONE
 
         if (todoBlindado) {
             cardModo247.background = fondoBanner(if (esTemaClaro) "#FFFFFF" else "#161926", "#10B981")
-            txtTitulo247.text = "Blindaje 24/7: Completo ✓"
-            txtToggle247Hint.text = if (mostrarDetalle247) "Todo protegido · Ocultar reglas ▴" else "Todo protegido · Ver reglas ▾"
+            txtTitulo247.text = mTr("Blindaje 24/7: Completo ✓")
+            txtToggle247Hint.text = if (mostrarDetalle247) mTr("Todo protegido · Ocultar reglas ▴") else mTr("Todo protegido · Ver reglas ▾")
         } else {
             cardModo247.background = fondoBanner(if (esTemaClaro) "#FFFBEB" else "#1C160C", "#F59E0B")
-            txtTitulo247.text = "Blindaje 24/7 (Requiere ajustes)"
-            txtToggle247Hint.text = if (mostrarDetalle247) "Ocultar pasos ▴" else "Toca para completar ▾"
+            txtTitulo247.text = mTr("Blindaje 24/7 (Requiere ajustes)")
+            txtToggle247Hint.text = if (mostrarDetalle247) mTr("Ocultar pasos ▴") else mTr("Toca para completar ▾")
         }
 
         if (gpsActivo) {
-            txtEstadoClima.text = "● Activo — Usando ubicación precisa para el clima exterior"
+            txtEstadoClima.text = mTr("● Activo — Usando ubicación precisa para el clima exterior")
             txtEstadoClima.setTextColor(Color.parseColor(greenColor))
         } else {
-            txtEstadoClima.text = "○ Desactivado — Usando clima aproximado por ciudad"
+            txtEstadoClima.text = mTr("○ Desactivado — Usando clima aproximado por ciudad")
             txtEstadoClima.setTextColor(Color.parseColor(mutedColor))
         }
     }
@@ -1887,6 +1904,9 @@ class MainActivity : AppCompatActivity() {
 
     private fun refrescarEstadoCompose() {
         val prefs = getSharedPreferences("emg_prefs", Context.MODE_PRIVATE)
+        MgI18n.syncFromPrefs(this)
+        nativeLangModeState.value = MgI18n.activeMode
+        nativeLangState.value = MgI18n.activeLang
         val u = prefs.getString("username", "") ?: ""
         val k = prefs.getString("api_key", "") ?: ""
         val modoTema = prefs.getString("emg_theme", "auto") ?: "auto"
@@ -1894,7 +1914,7 @@ class MainActivity : AppCompatActivity() {
         val running = prefs.getBoolean("service_running", false)
         val tunel = prefs.getBoolean("tunnel_connected", false)
         val count = prefs.getInt("miners_count", 0)
-        val lastSync = prefs.getString("last_sync", "Esperando...") ?: "Esperando..."
+        val lastSync = prefs.getString("last_sync", null)?.takeIf { it.isNotBlank() } ?: mTr("Esperando...")
         val sub = prefs.getString("subnet", "192.168.0") ?: "192.168.0"
         val agId = obtenerOCrearAgentId(prefs)
         val batOk = estaBateriaSinRestricciones()
@@ -1959,6 +1979,14 @@ class MainActivity : AppCompatActivity() {
         setTemaDesdeNativo(nuevoModo)
     }
 
+    private fun setIdiomaDesdeNativo(langMode: String) {
+        val resolved = MgI18n.setLanguageMode(this, langMode)
+        nativeLangModeState.value = MgI18n.activeMode
+        nativeLangState.value = resolved
+        refrescarEstadoCompose()
+        if (mostrandoAgente) actualizarTodoUI()
+    }
+
     private fun manejarLoginNativoExitoso(res: JSONObject) {
         val prefs = getSharedPreferences("emg_prefs", Context.MODE_PRIVATE)
         val subWifi = detectarSubredWifi() ?: res.optString("subnet", "192.168.0")
@@ -2002,21 +2030,23 @@ class MainActivity : AppCompatActivity() {
 
     private fun solicitarGpsConDivulgacionProminente(onCancelar: (() -> Unit)? = null) {
         AlertDialog.Builder(this)
-            .setTitle("Uso de ubicación de tu granja (Opcional)")
+            .setTitle(mTr("Uso de ubicación de tu granja (Opcional)"))
             .setMessage(
-                "MinerGris accede a la ubicación del dispositivo (GPS preciso y aproximado) únicamente cuando activas esta opción " +
-                "para registrar el clima exterior de tu granja y ubicar tus sedes en el mapa.\n\n" +
-                "Si el Agente Local 24/7 permanece activo en segundo plano, sincronizará la coordenada de la sede de forma periódica. " +
-                "Puedes desactivarlo o fijar la ciudad manualmente en cualquier momento."
+                mTr(
+                    "MinerGris accede a la ubicación del dispositivo (GPS preciso y aproximado) únicamente cuando activas esta opción " +
+                    "para registrar el clima exterior de tu granja y ubicar tus sedes en el mapa.\n\n" +
+                    "Si el Agente Local 24/7 permanece activo en segundo plano, sincronizará la coordenada de la sede de forma periódica. " +
+                    "Puedes desactivarlo o fijar la ciudad manualmente en cualquier momento."
+                )
             )
-            .setPositiveButton("Continuar") { _, _ ->
+            .setPositiveButton(mTr("Continuar")) { _, _ ->
                 ActivityCompat.requestPermissions(
                     this,
                     arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION),
                     102
                 )
             }
-            .setNegativeButton("Ahora no") { _, _ ->
+            .setNegativeButton(mTr("Ahora no")) { _, _ ->
                 onCancelar?.invoke()
                 refrescarEstadoCompose()
             }
@@ -2297,13 +2327,15 @@ class MainActivity : AppCompatActivity() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
             if (BuildConfig.ES_GOOGLE_PLAY) {
                 AlertDialog.Builder(this)
-                    .setTitle("Mantener monitoreo 24/7 en tu red local")
+                    .setTitle(mTr("Mantener monitoreo 24/7 en tu red local"))
                     .setMessage(
-                        "Para evitar que Android pause la comunicación con tus equipos ASIC al apagar la pantalla, " +
-                        "se abrirá la configuración de batería. Busca MinerGris en la lista de aplicaciones y selecciona \"Sin restricciones\"."
+                        mTr(
+                            "Para evitar que Android pause la comunicación con tus equipos ASIC al apagar la pantalla, " +
+                            "se abrirá la configuración de batería. Busca MinerGris en la lista de aplicaciones y selecciona \"Sin restricciones\"."
+                        )
                     )
-                    .setPositiveButton("Abrir ajustes") { _, _ -> abrirAjustesBateriaSistema() }
-                    .setNegativeButton("Cancelar", null)
+                    .setPositiveButton(mTr("Abrir ajustes")) { _, _ -> abrirAjustesBateriaSistema() }
+                    .setNegativeButton(mTr("Cancelar"), null)
                     .show()
                 return
             }
@@ -2359,18 +2391,18 @@ class MainActivity : AppCompatActivity() {
             addView(tv)
         }
         AlertDialog.Builder(this)
-            .setTitle("📋 Historial técnico (últimos eventos)")
+            .setTitle(mTr("📋 Historial técnico (últimos eventos)"))
             .setView(sv)
-            .setNeutralButton("Limpiar") { _, _ ->
+            .setNeutralButton(mTr("Limpiar")) { _, _ ->
                 AgentLog.limpiar(this)
-                Toast.makeText(this, "Historial limpiado", Toast.LENGTH_SHORT).show()
+                Toast.makeText(this, mTr("Historial limpiado"), Toast.LENGTH_SHORT).show()
             }
-            .setNegativeButton("Copiar") { _, _ ->
+            .setNegativeButton(mTr("Copiar")) { _, _ ->
                 val cm = getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
                 cm?.setPrimaryClip(ClipData.newPlainText("MinerGris Log", logTxt))
-                Toast.makeText(this, "Log copiado al portapapeles", Toast.LENGTH_SHORT).show()
+                Toast.makeText(this, mTr("Registro copiado al portapapeles"), Toast.LENGTH_SHORT).show()
             }
-            .setPositiveButton("Cerrar", null)
+            .setPositiveButton(mTr("Cerrar"), null)
             .show()
     }
 
@@ -2430,7 +2462,7 @@ class MainActivity : AppCompatActivity() {
                 }
             }
             if (resultado.startsWith("OK:")) {
-                Toast.makeText(this@MainActivity, "✅ Guardado en Descargas: ${resultado.removePrefix("OK:")}", Toast.LENGTH_LONG).show()
+                Toast.makeText(this@MainActivity, mTrf("✅ Guardado en Descargas: %1\$s", resultado.removePrefix("OK:")), Toast.LENGTH_LONG).show()
             } else {
                 Toast.makeText(this@MainActivity, "❌ $resultado", Toast.LENGTH_LONG).show()
             }

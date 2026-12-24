@@ -223,7 +223,8 @@ private suspend fun searchCitiesOpenMeteo(query: String): List<GeoSearchResult> 
     var conn: HttpURLConnection? = null
     try {
         val qEnc = URLEncoder.encode(query.trim(), "UTF-8")
-        val urlStr = "https://geocoding-api.open-meteo.com/v1/search?name=$qEnc&count=6&language=es&format=json"
+        val langCode = MgI18n.activeLang.code
+        val urlStr = "https://geocoding-api.open-meteo.com/v1/search?name=$qEnc&count=6&language=$langCode&format=json"
         conn = (URL(urlStr).openConnection() as HttpURLConnection).apply {
             requestMethod = "GET"
             connectTimeout = 5000
@@ -258,7 +259,8 @@ private suspend fun reverseGeocodeCity(lat: Double, lon: Double): Pair<String, S
     try {
         val latF = String.format(Locale.US, "%.5f", lat)
         val lonF = String.format(Locale.US, "%.5f", lon)
-        val urlStr = "https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=$latF&lon=$lonF&accept-language=es"
+        val langCode = MgI18n.activeLang.code
+        val urlStr = "https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=$latF&lon=$lonF&accept-language=$langCode"
         conn = (URL(urlStr).openConnection() as HttpURLConnection).apply {
             requestMethod = "GET"
             connectTimeout = 5000
@@ -572,6 +574,7 @@ fun NativeChartCanvas(
     val curT = weatherState?.currentTemp
     val curS = weatherState?.currentSens
     val cityDisp = localCity.ifEmpty { "Santa Cruz de la Sierra" }
+    val appLang = LocalAppLang.current
     val density = LocalDensity.current
     val screenWdp = LocalConfiguration.current.screenWidthDp
     val hudMinW = when {
@@ -691,13 +694,13 @@ fun NativeChartCanvas(
                         .weight(1f)
                         .clickable {
                             activeChartTip = InfoTipData(
-                                titulo = "Telemetría e Historial",
+                                titulo = mTr("Telemetría e Historial"),
                                 desc = if (isHydro) {
-                                    "Azul: Hashrate ($unidad) | Amarillo: Chips | Naranja/Verde: Agua Salida y Entrada. Pellizca para hacer zoom o desliza el dedo sobre las curvas."
+                                    mTrf("Azul: Hashrate (%1\$s) | Amarillo: Chips | Naranja/Verde: Agua Salida y Entrada. Pellizca para hacer zoom o desliza el dedo sobre las curvas.", unidad)
                                 } else {
-                                    "Azul: Hashrate ($unidad) | Amarillo: Chips | Barras: Errores HW. Pellizca para hacer zoom o toca cualquier punto para inspeccionarlo."
+                                    mTrf("Azul: Hashrate (%1\$s) | Amarillo: Chips | Barras: Errores HW. Pellizca para hacer zoom o toca cualquier punto para inspeccionarlo.", unidad)
                                 },
-                                rango = "Toca cualquier métrica o mantén una píldora para ver su guía rápida"
+                                rango = mTr("Toca cualquier métrica o mantén una píldora para ver su guía rápida")
                             )
                         },
                     verticalAlignment = Alignment.CenterVertically,
@@ -705,7 +708,7 @@ fun NativeChartCanvas(
                 ) {
                     MgVectorIcon(icon = MgIconType.LINE_CHART, tint = climaColor, size = 16.dp)
                     Text(
-                        text = if (cargandoRango) "Telemetría ($rangoSeleccionado...)" else "Telemetría e Historial",
+                        text = if (cargandoRango) trf("Telemetría (%1\$s...)", rangoSeleccionado) else tr("Telemetría e Historial"),
                         color = textMain,
                         fontSize = 13.sp,
                         fontWeight = FontWeight.Bold,
@@ -726,9 +729,9 @@ fun NativeChartCanvas(
                                 .border(1.dp, climaColor.copy(alpha = 0.45f), RoundedCornerShape(999.dp))
                                 .clickable {
                                     activeChartTip = InfoTipData(
-                                        titulo = "💧 Refrigeración Líquida (Modo Hydro)",
-                                        desc = "Visualización adaptada para mineros enfriados por agua: monitorea chips, Agua de Salida (Outlet), Agua de Entrada (Inlet) y ΔT térmico.",
-                                        rango = "Saludable: Chips < 62°C | Salida < 60°C | ΔT ≤ 10°C"
+                                        titulo = mTr("💧 Refrigeración Líquida (Modo Hydro)"),
+                                        desc = mTr("Visualización adaptada para mineros enfriados por agua: monitorea chips, Agua de Salida, Agua de Entrada y ΔT térmico."),
+                                        rango = mTr("Saludable: Chips < 62°C | Salida < 60°C | ΔT ≤ 10°C")
                                     )
                                 }
                                 .padding(horizontal = 8.dp, vertical = 3.dp),
@@ -736,7 +739,7 @@ fun NativeChartCanvas(
                             horizontalArrangement = Arrangement.spacedBy(4.dp)
                         ) {
                             Text(
-                                text = "Modo Hydro",
+                                text = tr("Modo Hydro"),
                                 color = climaColor,
                                 fontSize = 9.8.sp,
                                 fontWeight = FontWeight.Bold,
@@ -764,7 +767,7 @@ fun NativeChartCanvas(
                             size = 10.dp
                         )
                         Text(
-                            text = if (useFarmTime) "Hora Granja" else "Hora Local",
+                            text = if (useFarmTime) tr("Hora Granja") else tr("Hora Local"),
                             color = if (useFarmTime) Color(0xFFC4B5FD) else textMuted,
                             fontSize = 9.8.sp,
                             fontWeight = FontWeight.Bold,
@@ -820,7 +823,7 @@ fun NativeChartCanvas(
                     horizontalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
                     Text(
-                        text = "Editar GPS",
+                        text = tr("Editar GPS"),
                         color = climaColor,
                         fontSize = 10.sp,
                         fontWeight = FontWeight.Bold
@@ -841,22 +844,22 @@ fun NativeChartCanvas(
             val statsItems = buildList<@Composable () -> Unit> {
                 add {
                     ChartStatInline(
-                        label = "Prom:",
+                        label = tr("Prom:"),
                         value = "${String.format(Locale.US, "%.2f", avgHr)} $unidad",
                         valueColor = hrColor,
                         mutedColor = textMuted,
                         onClick = {
                             activeChartTip = InfoTipData(
-                                titulo = "⚡ Promedio de Potencia",
-                                desc = "Velocidad media real a la que trabajó el minero en el periodo visible (sin contar momentos apagados). Se marca con la línea azul punteada.",
-                                rango = "Ideal: mantenerse cerca de la potencia de fábrica del equipo"
+                                titulo = mTr("⚡ Promedio de Potencia"),
+                                desc = mTr("Velocidad media real a la que trabajó el minero en el periodo visible (sin contar momentos apagados). Se marca con la línea azul punteada."),
+                                rango = mTr("Ideal: mantenerse cerca de la potencia de fábrica del equipo")
                             )
                         }
                     )
                 }
                 add {
                     val tPairVal = if (isHydro && peakTMin != null) "${peakTemp}°/${peakTMin}°C" else "${peakTemp}°/${minTemp}°C"
-                    val tPairLbl = if (isHydro && peakTMin != null) "Chips/Salida:" else "Temp Máx/Mín:"
+                    val tPairLbl = if (isHydro && peakTMin != null) tr("Chips/Salida:") else tr("Temp Máx/Mín:")
                     ChartStatInline(
                         label = tPairLbl,
                         value = tPairVal,
@@ -864,11 +867,11 @@ fun NativeChartCanvas(
                         mutedColor = textMuted,
                         onClick = {
                             activeChartTip = InfoTipData(
-                                titulo = if (isHydro) "💧 Calor Máximo y Agua Salida" else "🌡️ Calor Máximo y Mínimo",
-                                desc = if (isHydro) "Muestra el pico de temperatura en chips y el máximo de agua de salida registrado en el periodo."
-                                else "Muestra la temperatura más caliente que alcanzaron los chips y la más fresca registrada en las placas durante este periodo.",
-                                rango = if (isHydro) "Saludable Hydro: < 62°C | Protección térmica: ~${corteTemp}°C"
-                                else "Saludable: 60°C a 75°C | Corte automático: ${corteTemp}°C"
+                                titulo = if (isHydro) mTr("💧 Calor Máximo y Agua Salida") else mTr("🌡️ Calor Máximo y Mínimo"),
+                                desc = if (isHydro) mTr("Muestra el pico de temperatura en chips y el máximo de agua de salida registrado en el periodo.")
+                                else mTr("Muestra la temperatura más caliente que alcanzaron los chips y la más fresca registrada en las placas durante este periodo."),
+                                rango = if (isHydro) mTrf("Saludable Hydro: < 62°C | Protección térmica: ~%1\$d°C", corteTemp)
+                                else mTrf("Saludable: 60°C a 75°C | Corte automático: %1\$d°C", corteTemp)
                             )
                         }
                     )
@@ -882,15 +885,15 @@ fun NativeChartCanvas(
                     }
                     add {
                         ChartStatInline(
-                            label = "ΔT Agua:",
+                            label = tr("ΔT Agua:"),
                             value = deltaTAgua?.let { "${it}°C" } ?: "--°C",
                             valueColor = dCol,
                             mutedColor = textMuted,
                             onClick = {
                                 activeChartTip = InfoTipData(
-                                    titulo = "💧 ΔT del Agua (Salida − Entrada)",
-                                    desc = "Diferencia entre el agua caliente que sale del minero y el agua fría que entra. Mide qué tan bien retira el calor el circuito líquido.",
-                                    rango = (if (deltaTAgua != null) "Estado actual: ${deltaTAgua}°C • " else "") + "Óptimo: 6°C a 10°C | Alerta: > 12°C (revisar bomba o purgar aire)"
+                                    titulo = mTr("💧 ΔT del Agua (Salida − Entrada)"),
+                                    desc = mTr("Diferencia entre el agua caliente que sale del minero y el agua fría que entra. Mide qué tan bien retira el calor el circuito líquido."),
+                                    rango = (if (deltaTAgua != null) mTrf("Estado actual: %1\$d°C • ", deltaTAgua) else "") + mTr("Óptimo: 6°C a 10°C | Alerta: > 12°C (revisar bomba o purgar aire)")
                                 )
                             }
                         )
@@ -898,45 +901,45 @@ fun NativeChartCanvas(
                 }
                 add {
                     ChartStatInline(
-                        label = "Clima Granja:",
+                        label = tr("Clima Granja:"),
                         value = if (curT != null) "${curT}°C" else "--°C",
                         valueColor = climaColor,
                         mutedColor = textMuted,
                         onClick = {
                             activeChartTip = InfoTipData(
-                                titulo = "🌤️ Clima Exterior de la Granja",
-                                desc = "Temperatura ambiente exterior actual en $cityDisp.",
-                                rango = "Se actualiza según la ubicación elegida en 'Editar GPS' arriba"
+                                titulo = mTr("🌤️ Clima Exterior de la Granja"),
+                                desc = mTrf("Temperatura ambiente exterior actual en %1\$s.", cityDisp),
+                                rango = mTr("Se actualiza según la ubicación elegida en 'Editar GPS' arriba")
                             )
                         }
                     )
                 }
                 add {
                     ChartStatInline(
-                        label = "Sensación Térmica:",
+                        label = tr("Sensación Térmica:"),
                         value = if (curS != null) "${curS}°C" else "--°C",
                         valueColor = sensColor,
                         mutedColor = textMuted,
                         onClick = {
                             activeChartTip = InfoTipData(
-                                titulo = "🌡️ Sensación Térmica Exterior",
-                                desc = "Combina temperatura exterior, viento y humedad actuales en $cityDisp. Cuando la humedad es alta cuesta más disipar calor.",
-                                rango = "Atención en días muy húmedos: ≥ 36°C"
+                                titulo = mTr("🌡️ Sensación Térmica Exterior"),
+                                desc = mTrf("Combina temperatura exterior, viento y humedad actuales en %1\$s. Cuando la humedad es alta cuesta más disipar calor.", cityDisp),
+                                rango = mTr("Atención en días muy húmedos: ≥ 36°C")
                             )
                         }
                     )
                 }
                 add {
                     ChartStatInline(
-                        label = "Estabilidad:",
+                        label = tr("Estabilidad:"),
                         value = "$stabilityPct%",
                         valueColor = greenColor,
                         mutedColor = textMuted,
                         onClick = {
                             activeChartTip = InfoTipData(
-                                titulo = "🟢 Estabilidad (Tiempo Activo)",
-                                desc = "Porcentaje del tiempo que el minero estuvo trabajando sin cortes ni caídas en este rango.",
-                                rango = "Excelente: > 99% | Si baja, revisa luz o internet"
+                                titulo = mTr("🟢 Estabilidad (Tiempo Activo)"),
+                                desc = mTr("Porcentaje del tiempo que el minero estuvo trabajando sin cortes ni caídas en este rango."),
+                                rango = mTr("Excelente: > 99% | Si baja, revisa luz o internet")
                             )
                         }
                     )
@@ -965,47 +968,47 @@ fun NativeChartCanvas(
             val legendItems = buildList {
                 add(
                     ChartLegendItem(
-                        title = "Hashrate ($unidad)",
+                        title = trf("Hashrate (%1\$s)", unidad),
                         active = showHr,
                         accent = hrColor,
                         icon = MgIconType.ACTIVITY,
                         tip = InfoTipData(
-                            titulo = "Hashrate (Potencia de Minado)",
-                            desc = "Fuerza con la que trabaja tu minero. Mientras más alta y pareja sea la línea azul, más estable está produciendo.",
-                            rango = "Bueno: línea recta cerca del promedio | Malo: caídas a 0",
-                            accion = "Toca la píldora para ocultar/mostrar; mantén presionado para info"
+                            titulo = tr("Hashrate (Potencia de Minado)"),
+                            desc = tr("Fuerza con la que trabaja tu minero. Mientras más alta y pareja sea la línea azul, más estable está produciendo."),
+                            rango = tr("Bueno: línea recta cerca del promedio | Malo: caídas a 0"),
+                            accion = tr("Toca la píldora para ocultar/mostrar; mantén presionado para info")
                         )
                     ) { showHr = !showHr }
                 )
                 add(
                     ChartLegendItem(
-                        title = "Temp Máx °C",
+                        title = tr("Temp Máx °C"),
                         active = showTemp,
                         accent = tempColor,
                         icon = MgIconType.THERMO,
                         tip = InfoTipData(
-                            titulo = "Temperatura Máxima (Chips)",
-                            desc = "Muestra qué tan calientes están los chips internos del equipo. Es el dato más importante para cuidar su vida útil.",
-                            rango = if (isHydro) "< 62°C Normal | 62–69°C Calor | Corte Hydro: ~${corteTemp}°C"
-                            else "< 75°C Normal | 75–${corteTemp - 1}°C Calor | Corte: ${corteTemp}°C"
+                            titulo = tr("Temperatura Máxima (Chips)"),
+                            desc = tr("Muestra qué tan calientes están los chips internos del equipo. Es el dato más importante para cuidar su vida útil."),
+                            rango = if (isHydro) trf("< 62°C Normal | 62–69°C Calor | Corte Hydro: ~%1\$d°C", corteTemp)
+                            else trf("< 75°C Normal | 75–%1\$d°C Calor | Corte: %2\$d°C", corteTemp - 1, corteTemp)
                         )
                     ) { showTemp = !showTemp }
                 )
                 if (hasTMinData || isHydro) {
                     add(
                         ChartLegendItem(
-                            title = if (isHydro) "Agua Salida °C" else "Temp Mín (PCB) °C",
+                            title = if (isHydro) tr("Agua Salida °C") else tr("Temp Mín (PCB) °C"),
                             active = showTMin,
                             accent = tMinColor,
                             icon = MgIconType.WATER_DROP,
                             tip = if (isHydro) InfoTipData(
-                                titulo = "Agua Salida (Outlet)",
-                                desc = "Temperatura del refrigerante al salir de las placas hash. Si supera los 70°C el firmware Hydro detiene el minado por seguridad.",
-                                rango = "Ideal: < 60°C | ΔT sano vs Entrada: 5°C a 10°C"
+                                titulo = tr("Agua Salida"),
+                                desc = tr("Temperatura del refrigerante al salir de las placas hash. Si supera los 70°C el firmware Hydro detiene el minado por seguridad."),
+                                rango = tr("Ideal: < 60°C | ΔT sano vs Entrada: 5°C a 10°C")
                             ) else InfoTipData(
-                                titulo = "Temperatura Mínima (Entrada de Placa)",
-                                desc = "Temperatura en la parte más fresca de la placa. Compararla con la máxima indica si el aire circula bien.",
-                                rango = "Ideal: 10°C a 18°C por debajo de la Temp Máx"
+                                titulo = tr("Temperatura Mínima (Entrada de Placa)"),
+                                desc = tr("Temperatura en la parte más fresca de la placa. Compararla con la máxima indica si el aire circula bien."),
+                                rango = tr("Ideal: 10°C a 18°C por debajo de la Temp Máx")
                             )
                         ) { showTMin = !showTMin }
                     )
@@ -1013,58 +1016,58 @@ fun NativeChartCanvas(
                 if (hasAmbData || isHydro) {
                     add(
                         ChartLegendItem(
-                            title = if (isHydro) "Agua Entrada °C" else "Entrada/Amb °C",
+                            title = if (isHydro) tr("Agua Entrada °C") else tr("Entrada/Amb °C"),
                             active = showAmb,
                             accent = ambColor,
                             icon = MgIconType.WATER_DROP,
                             tip = if (isHydro) InfoTipData(
-                                titulo = "Agua Entrada (Inlet)",
-                                desc = "Temperatura del agua que entra al minero desde el radiador o intercambiador. Si baja de 20°C evita condensación deteniendo arranque.",
-                                rango = "Rango seguro Hydro: 20°C a 40°C (Ideal: 25°C–35°C)"
+                                titulo = tr("Agua Entrada"),
+                                desc = tr("Temperatura del agua que entra al minero desde el radiador o intercambiador. Si baja de 20°C evita condensación deteniendo arranque."),
+                                rango = tr("Rango seguro Hydro: 20°C a 40°C (Ideal: 25°C–35°C)")
                             ) else InfoTipData(
-                                titulo = "Aire de Entrada (Ambiente)",
-                                desc = "Temperatura del aire que absorbe el minero por los ventiladores frontales.",
-                                rango = "Recomendado en sala: 15°C a 35°C"
+                                titulo = tr("Aire de Entrada (Ambiente)"),
+                                desc = tr("Temperatura del aire que absorbe el minero por los ventiladores frontales."),
+                                rango = tr("Recomendado en sala: 15°C a 35°C")
                             )
                         ) { showAmb = !showAmb }
                     )
                 }
                 add(
                     ChartLegendItem(
-                        title = "Clima Granja °C",
+                        title = tr("Clima Granja °C"),
                         active = showClima,
                         accent = climaColor,
                         icon = MgIconType.CLOUD_SUN,
                         tip = InfoTipData(
-                            titulo = "Clima Exterior de la Granja",
-                            desc = "Temperatura real afuera en $cityDisp. Te ayuda a ver si el equipo se calentó por el clima del día o por un fallo propio.",
-                            rango = "Usa 'Editar GPS' arriba si deseas cambiar la ubicación"
+                            titulo = tr("Clima Exterior de la Granja"),
+                            desc = trf("Temperatura real afuera en %1\$s. Te ayuda a ver si el equipo se calentó por el clima del día o por un fallo propio.", cityDisp),
+                            rango = tr("Usa 'Editar GPS' arriba si deseas cambiar la ubicación")
                         )
                     ) { showClima = !showClima }
                 )
                 add(
                     ChartLegendItem(
-                        title = "Sensación Térmica °C",
+                        title = tr("Sensación Térmica °C"),
                         active = showSens,
                         accent = sensColor,
                         icon = MgIconType.THERMO,
                         tip = InfoTipData(
-                            titulo = "Sensación Térmica Exterior",
-                            desc = "Combina calor, viento y humedad en $cityDisp. Cuando hay mucha humedad cuesta más disipar calor.",
-                            rango = "Atención en días muy húmedos: ≥ 36°C"
+                            titulo = tr("Sensación Térmica Exterior"),
+                            desc = trf("Combina calor, viento y humedad en %1\$s. Cuando hay mucha humedad cuesta más disipar calor.", cityDisp),
+                            rango = tr("Atención en días muy húmedos: ≥ 36°C")
                         )
                     ) { showSens = !showSens }
                 )
                 add(
                     ChartLegendItem(
-                        title = "Errores HW",
+                        title = tr("Errores HW"),
                         active = showErr,
                         accent = hwGraphCol,
                         icon = MgIconType.ALERT_TRIANGLE,
                         tip = InfoTipData(
-                            titulo = "Errores de Hardware (HW)",
-                            desc = "Mide fallos matemáticos de cálculo en el intervalo y su porcentaje respecto al trabajo total (HW%). Tener pocos errores es completamente normal.",
-                            rango = "🟢 Normal: < 30/min (< 0.05%) | 🟠 Alerta: 30–120/min | 🔴 Crítico: > 2/s (> 120/min)"
+                            titulo = tr("Errores de Hardware (HW)"),
+                            desc = tr("Mide fallos matemáticos de cálculo en el intervalo y su porcentaje respecto al trabajo total (HW%). Tener pocos errores es completamente normal."),
+                            rango = tr("🟢 Normal: < 30/min (< 0.05%) | 🟠 Alerta: 30–120/min | 🔴 Crítico: > 2/s (> 120/min)")
                         )
                     ) { showErr = !showErr }
                 )
@@ -1173,9 +1176,9 @@ fun NativeChartCanvas(
                             .border(1.dp, climaColor.copy(alpha = 0.28f), RoundedCornerShape(5.dp))
                             .clickable {
                                 activeChartTip = InfoTipData(
-                                    titulo = "⚡ Nivel de Detalle ($lodBadgeTxt)",
-                                    desc = "Cada punto representa un intervalo de $lodBadgeTxt (${visiblePoints.size} puntos en pantalla). Al hacer zoom acerca automáticamente a intervalos más finos.",
-                                    rango = "Pellizca o toca + para ver más detalle"
+                                    titulo = mTrf("⚡ Nivel de Detalle (%1\$s)", lodBadgeTxt),
+                                    desc = mTrf("Cada punto representa un intervalo de %1\$s (%2\$d puntos en pantalla). Al hacer zoom acerca automáticamente a intervalos más finos.", lodBadgeTxt, visiblePoints.size),
+                                    rango = mTr("Pellizca o toca + para ver más detalle")
                                 )
                             }
                             .padding(horizontal = 5.dp, vertical = 3.5.dp),
@@ -1228,7 +1231,7 @@ fun NativeChartCanvas(
                             .combinedClickable(
                                 onClick = {
                                     if (savingPhoto || (!isFullOfflineWindow && visiblePoints.size < 2)) {
-                                        if (!isFullOfflineWindow && visiblePoints.size < 2) onShowToast("Sin suficientes datos para capturar")
+                                        if (!isFullOfflineWindow && visiblePoints.size < 2) onShowToast(mTr("Sin suficientes datos para capturar"))
                                         return@combinedClickable
                                     }
                                     scope.launch {
@@ -1270,16 +1273,16 @@ fun NativeChartCanvas(
                                         )
                                         savingPhoto = false
                                         onShowToast(
-                                            if (savedOk) "Foto guardada en Galería (Pictures/MinerGris)"
-                                            else "No se pudo guardar la foto en el dispositivo"
+                                            if (savedOk) mTr("Foto guardada en Galería (Pictures/MinerGris)")
+                                            else mTr("No se pudo guardar la foto en el dispositivo")
                                         )
                                     }
                                 },
                                 onLongClick = {
                                     activeChartTip = InfoTipData(
-                                        titulo = "Guardar Foto del Gráfico",
-                                        desc = "Exporta una imagen limpia (PNG) de la telemetría visible directamente a la galería del teléfono.",
-                                        rango = "Se guarda en Pictures/MinerGris"
+                                        titulo = mTr("Guardar Foto del Gráfico"),
+                                        desc = mTr("Exporta una imagen limpia (PNG) de la telemetría visible directamente a la galería del teléfono."),
+                                        rango = mTr("Se guarda en Pictures/MinerGris")
                                     )
                                 }
                             )
@@ -1307,7 +1310,7 @@ fun NativeChartCanvas(
                 contentAlignment = Alignment.Center
             ) {
                 Text(
-                    text = if (cargandoRango) "Descargando telemetría..." else "Sin suficientes lecturas en este rango",
+                    text = if (cargandoRango) tr("Descargando telemetría...") else tr("Sin suficientes lecturas en este rango"),
                     color = textMuted,
                     fontSize = 12.sp
                 )
@@ -1642,7 +1645,7 @@ fun NativeChartCanvas(
                             val gapW = x2 - x1
                             val durTxt = formatGapDuration(durSecBand)
                             val pillLbl = when {
-                                gapW >= with(density) { 108.dp.toPx() } -> "⏸ Desconectado ($durTxt)"
+                                gapW >= with(density) { 108.dp.toPx() } -> mTrf("⏸ Desconectado (%1\$s)", durTxt)
                                 gapW >= with(density) { 48.dp.toPx() } -> "⏸ $durTxt"
                                 else -> ""
                             }
@@ -1902,7 +1905,7 @@ fun NativeChartCanvas(
                             strokeWidth = 1.4f,
                             pathEffect = dashEffect
                         )
-                        val limLbl = if (isHydro) "Límite Hydro ${corteTemp}°C" else "Límite ${corteTemp}°C"
+                        val limLbl = if (isHydro) mTrf("Límite Hydro %1\$d°C", corteTemp) else mTrf("Límite %1\$d°C", corteTemp)
                         val txtH = with(density) { 11.dp.toPx() }
                         val hudRightOccupied = inspected != null && ((inspected.ts - minTs).toFloat() / spanTs) <= 0.52f
                         val lblBottom = (yCrit + txtH + with(density) { 2.dp.toPx() }).coerceAtMost(padTop + drawH - 2f)
@@ -2136,7 +2139,7 @@ fun NativeChartCanvas(
                 // Pill indicador de paneo horizontal y "Ir a Ahora" cuando hay zoom activo
                 if (zoomFactor > 1.05f && inspected == null) {
                     Text(
-                        text = "◀ Desliza · ${String.format(Locale.US, "%.1f", zoomFactor)}x",
+                        text = trf("◀ Desliza · %1\$sx", String.format(Locale.US, "%.1f", zoomFactor)),
                         color = climaColor,
                         fontSize = 9.sp,
                         fontWeight = FontWeight.Bold,
@@ -2152,7 +2155,7 @@ fun NativeChartCanvas(
                 }
                 if (zoomFactor > 1.05f && panFraction < 0.97f) {
                     Text(
-                        text = "Ir a Ahora ▸",
+                        text = tr("Ir a Ahora ▸"),
                         color = greenColor,
                         fontSize = 9.5.sp,
                         fontWeight = FontWeight.Bold,
@@ -2175,7 +2178,7 @@ fun NativeChartCanvas(
                 if (inspected == null) {
                     if (zoomFactor > 1.05f && panFraction <= 0.02f) {
                         Text(
-                            text = "◂ Inicio del periodo",
+                            text = tr("◂ Inicio del periodo"),
                             color = climaColor,
                             fontSize = 8.5.sp,
                             fontWeight = FontWeight.Bold,
@@ -2192,9 +2195,9 @@ fun NativeChartCanvas(
                         val liveTs = visiblePoints.lastOrNull()?.ts ?: (System.currentTimeMillis() / 1000L)
                         val liveClock = fmtLiveClock.format(Date(liveTs * 1000L))
                         val badgeTxt = if (chartIsLiveNow) {
-                            "● En vivo ($liveClock)"
+                            trf("● En vivo (%1\$s)", liveClock)
                         } else {
-                            "⏸ Desconectado (${formatGapDuration(offlineAgeSec)})"
+                            trf("⏸ Desconectado (%1\$s)", formatGapDuration(offlineAgeSec))
                         }
                         val badgeCol = if (chartIsLiveNow) greenColor else errColor
                         val badgeBgCol = if (chartIsLiveNow) Color(0xBF0A1512) else Color(0xD81E1016)
@@ -2310,7 +2313,7 @@ fun NativeChartCanvas(
                         )
                         val shortUnit = unidad.substringBefore("/").ifEmpty { unidad }
                         if (inspected.hr <= 0.0) {
-                            val hrZeroVal = "0 $shortUnit (Off)"
+                            val hrZeroVal = trf("0 %1\$s (Apag.)", shortUnit)
                             ChartHudMetricRow(errColor, fitLbl("hr", hrZeroVal), hrZeroVal, errColor, fRow("hr"), dRow("hr"), isLightTheme)
                             if (inspected.temp > 5) {
                                 val tMxVal = "${inspected.temp}°C"
@@ -2330,7 +2333,7 @@ fun NativeChartCanvas(
                                 }
                             }
                             Text(
-                                text = "⚠ Sin minar",
+                                text = tr("⚠ Sin minar"),
                                 color = errColor,
                                 fontSize = 8.5.sp,
                                 fontWeight = FontWeight.Bold,
@@ -2468,7 +2471,7 @@ fun FarmLocationModalDialog(
     var selectedLon by remember { mutableStateOf(safeLon) }
     var selectedCity by remember { mutableStateOf(initialCity.ifEmpty { "Santa Cruz de la Sierra" }) }
     var selectedCountry by remember { mutableStateOf("") }
-    var statusMsg by remember { mutableStateOf("Toca el mapa de Google o arrastra el pin") }
+    var statusMsg by remember { mutableStateOf(mTr("Toca el mapa de Google o arrastra el pin")) }
     var webMapView by remember { mutableStateOf<WebView?>(null) }
     var showGpsDisclosure by remember { mutableStateOf(false) }
 
@@ -2476,7 +2479,7 @@ fun FarmLocationModalDialog(
         scope.launch {
             val coords = readPhoneBestLocation(context)
             if (coords == null) {
-                statusMsg = "Activa permiso GPS o toca directo en el mapa"
+                statusMsg = mTr("Activa permiso GPS o toca directo en el mapa")
             } else {
                 selectedLat = coords.first
                 selectedLon = coords.second
@@ -2487,7 +2490,7 @@ fun FarmLocationModalDialog(
                     selectedCountry = rev.second
                     searchTxt = rev.first
                 }
-                statusMsg = "GPS del teléfono detectado"
+                statusMsg = mTr("GPS del teléfono detectado")
                 results = emptyList()
             }
         }
@@ -2500,7 +2503,7 @@ fun FarmLocationModalDialog(
         if (ok) {
             aplicarGpsTelefono()
         } else {
-            statusMsg = "Puedes buscar tu ciudad arriba o tocar directo el mapa"
+            statusMsg = mTr("Puedes buscar tu ciudad arriba o tocar directo el mapa")
         }
     }
 
@@ -2509,11 +2512,11 @@ fun FarmLocationModalDialog(
             onDismissRequest = { showGpsDisclosure = false },
             containerColor = palette.card,
             title = {
-                Text("Ubicación GPS de la Granja (Opcional)", color = palette.textMain, fontWeight = FontWeight.Bold)
+                Text(tr("Ubicación GPS de la Granja (Opcional)"), color = palette.textMain, fontWeight = FontWeight.Bold)
             },
             text = {
                 Text(
-                    text = "MinerGris solicita acceso opcional a la ubicación de tu teléfono únicamente para fijar las coordenadas de tu granja y obtener el clima exterior. Puedes cancelarlo y elegir la ubicación manualmente en el mapa.",
+                    text = tr("MinerGris solicita acceso opcional a la ubicación de tu teléfono únicamente para fijar las coordenadas de tu granja y obtener el clima exterior. Puedes cancelarlo y elegir la ubicación manualmente en el mapa."),
                     color = palette.textSec,
                     fontSize = 12.5.sp
                 )
@@ -2531,12 +2534,12 @@ fun FarmLocationModalDialog(
                     },
                     colors = ButtonDefaults.buttonColors(containerColor = palette.blue)
                 ) {
-                    Text("Continuar", color = Color.White, fontWeight = FontWeight.Bold)
+                    Text(tr("Continuar"), color = Color.White, fontWeight = FontWeight.Bold)
                 }
             },
             dismissButton = {
                 TextButton(onClick = { showGpsDisclosure = false }) {
-                    Text("Ahora no", color = palette.textSec)
+                    Text(tr("Ahora no"), color = palette.textSec)
                 }
             }
         )
@@ -2564,7 +2567,7 @@ fun FarmLocationModalDialog(
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(7.dp)) {
                     MgVectorIcon(icon = MgIconType.LOCATION, tint = palette.cyan, size = 16.dp)
-                    Text("Mapa GPS de la Granja", color = palette.textMain, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+                    Text(tr("Mapa GPS de la Granja"), color = palette.textMain, fontSize = 15.sp, fontWeight = FontWeight.Bold)
                 }
                 Text(
                     text = "✕",
@@ -2582,7 +2585,7 @@ fun FarmLocationModalDialog(
                 ProInputField(
                     value = searchTxt,
                     onValueChange = { searchTxt = it },
-                    placeholder = "Buscar ciudad o dirección...",
+                    placeholder = tr("Buscar ciudad o dirección..."),
                     palette = palette,
                     modifier = Modifier.weight(1f)
                 )
@@ -2595,11 +2598,11 @@ fun FarmLocationModalDialog(
                             if (searchTxt.trim().length < 2 || searching) return@clickable
                             scope.launch {
                                 searching = true
-                                statusMsg = "Buscando en el mapa..."
+                                statusMsg = mTr("Buscando en el mapa...")
                                 results = searchCitiesOpenMeteo(searchTxt)
                                 searching = false
-                                if (results.isEmpty()) statusMsg = "Sin resultados para '${searchTxt.trim()}'"
-                                else statusMsg = "Selecciona una ciudad o toca el mapa"
+                                if (results.isEmpty()) statusMsg = mTrf("Sin resultados para '%1\$s'", searchTxt.trim())
+                                else statusMsg = mTr("Selecciona una ciudad o toca el mapa")
                             }
                         },
                     contentAlignment = Alignment.Center
@@ -2626,7 +2629,7 @@ fun FarmLocationModalDialog(
                     horizontalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
                     MgVectorIcon(icon = MgIconType.LOCATION, tint = palette.cyan, size = 13.dp)
-                    Text("Mi GPS", color = palette.cyan, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                    Text(tr("Mi GPS"), color = palette.cyan, fontSize = 11.sp, fontWeight = FontWeight.Bold)
                 }
             }
 
@@ -2707,7 +2710,7 @@ fun FarmLocationModalDialog(
                                     scope.launch {
                                         selectedLat = latVal
                                         selectedLon = lonVal
-                                        statusMsg = "Detectando ciudad..."
+                                        statusMsg = mTr("Detectando ciudad...")
                                         val rev = reverseGeocodeCity(latVal, lonVal)
                                         if (rev != null) {
                                             selectedCity = rev.first
@@ -2740,7 +2743,7 @@ fun FarmLocationModalDialog(
                         .padding(2.dp),
                     horizontalArrangement = Arrangement.spacedBy(2.dp)
                 ) {
-                    listOf("satelite" to "Satélite", "mapa" to "Mapa").forEach { (id, lbl) ->
+                    listOf("satelite" to tr("Satélite"), "mapa" to tr("Mapa")).forEach { (id, lbl) ->
                         val active = mapLayer == id
                         Text(
                             text = lbl,
@@ -2796,13 +2799,13 @@ fun FarmLocationModalDialog(
                     modifier = Modifier.weight(0.75f).height(40.dp),
                     shape = RoundedCornerShape(8.dp)
                 ) {
-                    Text("Cancelar", color = palette.textSec, fontSize = 12.sp)
+                    Text(tr("Cancelar"), color = palette.textSec, fontSize = 12.sp)
                 }
                 Button(
                     onClick = {
                         if (saving) return@Button
                         if (apiKey.isEmpty()) {
-                            onSaved(selectedLat, selectedLon, selectedCity, "Ubicación actualizada")
+                            onSaved(selectedLat, selectedLon, selectedCity, mTr("Ubicación actualizada"))
                             return@Button
                         }
                         scope.launch {
@@ -2819,10 +2822,10 @@ fun FarmLocationModalDialog(
                             )
                             saving = false
                             if (res.ok) {
-                                val nomSede = res.data?.optString("nombre_sede", "Granja") ?: "Granja"
-                                onSaved(selectedLat, selectedLon, selectedCity, "$nomSede: $selectedCity guardado")
+                                val nomSede = res.data?.optString("nombre_sede", mTr("Granja")) ?: mTr("Granja")
+                                onSaved(selectedLat, selectedLon, selectedCity, mTrf("%1\$s: %2\$s guardado", nomSede, selectedCity))
                             } else {
-                                onError(res.errorMsg ?: "Error guardando ubicación GPS")
+                                onError(res.errorMsg ?: mTr("Error guardando ubicación GPS"))
                             }
                         }
                     },
@@ -2835,7 +2838,7 @@ fun FarmLocationModalDialog(
                     MgVectorIcon(icon = MgIconType.LOCATION, tint = Color.White, size = 13.dp)
                     Spacer(modifier = Modifier.width(5.dp))
                     Text(
-                        text = if (saving) "Guardando..." else "Guardar Ubicación",
+                        text = if (saving) tr("Guardando...") else tr("Guardar Ubicación"),
                         color = Color.White,
                         fontSize = 11.5.sp,
                         fontWeight = FontWeight.Bold,
@@ -2972,7 +2975,7 @@ private fun ChartHudPlacasColumn(
     isHydro: Boolean,
     textMuted: Color
 ) {
-    val secTag = if (isHydro) "Salida" else "PCB"
+    val secTag = if (isHydro) tr("Salida") else "PCB"
     Column(
         modifier = Modifier.fillMaxWidth().padding(start = 8.dp),
         verticalArrangement = Arrangement.spacedBy(0.5.dp)
@@ -3014,13 +3017,13 @@ private fun resolveFocusedSeriesBadgeText(
 }
 
 private fun resolveHudLabelCandidates(id: String, isHydro: Boolean): List<String> = when (id) {
-    "hr" -> listOf("Hashrate", "Hash")
-    "tmax" -> listOf("Temp Máx", "T. Máx", "Máx")
-    "tmin" -> if (isHydro) listOf("Agua Salida", "A. Salida", "Salida", "Sal") else listOf("Temp Mín", "Mín PCB", "PCB")
-    "amb" -> if (isHydro) listOf("Agua Entrada", "A. Entrada", "Entrada", "Ent") else listOf("Entrada/Amb", "Ambiente", "Amb")
-    "sens" -> listOf("Sensación", "Sens.")
-    "clima" -> listOf("Clima Granja", "Clima")
-    else -> listOf("Err. HW", "HW")
+    "hr" -> listOf(mTr("Hashrate"), mTr("Hash"))
+    "tmax" -> listOf(mTr("Temp Máx"), mTr("T. Máx"), mTr("Máx"))
+    "tmin" -> if (isHydro) listOf(mTr("Agua Salida"), mTr("A. Salida"), mTr("Salida"), mTr("Sal")) else listOf(mTr("Temp Mín"), mTr("Mín PCB"), "PCB")
+    "amb" -> if (isHydro) listOf(mTr("Agua Entrada"), mTr("A. Entrada"), mTr("Entrada"), mTr("Ent")) else listOf(mTr("Entrada/Amb"), mTr("Ambiente"), mTr("Amb"))
+    "sens" -> listOf(mTr("Sensación"), mTr("Sens."))
+    "clima" -> listOf(mTr("Clima Granja"), mTr("Clima"))
+    else -> listOf(mTr("Err. HW"), "HW")
 }
 
 private fun pickAdaptiveHudLabel(
@@ -3045,15 +3048,15 @@ private fun resolveFocusedSeriesSubLabel(
     isHydro: Boolean,
     hwInfo: HwRateInfo? = null
 ): String = when (focusId) {
-    "hr" -> "Hashrate $unidad"
-    "tmax" -> "Temp Máx °C"
-    "tmin" -> if (isHydro) "Agua Salida °C" else "Temp Mín PCB"
-    "amb" -> if (isHydro) "Agua Entrada °C" else "Entrada/Amb °C"
-    "clima" -> "Clima Granja °C"
-    "sens" -> "Sensación °C"
+    "hr" -> mTrf("Hashrate %1\$s", unidad)
+    "tmax" -> mTr("Temp Máx °C")
+    "tmin" -> if (isHydro) mTr("Agua Salida °C") else mTr("Temp Mín PCB")
+    "amb" -> if (isHydro) mTr("Agua Entrada °C") else mTr("Entrada/Amb °C")
+    "clima" -> mTr("Clima Granja °C")
+    "sens" -> mTr("Sensación °C")
     else -> if (hwInfo != null) {
-        hwInfo.pctText?.let { "HW $it · ${hwInfo.severityLabel}" } ?: "Errores HW · ${hwInfo.severityLabel}"
-    } else "Errores HW"
+        hwInfo.pctText?.let { mTrf("HW %1\$s · %2\$s", it, hwInfo.severityLabel) } ?: mTrf("Errores HW · %1\$s", hwInfo.severityLabel)
+    } else mTr("Errores HW")
 }
 
 private data class DownsampledChartResult(
@@ -3531,7 +3534,7 @@ private suspend fun saveTelemetryChartPhotoToGallery(
         }
         val displayName = minerNombre.trim().ifEmpty { minerIp.ifEmpty { "ASIC" } }
         val ipSuffix = if (minerIp.isNotEmpty() && displayName != minerIp) " · $minerIp" else ""
-        val hdrTitle = "El Minero Gris · Telemetría $displayName ($rango$ipSuffix)"
+        val hdrTitle = mTrf("El Minero Gris · Telemetría %1\$s (%2\$s%3\$s)", displayName, rango, ipSuffix)
         val dateHeaderTxt = SimpleDateFormat("dd/MM/yyyy HH:mm", Locale.getDefault()).apply {
             timeZone = activeTz
         }.format(Date())
@@ -3544,7 +3547,7 @@ private suspend fun saveTelemetryChartPhotoToGallery(
         c.drawText(hdrTitle, 44f, 52f, titlePaint)
         c.drawText(dateHeaderTxt, dateRightX, 52f, datePaint)
         c.drawText(
-            "Prom: ${String.format(Locale.US, "%.2f", avgHr)} $unidad  |  Temp Máx: ${peakTemp}°C  |  $cityDisp",
+            mTrf("Prom: %1\$s %2\$s  |  Temp Máx: %3\$d°C  |  %4\$s", String.format(Locale.US, "%.2f", avgHr), unidad, peakTemp, cityDisp),
             44f,
             84f,
             subPaint
@@ -3603,7 +3606,7 @@ private suspend fun saveTelemetryChartPhotoToGallery(
             val offRect = RectF(padL, padT, padL + chartW, padT + chartH)
             c.drawRect(offRect, Paint().apply { color = 0x1CFF5252 })
             val durStr = formatGapDuration(if (offlineAgeSec > 0L) offlineAgeSec else (maxTs - minTs))
-            val offLbl = "⏸ Desconectado ($durStr)"
+            val offLbl = mTrf("⏸ Desconectado (%1\$s)", durStr)
             val offBoxP = Paint().apply { isAntiAlias = true; color = if (isLightTheme) 0xEEFFF1F2.toInt() else 0xDD1B1018.toInt() }
             val offStrP = Paint().apply { isAntiAlias = true; textSize = 24f; color = 0xFFFF5252.toInt(); textAlign = Paint.Align.CENTER; typeface = Typeface.create(Typeface.SANS_SERIF, Typeface.BOLD) }
             val bwOff = offStrP.measureText(offLbl) + 42f
@@ -3709,7 +3712,7 @@ private suspend fun saveTelemetryChartPhotoToGallery(
                 pathEffect = android.graphics.DashPathEffect(floatArrayOf(12f, 8f), 0f)
             }
             c.drawLine(padL, yCut, w - padR, yCut, cutP)
-            val limStrPng = if (isHydro) "Límite Hydro ${corteTemp}°C" else "Límite ${corteTemp}°C"
+            val limStrPng = if (isHydro) mTrf("Límite Hydro %1\$d°C", corteTemp) else mTrf("Límite %1\$d°C", corteTemp)
             val hudRightOccupiedPng = inspected != null && ((inspected.ts - minTs).toFloat() / spanTs) <= 0.52f
             val limAlignPng = if (hudRightOccupiedPng) Paint.Align.LEFT else Paint.Align.RIGHT
             val limXPng = if (hudRightOccupiedPng) (padL + 10f) else (w - padR - 8f)
@@ -3903,7 +3906,7 @@ private suspend fun saveTelemetryChartPhotoToGallery(
             val rowsRaw = mutableListOf<Triple<String, String, Int>>()
             val shortUnit = unidad.substringBefore("/").ifEmpty { unidad }
             if (pt.hr <= 0.0) {
-                rowsRaw.add(Triple("hr", "0 $shortUnit (Off)", 0xFFFF5252.toInt()))
+                rowsRaw.add(Triple("hr", mTrf("0 %1\$s (Apag.)", shortUnit), 0xFFFF5252.toInt()))
             } else {
                 rowsRaw.add(Triple("hr", "${String.format(Locale.US, "%.1f", pt.hr)} $shortUnit", 0xFF60A5FA.toInt()))
             }
@@ -3925,7 +3928,7 @@ private suspend fun saveTelemetryChartPhotoToGallery(
 
             val cadsHud = resolveHudPlacasList(pt, liveCadenas, inspectedIsLast, isHydro)
                 .filter { it.tempChip in 1..149 || it.tempSec in 1..149 }
-            val secTagPng = if (isHydro) "Salida" else "PCB"
+            val secTagPng = if (isHydro) mTr("Salida") else "PCB"
             val placaLines = cadsHud.map { pl ->
                 val tc = if (pl.tempChip in 1..149) "${pl.tempChip}°" else "--"
                 val tp = if (pl.tempSec in 1..149) "${pl.tempSec}°" else "--"

@@ -342,7 +342,7 @@ fun MinerDetailNativeScreen(
             return@LaunchedEffect
         }
         if (ipClean == initialMiner.ip) {
-            ipCheckState = false to "IP Libre"
+            ipCheckState = false to mTr("IP Libre")
             checkingIp = false
             return@LaunchedEffect
         }
@@ -371,7 +371,7 @@ fun MinerDetailNativeScreen(
                 onUnauthorized()
                 return@launch
             }
-            onShowToast(if (res.ok) (res.data ?: "Orden enviada") else (res.errorMsg ?: "Error"))
+            onShowToast(if (res.ok) (res.data ?: mTr("Orden enviada")) else (res.errorMsg ?: mTr("Error")))
             if (res.ok) refreshTick++
         }
     }
@@ -396,7 +396,7 @@ fun MinerDetailNativeScreen(
                 onUnauthorized()
                 return@launch
             }
-            onShowToast(if (res.ok) (res.data ?: "Protección guardada") else (res.errorMsg ?: "Error"))
+            onShowToast(if (res.ok) (res.data ?: mTr("Protección guardada")) else (res.errorMsg ?: mTr("Error")))
             if (res.ok && liberar) refreshTick++
         }
     }
@@ -404,7 +404,7 @@ fun MinerDetailNativeScreen(
     fun requestDiagLog(tabCmd: String) {
         activeLogTab = tabCmd
         loadingLog = true
-        logContent = "Solicitando $tabCmd al agente..."
+        logContent = mTrf("Solicitando %1\$s al agente...", tabCmd)
         scope.launch {
             val agId = detail?.agentId?.ifEmpty { initialMiner.agentId } ?: initialMiner.agentId
             AppApiClient.sendMinerCommand(apiKey, initialMiner.ip, tabCmd, agId)
@@ -415,7 +415,7 @@ fun MinerDetailNativeScreen(
                 onUnauthorized()
                 return@launch
             }
-            logContent = if (res.ok && res.data != null) res.data.first else (res.errorMsg ?: "Sin respuesta del equipo")
+            logContent = if (res.ok && res.data != null) res.data.first else (res.errorMsg ?: mTr("Sin respuesta del equipo"))
         }
     }
 
@@ -434,7 +434,7 @@ fun MinerDetailNativeScreen(
             title = { Text(titulo, color = palette.textMain, fontWeight = FontWeight.Bold) },
             text = {
                 Text(
-                    "Se enviará '$cmd' al ASIC ${initialMiner.ip} (${detail?.nombre ?: initialMiner.nombre}).",
+                    trf("Se enviará '%1\$s' al ASIC %2\$s (%3\$s).", cmd, initialMiner.ip, detail?.nombre ?: initialMiner.nombre),
                     color = palette.textSec,
                     fontSize = 13.sp
                 )
@@ -444,12 +444,12 @@ fun MinerDetailNativeScreen(
                     pendingConfirmCmd = null
                     executeCommand(cmd)
                 }) {
-                    Text("Confirmar", color = if (cmd == "reset") palette.red else palette.blue, fontWeight = FontWeight.Bold)
+                    Text(tr("Confirmar"), color = if (cmd == "reset") palette.red else palette.blue, fontWeight = FontWeight.Bold)
                 }
             },
             dismissButton = {
                 TextButton(onClick = { pendingConfirmCmd = null }) {
-                    Text("Cancelar", color = palette.textMuted)
+                    Text(tr("Cancelar"), color = palette.textMuted)
                 }
             }
         )
@@ -487,9 +487,9 @@ fun MinerDetailNativeScreen(
         else -> palette.green
     }
     val badgeStatusTxt = when {
-        !online -> "SIN CONEXIÓN"
-        esSleep -> "EN REPOSO"
-        else -> "EN LÍNEA"
+        !online -> tr("SIN CONEXIÓN")
+        esSleep -> tr("EN REPOSO")
+        else -> tr("EN LÍNEA")
     }
 
     var sleepChecked by remember(initialMiner.ip, esSleep) { mutableStateOf(esSleep) }
@@ -570,9 +570,9 @@ fun MinerDetailNativeScreen(
                                 val switcherLabel = if (!hasMultipleFarmsInSwitcher && initialMiner.granjaNombre.isNotEmpty()) {
                                     initialMiner.granjaNombre
                                 } else if (offlineSibCnt > 0) {
-                                    "Todos ($onlineSibCnt On · $offlineSibCnt Off)"
+                                    trf("Todos (%1\$d Act. · %2\$d Apag.)", onlineSibCnt, offlineSibCnt)
                                 } else {
-                                    "Todos los ASICs"
+                                    tr("Todos los ASICs")
                                 }
                                 Row(
                                     modifier = Modifier
@@ -634,7 +634,7 @@ fun MinerDetailNativeScreen(
                                         horizontalArrangement = Arrangement.spacedBy(2.dp)
                                     ) {
                                         MgVectorIcon(icon = MgIconType.CHEVRON_LEFT, tint = if (prevSibling != null) palette.cyan else palette.textMuted.copy(alpha = 0.4f), size = 12.dp)
-                                        Text("Ant", color = if (prevSibling != null) palette.textMain else palette.textMuted.copy(alpha = 0.4f), fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                                        Text(tr("Ant"), color = if (prevSibling != null) palette.textMain else palette.textMuted.copy(alpha = 0.4f), fontSize = 10.sp, fontWeight = FontWeight.Bold)
                                     }
                                     Row(
                                         modifier = Modifier
@@ -648,7 +648,7 @@ fun MinerDetailNativeScreen(
                                         verticalAlignment = Alignment.CenterVertically,
                                         horizontalArrangement = Arrangement.spacedBy(2.dp)
                                     ) {
-                                        Text("Sig", color = if (nextSibling != null) palette.textMain else palette.textMuted.copy(alpha = 0.4f), fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                                        Text(tr("Sig"), color = if (nextSibling != null) palette.textMain else palette.textMuted.copy(alpha = 0.4f), fontSize = 10.sp, fontWeight = FontWeight.Bold)
                                         MgVectorIcon(icon = MgIconType.CHEVRON_RIGHT, tint = if (nextSibling != null) palette.cyan else palette.textMuted.copy(alpha = 0.4f), size = 12.dp)
                                     }
                                 }
@@ -671,7 +671,7 @@ fun MinerDetailNativeScreen(
                                         .groupBy { it.farmId.ifEmpty { it.granjaNombre.ifEmpty { "default" } } }
                                         .map { (fKey, rawList) ->
                                             val fName = rawList.firstOrNull { it.granjaNombre.isNotEmpty() }?.granjaNombre
-                                                ?: if (fKey == "default") "Granja Principal" else "Granja $fKey"
+                                                ?: if (fKey == "default") mTr("Granja Principal") else mTrf("Granja %1\$s", fKey)
                                             val sortedList = rawList.sortedWith(
                                                 compareBy<MineroItem> { if (it.online) 0 else 1 }
                                                     .thenBy { Regex("\\d+").replace(it.nombre.lowercase()) { m -> m.value.padStart(6, '0') } }
@@ -746,7 +746,7 @@ fun MinerDetailNativeScreen(
                                                     decorationBox = { inner ->
                                                         if (switcherFilter.isEmpty()) {
                                                             Text(
-                                                                "Buscar granja, ASIC o IP (${orderedSiblings.size})...",
+                                                                trf("Buscar granja, ASIC o IP (%1\$d)...", orderedSiblings.size),
                                                                 color = palette.textMuted.copy(alpha = 0.7f),
                                                                 fontSize = 10.8.sp,
                                                                 maxLines = 1,
@@ -769,7 +769,7 @@ fun MinerDetailNativeScreen(
                                             }
                                             if (farmGroups.size > 1 && qFilter.isEmpty()) {
                                                 Text(
-                                                    text = if (allExpandedNow) "Contraer" else "Ver todas",
+                                                    text = if (allExpandedNow) tr("Contraer") else tr("Ver todas"),
                                                     color = palette.cyan,
                                                     fontSize = 9.8.sp,
                                                     fontWeight = FontWeight.Bold,
@@ -841,7 +841,7 @@ fun MinerDetailNativeScreen(
                                                         modifier = Modifier.weight(1f)
                                                     )
                                                     Text(
-                                                        text = "$onCnt/${minersInFarm.size} On",
+                                                        text = MgI18n.trOnCountBadge(onCnt, minersInFarm.size, LocalAppLang.current),
                                                         color = farmDotCol,
                                                         fontSize = 9.8.sp,
                                                         fontWeight = FontWeight.Bold,
@@ -868,8 +868,8 @@ fun MinerDetailNativeScreen(
                                                     }
                                                     val shortUnit = sib.unidad.substringBefore("/").ifEmpty { "TH" }
                                                     val metricTxt = when {
-                                                        !sib.online -> "OFF"
-                                                        sib.esSleep -> "REPOSO · ${sib.tempMax}°C"
+                                                        !sib.online -> MgI18n.trShortOff(LocalAppLang.current)
+                                                        sib.esSleep -> "${tr("REPOSO")} · ${sib.tempMax}°C"
                                                         else -> "${String.format(Locale.US, "%.1f", sib.hashrate)} $shortUnit · ${sib.tempMax}°C"
                                                     }
                                                     val metricCol = when {
@@ -961,7 +961,8 @@ fun MinerDetailNativeScreen(
                         if (editingName) {
                             val nameMeasurer = rememberTextMeasurer()
                             val localDensity = LocalDensity.current
-                            val displaySample = editNameTxt.ifEmpty { "Nombre..." }
+                            val nameHintTxt = tr("Nombre...")
+                            val displaySample = editNameTxt.ifEmpty { nameHintTxt }
                             val textPx = remember(displaySample) {
                                 nameMeasurer.measure(
                                     text = "$displaySample ",
@@ -1007,7 +1008,7 @@ fun MinerDetailNativeScreen(
                                         Box(modifier = Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {
                                             if (editNameTxt.isEmpty()) {
                                                 Text(
-                                                    text = "Nombre...",
+                                                    text = nameHintTxt,
                                                     color = palette.textMuted,
                                                     fontSize = 13.sp,
                                                     maxLines = 1,
@@ -1061,7 +1062,7 @@ fun MinerDetailNativeScreen(
                                             if (clean.isNotEmpty()) {
                                                 scope.launch {
                                                     val res = AppApiClient.renameMiner(apiKey, initialMiner.ip, clean, initialMiner.agentId, initialMiner.farmId)
-                                                    onShowToast(if (res.ok) (res.data ?: "Renombrado") else (res.errorMsg ?: "Error"))
+                                                    onShowToast(if (res.ok) (res.data ?: mTr("Renombrado")) else (res.errorMsg ?: mTr("Error")))
                                                     if (res.ok) refreshTick++
                                                 }
                                             }
@@ -1128,9 +1129,9 @@ fun MinerDetailNativeScreen(
                                         .border(1.dp, palette.border, RoundedCornerShape(6.dp))
                                         .clickable {
                                             activeTooltip = InfoTipData(
-                                                titulo = "🔲 Modelo del Equipo ASIC",
-                                                desc = "Modelo de fábrica detectado ($mod). Define su potencia máxima, consumo y sistema de enfriamiento.",
-                                                rango = "Detectado en tiempo real desde el firmware del ASIC"
+                                                titulo = mTr("🔲 Modelo del Equipo ASIC"),
+                                                desc = mTrf("Modelo de fábrica detectado (%1\$s). Define su potencia máxima, consumo y sistema de enfriamiento.", mod),
+                                                rango = mTr("Detectado en tiempo real desde el firmware del ASIC")
                                             )
                                         }
                                         .padding(horizontal = 6.dp, vertical = 4.dp),
@@ -1150,9 +1151,9 @@ fun MinerDetailNativeScreen(
                                 Box(
                                     modifier = Modifier.clickable {
                                         activeTooltip = InfoTipData(
-                                            titulo = "🟢 Estado de Conexión en Vivo",
-                                            desc = "Muestra si el minero está encendido, en modo Reposo o sin respuesta. 'EN LÍNEA' indica que envía datos reales cada pocos segundos.",
-                                            rango = "Si sale SIN CONEXIÓN, revisa corriente o cable de red"
+                                            titulo = mTr("🟢 Estado de Conexión en Vivo"),
+                                            desc = mTr("Muestra si el minero está encendido, en modo Reposo o sin respuesta. 'EN LÍNEA' indica que envía datos reales cada pocos segundos."),
+                                            rango = mTr("Si sale SIN CONEXIÓN, revisa corriente o cable de red")
                                         )
                                     }
                                 ) {
@@ -1165,9 +1166,9 @@ fun MinerDetailNativeScreen(
                     ThemedInlineAnnouncementBanner(
                         visible = editingName && showNameLimitNotice,
                         icon = MgIconType.ALERT_TRIANGLE,
-                        title = "Límite máximo de 13 caracteres",
-                        message = "No se pueden agregar más letras: 13 caracteres es el máximo permitido para que el nombre siempre entre completo sin cortarse en tarjetas ni gráficos.",
-                        badgeText = "13 / 13 MÁX",
+                        title = tr("Límite máximo de 13 caracteres"),
+                        message = tr("No se pueden agregar más letras: 13 caracteres es el máximo permitido para que el nombre siempre entre completo sin cortarse en tarjetas ni gráficos."),
+                        badgeText = tr("13 / 13 MÁX"),
                         accent = palette.amber,
                         palette = palette,
                         onDismiss = { showNameLimitNotice = false }
@@ -1184,7 +1185,7 @@ fun MinerDetailNativeScreen(
                                 .clip(RoundedCornerShape(999.dp))
                                 .background(palette.well)
                                 .border(1.dp, palette.border, RoundedCornerShape(999.dp))
-                                .clickable { copyText(initialMiner.ip, "IP ${initialMiner.ip} copiada") }
+                                .clickable { copyText(initialMiner.ip, mTrf("IP %1\$s copiada", initialMiner.ip)) }
                                 .padding(horizontal = 6.dp, vertical = 4.dp),
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(3.dp)
@@ -1200,9 +1201,9 @@ fun MinerDetailNativeScreen(
                                 .border(1.dp, (if (tunelActivo) palette.green else palette.gold).copy(alpha = 0.45f), RoundedCornerShape(999.dp))
                                 .clickable {
                                     activeTooltip = InfoTipData(
-                                        titulo = "⚡ Estado del Túnel Remoto",
-                                        desc = "Puente seguro entre el agente de tu granja y la app. Cuando dice 'Túnel Activo', puedes controlar el equipo desde cualquier lugar sin abrir puertos.",
-                                        rango = "Requiere el Agente encendido en tu red local"
+                                        titulo = mTr("⚡ Estado del Túnel Remoto"),
+                                        desc = mTr("Puente seguro entre el agente de tu granja y la app. Cuando dice 'Túnel Activo', puedes controlar el equipo desde cualquier lugar sin abrir puertos."),
+                                        rango = mTr("Requiere el Agente encendido en tu red local")
                                     )
                                 }
                                 .padding(horizontal = 6.dp, vertical = 4.dp),
@@ -1211,7 +1212,7 @@ fun MinerDetailNativeScreen(
                         ) {
                             MgVectorIcon(icon = MgIconType.ZAP, tint = if (tunelActivo) palette.green else palette.gold, size = 9.5.dp)
                             Text(
-                                text = if (tunelActivo) "Túnel Activo" else "Sin Túnel",
+                                text = if (tunelActivo) tr("Túnel Activo") else tr("Sin Túnel"),
                                 color = if (tunelActivo) palette.green else palette.gold,
                                 fontSize = 9.5.sp,
                                 fontWeight = FontWeight.Bold,
@@ -1235,7 +1236,7 @@ fun MinerDetailNativeScreen(
                             MgVectorIcon(icon = MgIconType.GLOBE, tint = palette.cyan, size = 9.5.dp)
                             Spacer(modifier = Modifier.width(3.dp))
                             AutoSizeSingleLineText(
-                                text = "Abrir Web Local ↗",
+                                text = tr("Abrir Web Local ↗"),
                                 color = palette.cyan,
                                 maxFontSize = 9.5.sp,
                                 minFontSize = 7.2.sp,
@@ -1253,14 +1254,14 @@ fun MinerDetailNativeScreen(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(5.dp)
                     ) {
-                        HeaderCmdPill("Reiniciar", MgIconType.RESTART, Color(0xFF38BDF8), palette, Modifier.weight(1.05f), enabled = !sendingCmd) {
-                            pendingConfirmCmd = "restart" to "¿Reiniciar minero?"
+                        HeaderCmdPill(tr("Reiniciar"), MgIconType.RESTART, Color(0xFF38BDF8), palette, Modifier.weight(1.05f), enabled = !sendingCmd) {
+                            pendingConfirmCmd = "restart" to mTr("¿Reiniciar minero?")
                         }
-                        HeaderCmdPill("Formatear", MgIconType.SHIELD, Color(0xFFFB923C), palette, Modifier.weight(1.08f), enabled = !sendingCmd) {
-                            pendingConfirmCmd = "reset" to "⚠️ ¿Restablecer de fábrica?"
+                        HeaderCmdPill(tr("Formatear"), MgIconType.SHIELD, Color(0xFFFB923C), palette, Modifier.weight(1.08f), enabled = !sendingCmd) {
+                            pendingConfirmCmd = "reset" to mTr("⚠️ ¿Restablecer de fábrica?")
                         }
                         HeaderMiniSwitch(
-                            label = "LED",
+                            label = tr("LED"),
                             icon = MgIconType.LED,
                             checked = ledActive,
                             activeColor = palette.gold,
@@ -1271,7 +1272,7 @@ fun MinerDetailNativeScreen(
                             executeCommand(if (next) "blink_on" else "blink_off")
                         }
                         HeaderMiniSwitch(
-                            label = "Reposo",
+                            label = tr("Reposo"),
                             icon = MgIconType.MOON,
                             checked = sleepChecked,
                             activeColor = palette.amber,
@@ -1301,8 +1302,8 @@ fun MinerDetailNativeScreen(
                     ) {
                         MgVectorIcon(icon = MgIconType.ALERT_TRIANGLE, tint = palette.red, size = 20.dp)
                         Column(modifier = Modifier.weight(1f)) {
-                            Text("Este minero no responde en la red local", color = palette.red, fontSize = 12.sp, fontWeight = FontWeight.Bold)
-                            Text("Mostrando los últimos registros guardados. Revisa energía o cable Ethernet.", color = palette.amber, fontSize = 11.sp)
+                            Text(tr("Este minero no responde en la red local"), color = palette.red, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                            Text(tr("Mostrando los últimos registros guardados. Revisa energía o cable Ethernet."), color = palette.amber, fontSize = 11.sp)
                         }
                     }
                 }
@@ -1317,7 +1318,7 @@ fun MinerDetailNativeScreen(
                 val tCritLimit = if (isHydroCooling) 70 else 85
                 val tWarnLimit = if (isHydroCooling) 62 else 75
                 val tCol = if (tMax >= tCritLimit) palette.red else if (tMax >= tWarnLimit) palette.amber else palette.green
-                val tTxt = if (tMax >= tCritLimit) "Crítica" else if (tMax >= tWarnLimit) "Alerta" else "Óptima"
+                val tTxt = if (tMax >= tCritLimit) tr("Crítica") else if (tMax >= tWarnLimit) tr("Alerta") else tr("Óptima")
                 val efiCol = when {
                     efi <= 0 -> palette.purple
                     efi < 22 -> palette.green
@@ -1361,22 +1362,22 @@ fun MinerDetailNativeScreen(
                             modifier = Modifier.weight(1f).fillMaxHeight(),
                             icon = MgIconType.ZAP,
                             iconTint = Color(0xFF3B82F6),
-                            title = "HASH 5S",
-                            titleCandidates = listOf("HASHRATE 5S", "HASH 5S"),
+                            title = tr("HASH 5S"),
+                            titleCandidates = listOf(tr("HASHRATE 5S"), tr("HASH 5S")),
                             badge = "${if (diffHrPct >= 0) "+" else ""}${String.format(Locale.US, "%.1f", diffHrPct)}%",
                             badgeColor = if (diffHrPct >= 0) palette.green else palette.red,
                             value = String.format(Locale.US, "%.2f", hr),
                             unit = unHr,
                             valueColor = Color(0xFF3B82F6),
-                            sub = if (online && !esSleep) "Tiempo real" else "En pausa",
+                            sub = if (online && !esSleep) tr("Tiempo real") else tr("En pausa"),
                             palette = palette,
                             progressFraction = if (hr > 0) 1f else 0f,
                             progressColor = Color(0xFF3B82F6),
                             onClick = {
                                 activeTooltip = InfoTipData(
-                                    titulo = "Hashrate Instantáneo (5 Segundos)",
-                                    desc = "Velocidad de minado en tiempo real. La etiqueta superior muestra la variación porcentual respecto al promedio de 30 minutos.",
-                                    rango = "Variación normal: ±3% respecto al promedio"
+                                    titulo = mTr("Hashrate Instantáneo (5 Segundos)"),
+                                    desc = mTr("Velocidad de minado en tiempo real. La etiqueta superior muestra la variación porcentual respecto al promedio de 30 minutos."),
+                                    rango = mTr("Variación normal: ±3% respecto al promedio")
                                 )
                             }
                         )
@@ -1384,20 +1385,20 @@ fun MinerDetailNativeScreen(
                             modifier = Modifier.weight(1f).fillMaxHeight(),
                             icon = MgIconType.DASHBOARD,
                             iconTint = palette.cyan,
-                            title = "PROM 30M",
-                            titleCandidates = listOf("PROMEDIO 30M", "PROM 30M"),
-                            badge = "Estable",
+                            title = tr("PROM 30M"),
+                            titleCandidates = listOf(tr("PROMEDIO 30M"), tr("PROM 30M")),
+                            badge = tr("Estable"),
                             badgeColor = palette.cyan,
                             value = String.format(Locale.US, "%.2f", hr30),
                             unit = unHr,
                             valueColor = palette.cyan,
-                            sub = "Placa: $hrPorPlaca",
+                            sub = trf("Placa: %1\$s", hrPorPlaca),
                             palette = palette,
                             onClick = {
                                 activeTooltip = InfoTipData(
-                                    titulo = "Hashrate Promedio (30 Minutos)",
-                                    desc = "Media móvil oficial reportada por el firmware del equipo. Es el dato más fiable para comparar contra lo que acredita el Pool.",
-                                    rango = "Por placa promedio: $hrPorPlaca $unHr"
+                                    titulo = mTr("Hashrate Promedio (30 Minutos)"),
+                                    desc = mTr("Media móvil oficial reportada por el firmware del equipo. Es el dato más fiable para comparar contra lo que acredita el Pool."),
+                                    rango = mTrf("Por placa promedio: %1\$s %2\$s", hrPorPlaca, unHr)
                                 )
                             }
                         )
@@ -1405,24 +1406,24 @@ fun MinerDetailNativeScreen(
                             modifier = Modifier.weight(1f).fillMaxHeight(),
                             icon = MgIconType.THERMO,
                             iconTint = tCol,
-                            title = "TEMP MÁX",
-                            titleCandidates = listOf("TEMP. MÁXIMA", "TEMP MÁX"),
+                            title = tr("TEMP MÁX"),
+                            titleCandidates = listOf(tr("TEMP. MÁXIMA"), tr("TEMP MÁX")),
                             badge = tTxt,
                             badgeColor = tCol,
                             value = "${tMax}°C",
                             unit = "",
                             valueColor = tCol,
-                            sub = if (tAmb > 0) "Amb ${tAmb}°C" else tTxt,
+                            sub = if (tAmb > 0) trf("Amb %1\$d°C", tAmb) else tTxt,
                             palette = palette,
                             progressFraction = (tMax / 100f).coerceIn(0f, 1f),
                             progressColor = tCol,
                             onClick = {
                                 activeTooltip = InfoTipData(
-                                    titulo = "Temperatura Pico del Silicio",
-                                    desc = if (isHydroCooling) "Lectura del chip más caliente en las placas hash refrigeradas por circuito líquido."
-                                    else "Lectura del chip más caliente entre todas las placas hash del equipo.",
-                                    rango = if (isHydroCooling) "< 62°C Óptima | 62-69°C Alerta | ≥ 70°C Crítica (Hydro)"
-                                    else "< 75°C Óptima | 75-84°C Alerta | ≥ 85°C Crítica"
+                                    titulo = mTr("Temperatura Pico del Silicio"),
+                                    desc = if (isHydroCooling) mTr("Lectura del chip más caliente en las placas hash refrigeradas por circuito líquido.")
+                                    else mTr("Lectura del chip más caliente entre todas las placas hash del equipo."),
+                                    rango = if (isHydroCooling) mTr("< 62°C Óptima | 62-69°C Alerta | ≥ 70°C Crítica (Hydro)")
+                                    else mTr("< 75°C Óptima | 75-84°C Alerta | ≥ 85°C Crítica")
                                 )
                             }
                         )
@@ -1436,22 +1437,22 @@ fun MinerDetailNativeScreen(
                             modifier = Modifier.weight(1f).fillMaxHeight(),
                             icon = MgIconType.PLUG,
                             iconTint = palette.purple,
-                            title = "CONSUMO",
-                            titleCandidates = listOf("CONSUMO"),
+                            title = tr("CONSUMO"),
+                            titleCandidates = listOf(tr("CONSUMO")),
                             badge = if (efi > 0) "${String.format(Locale.US, "%.1f", efi)} $unEfi" else unEfi,
                             badgeColor = efiCol,
                             value = "$consKw",
                             unit = "kW",
                             valueColor = palette.purple,
-                            sub = "PSU: ${if (online && !esSleep) "Activa" else "Espera"}",
+                            sub = "${tr("Fuente:")} ${if (online && !esSleep) tr("Activa") else tr("Espera")}",
                             palette = palette,
                             progressFraction = if (efi > 0) (35.0 / efi.coerceAtLeast(15.0)).toFloat().coerceIn(0.25f, 1f) else 0f,
                             progressColor = efiCol,
                             onClick = {
                                 activeTooltip = InfoTipData(
-                                    titulo = "Potencia Eléctrica y Eficiencia",
-                                    desc = "Consumo estimado en Kilovatios (kW) de la fuente (PSU) y eficiencia energética (${String.format(Locale.US, "%.2f", efi)} $unEfi).",
-                                    rango = "< 22 J/TH Vanguardia | 22–31 Óptima | > 42 Alta"
+                                    titulo = mTr("Potencia Eléctrica y Eficiencia"),
+                                    desc = mTrf("Consumo estimado en Kilovatios (kW) de la fuente eléctrica y eficiencia energética (%1\$s %2\$s).", String.format(Locale.US, "%.2f", efi), unEfi),
+                                    rango = mTr("< 22 J/TH Vanguardia | 22–31 Óptima | > 42 Alta")
                                 )
                             }
                         )
@@ -1459,8 +1460,8 @@ fun MinerDetailNativeScreen(
                             modifier = Modifier.weight(1f).fillMaxHeight(),
                             icon = MgIconType.ALERT_TRIANGLE,
                             iconTint = errCol,
-                            title = "ERR. HW 24H",
-                            titleCandidates = listOf("ERR. HW 24H", "ERR. 24H"),
+                            title = tr("ERR. HW 24H"),
+                            titleCandidates = listOf(tr("ERR. HW 24H"), tr("ERR. 24H")),
                             badge = hwKpiInfo.severityLabel,
                             badgeColor = errCol,
                             value = hwFormatter.format(err24hDisplay),
@@ -1477,9 +1478,9 @@ fun MinerDetailNativeScreen(
                             onClick = {
                                 val tasaDesc = "${hwKpiInfo.rateOnlyText} (${hwKpiInfo.pctText ?: "HW"})"
                                 activeTooltip = InfoTipData(
-                                    titulo = "Errores HW (Últimas 24h)",
-                                    desc = "Errores en las últimas 24h: ${hwFormatter.format(err24hDisplay)} | Tasa: $tasaDesc. Un minero estable acumula números altos tras muchos días encendido (${hwFormatter.format(erroresHw)} desde arranque); lo importante es la tasa en 24h.",
-                                    rango = "< 30/min (<0.05%) Normal · 30–120/min Revisar · > 2/s Crítico"
+                                    titulo = mTr("Errores HW (Últimas 24h)"),
+                                    desc = mTrf("Errores en las últimas 24h: %1\$s | Tasa: %2\$s. Un minero estable acumula números altos tras muchos días encendido (%3\$s desde arranque); lo importante es la tasa en 24h.", hwFormatter.format(err24hDisplay), tasaDesc, hwFormatter.format(erroresHw)),
+                                    rango = mTr("< 30/min (<0.05%) Normal · 30–120/min Revisar · > 2/s Crítico")
                                 )
                             }
                         )
@@ -1496,9 +1497,9 @@ fun MinerDetailNativeScreen(
                             modifier = Modifier.weight(1f).fillMaxHeight(),
                             icon = if (isHydroCooling) MgIconType.WATER_DROP else MgIconType.FAN,
                             iconTint = palette.cyan,
-                            title = if (isHydroCooling) "REFRIG." else "FANS",
-                            titleCandidates = if (isHydroCooling) listOf("REFRIGERACIÓN", "REFRIG.") else listOf("VENTILACIÓN", "FANS"),
-                            badge = if (online && !esSleep) "Activa" else "Off",
+                            title = if (isHydroCooling) tr("REFRIG.") else tr("VENT."),
+                            titleCandidates = if (isHydroCooling) listOf(tr("REFRIGERACIÓN"), tr("REFRIG.")) else listOf(tr("VENTILACIÓN"), tr("VENT.")),
+                            badge = if (online && !esSleep) tr("Activa") else tr("Apagada"),
                             badgeColor = if (online && !esSleep) palette.green else palette.textMuted,
                             value = "",
                             unit = "",
@@ -1507,13 +1508,13 @@ fun MinerDetailNativeScreen(
                             palette = palette,
                             onClick = {
                                 activeTooltip = if (isHydroCooling) InfoTipData(
-                                    titulo = "Refrigeración Líquida (Hydro)",
-                                    desc = "Mide el refrigerante que entra al bloque frío (Entrada) y el agua caliente que sale hacia el radiador (Salida).",
-                                    rango = "Entrada segura: 20°C–42°C | Salida saludable: < 58°C | ΔT sano: ≤ 12°C"
+                                    titulo = mTr("Refrigeración Líquida (Hydro)"),
+                                    desc = mTr("Muestra la temperatura del refrigerante que entra al bloque frío (Entrada) y el agua caliente que sale hacia el radiador (Salida)."),
+                                    rango = mTr("Entrada segura: 20°C–42°C | Salida saludable: < 58°C | ΔT sano: ≤ 12°C")
                                 ) else InfoTipData(
-                                    titulo = "Velocidad de Ventiladores (RPM)",
-                                    desc = "Velocidad en revoluciones por minuto (RPM) de cada turbina de enfriamiento del ASIC.",
-                                    rango = "Rango normal fans: 3.500 a 6.200 RPM"
+                                    titulo = mTr("Velocidad de Ventiladores (RPM)"),
+                                    desc = mTr("Velocidad en revoluciones por minuto (RPM) de cada turbina de enfriamiento del ASIC."),
+                                    rango = mTr("Rango normal ventiladores: 3.500 a 6.200 RPM")
                                 )
                             },
                             customBody = {
@@ -1525,7 +1526,7 @@ fun MinerDetailNativeScreen(
                                             verticalAlignment = Alignment.CenterVertically
                                         ) {
                                             AdaptiveCandidateText(
-                                                candidates = listOf("Entrada", "Ent.", "Ent"),
+                                                candidates = listOf(tr("Entrada"), tr("Ent."), tr("Ent")),
                                                 color = palette.textMuted,
                                                 maxFontSize = 9.8.sp,
                                                 minFontSize = 7.2.sp,
@@ -1546,7 +1547,7 @@ fun MinerDetailNativeScreen(
                                             verticalAlignment = Alignment.CenterVertically
                                         ) {
                                             AdaptiveCandidateText(
-                                                candidates = listOf("Salida", "Sal.", "Sal"),
+                                                candidates = listOf(tr("Salida"), tr("Sal."), tr("Sal")),
                                                 color = palette.textMuted,
                                                 maxFontSize = 9.8.sp,
                                                 minFontSize = 7.2.sp,
@@ -1673,7 +1674,7 @@ fun MinerDetailNativeScreen(
                         ) {
                             MgVectorIcon(icon = MgIconType.CHIP, tint = palette.cyan, size = 16.dp)
                             AutoSizeSingleLineText(
-                                text = "Placas de Hash",
+                                text = tr("Placas de Hash"),
                                 color = palette.textMain,
                                 maxFontSize = 14.sp,
                                 minFontSize = 10.5.sp,
@@ -1692,7 +1693,7 @@ fun MinerDetailNativeScreen(
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(5.dp)
                         ) {
-                            AutoSizeSingleLineText("Corte:", color = palette.textMuted, maxFontSize = 10.5.sp, minFontSize = 8.5.sp, fontWeight = FontWeight.SemiBold)
+                            AutoSizeSingleLineText(tr("Corte:"), color = palette.textMuted, maxFontSize = 10.5.sp, minFontSize = 8.5.sp, fontWeight = FontWeight.SemiBold)
                             Box(
                                 modifier = Modifier
                                     .width(34.dp)
@@ -1752,32 +1753,32 @@ fun MinerDetailNativeScreen(
                         horizontalArrangement = Arrangement.spacedBy(10.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        MiniInlineStat("Chips:", "$chipsTot", palette.green, palette) {
+                        MiniInlineStat(tr("Chips:"), "$chipsTot", palette.green, palette) {
                             activeTooltip = InfoTipData(
-                                titulo = "Total de Chips Detectados",
-                                desc = "Suma de procesadores ASIC activos detectados en todas las placas hash del equipo.",
-                                rango = "Si falta algún chip en una cadena, aparecerá marcado en rojo"
+                                titulo = mTr("Total de Chips Detectados"),
+                                desc = mTr("Suma de procesadores ASIC activos detectados en todas las placas hash del equipo."),
+                                rango = mTr("Si falta algún chip en una cadena, aparecerá marcado en rojo")
                             )
                         }
-                        MiniInlineStat("Freq Prom:", "$freqProm MHz", palette.blue, palette) {
+                        MiniInlineStat(tr("Freq Prom:"), "$freqProm MHz", palette.blue, palette) {
                             activeTooltip = InfoTipData(
-                                titulo = "Frecuencia Promedio (Clock)",
-                                desc = "Frecuencia de reloj en MHz a la que están operando los chips en promedio.",
-                                rango = "Valores típicos Bitmain: 450 a 650 MHz según perfil"
+                                titulo = mTr("Frecuencia Promedio (Clock)"),
+                                desc = mTr("Frecuencia de reloj en MHz a la que están operando los chips en promedio."),
+                                rango = mTr("Valores típicos Bitmain: 450 a 650 MHz según perfil")
                             )
                         }
-                        MiniInlineStat("Disipación:", "+${dtProm}°C", palette.cyan, palette) {
+                        MiniInlineStat(tr("Disipación:"), "+${dtProm}°C", palette.cyan, palette) {
                             activeTooltip = InfoTipData(
-                                titulo = "Diferencial Térmico (ΔT Chip − PCB)",
-                                desc = "Diferencia entre el silicio del chip y la placa PCB. Mide qué tan bien transfiere el calor.",
-                                rango = "Normal: ≤ 20°C | > 22°C sugiere revisar pasta térmica o flujo"
+                                titulo = mTr("Diferencial Térmico (ΔT Chip − PCB)"),
+                                desc = mTr("Diferencia entre el silicio del chip y la placa PCB. Mide qué tan bien transfiere el calor."),
+                                rango = mTr("Normal: ≤ 20°C | > 22°C sugiere revisar pasta térmica o flujo")
                             )
                         }
-                        MiniInlineStat("Errores 24h:", hwFormatter.format(err24hBoardsTot), plHdrErrCol, palette) {
+                        MiniInlineStat(tr("Errores 24h:"), hwFormatter.format(err24hBoardsTot), plHdrErrCol, palette) {
                             activeTooltip = InfoTipData(
-                                titulo = "Errores HW de Placas (24h)",
-                                desc = "Errores estimados en las últimas 24h: ${hwFormatter.format(err24hBoardsTot)} (${String.format(Locale.US, "%.1f", plRateMinTot)}/min). El acumulado histórico desde arranque (${hwFormatter.format(hwTot)}) crece con los días sin implicar falla.",
-                                rango = "< 30/min Normal · Si una placa concentra >70% a tasa alta, revísala"
+                                titulo = mTr("Errores HW de Placas (24h)"),
+                                desc = mTrf("Errores estimados en las últimas 24h: %1\$s (%2\$s/min). El acumulado histórico desde arranque (%3\$s) crece con los días sin implicar falla.", hwFormatter.format(err24hBoardsTot), String.format(Locale.US, "%.1f", plRateMinTot), hwFormatter.format(hwTot)),
+                                rango = mTr("< 30/min Normal · Si una placa concentra >70% a tasa alta, revísala")
                             )
                         }
                     }
@@ -1788,9 +1789,9 @@ fun MinerDetailNativeScreen(
                         val anyChipMatrix = cadenas.any { soportaMatrizChips(marca, mod, it.chips) }
                         Text(
                             text = if (anyChipMatrix) {
-                                "Toca cualquier 'Cadena #N' para inspeccionar su matriz de chips (o = OK, x = HW Err). Chip > 82°C alerta disipación; ΔT > 22°C sugiere pasta térmica."
+                                tr("Toca cualquier 'Cadena #N' para inspeccionar su matriz de chips (o = Sano, x = Err. HW). Chip > 82°C alerta disipación; ΔT > 22°C sugiere pasta térmica.")
                             } else {
-                                "Telemetría por placa hash. Chip > 82°C alerta disipación térmica; ΔT > 22°C sugiere revisar pasta térmica o flujo de aire."
+                                tr("Telemetría por placa hash. Chip > 82°C alerta disipación térmica; ΔT > 22°C sugiere revisar pasta térmica o flujo de aire.")
                             },
                             color = palette.textSec,
                             fontSize = 11.sp,
@@ -1803,7 +1804,7 @@ fun MinerDetailNativeScreen(
 
                     if (cadenas.isEmpty()) {
                         Text(
-                            text = "Esperando telemetría detallada de hashboards...",
+                            text = tr("Esperando telemetría detallada de placas hash..."),
                             color = palette.textMuted,
                             fontSize = 12.sp,
                             modifier = Modifier.padding(14.dp)
@@ -1823,13 +1824,13 @@ fun MinerDetailNativeScreen(
                                     .padding(horizontal = 12.dp, vertical = 8.dp),
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
-                                Text("PLACA HASH", color = palette.textMuted, fontSize = 9.5.sp, fontWeight = FontWeight.Bold, modifier = Modifier.width(114.dp))
-                                Text("HASHRATE REAL", color = palette.textMuted, fontSize = 9.5.sp, fontWeight = FontWeight.Bold, modifier = Modifier.width(116.dp))
-                                Text("CHIPS ASIC", color = palette.textMuted, fontSize = 9.5.sp, fontWeight = FontWeight.Bold, modifier = Modifier.width(74.dp), textAlign = TextAlign.Center)
-                                Text("FREQ", color = palette.textMuted, fontSize = 9.5.sp, fontWeight = FontWeight.Bold, modifier = Modifier.width(76.dp), textAlign = TextAlign.End)
-                                Text("TEMP CHIP", color = palette.textMuted, fontSize = 9.5.sp, fontWeight = FontWeight.Bold, modifier = Modifier.width(78.dp), textAlign = TextAlign.End)
-                                Text("TEMP PCB", color = palette.textMuted, fontSize = 9.5.sp, fontWeight = FontWeight.Bold, modifier = Modifier.width(74.dp), textAlign = TextAlign.End)
-                                Text("ΔT / ERRORES HW", color = palette.textMuted, fontSize = 9.5.sp, fontWeight = FontWeight.Bold, modifier = Modifier.width(110.dp), textAlign = TextAlign.End)
+                                Text(tr("PLACA HASH"), color = palette.textMuted, fontSize = 9.5.sp, fontWeight = FontWeight.Bold, modifier = Modifier.width(114.dp))
+                                Text(tr("HASHRATE REAL"), color = palette.textMuted, fontSize = 9.5.sp, fontWeight = FontWeight.Bold, modifier = Modifier.width(116.dp))
+                                Text(tr("CHIPS ASIC"), color = palette.textMuted, fontSize = 9.5.sp, fontWeight = FontWeight.Bold, modifier = Modifier.width(74.dp), textAlign = TextAlign.Center)
+                                Text(tr("FREQ"), color = palette.textMuted, fontSize = 9.5.sp, fontWeight = FontWeight.Bold, modifier = Modifier.width(76.dp), textAlign = TextAlign.End)
+                                Text(tr("TEMP CHIP"), color = palette.textMuted, fontSize = 9.5.sp, fontWeight = FontWeight.Bold, modifier = Modifier.width(78.dp), textAlign = TextAlign.End)
+                                Text(tr("TEMP PCB"), color = palette.textMuted, fontSize = 9.5.sp, fontWeight = FontWeight.Bold, modifier = Modifier.width(74.dp), textAlign = TextAlign.End)
+                                Text(tr("ΔT / ERRORES HW"), color = palette.textMuted, fontSize = 9.5.sp, fontWeight = FontWeight.Bold, modifier = Modifier.width(110.dp), textAlign = TextAlign.End)
                             }
                             Box(modifier = Modifier.width(666.dp).height(1.dp).background(palette.borderSubtle))
 
@@ -1860,7 +1861,7 @@ fun MinerDetailNativeScreen(
                                         ) {
                                             Box(modifier = Modifier.size(6.dp).clip(CircleShape).background(if (c.hr > 0) palette.green else palette.red))
                                             Text(
-                                                text = if (canOpenChipMatrix) "Cadena #${c.id} ⊞" else "Cadena #${c.id}",
+                                                text = if (canOpenChipMatrix) trf("Cadena #%1\$d ⊞", c.id) else trf("Cadena #%1\$d", c.id),
                                                 color = if (canOpenChipMatrix) palette.blue else palette.textMain,
                                                 fontSize = 10.5.sp,
                                                 fontWeight = FontWeight.Bold,
@@ -2026,7 +2027,7 @@ fun MinerDetailNativeScreen(
                         ) {
                             MgVectorIcon(icon = MgIconType.POOLS_DB, tint = palette.cyan, size = 16.dp)
                             AutoSizeSingleLineText(
-                                text = "Pools de Minería",
+                                text = tr("Pools de Minería"),
                                 color = palette.textMain,
                                 maxFontSize = 14.sp,
                                 minFontSize = 10.5.sp,
@@ -2047,7 +2048,7 @@ fun MinerDetailNativeScreen(
                         ) {
                             MgVectorIcon(icon = MgIconType.SAVE, tint = if (poolsChanged) Color.White else palette.textMuted, size = 12.dp)
                             AutoSizeSingleLineText(
-                                text = "Guardar",
+                                text = tr("Guardar"),
                                 color = if (poolsChanged) Color.White else palette.textSec,
                                 maxFontSize = 11.sp,
                                 minFontSize = 9.sp,
@@ -2058,7 +2059,7 @@ fun MinerDetailNativeScreen(
 
                     if (showPoolsGuia) {
                         Text(
-                            text = "1. Toca un Pool arriba para rellenar los 3 servidores automáticamente.\n2. Escribe tu Worker en el Pool #1 (se copia solo al #2 y #3).\n3. Pulsa Guardar.",
+                            text = tr("1. Toca un Pool arriba para rellenar los 3 servidores automáticamente.\n2. Escribe tu Worker en el Pool #1 (se copia solo al #2 y #3).\n3. Pulsa Guardar."),
                             color = palette.textSec,
                             fontSize = 11.5.sp,
                             modifier = Modifier
@@ -2120,7 +2121,7 @@ fun MinerDetailNativeScreen(
                                                 wk3 = initPoolSnap.getOrElse(7) { "" }
                                             }
                                         }
-                                        onShowToast("Plantilla $nombrePreset aplicada (Pass: $passOficial)")
+                                        onShowToast(mTrf("Plantilla %1\$s aplicada (Clave: %2\$s)", nombrePreset, passOficial))
                                     }
                                     .padding(horizontal = 2.dp, vertical = 7.dp),
                                 contentAlignment = Alignment.Center
@@ -2162,7 +2163,7 @@ fun MinerDetailNativeScreen(
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
                                 Text(
-                                    text = "💡 Cuentas disponibles de tu granja",
+                                    text = tr("💡 Cuentas disponibles de tu granja"),
                                     color = palette.textMain,
                                     fontSize = 11.sp,
                                     fontWeight = FontWeight.Bold
@@ -2213,7 +2214,7 @@ fun MinerDetailNativeScreen(
                                         )
                                     }
                                     Text(
-                                        text = "✓ libre para usarlo",
+                                        text = tr("✓ libre para usarlo"),
                                         color = palette.green,
                                         fontSize = 10.sp,
                                         fontWeight = FontWeight.SemiBold
@@ -2250,12 +2251,12 @@ fun MinerDetailNativeScreen(
                                 .padding(horizontal = 12.dp, vertical = 8.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Text("DIRECCIÓN STRATUM (POOL URL)", color = palette.textMuted, fontSize = 9.5.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.width(stratumColWidth))
-                            Text("WORKER (USUARIO)", color = palette.textMuted, fontSize = 9.5.sp, fontWeight = FontWeight.Bold, maxLines = 1, modifier = Modifier.width(166.dp).padding(start = 8.dp))
-                            Text("PASS", color = palette.textMuted, fontSize = 9.5.sp, fontWeight = FontWeight.Bold, maxLines = 1, modifier = Modifier.width(74.dp).padding(start = 8.dp))
-                            Text("ESTADO", color = palette.textMuted, fontSize = 9.5.sp, fontWeight = FontWeight.Bold, maxLines = 1, modifier = Modifier.width(84.dp).padding(start = 8.dp), textAlign = TextAlign.Center)
-                            Text("ACEPTADOS", color = palette.textMuted, fontSize = 9.5.sp, fontWeight = FontWeight.Bold, maxLines = 1, modifier = Modifier.width(90.dp).padding(start = 8.dp), textAlign = TextAlign.End)
-                            Text("RECHAZADOS", color = palette.textMuted, fontSize = 9.5.sp, fontWeight = FontWeight.Bold, maxLines = 1, modifier = Modifier.width(96.dp).padding(start = 8.dp), textAlign = TextAlign.End)
+                            Text(tr("DIRECCIÓN STRATUM (URL)"), color = palette.textMuted, fontSize = 9.5.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.width(stratumColWidth))
+                            Text(tr("WORKER (USUARIO)"), color = palette.textMuted, fontSize = 9.5.sp, fontWeight = FontWeight.Bold, maxLines = 1, modifier = Modifier.width(166.dp).padding(start = 8.dp))
+                            Text(tr("CLAVE"), color = palette.textMuted, fontSize = 9.5.sp, fontWeight = FontWeight.Bold, maxLines = 1, modifier = Modifier.width(74.dp).padding(start = 8.dp))
+                            Text(tr("ESTADO"), color = palette.textMuted, fontSize = 9.5.sp, fontWeight = FontWeight.Bold, maxLines = 1, modifier = Modifier.width(84.dp).padding(start = 8.dp), textAlign = TextAlign.Center)
+                            Text(tr("ACEPTADOS"), color = palette.textMuted, fontSize = 9.5.sp, fontWeight = FontWeight.Bold, maxLines = 1, modifier = Modifier.width(90.dp).padding(start = 8.dp), textAlign = TextAlign.End)
+                            Text(tr("RECHAZADOS"), color = palette.textMuted, fontSize = 9.5.sp, fontWeight = FontWeight.Bold, maxLines = 1, modifier = Modifier.width(96.dp).padding(start = 8.dp), textAlign = TextAlign.End)
                         }
                         Box(modifier = Modifier.width(totalPoolsTableWidth).height(1.dp).background(palette.borderSubtle))
 
@@ -2353,7 +2354,7 @@ fun MinerDetailNativeScreen(
                         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(7.dp), modifier = Modifier.weight(1f)) {
                             MgVectorIcon(icon = MgIconType.CHIP_SPEC, tint = palette.cyan, size = 17.dp)
                             AutoSizeSingleLineText(
-                                text = "Identidad y Especificaciones del ASIC",
+                                text = tr("Identidad y Especificaciones del ASIC"),
                                 color = palette.textMain,
                                 maxFontSize = 13.5.sp,
                                 minFontSize = 9.5.sp,
@@ -2363,34 +2364,34 @@ fun MinerDetailNativeScreen(
                         }
                         Box(modifier = Modifier.clickable {
                             activeTooltip = InfoTipData(
-                                titulo = "Especificaciones de Fábrica",
-                                desc = "Datos físicos extraídos directamente de la tarjeta de control y las placas hash del minero.",
-                                rango = "Toca cualquier fila para ver qué significa o copia datos al portapapeles"
+                                titulo = mTr("Especificaciones de Fábrica"),
+                                desc = mTr("Datos físicos extraídos directamente de la tarjeta de control y las placas hash del minero."),
+                                rango = mTr("Toca cualquier fila para ver qué significa o copia datos al portapapeles")
                             )
                         }) {
-                            StatusPillBadge("OEM", palette.cyan, showDot = false)
+                            StatusPillBadge(tr("OEM"), palette.cyan, showDot = false)
                         }
                     }
 
                     Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Box(modifier = Modifier.clickable {
-                            activeTooltip = InfoTipData("Fabricante / Marca del Equipo", "Compañía que diseñó y ensambló este minero ASIC.", "Detectado automáticamente según hardware y API")
-                        }) { InfoPairRow("Fabricante / Marca", marca, palette, valueColor = palette.textMain) }
+                            activeTooltip = InfoTipData(mTr("Fabricante / Marca del Equipo"), mTr("Compañía que diseñó y ensambló este minero ASIC."), mTr("Detectado automáticamente según hardware y API"))
+                        }) { InfoPairRow(tr("Fabricante / Marca"), marca, palette, valueColor = palette.textMain) }
                         Box(modifier = Modifier.fillMaxWidth().height(1.dp).background(palette.borderSubtle.copy(alpha = 0.45f)))
                         Box(modifier = Modifier.clickable {
-                            activeTooltip = InfoTipData("Modelo y Algoritmo del Minero", "Serie comercial detectada por el firmware.", "Determina el perfil de eficiencia nominal")
-                        }) { InfoPairRow("Modelo Exacto", mod, palette, valueColor = palette.textMain) }
+                            activeTooltip = InfoTipData(mTr("Modelo y Algoritmo del Minero"), mTr("Serie comercial detectada por el firmware."), mTr("Determina el perfil de eficiencia nominal"))
+                        }) { InfoPairRow(tr("Modelo Exacto"), mod, palette, valueColor = palette.textMain) }
                         Box(modifier = Modifier.fillMaxWidth().height(1.dp).background(palette.borderSubtle.copy(alpha = 0.45f)))
                         Box(modifier = Modifier.clickable {
-                            activeTooltip = InfoTipData("Algoritmo Criptográfico y Moneda", "Algoritmo matemático que procesa el hardware.", "Solo puedes conectar pools compatibles con este algoritmo")
-                        }) { InfoPairRow("Algoritmo y Moneda", "${detail?.moneda ?: initialMiner.moneda} (${detail?.algoritmo ?: initialMiner.algoritmo})", palette, valueColor = palette.textMain) }
+                            activeTooltip = InfoTipData(mTr("Algoritmo Criptográfico y Moneda"), mTr("Algoritmo matemático que procesa el hardware."), mTr("Solo puedes conectar pools compatibles con este algoritmo"))
+                        }) { InfoPairRow(tr("Algoritmo y Moneda"), "${detail?.moneda ?: initialMiner.moneda} (${detail?.algoritmo ?: initialMiner.algoritmo})", palette, valueColor = palette.textMain) }
                         Box(modifier = Modifier.fillMaxWidth().height(1.dp).background(palette.borderSubtle.copy(alpha = 0.45f)))
                         Box(modifier = Modifier.clickable {
-                            activeTooltip = InfoTipData("Credenciales del Portal Web Local", "Usuario y contraseña para iniciar sesión en el panel original vía Web Local.", "Estándar de fábrica: root / root o admin / admin")
-                        }) { InfoPairRow("Acceso Web", "$credU / $credP", palette, valueColor = palette.textMain) }
+                            activeTooltip = InfoTipData(mTr("Credenciales del Portal Web Local"), mTr("Usuario y contraseña para iniciar sesión en el panel original vía Web Local."), mTr("Estándar de fábrica: root / root o admin / admin"))
+                        }) { InfoPairRow(tr("Acceso Web"), "$credU / $credP", palette, valueColor = palette.textMain) }
 
                         Box(modifier = Modifier.fillMaxWidth().height(1.dp).background(palette.borderSubtle.copy(alpha = 0.45f)))
-                        InfoPairRow("Versión Firmware", fwVal, palette)
+                        InfoPairRow(tr("Versión Firmware"), fwVal, palette)
                         Box(modifier = Modifier.fillMaxWidth().height(1.dp).background(palette.borderSubtle.copy(alpha = 0.45f)))
                         Row(
                             modifier = Modifier.fillMaxWidth(),
@@ -2398,11 +2399,11 @@ fun MinerDetailNativeScreen(
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Text(
-                                "Dirección MAC",
+                                tr("Dirección MAC"),
                                 color = palette.textMuted,
                                 fontSize = 12.sp,
                                 modifier = Modifier.clickable {
-                                    activeTooltip = InfoTipData("Dirección Física MAC", "Identificador único de la tarjeta Ethernet del minero.", "Úsala para reservar IP en el router")
+                                    activeTooltip = InfoTipData(mTr("Dirección Física MAC"), mTr("Identificador único de la tarjeta Ethernet del minero."), mTr("Úsala para reservar IP en el router"))
                                 }
                             )
                             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -2413,13 +2414,13 @@ fun MinerDetailNativeScreen(
                                             .clip(RoundedCornerShape(5.dp))
                                             .background(palette.blue.copy(alpha = 0.14f))
                                             .border(1.dp, palette.blue.copy(alpha = 0.4f), RoundedCornerShape(5.dp))
-                                            .clickable { copyText(macVal, "MAC copiada") }
+                                            .clickable { copyText(macVal, mTr("MAC copiada")) }
                                             .padding(horizontal = 7.dp, vertical = 3.dp),
                                         verticalAlignment = Alignment.CenterVertically,
                                         horizontalArrangement = Arrangement.spacedBy(4.dp)
                                     ) {
                                         MgVectorIcon(icon = MgIconType.COPY, tint = palette.blue, size = 11.dp)
-                                        Text("Copiar", color = palette.blue, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                                        Text(tr("Copiar"), color = palette.blue, fontSize = 10.sp, fontWeight = FontWeight.Bold)
                                     }
                                 }
                             }
@@ -2431,11 +2432,11 @@ fun MinerDetailNativeScreen(
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Text(
-                                "N° de Serie",
+                                tr("N° de Serie"),
                                 color = palette.textMuted,
                                 fontSize = 12.sp,
                                 modifier = Modifier.clickable {
-                                    activeTooltip = InfoTipData("Número de Serie", "Código de serie grabado en las placas/equipo para garantía e inventario.", "Registro único de fábrica")
+                                    activeTooltip = InfoTipData(mTr("Número de Serie"), mTr("Código de serie grabado en las placas/equipo para garantía e inventario."), mTr("Registro único de fábrica"))
                                 }
                             )
                             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -2446,21 +2447,21 @@ fun MinerDetailNativeScreen(
                                             .clip(RoundedCornerShape(5.dp))
                                             .background(palette.blue.copy(alpha = 0.14f))
                                             .border(1.dp, palette.blue.copy(alpha = 0.4f), RoundedCornerShape(5.dp))
-                                            .clickable { copyText(serVal, "Serial copiado") }
+                                            .clickable { copyText(serVal, mTr("Serial copiado")) }
                                             .padding(horizontal = 7.dp, vertical = 3.dp),
                                         verticalAlignment = Alignment.CenterVertically,
                                         horizontalArrangement = Arrangement.spacedBy(4.dp)
                                     ) {
                                         MgVectorIcon(icon = MgIconType.COPY, tint = palette.blue, size = 11.dp)
-                                        Text("Copiar", color = palette.blue, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                                        Text(tr("Copiar"), color = palette.blue, fontSize = 10.sp, fontWeight = FontWeight.Bold)
                                     }
                                 }
                             }
                         }
                         Box(modifier = Modifier.fillMaxWidth().height(1.dp).background(palette.borderSubtle.copy(alpha = 0.45f)))
                         Box(modifier = Modifier.clickable {
-                            activeTooltip = InfoTipData("Eficiencia Energética Real", "Relación entre vatios consumidos y potencia de minado en este instante.", "S21: ~16.5 J/TH | S19 Hydro: ~29.5 J/TH")
-                        }) { InfoPairRow("Eficiencia Energética", "$efi $unEfi", palette, valueColor = palette.purple) }
+                            activeTooltip = InfoTipData(mTr("Eficiencia Energética Real"), mTr("Relación entre vatios consumidos y potencia de minado en este instante."), mTr("S21: ~16.5 J/TH | S19 Hydro: ~29.5 J/TH"))
+                        }) { InfoPairRow(tr("Eficiencia Energética"), "$efi $unEfi", palette, valueColor = palette.purple) }
                         Box(modifier = Modifier.fillMaxWidth().height(1.dp).background(palette.borderSubtle.copy(alpha = 0.45f)))
                         if (isHydroCooling) {
                             val hydroSp = parseHydroTemps(fans)
@@ -2468,20 +2469,20 @@ fun MinerDetailNativeScreen(
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .clickable {
-                                        activeTooltip = InfoTipData("Circuito de Refrigeración Hydro", "Muestra la temperatura del refrigerante en Entrada (Inlet) y Salida (Outlet) de las placas.", "Entrada segura: 20°C–42°C | Salida saludable: < 58°C")
+                                        activeTooltip = InfoTipData(mTr("Circuito de Refrigeración Hydro"), mTr("Muestra la temperatura del refrigerante en Entrada y Salida de las placas."), mTr("Entrada segura: 20°C–42°C | Salida saludable: < 58°C"))
                                     },
                                 horizontalArrangement = Arrangement.SpaceBetween,
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
                                 AutoSizeSingleLineText(
-                                    text = "Refrigeración Hydro",
+                                    text = tr("Refrigeración Hydro"),
                                     color = palette.textMuted,
                                     maxFontSize = 12.sp,
                                     minFontSize = 9.5.sp,
                                     modifier = Modifier.weight(1f, fill = false)
                                 )
                                 AutoSizeSingleLineText(
-                                    text = if (hydroSp != null) "Entrada ${hydroSp.first} / Salida ${hydroSp.second}" else fans,
+                                    text = if (hydroSp != null) "${tr("Entrada")} ${hydroSp.first} / ${tr("Salida")} ${hydroSp.second}" else MgI18n.trCoolingText(fans, LocalAppLang.current),
                                     color = palette.textMain,
                                     maxFontSize = 11.5.sp,
                                     minFontSize = 8.5.sp,
@@ -2492,7 +2493,7 @@ fun MinerDetailNativeScreen(
                                 )
                             }
                         } else {
-                            InfoPairRow("Ventiladores", fans, palette, valueColor = palette.textMain)
+                            InfoPairRow(tr("Ventiladores"), MgI18n.trCoolingText(fans, LocalAppLang.current), palette, valueColor = palette.textMain)
                         }
                         Box(modifier = Modifier.fillMaxWidth().height(1.dp).background(palette.borderSubtle))
                         Row(
@@ -2501,7 +2502,7 @@ fun MinerDetailNativeScreen(
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             AutoSizeSingleLineText(
-                                text = "Tiempo activo: $uptime",
+                                text = "${tr("Tiempo activo:")} ${MgI18n.trApiUptime(uptime, LocalAppLang.current)}",
                                 color = palette.textMuted,
                                 maxFontSize = 11.sp,
                                 minFontSize = 8.2.sp,
@@ -2514,15 +2515,15 @@ fun MinerDetailNativeScreen(
                                     .background(palette.blue.copy(alpha = 0.14f))
                                     .border(1.dp, palette.blue.copy(alpha = 0.4f), RoundedCornerShape(6.dp))
                                     .clickable {
-                                        val ficha = "Modelo: $mod\nIP: ${initialMiner.ip}\nMAC: $macVal\nSerie: $serVal\nFirmware: $fwVal"
-                                        copyText(ficha, "Ficha técnica copiada")
+                                        val ficha = mTrf("Modelo: %1\$s\nIP: %2\$s\nMAC: %3\$s\nSerie: %4\$s\nFirmware: %5\$s", mod, initialMiner.ip, macVal, serVal, fwVal)
+                                        copyText(ficha, mTr("Ficha técnica copiada"))
                                     }
                                     .padding(horizontal = 9.dp, vertical = 5.dp),
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.spacedBy(5.dp)
                             ) {
                                 MgVectorIcon(icon = MgIconType.COPY, tint = palette.blue, size = 12.dp)
-                                AutoSizeSingleLineText("Copiar Datos", color = palette.blue, maxFontSize = 11.sp, minFontSize = 8.5.sp, fontWeight = FontWeight.Bold)
+                                AutoSizeSingleLineText(tr("Copiar Datos"), color = palette.blue, maxFontSize = 11.sp, minFontSize = 8.5.sp, fontWeight = FontWeight.Bold)
                             }
                         }
                     }
@@ -2532,10 +2533,10 @@ fun MinerDetailNativeScreen(
             // 6B. CONFIGURACIÓN DE RED LAN (_red_info.html móvil 100% + iconos desde 0)
             item(key = "md_red_lan") {
                 val redPrimaryBtnLabel = when {
-                    !netDirty -> "Guardar Red"
-                    isDhcp -> "Aplicar Modo DHCP"
-                    initNetSnap.getOrElse(0) { "2" } == "1" -> "Aplicar IP Fija"
-                    else -> "Aplicar Cambios de Red"
+                    !netDirty -> tr("Guardar Red")
+                    isDhcp -> tr("Aplicar Modo DHCP")
+                    initNetSnap.getOrElse(0) { "2" } == "1" -> tr("Aplicar IP Fija")
+                    else -> tr("Aplicar Cambios de Red")
                 }
                 Column(
                     modifier = Modifier
@@ -2561,7 +2562,7 @@ fun MinerDetailNativeScreen(
                         ) {
                             MgVectorIcon(icon = MgIconType.LAN_GLOBE, tint = palette.cyan, size = 17.dp)
                             AutoSizeSingleLineText(
-                                text = "Configuración de Red LAN",
+                                text = tr("Configuración de Red LAN"),
                                 color = palette.textMain,
                                 maxFontSize = 13.8.sp,
                                 minFontSize = 9.5.sp,
@@ -2572,14 +2573,14 @@ fun MinerDetailNativeScreen(
                         Box(
                             modifier = Modifier.clickable {
                                 activeTooltip = InfoTipData(
-                                    titulo = "🌐 Protocolo de Asignación IP",
-                                    desc = "En granjas profesionales se recomienda IP Fija (Static) para que el minero nunca cambie de dirección tras un corte de luz.",
-                                    rango = "Static = IP fija permanente | DHCP = Asignada por router"
+                                    titulo = mTr("🌐 Protocolo de Asignación IP"),
+                                    desc = mTr("En granjas profesionales se recomienda IP Fija (Estática) para que el minero nunca cambie de dirección tras un corte de luz."),
+                                    rango = mTr("Estática = IP fija permanente | DHCP = Asignada por router")
                                 )
                             }
                         ) {
                             StatusPillBadge(
-                                text = if (isDhcp) "Modo DHCP" else "Modo IP Fija",
+                                text = if (isDhcp) tr("Modo DHCP") else tr("Modo IP Fija"),
                                 color = if (isDhcp) palette.purple else palette.cyan,
                                 showDot = true
                             )
@@ -2588,15 +2589,15 @@ fun MinerDetailNativeScreen(
 
                     Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
                         Text(
-                            text = "PROTOCOLO IP (TOCA PARA CAMBIAR)",
+                            text = tr("PROTOCOLO IP (TOCA PARA CAMBIAR)"),
                             color = palette.textMuted,
                             fontSize = 10.sp,
                             fontWeight = FontWeight.Bold,
                             modifier = Modifier.clickable {
                                 activeTooltip = InfoTipData(
-                                    titulo = "🔀 IP Fija (Static) vs Automática (DHCP)",
-                                    desc = "Toca IP Fija para conservar siempre la misma dirección o Automática (DHCP) para que tu router la asigne.",
-                                    rango = "Recomendado para minería: IP Fija (Static)"
+                                    titulo = mTr("🔀 IP Fija (Estática) vs Automática (DHCP)"),
+                                    desc = mTr("Toca IP Fija para conservar siempre la misma dirección o Automática (DHCP) para que tu router la asigne."),
+                                    rango = mTr("Recomendado para minería: IP Fija (Estática)")
                                 )
                             }
                         )
@@ -2612,8 +2613,8 @@ fun MinerDetailNativeScreen(
                             horizontalArrangement = Arrangement.spacedBy(5.dp)
                         ) {
                             listOf(
-                                Triple(false, "IP Fija (Static)", MgIconType.LOCK),
-                                Triple(true, "Automática (DHCP)", MgIconType.REFRESH_SYNC)
+                                Triple(false, tr("IP Fija (Estática)"), MgIconType.LOCK),
+                                Triple(true, tr("Automática (DHCP)"), MgIconType.REFRESH_SYNC)
                             ).forEach { (dhcpOpt, lblOpt, icoOpt) ->
                                 val activeOpt = (isDhcp == dhcpOpt)
                                 val optCol = if (dhcpOpt) palette.purple else palette.cyan
@@ -2647,9 +2648,9 @@ fun MinerDetailNativeScreen(
                                             }
                                             isDhcp = dhcpOpt
                                             netFooterNote = if (dhcpOpt) {
-                                                "DHCP seleccionado. Presiona \"Aplicar Modo DHCP\" para guardar." to palette.purple
+                                                mTr("DHCP seleccionado. Presiona \"Aplicar Modo DHCP\" para guardar.") to palette.purple
                                             } else {
-                                                "IP Fija seleccionada. Presiona \"Aplicar IP Fija\" para guardar." to palette.cyan
+                                                mTr("IP Fija seleccionada. Presiona \"Aplicar IP Fija\" para guardar.") to palette.cyan
                                             }
                                         }
                                         .padding(horizontal = 6.dp, vertical = 8.dp),
@@ -2683,9 +2684,9 @@ fun MinerDetailNativeScreen(
                             )
                             Text(
                                 text = if (isDhcp) {
-                                    "Modo Automático (DHCP): El router asignará IP, máscara y DNS automáticamente. Presiona \"Guardar Red\" abajo para aplicar."
+                                    tr("Modo Automático (DHCP): El router asignará IP, máscara y DNS automáticamente. Presiona \"Guardar Red\" abajo para aplicar.")
                                 } else {
-                                    "Recomendado: El minero conservará siempre esta misma IP fija permanente aunque se corte la luz o se reinicie el router."
+                                    tr("Recomendado: El minero conservará siempre esta misma IP fija permanente aunque se corte la luz o se reinicie el router.")
                                 },
                                 color = palette.textMuted,
                                 fontSize = 10.5.sp,
@@ -2711,7 +2712,7 @@ fun MinerDetailNativeScreen(
                             }
                         }
 
-                        ProInputField(netHost, { netHost = it }, "Antminer", palette, "NOMBRE DEL EQUIPO (HOSTNAME)")
+                        ProInputField(netHost, { netHost = it }, "Antminer", palette, tr("NOMBRE DEL EQUIPO"))
 
                         // Contenedor estable para IP Fija vs DHCP (altura consistente sin saltos bruscos, sin DNS rápido ni botón Verificar IP)
                         Box(modifier = Modifier.fillMaxWidth().defaultMinSize(minHeight = 136.dp)) {
@@ -2724,7 +2725,7 @@ fun MinerDetailNativeScreen(
                                                 horizontalArrangement = Arrangement.SpaceBetween,
                                                 verticalAlignment = Alignment.CenterVertically
                                             ) {
-                                                Text("DIRECCIÓN IPV4", color = palette.textMuted, fontSize = 10.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+                                                Text(tr("DIRECCIÓN IPV4"), color = palette.textMuted, fontSize = 10.sp, fontWeight = FontWeight.Bold, maxLines = 1)
                                                 val badgeCheck = ipCheckState
                                                 if (checkingIp) {
                                                     Text(
@@ -2742,7 +2743,7 @@ fun MinerDetailNativeScreen(
                                                     val isOcc = badgeCheck.first == true
                                                     val bCol = if (isOcc) palette.red else palette.green
                                                     Text(
-                                                        text = if (isOcc) "✗ EN USO" else "✓ IP LIBRE",
+                                                        text = if (isOcc) tr("✗ EN USO") else tr("✓ IP LIBRE"),
                                                         color = bCol,
                                                         fontSize = 9.sp,
                                                         fontWeight = FontWeight.Bold,
@@ -2760,16 +2761,16 @@ fun MinerDetailNativeScreen(
                                                     netIp = it
                                                     ipCheckState = null
                                                 },
-                                                placeholder = "Ej: ${initialMiner.ip}",
+                                                placeholder = trf("Ej: %1\$s", initialMiner.ip),
                                                 palette = palette,
                                                 label = null
                                             )
                                         }
-                                        ProInputField(netMask, { netMask = it }, "255.255.255.0", palette, "MÁSCARA DE SUBRED", modifier = Modifier.weight(1f))
+                                        ProInputField(netMask, { netMask = it }, "255.255.255.0", palette, tr("MÁSCARA DE SUBRED"), modifier = Modifier.weight(1f))
                                     }
                                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                        ProInputField(netGw, { netGw = it }, "192.168.0.1", palette, "PUERTA DE ENLACE (ROUTER)", modifier = Modifier.weight(1f))
-                                        ProInputField(netDns, { netDns = it }, "8.8.8.8", palette, "SERVIDOR DNS", modifier = Modifier.weight(1f))
+                                        ProInputField(netGw, { netGw = it }, "192.168.0.1", palette, tr("PUERTA DE ENLACE (ROUTER)"), modifier = Modifier.weight(1f))
+                                        ProInputField(netDns, { netDns = it }, "8.8.8.8", palette, tr("SERVIDOR DNS"), modifier = Modifier.weight(1f))
                                     }
                                 }
                             } else {
@@ -2786,7 +2787,7 @@ fun MinerDetailNativeScreen(
                                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                                         MgVectorIcon(icon = MgIconType.REFRESH_SYNC, tint = palette.purple, size = 14.dp)
                                         Text(
-                                            text = "Asignación automática por Router (DHCP)",
+                                            text = tr("Asignación automática por Router (DHCP)"),
                                             color = palette.purple,
                                             fontSize = 11.5.sp,
                                             fontWeight = FontWeight.Bold
@@ -2801,7 +2802,7 @@ fun MinerDetailNativeScreen(
                                                 .border(1.dp, palette.borderSubtle, RoundedCornerShape(6.dp))
                                                 .padding(horizontal = 8.dp, vertical = 5.dp)
                                         ) {
-                                            AutoSizeSingleLineText("IP / Máscara: Automática", color = palette.textSec, maxFontSize = 10.sp, minFontSize = 7.5.sp, modifier = Modifier.fillMaxWidth())
+                                            AutoSizeSingleLineText(tr("IP / Máscara: Automática"), color = palette.textSec, maxFontSize = 10.sp, minFontSize = 7.5.sp, modifier = Modifier.fillMaxWidth())
                                         }
                                         Box(
                                             modifier = Modifier
@@ -2811,11 +2812,11 @@ fun MinerDetailNativeScreen(
                                                 .border(1.dp, palette.borderSubtle, RoundedCornerShape(6.dp))
                                                 .padding(horizontal = 8.dp, vertical = 5.dp)
                                         ) {
-                                            AutoSizeSingleLineText("Gateway / DNS: Por router", color = palette.textSec, maxFontSize = 10.sp, minFontSize = 7.5.sp, modifier = Modifier.fillMaxWidth())
+                                            AutoSizeSingleLineText(tr("Puerta de enlace / DNS: Por router"), color = palette.textSec, maxFontSize = 10.sp, minFontSize = 7.5.sp, modifier = Modifier.fillMaxWidth())
                                         }
                                     }
                                     Text(
-                                        text = "El router asignará la dirección al iniciar el ASIC. Si quieres evitar cambios de IP tras cortes de luz, usa IP Fija.",
+                                        text = tr("El router asignará la dirección al iniciar el ASIC. Si quieres evitar cambios de IP tras cortes de luz, usa IP Fija."),
                                         color = palette.textMuted,
                                         fontSize = 10.5.sp,
                                         lineHeight = 14.sp
@@ -2864,7 +2865,7 @@ fun MinerDetailNativeScreen(
                                                 netFooterNote = if (r.data.first == true) {
                                                     r.data.second to palette.red
                                                 } else {
-                                                    "Router $netGw detectado. ¡Presiona Guardar Red!" to palette.green
+                                                    mTrf("Router %1\$s detectado. ¡Presiona Guardar Red!", netGw) to palette.green
                                                 }
                                             }
                                         }
@@ -2876,7 +2877,7 @@ fun MinerDetailNativeScreen(
                                 MgVectorIcon(icon = MgIconType.ZAP, tint = palette.green, size = 13.dp)
                                 Spacer(modifier = Modifier.width(4.dp))
                                 AutoSizeSingleLineText(
-                                    text = "Auto-Configurar IP Fija",
+                                    text = tr("Auto-Configurar IP Fija"),
                                     color = palette.green,
                                     maxFontSize = 10.5.sp,
                                     minFontSize = 7.5.sp,
@@ -2896,15 +2897,15 @@ fun MinerDetailNativeScreen(
                                     .clickable(enabled = !sendingCmd) {
                                         if (!isDhcp) {
                                             if (!isValidIpv4Addr(netIp) || !isValidIpv4Addr(netMask) || !isValidIpv4Addr(netGw)) {
-                                                onShowToast("Completa IPv4, Máscara y Gateway válidos (o usa Auto-Configurar IP Fija)")
+                                                onShowToast(mTr("Completa IPv4, Máscara y Puerta de enlace válidos (o usa Auto-Configurar IP Fija)"))
                                                 return@clickable
                                             }
                                         }
                                         initNetSnap = listOf(if (isDhcp) "1" else "2", netHost, netIp, netMask, netGw, netDns)
                                         netFooterNote = if (isDhcp) {
-                                            "Enviando orden DHCP al minero..." to palette.cyan
+                                            mTr("Enviando orden DHCP al minero...") to palette.cyan
                                         } else {
-                                            "Configuración IP Fija enviada al minero." to palette.green
+                                            mTr("Configuración IP Fija enviada al minero.") to palette.green
                                         }
                                         executeCommand(
                                             "set_network",
@@ -2945,9 +2946,9 @@ fun MinerDetailNativeScreen(
                         ) {
                             val fn = netFooterNote
                             val footerDisplayMsg = when {
-                                !netDirty -> fn?.first ?: "Evita duplicar IPs en la misma subred"
-                                isDhcp -> "DHCP seleccionado. Presiona \"Aplicar Modo DHCP\" para guardar."
-                                else -> fn?.first ?: "IP Fija seleccionada. Presiona \"$redPrimaryBtnLabel\" para guardar."
+                                !netDirty -> fn?.first ?: tr("Evita duplicar IPs en la misma subred")
+                                isDhcp -> tr("DHCP seleccionado. Presiona \"Aplicar Modo DHCP\" para guardar.")
+                                else -> fn?.first ?: trf("IP Fija seleccionada. Presiona \"%1\$s\" para guardar.", redPrimaryBtnLabel)
                             }
                             val footerDisplayCol = when {
                                 !netDirty -> fn?.second ?: palette.textMuted
@@ -2997,7 +2998,7 @@ fun MinerDetailNativeScreen(
                             ) {
                                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.weight(1f)) {
                                     MgVectorIcon(icon = MgIconType.RESTART, tint = palette.blue, size = 15.dp)
-                                    AutoSizeSingleLineText("Watchdog Individual", color = palette.textMain, maxFontSize = 13.5.sp, minFontSize = 10.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f, fill = false))
+                                    AutoSizeSingleLineText(tr("Watchdog Individual"), color = palette.textMain, maxFontSize = 13.5.sp, minFontSize = 10.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f, fill = false))
                                 }
                                 Text(
                                     text = "IP: ${initialMiner.ip}",
@@ -3007,17 +3008,17 @@ fun MinerDetailNativeScreen(
                                 )
                             }
                             if (wdCuar) {
-                                StatusPillBadge("EN CUARENTENA", palette.red, showDot = false)
+                                StatusPillBadge(tr("EN CUARENTENA"), palette.red, showDot = false)
                             }
                             Text(
-                                text = "Permite o excluye a este equipo del auto-reinicio configurado en Alertas.",
+                                text = tr("Permite o excluye a este equipo del auto-reinicio configurado en Alertas."),
                                 color = palette.textMuted,
                                 fontSize = 11.sp
                             )
                         }
 
                         if (wdCuar) {
-                            GradientActionButton(icon = MgIconType.PLAY, label = "Liberar", palette = palette, accent = palette.green) {
+                            GradientActionButton(icon = MgIconType.PLAY, label = tr("Liberar"), palette = palette, accent = palette.green) {
                                 saveProtection(corteOn, wdOn, liberar = true)
                             }
                         }
@@ -3034,7 +3035,7 @@ fun MinerDetailNativeScreen(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Text(
-                            text = if (wdOn) "● Permitido (ON)" else "○ Excluido (OFF)",
+                            text = if (wdOn) tr("● Permitido (Activo)") else tr("○ Excluido (Apagado)"),
                             color = if (wdOn) palette.green else palette.textMuted,
                             fontSize = 12.sp,
                             fontWeight = FontWeight.Bold,
@@ -3060,7 +3061,7 @@ fun MinerDetailNativeScreen(
                 SectionCard(palette = palette, modifier = Modifier.padding(horizontal = 12.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(7.dp)) {
                         MgVectorIcon(icon = MgIconType.TERMINAL, tint = palette.cyan, size = 16.dp)
-                        Text("Consola de Diagnóstico:", color = palette.textMain, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                        Text(tr("Consola de Diagnóstico:"), color = palette.textMain, fontSize = 13.sp, fontWeight = FontWeight.Bold)
                     }
                     Row(
                         modifier = Modifier
@@ -3072,7 +3073,12 @@ fun MinerDetailNativeScreen(
                             .padding(4.dp),
                         horizontalArrangement = Arrangement.spacedBy(5.dp)
                     ) {
-                        listOf("get_log" to "Kernel Log", "hlog" to "hlog (Placas)", "clog" to "clog (Control)", "dlog" to "dlog (Debug)").forEach { (cmd, lbl) ->
+                        listOf(
+                            "get_log" to tr("Registro Kernel"),
+                            "hlog" to tr("hlog (Placas)"),
+                            "clog" to tr("clog (Control)"),
+                            "dlog" to tr("dlog (Depuración)")
+                        ).forEach { (cmd, lbl) ->
                             FilterPill(lbl, activeLogTab == cmd, palette, palette.cyan) { requestDiagLog(cmd) }
                         }
                     }
@@ -3082,15 +3088,15 @@ fun MinerDetailNativeScreen(
                             ProInputField(
                                 value = logFilter,
                                 onValueChange = { logFilter = it },
-                                placeholder = "Buscar en el log (ej. temp, fail)...",
+                                placeholder = tr("Buscar en el registro (ej. temp, error)..."),
                                 palette = palette,
                                 modifier = Modifier.weight(1f)
                             )
-                            FilterPill("⚠️ Errores", logSoloErrores, palette, palette.red) {
+                            FilterPill(tr("⚠️ Errores"), logSoloErrores, palette, palette.red) {
                                 logSoloErrores = !logSoloErrores
                             }
                             Text(
-                                text = "Copiar",
+                                text = tr("Copiar"),
                                 color = palette.cyan,
                                 fontSize = 11.sp,
                                 fontWeight = FontWeight.Bold,
@@ -3098,7 +3104,7 @@ fun MinerDetailNativeScreen(
                                     .clip(RoundedCornerShape(7.dp))
                                     .background(palette.well)
                                     .border(1.dp, palette.border, RoundedCornerShape(7.dp))
-                                    .clickable { if (logContent.isNotEmpty()) copyText(logContent, "Log copiado") }
+                                    .clickable { if (logContent.isNotEmpty()) copyText(logContent, mTr("Registro copiado")) }
                                     .padding(horizontal = 10.dp, vertical = 9.dp)
                             )
                         }
@@ -3111,7 +3117,7 @@ fun MinerDetailNativeScreen(
                                     l.contains("timeout") || l.contains("throttl") || l.contains("reject")
                             }
                             val afterQ = if (logFilter.isBlank()) afterErr else afterErr.filter { it.contains(logFilter, ignoreCase = true) }
-                            if (logContent.isEmpty()) "" else afterQ.joinToString("\n").ifEmpty { "Sin líneas coincidentes con el filtro" }
+                            if (logContent.isEmpty()) "" else afterQ.joinToString("\n").ifEmpty { mTr("Sin líneas coincidentes con el filtro") }
                         }
                         Box(
                             modifier = Modifier
@@ -3124,7 +3130,7 @@ fun MinerDetailNativeScreen(
                                 .padding(10.dp)
                         ) {
                             Text(
-                                text = if (loadingLog && shownLog.isEmpty()) "Cargando log..." else shownLog,
+                                text = if (loadingLog && shownLog.isEmpty()) tr("Cargando registro...") else shownLog,
                                 color = if (logSoloErrores) palette.amber else palette.green,
                                 fontSize = 10.5.sp,
                                 fontFamily = FontFamily.Monospace,
@@ -3327,13 +3333,13 @@ private fun InlinePoolEditorCard(
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 if (tot > 0) {
                     Text(
-                        text = "$acc ok · ${String.format(Locale.US, "%.2f", pctRej)}% rej",
+                        text = trf("%1\$d acept. · %2\$s%% rech.", acc, String.format(Locale.US, "%.2f", pctRej)),
                         color = if (pctRej > 1.5) palette.red else palette.textMuted,
                         fontSize = 10.sp,
                         fontFamily = FontFamily.Monospace
                     )
                 }
-                StatusPillBadge(poolInfo?.status ?: "Dead", if (alive) palette.green else palette.red, showDot = true)
+                StatusPillBadge(MgI18n.trPoolStatus(poolInfo?.status, LocalAppLang.current), if (alive) palette.green else palette.red, showDot = true)
             }
         }
 
@@ -3346,7 +3352,7 @@ private fun InlinePoolEditorCard(
                 modifier = Modifier.weight(1f)
             )
             Text(
-                text = "Copiar",
+                text = tr("Copiar"),
                 color = palette.cyan,
                 fontSize = 10.5.sp,
                 fontWeight = FontWeight.Bold,
@@ -3360,8 +3366,8 @@ private fun InlinePoolEditorCard(
         }
 
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            ProInputField(worker, onWorker, "Cuenta.001", palette, "Worker", modifier = Modifier.weight(1.45f))
-            ProInputField(pass, onPass, "x", palette, "Pass", modifier = Modifier.weight(0.55f))
+            ProInputField(worker, onWorker, tr("Cuenta.001"), palette, tr("Worker"), modifier = Modifier.weight(1.45f))
+            ProInputField(pass, onPass, "x", palette, tr("Clave"), modifier = Modifier.weight(0.55f))
         }
 
         if (workerSuggestions.isNotEmpty()) {
@@ -3373,7 +3379,7 @@ private fun InlinePoolEditorCard(
                 workerSuggestions.forEach { sug ->
                     val isSame = worker.trim().equals(sug, ignoreCase = true)
                     Text(
-                        text = if (isSame) "✓ $sug" else "Usar $sug (libre)",
+                        text = if (isSame) "✓ $sug" else trf("Usar %1\$s (libre)", sug),
                         color = if (isSame) palette.green else palette.cyan,
                         fontSize = 10.sp,
                         fontWeight = FontWeight.Bold,
@@ -3419,7 +3425,7 @@ private fun normalizarFabricanteAsic(marca: String, modelo: String): String {
         listOf("ebang", "ebit").any { it in txt } -> "Ebang"
         listOf("dragonmint", "halong").any { it in txt } -> "Halong Mining"
         listOf("bitaxe", "nerdaxe", "nerdqaxe", "esp-miner").any { it in txt } -> "OSMU (Bitaxe)"
-        else -> "ASIC Estándar"
+        else -> mTr("ASIC Estándar")
     }
 }
 
@@ -3504,8 +3510,8 @@ private fun BitmainChipMatrixDialog(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Text("ASIC Status — Cadena #${cadena.id}", color = palette.textMain, fontSize = 15.sp, fontWeight = FontWeight.Bold)
-                StatusPillBadge(if (esOnline) "OPERANDO" else "DETENIDA", if (esOnline) palette.green else palette.red, showDot = false)
+                Text(trf("Estado ASIC — Cadena #%1\$d", cadena.id), color = palette.textMain, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+                StatusPillBadge(if (esOnline) tr("OPERANDO") else tr("DETENIDA"), if (esOnline) palette.green else palette.red, showDot = false)
             }
         },
         text = {
@@ -3520,7 +3526,7 @@ private fun BitmainChipMatrixDialog(
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
                     Text("ASIC#: $numChips", color = palette.textMain, fontSize = 11.sp, fontFamily = FontFamily.Monospace, fontWeight = FontWeight.Bold)
-                    Text("● $chipsOk OK", color = palette.green, fontSize = 11.sp, fontFamily = FontFamily.Monospace, fontWeight = FontWeight.Bold)
+                    Text(trf("● %1\$d Sanos", chipsOk), color = palette.green, fontSize = 11.sp, fontFamily = FontFamily.Monospace, fontWeight = FontWeight.Bold)
                     Text("● $chipsErr x", color = if (chipsErr > 0) palette.red else palette.textMuted, fontSize = 11.sp, fontFamily = FontFamily.Monospace, fontWeight = FontWeight.Bold)
                     Text("HW: $hwVal", color = if (hwVal > 20) palette.red else palette.textMain, fontSize = 11.sp, fontFamily = FontFamily.Monospace, fontWeight = FontWeight.Bold)
                 }
@@ -3585,15 +3591,15 @@ private fun BitmainChipMatrixDialog(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
-                    Text("o = Normal (OK)", color = palette.green, fontSize = 10.sp, fontFamily = FontFamily.Monospace)
-                    Text("x = Error HW", color = palette.red, fontSize = 10.sp, fontFamily = FontFamily.Monospace)
-                    Text("- = Apagado", color = palette.textMuted, fontSize = 10.sp, fontFamily = FontFamily.Monospace)
+                    Text(tr("o = Normal (Sano)"), color = palette.green, fontSize = 10.sp, fontFamily = FontFamily.Monospace)
+                    Text(tr("x = Error HW"), color = palette.red, fontSize = 10.sp, fontFamily = FontFamily.Monospace)
+                    Text(tr("- = Apagado"), color = palette.textMuted, fontSize = 10.sp, fontFamily = FontFamily.Monospace)
                 }
             }
         },
         confirmButton = {
             TextButton(onClick = onDismiss) {
-                Text("Cerrar", color = palette.cyan, fontWeight = FontWeight.Bold)
+                Text(tr("Cerrar"), color = palette.cyan, fontWeight = FontWeight.Bold)
             }
         }
     )
@@ -3753,7 +3759,7 @@ private fun MobilePoolsTableRow(
         MobilePoolCompactField(
             value = url,
             onValueChange = onUrl,
-            placeholder = if (prio == 1) "stratum+tcp://..." else "Pool respaldo $prio...",
+            placeholder = if (prio == 1) "stratum+tcp://..." else trf("Pool respaldo %1\$d...", prio),
             palette = palette,
             modifier = Modifier.width(stratumColWidth)
         )
@@ -3761,12 +3767,12 @@ private fun MobilePoolsTableRow(
         MobilePoolCompactField(
             value = worker,
             onValueChange = onWorker,
-            placeholder = "Cuenta.001",
+            placeholder = tr("Cuenta.001"),
             palette = palette,
             onFocusChanged = onWorkerFocusChanged,
             modifier = Modifier.width(166.dp).padding(start = 8.dp)
         )
-        // 3. Pass
+        // 3. Clave
         MobilePoolCompactField(
             value = pass,
             onValueChange = onPass,
@@ -3776,7 +3782,7 @@ private fun MobilePoolsTableRow(
         )
         // 4. Estado
         Box(modifier = Modifier.width(84.dp).padding(start = 8.dp), contentAlignment = Alignment.Center) {
-            StatusPillBadge(poolInfo?.status ?: "Dead", if (alive) palette.green else palette.red, showDot = true)
+            StatusPillBadge(MgI18n.trPoolStatus(poolInfo?.status, LocalAppLang.current), if (alive) palette.green else palette.red, showDot = true)
         }
         // 5. Aceptados + bar
         Column(

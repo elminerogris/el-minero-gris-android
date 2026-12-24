@@ -235,9 +235,10 @@ class AgentService : Service() {
         AgentLog.log(this, "Service", "onStartCommand activo (startId=$startId)")
         AgentKeepAlive.registrarLatido(this)
         AgentKeepAlive.activarGuardia247(this)
+        MgI18n.syncFromPrefs(this)
         adquirirLocks()
         registrarObservadorRed()
-        startForeground(1, crearNotificacion("Monitoreando flota ASIC 24/7..."))
+        startForeground(1, crearNotificacion(mTr("Monitoreando flota ASIC 24/7...")))
         scope.coroutineContext.cancelChildren()
         scope.launch { buclePrincipal() }
         return START_STICKY
@@ -521,16 +522,16 @@ class AgentService : Service() {
         )
         val sb = StringBuilder()
         val fmt = SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.getDefault())
-        sb.append("=== DIAGNÓSTICO DE RED APP MÓVIL (${fmt.format(Date())}) ===\n")
+        sb.append(mTrf("=== DIAGNÓSTICO DE RED APP MÓVIL (%1\$s) ===\n", fmt.format(Date())))
         for ((nombre, host, puerto) in destinos) {
             val t0 = System.currentTimeMillis()
             val res = try {
                 Socket().use { s ->
                     s.connect(InetSocketAddress(host, puerto), 3000)
                 }
-                "${System.currentTimeMillis() - t0} ms (OK)"
+                mTrf("%1\$d ms (Correcto)", System.currentTimeMillis() - t0)
             } catch (e: Exception) {
-                "SIN RESPUESTA (${e.javaClass.simpleName})"
+                mTrf("SIN RESPUESTA (%1\$s)", e.javaClass.simpleName)
             }
             sb.append(String.format("%-22s -> %s:%d | %s\n", nombre, host, puerto, res))
         }
@@ -540,7 +541,7 @@ class AgentService : Service() {
     private fun crearNotificacion(texto: String): Notification {
         val channelId = "emg_agent_channel"
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            val ch = NotificationChannel(channelId, "MinerGris · Agente 24/7", NotificationManager.IMPORTANCE_LOW)
+            val ch = NotificationChannel(channelId, mTr("MinerGris · Agente 24/7"), NotificationManager.IMPORTANCE_LOW)
             getSystemService(NotificationManager::class.java).createNotificationChannel(ch)
         }
 
@@ -564,7 +565,7 @@ class AgentService : Service() {
             builder.setColor(0xFF3366FF.toInt())
         }
         return builder
-            .setContentTitle("MinerGris · Agente Local")
+            .setContentTitle(mTr("MinerGris · Agente Local"))
             .setContentText(texto)
             .setSmallIcon(R.drawable.ic_stat_minergris)
             .setContentIntent(contentIntent)
@@ -844,7 +845,8 @@ class AgentService : Service() {
                 .putString("last_sync", horaStr)
                 .putBoolean("tunnel_connected", tunelOk)
                 .apply()
-            actualizarNotificacion("En línea: ${arrMineros.length()} ASIC(s) | Sede $agentId")
+            MgI18n.syncFromPrefs(this)
+            actualizarNotificacion(mTrf("En línea: %1\$d ASIC(s) | Sede %2\$s", arrMineros.length(), agentId))
             if (ejecutarOrdenes) {
                 val ordenes = resp.optJSONArray("ordenes")
                 if (ordenes != null && ordenes.length() > 0) {
@@ -2021,7 +2023,7 @@ class AgentService : Service() {
             esHydro -> "💧 Hydro (API 4028 colgada)"
             else -> "API 4028 colgada"
         }
-        val uptimeStr = if (modoSleep) "Modo Reposo" else "API 4028 colgada (Web OK)"
+        val uptimeStr = if (modoSleep) "Modo Reposo" else "API 4028 colgada (Web activa)"
 
         return JSONObject()
             .put("ip", ip).put("marca", "Antminer").put("modelo", modFinal)

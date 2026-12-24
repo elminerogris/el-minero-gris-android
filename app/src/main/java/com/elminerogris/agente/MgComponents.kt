@@ -615,9 +615,9 @@ fun computeHwRateInfo(
 
     val compactText = "$safeErr ($rateOnlyText)"
     val sevLbl = when (severity) {
-        HwSeverity.CRITICAL -> "Crítico"
-        HwSeverity.WARNING -> "Revisar"
-        HwSeverity.NORMAL -> "Normal"
+        HwSeverity.CRITICAL -> mTr("Crítico")
+        HwSeverity.WARNING -> mTr("Revisar")
+        HwSeverity.NORMAL -> mTr("Normal")
     }
 
     return HwRateInfo(
@@ -1730,7 +1730,7 @@ fun FleetPowerTelemetryCard(
         ) {
             Column(modifier = Modifier.weight(1f)) {
                 Text(
-                    text = "TELEMETRÍA DE FLOTA EN VIVO",
+                    text = tr("TELEMETRÍA DE FLOTA EN VIVO"),
                     color = palette.cyan,
                     fontSize = 10.sp,
                     fontWeight = FontWeight.Bold,
@@ -1738,14 +1738,14 @@ fun FleetPowerTelemetryCard(
                     letterSpacing = 0.6.sp
                 )
                 Text(
-                    text = "Salud térmica y carga por ASIC",
+                    text = tr("Salud térmica y carga por ASIC"),
                     color = palette.textMain,
                     fontSize = 14.sp,
                     fontWeight = FontWeight.Bold
                 )
             }
             StatusPillBadge(
-                text = "${r.online}/${r.total} ACTIVOS",
+                text = "${r.online}/${r.total} ${tr("ACTIVOS")}",
                 color = if (r.online > 0) palette.green else palette.red
             )
         }
@@ -1791,13 +1791,13 @@ fun FleetPowerTelemetryCard(
                 horizontalArrangement = Arrangement.spacedBy(6.dp)
             ) {
                 AutoSizeSingleLineText(
-                    text = "Óptimos: $optimalCount",
+                    text = "${tr("Óptimos")}: $optimalCount",
                     color = palette.green,
                     maxFontSize = 10.5.sp,
-                    minFontSize = 8.2.sp,
+                    minFontSize = 7.8.sp,
                     fontWeight = FontWeight.SemiBold,
                     modifier = Modifier
-                        .weight(1f)
+                        .weight(0.95f)
                         .then(
                             if (onFilterMineros != null) {
                                 Modifier
@@ -1808,14 +1808,14 @@ fun FleetPowerTelemetryCard(
                         )
                 )
                 AutoSizeSingleLineText(
-                    text = "Alerta térmica: $warnCount",
+                    text = "${tr("Alerta térmica")}: $warnCount",
                     color = if (warnCount > 0) palette.amber else palette.textMuted,
                     maxFontSize = 10.5.sp,
-                    minFontSize = 8.2.sp,
+                    minFontSize = 7.8.sp,
                     fontWeight = if (warnCount > 0) FontWeight.Bold else FontWeight.Normal,
                     textAlign = TextAlign.Center,
                     modifier = Modifier
-                        .weight(1.25f)
+                        .weight(1.2f)
                         .then(
                             if (onFilterMineros != null) {
                                 Modifier
@@ -1826,14 +1826,14 @@ fun FleetPowerTelemetryCard(
                         )
                 )
                 AutoSizeSingleLineText(
-                    text = "Offline: $offlineCount",
+                    text = "${tr("Sin conexión")}: $offlineCount",
                     color = if (offlineCount > 0) palette.red else palette.textMuted,
                     maxFontSize = 10.5.sp,
-                    minFontSize = 8.2.sp,
+                    minFontSize = 7.8.sp,
                     fontWeight = if (offlineCount > 0) FontWeight.Bold else FontWeight.Normal,
                     textAlign = TextAlign.End,
                     modifier = Modifier
-                        .weight(0.9f)
+                        .weight(1.05f)
                         .then(
                             if (onFilterMineros != null) {
                                 Modifier
@@ -1909,7 +1909,7 @@ fun FleetPowerTelemetryCard(
                 }
                 if (onlineList.size > 4) {
                     Text(
-                        text = "+ ${onlineList.size - 4} mineros activos más ›",
+                        text = trf("+ %1\$d mineros activos más ›", onlineList.size - 4),
                         color = palette.cyan,
                         fontSize = 11.sp,
                         fontWeight = FontWeight.SemiBold,
@@ -1929,9 +1929,9 @@ fun FleetPowerTelemetryCard(
                 .border(1.dp, palette.borderSubtle, RoundedCornerShape(10.dp))
         ) {
             listOf(
-                Triple("POTENCIA", "${String.format(Locale.US, "%.2f", r.consumoKw)} kW", palette.purple),
-                Triple("EFICIENCIA", if (effJTh > 0.0) "${String.format(Locale.US, "%.1f", effJTh)} J/TH" else "-- J/TH", palette.cyan),
-                Triple("TEMP MED/MÁX", "${avgTempOnline}°/${maxTempOnline}°C", if (maxTempOnline >= 80) palette.red else palette.green)
+                Triple(tr("POTENCIA"), "${String.format(Locale.US, "%.2f", r.consumoKw)} kW", palette.purple),
+                Triple(tr("EFICIENCIA"), if (effJTh > 0.0) "${String.format(Locale.US, "%.1f", effJTh)} J/TH" else "-- J/TH", palette.cyan),
+                Triple(tr("TEMP MED/MÁX"), "${avgTempOnline}°/${maxTempOnline}°C", if (maxTempOnline >= 80) palette.red else palette.green)
             ).forEachIndexed { idx, (k, v, c) ->
                 if (idx > 0) {
                     Box(modifier = Modifier.width(1.dp).fillMaxHeight().background(palette.borderSubtle))
@@ -2062,9 +2062,9 @@ fun MgPullToRefreshBox(
                     }
                     Text(
                         text = when {
-                            refreshing -> "Actualizando..."
-                            ready -> "Suelta para actualizar"
-                            else -> "Desliza para actualizar"
+                            refreshing -> tr("Actualizando...")
+                            ready -> tr("Suelta para actualizar")
+                            else -> tr("Desliza para actualizar")
                         },
                         color = if (ready) palette.green else palette.textMain,
                         fontSize = 11.sp,
@@ -2109,9 +2109,9 @@ fun thermalStatusLabel(temp: Int, isHydro: Boolean): String {
     val crit = if (isHydro) 70 else 85
     val warn = if (isHydro) 62 else 75
     return when {
-        temp >= crit -> "Nivel Crítico"
-        temp >= warn -> "Advertencia"
-        else -> "Sala Normal"
+        temp >= crit -> mTr("Nivel Crítico")
+        temp >= warn -> mTr("Advertencia")
+        else -> mTr("Sala Normal")
     }
 }
 
@@ -2190,16 +2190,16 @@ fun OnboardingChecklistCard(
             verticalAlignment = Alignment.CenterVertically
         ) {
             Column(modifier = Modifier.weight(1f)) {
-                Text("PUESTA EN MARCHA", color = palette.cyan, fontSize = 10.sp, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Monospace)
-                Text("Conecta tu granja en 3 pasos", color = palette.textMain, fontSize = 15.sp, fontWeight = FontWeight.ExtraBold)
+                Text(tr("PUESTA EN MARCHA"), color = palette.cyan, fontSize = 10.sp, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Monospace)
+                Text(tr("Conecta tu granja en 3 pasos"), color = palette.textMain, fontSize = 15.sp, fontWeight = FontWeight.ExtraBold)
             }
             StatusPillBadge(text = "$completed / 3", color = if (completed >= 2) palette.green else palette.cyan, showDot = false)
         }
 
         val steps = listOf(
-            Triple(agentRunning, "1. Activar Agente LAN", if (agentRunning) "Activo en segundo plano" else "Enciende el puente local en Cuenta") to onGoToCuenta,
-            Triple(hasMiners, "2. Detectar ASICs", "Escanea tu Wi-Fi y agrega equipos en 1 toque") to onOpenScanner,
-            Triple(false, "3. Activar Alertas Telegram", "Watchdog térmico y caídas 24/7") to onGoToAlertas
+            Triple(agentRunning, tr("1. Activar Agente LAN"), if (agentRunning) tr("Activo en segundo plano") else tr("Enciende el puente local en Cuenta")) to onGoToCuenta,
+            Triple(hasMiners, tr("2. Detectar ASICs"), tr("Escanea tu Wi-Fi y agrega equipos en 1 toque")) to onOpenScanner,
+            Triple(false, tr("3. Activar Alertas Telegram"), tr("Watchdog térmico y caídas 24/7")) to onGoToAlertas
         )
         steps.forEach { (meta, action) ->
             val (done, title, desc) = meta
@@ -2285,7 +2285,7 @@ fun QuickJumpSearchModal(
                 ) {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         MgVectorIcon(icon = MgIconType.SEARCH, tint = palette.cyan, size = 16.dp)
-                        Text("Salto Rápido", color = palette.textMain, fontSize = 15.sp, fontWeight = FontWeight.ExtraBold)
+                        Text(tr("Salto Rápido"), color = palette.textMain, fontSize = 15.sp, fontWeight = FontWeight.ExtraBold)
                     }
                     Box(
                         modifier = Modifier
@@ -2302,7 +2302,7 @@ fun QuickJumpSearchModal(
                 ProInputField(
                     value = query,
                     onValueChange = { query = it },
-                    placeholder = "Buscar ASIC, IP, modelo, worker o granja...",
+                    placeholder = tr("Buscar ASIC, IP, modelo, worker o granja..."),
                     palette = palette
                 )
 
@@ -2312,7 +2312,7 @@ fun QuickJumpSearchModal(
                 ) {
                     if (minersMatch.isNotEmpty()) {
                         item {
-                            Text("EQUIPOS ASIC", color = palette.textMuted, fontSize = 10.sp, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Monospace)
+                            Text(tr("EQUIPOS ASIC"), color = palette.textMuted, fontSize = 10.sp, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Monospace)
                         }
                         items(minersMatch, key = { "qj_${it.agentId}_${it.ip}" }) { m ->
                             val dotC = when {
@@ -2342,7 +2342,7 @@ fun QuickJumpSearchModal(
                                     }
                                 }
                                 Text(
-                                    text = if (m.online) "${String.format(Locale.US, "%.1f", m.hashrate)} ${m.unidad} · ${m.tempMax}°C" else "Offline",
+                                    text = if (m.online) "${String.format(Locale.US, "%.1f", m.hashrate)} ${m.unidad} · ${m.tempMax}°C" else tr("Sin conexión"),
                                     color = if (m.online) palette.cyan else palette.red,
                                     fontSize = 11.sp,
                                     fontWeight = FontWeight.Bold,
@@ -2355,7 +2355,7 @@ fun QuickJumpSearchModal(
                     if (farmsMatch.isNotEmpty()) {
                         item {
                             Spacer(modifier = Modifier.height(4.dp))
-                            Text("GRANJAS", color = palette.textMuted, fontSize = 10.sp, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Monospace)
+                            Text(tr("GRANJAS"), color = palette.textMuted, fontSize = 10.sp, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Monospace)
                         }
                         items(farmsMatch, key = { "qjf_${it.farmId}" }) { g ->
                             Row(
@@ -2374,21 +2374,21 @@ fun QuickJumpSearchModal(
                             ) {
                                 Column {
                                     Text(g.nombre, color = palette.textMain, fontSize = 13.sp, fontWeight = FontWeight.Bold)
-                                    Text(g.ciudad.ifEmpty { "Sin ubicación GPS" }, color = palette.textMuted, fontSize = 10.5.sp)
+                                    Text(g.ciudad.ifEmpty { tr("Sin ubicación GPS") }, color = palette.textMuted, fontSize = 10.5.sp)
                                 }
-                                Text("${g.online}/${g.total} online", color = palette.green, fontSize = 11.sp, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Monospace)
+                                Text("${g.online}/${g.total} ${tr("en línea")}", color = palette.green, fontSize = 11.sp, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Monospace)
                             }
                         }
                     }
 
                     item {
                         Spacer(modifier = Modifier.height(4.dp))
-                        Text("ACCIONES", color = palette.textMuted, fontSize = 10.sp, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Monospace)
+                        Text(tr("ACCIONES"), color = palette.textMuted, fontSize = 10.sp, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Monospace)
                         Spacer(modifier = Modifier.height(6.dp))
                         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                            FilterPill("Escanear Red", false, palette, palette.cyan) { onDismiss(); onOpenScanner() }
-                            FilterPill("Alertas", false, palette, palette.amber) { onDismiss(); onSelectTab(AppTab.ALERTAS) }
-                            FilterPill("Cuenta", false, palette, palette.blue) { onDismiss(); onSelectTab(AppTab.CUENTA) }
+                            FilterPill(tr("Escanear Red"), false, palette, palette.cyan) { onDismiss(); onOpenScanner() }
+                            FilterPill(tr("Alertas"), false, palette, palette.amber) { onDismiss(); onSelectTab(AppTab.ALERTAS) }
+                            FilterPill(tr("Cuenta"), false, palette, palette.blue) { onDismiss(); onSelectTab(AppTab.CUENTA) }
                         }
                     }
                 }

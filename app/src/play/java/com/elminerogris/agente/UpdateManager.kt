@@ -12,10 +12,10 @@ import kotlinx.coroutines.CoroutineScope
  * Canal Google Play: las actualizaciones se gestionan exclusivamente mediante Google Play Store.
  */
 object UpdateManager {
-    fun etiquetaBotonInicial(): String = "Buscar actualizaciones en Google Play"
+    fun etiquetaBotonInicial(): String = mTr("Buscar actualizaciones en Google Play")
 
     fun verificarDesdeCompose(activity: Activity, scope: CoroutineScope, onResultado: (String) -> Unit) {
-        onResultado("Abriendo Google Play Store...")
+        onResultado(mTr("Abriendo Google Play Store..."))
         val pkg = activity.packageName
         try {
             val marketIntent = Intent(Intent.ACTION_VIEW, Uri.parse("market://details?id=$pkg")).apply {
@@ -32,7 +32,7 @@ object UpdateManager {
                 }
                 activity.startActivity(webIntent)
             } catch (_: Exception) {
-                Toast.makeText(activity, "Abre Google Play Store para verificar actualizaciones", Toast.LENGTH_SHORT).show()
+                Toast.makeText(activity, mTr("Abre Google Play Store para verificar actualizaciones"), Toast.LENGTH_SHORT).show()
             }
         }
     }
@@ -54,7 +54,7 @@ object UpdateManager {
                 }
                 activity.startActivity(webIntent)
             } catch (_: Exception) {
-                Toast.makeText(activity, "Abre Google Play Store para verificar actualizaciones", Toast.LENGTH_SHORT).show()
+                Toast.makeText(activity, mTr("Abre Google Play Store para verificar actualizaciones"), Toast.LENGTH_SHORT).show()
             }
         }
     }

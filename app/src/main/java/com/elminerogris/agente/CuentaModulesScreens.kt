@@ -131,10 +131,11 @@ private fun MultiAsicPickerDialog(
     miners: List<Triple<String, String, String>>, // ip, nombre, modelo
     initialSelectedIps: Set<String>,
     palette: MgPalette,
-    confirmLabel: String = "Confirmar selección",
+    confirmLabel: String = "",
     onDismiss: () -> Unit,
     onConfirm: (List<String>) -> Unit
 ) {
+    val effConfirmLabel = confirmLabel.ifEmpty { tr("Confirmar selección") }
     var q by remember { mutableStateOf("") }
     var selected by remember { mutableStateOf(initialSelectedIps) }
     val filtered = remember(miners, q) {
@@ -154,16 +155,16 @@ private fun MultiAsicPickerDialog(
                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                     Column(modifier = Modifier.weight(1f)) {
                         Text(title, color = palette.textMain, fontSize = 14.5.sp, fontWeight = FontWeight.ExtraBold)
-                        Text("${selected.size} equipo(s) seleccionados", color = palette.cyan, fontSize = 11.sp, fontFamily = FontFamily.Monospace)
+                        Text(trf("%1\$d equipo(s) seleccionados", selected.size), color = palette.cyan, fontSize = 11.sp, fontFamily = FontFamily.Monospace)
                     }
                     Text("✕", color = palette.textMuted, fontSize = 16.sp, modifier = Modifier.clickable { onDismiss() }.padding(6.dp))
                 }
-                ProInputField(value = q, onValueChange = { q = it }, placeholder = "Buscar ASIC por nombre, IP o modelo...", palette = palette)
+                ProInputField(value = q, onValueChange = { q = it }, placeholder = tr("Buscar ASIC por nombre, IP o modelo..."), palette = palette)
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    FilterPill("Seleccionar visibles (${filtered.size})", false, palette, palette.cyan) {
+                    FilterPill(trf("Seleccionar visibles (%1\$d)", filtered.size), false, palette, palette.cyan) {
                         selected = selected + filtered.map { it.first }
                     }
-                    FilterPill("Limpiar (${selected.size})", false, palette, palette.red) {
+                    FilterPill(trf("Limpiar (%1\$d)", selected.size), false, palette, palette.red) {
                         selected = emptySet()
                     }
                 }
@@ -202,7 +203,7 @@ private fun MultiAsicPickerDialog(
                     shape = RoundedCornerShape(10.dp),
                     colors = ButtonDefaults.buttonColors(containerColor = palette.blue)
                 ) {
-                    Text("$confirmLabel (${selected.size})", color = Color.White, fontWeight = FontWeight.Bold)
+                    Text("$effConfirmLabel (${selected.size})", color = Color.White, fontWeight = FontWeight.Bold)
                 }
             }
         }
@@ -334,8 +335,8 @@ private fun Seguridad2FaModuleScreen(
         AlertDialog(
             onDismissRequest = { confirmRegenKey = false },
             containerColor = palette.card,
-            title = { Text("Regenerar API Key", color = palette.amber, fontWeight = FontWeight.Bold) },
-            text = { Text("La clave anterior dejará de funcionar en agentes externos o scripts. Esta sesión en tu teléfono se actualizará automáticamente.", color = palette.textSec, fontSize = 12.5.sp) },
+            title = { Text(tr("Regenerar API Key"), color = palette.amber, fontWeight = FontWeight.Bold) },
+            text = { Text(tr("La clave anterior dejará de funcionar en agentes externos o scripts. Esta sesión en tu teléfono se actualizará automáticamente."), color = palette.textSec, fontSize = 12.5.sp) },
             confirmButton = {
                 TextButton(onClick = {
                     confirmRegenKey = false
@@ -347,16 +348,16 @@ private fun Seguridad2FaModuleScreen(
                                 activeKey = nk
                                 onCredentialsRotated(null, nk)
                             }
-                            onShowToast(res.data.optString("msg", "API Key actualizada"))
+                            onShowToast(res.data.optString("msg", mTr("API Key actualizada")))
                             reloadNonce++
                         } else {
-                            onShowToast(res.errorMsg ?: "Error regenerando API Key")
+                            onShowToast(res.errorMsg ?: mTr("Error regenerando API Key"))
                         }
                     }
-                }) { Text("Regenerar", color = palette.amber, fontWeight = FontWeight.Bold) }
+                }) { Text(tr("Regenerar"), color = palette.amber, fontWeight = FontWeight.Bold) }
             },
             dismissButton = {
-                TextButton(onClick = { confirmRegenKey = false }) { Text("Cancelar", color = palette.textMuted) }
+                TextButton(onClick = { confirmRegenKey = false }) { Text(tr("Cancelar"), color = palette.textMuted) }
             }
         )
     }
@@ -365,20 +366,20 @@ private fun Seguridad2FaModuleScreen(
         AlertDialog(
             onDismissRequest = { confirmRevokeAll = false },
             containerColor = palette.card,
-            title = { Text("Revocar dispositivos", color = palette.red, fontWeight = FontWeight.Bold) },
-            text = { Text("Se cerrará la confianza de todos los navegadores y equipos vinculados.", color = palette.textSec, fontSize = 12.5.sp) },
+            title = { Text(tr("Revocar dispositivos"), color = palette.red, fontWeight = FontWeight.Bold) },
+            text = { Text(tr("Se cerrará la confianza de todos los navegadores y equipos vinculados."), color = palette.textSec, fontSize = 12.5.sp) },
             confirmButton = {
                 TextButton(onClick = {
                     confirmRevokeAll = false
                     scope.launch {
                         val res = AppApiClient.postSeguridadAction(activeKey, JSONObject().put("accion", "revocar_todos_dispositivos"))
-                        onShowToast(if (res.ok) (res.data?.optString("msg") ?: "Revocados") else (res.errorMsg ?: "Error"))
+                        onShowToast(if (res.ok) (res.data?.optString("msg") ?: mTr("Revocados")) else (res.errorMsg ?: mTr("Error")))
                         if (res.ok) reloadNonce++
                     }
-                }) { Text("Revocar todos", color = palette.red, fontWeight = FontWeight.Bold) }
+                }) { Text(tr("Revocar todos"), color = palette.red, fontWeight = FontWeight.Bold) }
             },
             dismissButton = {
-                TextButton(onClick = { confirmRevokeAll = false }) { Text("Cancelar", color = palette.textMuted) }
+                TextButton(onClick = { confirmRevokeAll = false }) { Text(tr("Cancelar"), color = palette.textMuted) }
             }
         )
     }
@@ -390,7 +391,7 @@ private fun Seguridad2FaModuleScreen(
             containerColor = palette.card,
             title = {
                 Text(
-                    if (isActivating) "Configurar 2FA Authenticator" else "Desactivar o Ver 2FA",
+                    if (isActivating) tr("Configurar Autenticador 2FA") else tr("Desactivar o Ver 2FA"),
                     color = palette.textMain,
                     fontWeight = FontWeight.ExtraBold
                 )
@@ -404,7 +405,7 @@ private fun Seguridad2FaModuleScreen(
                             modifier = Modifier.size(160.dp).clip(RoundedCornerShape(10.dp)).background(Color.White).padding(8.dp)
                         )
                     }
-                    Text("Escanea en Google Authenticator / Authy o copia la clave manual:", color = palette.textSec, fontSize = 11.5.sp, textAlign = TextAlign.Center)
+                    Text(tr("Escanea en Google Authenticator / Authy o copia la clave manual:"), color = palette.textSec, fontSize = 11.5.sp, textAlign = TextAlign.Center)
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -413,7 +414,7 @@ private fun Seguridad2FaModuleScreen(
                             .border(1.dp, palette.borderSubtle, RoundedCornerShape(8.dp))
                             .clickable {
                                 clipboard.setText(AnnotatedString(secCode))
-                                onShowToast("Clave secreta 2FA copiada")
+                                onShowToast(mTr("Clave secreta 2FA copiada"))
                             }
                             .padding(horizontal = 10.dp, vertical = 8.dp),
                         horizontalArrangement = Arrangement.SpaceBetween,
@@ -425,8 +426,8 @@ private fun Seguridad2FaModuleScreen(
                     ProInputField(
                         value = totpCodeInput,
                         onValueChange = { totpCodeInput = it.filter { c -> c.isDigit() }.take(6) },
-                        placeholder = "Código de 6 dígitos",
-                        label = if (isActivating) "Confirma código 2FA" else "Código 2FA para desactivar",
+                        placeholder = tr("Código de 6 dígitos"),
+                        label = if (isActivating) tr("Confirma código 2FA") else tr("Código 2FA para desactivar"),
                         keyboardType = KeyboardType.Number,
                         palette = palette
                     )
@@ -437,7 +438,7 @@ private fun Seguridad2FaModuleScreen(
                     enabled = !busy2fa,
                     onClick = {
                         if (totpCodeInput.length != 6) {
-                            onShowToast("Ingresa los 6 dígitos del autenticador")
+                            onShowToast(mTr("Ingresa los 6 dígitos del autenticador"))
                             return@Button
                         }
                         scope.launch {
@@ -445,7 +446,7 @@ private fun Seguridad2FaModuleScreen(
                             val acc = if (isActivating) "2fa_confirmar" else "2fa_desactivar"
                             val res = AppApiClient.postSeguridadAction(activeKey, JSONObject().put("accion", acc).put("codigo", totpCodeInput))
                             busy2fa = false
-                            onShowToast(if (res.ok) (res.data?.optString("msg") ?: "Actualizado") else (res.errorMsg ?: "Código incorrecto"))
+                            onShowToast(if (res.ok) (res.data?.optString("msg") ?: mTr("Actualizado")) else (res.errorMsg ?: mTr("Código incorrecto")))
                             if (res.ok) {
                                 totpModalPayload = null
                                 totpCodeInput = ""
@@ -455,19 +456,19 @@ private fun Seguridad2FaModuleScreen(
                     },
                     colors = ButtonDefaults.buttonColors(containerColor = if (isActivating) palette.green else palette.red)
                 ) {
-                    Text(if (busy2fa) "..." else if (isActivating) "Activar 2FA" else "Desactivar 2FA", color = Color.White, fontWeight = FontWeight.Bold)
+                    Text(if (busy2fa) "..." else if (isActivating) tr("Activar 2FA") else tr("Desactivar 2FA"), color = Color.White, fontWeight = FontWeight.Bold)
                 }
             },
             dismissButton = {
-                TextButton(enabled = !busy2fa, onClick = { totpModalPayload = null }) { Text("Cerrar", color = palette.textMuted) }
+                TextButton(enabled = !busy2fa, onClick = { totpModalPayload = null }) { Text(tr("Cerrar"), color = palette.textMuted) }
             }
         )
     }
 
     Column(modifier = Modifier.fillMaxSize()) {
         ModuleTopBar(
-            title = "Seguridad y 2FA",
-            subtitle = "@$curUserDisplay · Protección de cuenta",
+            title = tr("Seguridad y 2FA"),
+            subtitle = trf("@%1\$s · Protección de cuenta", curUserDisplay),
             icon = MgIconType.LOCK,
             accent = palette.purple,
             palette = palette,
@@ -485,13 +486,13 @@ private fun Seguridad2FaModuleScreen(
                     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             MgVectorIcon(icon = MgIconType.SHIELD_CHECK, tint = if (totpActive) palette.green else palette.amber, size = 18.dp)
-                            Text("AUTENTICACIÓN 2FA (TOTP)", color = palette.textMain, fontSize = 12.sp, fontWeight = FontWeight.ExtraBold)
+                            Text(tr("AUTENTICACIÓN 2FA (TOTP)"), color = palette.textMain, fontSize = 12.sp, fontWeight = FontWeight.ExtraBold)
                         }
-                        StatusPillBadge(if (totpActive) "Activa" else "Inactiva", if (totpActive) palette.green else palette.amber)
+                        StatusPillBadge(if (totpActive) tr("Activa") else tr("Inactiva"), if (totpActive) palette.green else palette.amber)
                     }
                     Text(
-                        text = if (totpActive) "Tu cuenta exige código TOTP dinámico en inicios sensibles."
-                        else "Protege tu granja ante accesos no autorizados activando verificación en 2 pasos.",
+                        text = if (totpActive) tr("Tu cuenta exige código TOTP dinámico en inicios sensibles.")
+                        else tr("Protege tu granja ante accesos no autorizados activando verificación en 2 pasos."),
                         color = palette.textSec,
                         fontSize = 11.5.sp
                     )
@@ -511,7 +512,7 @@ private fun Seguridad2FaModuleScreen(
                                         !totpActive
                                     )
                                 } else {
-                                    onShowToast(res.errorMsg ?: "Error cargando 2FA")
+                                    onShowToast(res.errorMsg ?: mTr("Error cargando 2FA"))
                                 }
                             }
                         },
@@ -520,7 +521,7 @@ private fun Seguridad2FaModuleScreen(
                         colors = ButtonDefaults.buttonColors(containerColor = if (totpActive) palette.wellDeep else palette.green)
                     ) {
                         Text(
-                            text = if (totpActive) "Ver QR / Desactivar 2FA" else "Activar Autenticación 2FA",
+                            text = if (totpActive) tr("Ver QR / Desactivar 2FA") else tr("Activar Autenticación 2FA"),
                             color = if (totpActive) palette.cyan else Color(0xFF042F2E),
                             fontWeight = FontWeight.ExtraBold
                         )
@@ -530,15 +531,15 @@ private fun Seguridad2FaModuleScreen(
 
             item(key = "sec_pass") {
                 SectionCard(palette) {
-                    Text("CAMBIAR CONTRASEÑA", color = palette.cyan, fontSize = 11.sp, fontWeight = FontWeight.Bold)
-                    ProInputField(value = actPass, onValueChange = { actPass = it }, placeholder = "Tu clave actual", label = "Contraseña actual", isPassword = true, palette = palette)
-                    ProInputField(value = newPass, onValueChange = { newPass = it }, placeholder = "Mínimo 6 caracteres", label = "Nueva contraseña", isPassword = true, palette = palette)
-                    ProInputField(value = confPass, onValueChange = { confPass = it }, placeholder = "Repite la nueva contraseña", label = "Confirmar nueva contraseña", isPassword = true, palette = palette)
+                    Text(tr("CAMBIAR CONTRASEÑA"), color = palette.cyan, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                    ProInputField(value = actPass, onValueChange = { actPass = it }, placeholder = tr("Tu clave actual"), label = tr("Contraseña actual"), isPassword = true, palette = palette)
+                    ProInputField(value = newPass, onValueChange = { newPass = it }, placeholder = tr("Mínimo 6 caracteres"), label = tr("Nueva contraseña"), isPassword = true, palette = palette)
+                    ProInputField(value = confPass, onValueChange = { confPass = it }, placeholder = tr("Repite la nueva contraseña"), label = tr("Confirmar nueva contraseña"), isPassword = true, palette = palette)
                     Button(
                         enabled = !busyPass,
                         onClick = {
                             if (actPass.isEmpty() || newPass.length < 6 || newPass != confPass) {
-                                onShowToast("Verifica tu clave actual y que las nuevas coincidan (min. 6)")
+                                onShowToast(mTr("Verifica tu clave actual y que las nuevas coincidan (min. 6)"))
                                 return@Button
                             }
                             scope.launch {
@@ -548,7 +549,7 @@ private fun Seguridad2FaModuleScreen(
                                     JSONObject().put("accion", "cambiar_password").put("actual_pass", actPass).put("nueva_pass", newPass).put("confirm_pass", confPass)
                                 )
                                 busyPass = false
-                                onShowToast(if (res.ok) (res.data?.optString("msg") ?: "Contraseña cambiada") else (res.errorMsg ?: "Error"))
+                                onShowToast(if (res.ok) (res.data?.optString("msg") ?: mTr("Contraseña cambiada")) else (res.errorMsg ?: mTr("Error")))
                                 if (res.ok) {
                                     actPass = ""; newPass = ""; confPass = ""
                                 }
@@ -558,14 +559,14 @@ private fun Seguridad2FaModuleScreen(
                         shape = RoundedCornerShape(9.dp),
                         colors = ButtonDefaults.buttonColors(containerColor = palette.blue)
                     ) {
-                        Text(if (busyPass) "Guardando..." else "Actualizar Contraseña", color = Color.White, fontWeight = FontWeight.Bold)
+                        Text(if (busyPass) tr("Guardando...") else tr("Actualizar Contraseña"), color = Color.White, fontWeight = FontWeight.Bold)
                     }
                 }
             }
 
             item(key = "sec_apikey") {
                 SectionCard(palette) {
-                    Text("API KEY & IDENTIDAD", color = palette.textMuted, fontSize = 10.5.sp, fontWeight = FontWeight.Bold)
+                    Text(tr("API KEY & IDENTIDAD"), color = palette.textMuted, fontSize = 10.5.sp, fontWeight = FontWeight.Bold)
                     val ak = secData?.optString("api_key")?.ifBlank { activeKey } ?: activeKey
                     val akMask = secData?.optString("api_key_masked")?.ifBlank { "${ak.take(6)}••••${ak.takeLast(4)}" } ?: "••••••••"
                     Row(
@@ -575,14 +576,14 @@ private fun Seguridad2FaModuleScreen(
                             .background(palette.well)
                             .clickable {
                                 clipboard.setText(AnnotatedString(ak))
-                                onShowToast("API Key copiada")
+                                onShowToast(mTr("API Key copiada"))
                             }
                             .padding(horizontal = 11.dp, vertical = 9.dp),
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Column(modifier = Modifier.weight(1f)) {
-                            Text("Clave Privada API", color = palette.textMuted, fontSize = 10.sp)
+                            Text(tr("Clave Privada API"), color = palette.textMuted, fontSize = 10.sp)
                             Text(akMask, color = palette.cyan, fontSize = 12.5.sp, fontFamily = FontFamily.Monospace, fontWeight = FontWeight.Bold)
                         }
                         MgVectorIcon(icon = MgIconType.COPY, tint = palette.cyan, size = 15.dp)
@@ -592,7 +593,7 @@ private fun Seguridad2FaModuleScreen(
                         modifier = Modifier.fillMaxWidth().height(38.dp),
                         shape = RoundedCornerShape(9.dp)
                     ) {
-                        Text("Regenerar API Key", color = palette.amber, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                        Text(tr("Regenerar API Key"), color = palette.amber, fontSize = 12.sp, fontWeight = FontWeight.Bold)
                     }
                     if (!curUserDisplay.equals("Admin", ignoreCase = true)) {
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.Bottom) {
@@ -600,8 +601,8 @@ private fun Seguridad2FaModuleScreen(
                                 modifier = Modifier.weight(1f),
                                 value = newUsername,
                                 onValueChange = { newUsername = it },
-                                placeholder = "Usuario",
-                                label = "Nombre de usuario",
+                                placeholder = tr("Usuario"),
+                                label = tr("Nombre de usuario"),
                                 palette = palette
                             )
                             Button(
@@ -614,10 +615,10 @@ private fun Seguridad2FaModuleScreen(
                                         if (res.ok && res.data != null) {
                                             val nu = res.data.optString("username", newUsername.trim())
                                             onCredentialsRotated(nu, null)
-                                            onShowToast(res.data.optString("msg", "Usuario actualizado"))
+                                            onShowToast(res.data.optString("msg", mTr("Usuario actualizado")))
                                             reloadNonce++
                                         } else {
-                                            onShowToast(res.errorMsg ?: "Error")
+                                            onShowToast(res.errorMsg ?: mTr("Error"))
                                         }
                                     }
                                 },
@@ -625,7 +626,7 @@ private fun Seguridad2FaModuleScreen(
                                 shape = RoundedCornerShape(9.dp),
                                 colors = ButtonDefaults.buttonColors(containerColor = palette.blue)
                             ) {
-                                Text(if (busyUser) "..." else "Guardar", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                                Text(if (busyUser) "..." else tr("Guardar"), color = Color.White, fontWeight = FontWeight.Bold, fontSize = 12.sp)
                             }
                         }
                     }
@@ -635,13 +636,13 @@ private fun Seguridad2FaModuleScreen(
             item(key = "sec_devices") {
                 SectionCard(palette) {
                     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                        Text("DISPOSITIVOS DE CONFIANZA (${dispList.size})", color = palette.textMuted, fontSize = 10.5.sp, fontWeight = FontWeight.Bold)
+                        Text(trf("DISPOSITIVOS DE CONFIANZA (%1\$d)", dispList.size), color = palette.textMuted, fontSize = 10.5.sp, fontWeight = FontWeight.Bold)
                         if (dispList.isNotEmpty()) {
-                            Text("Revocar todos", color = palette.red, fontSize = 11.sp, fontWeight = FontWeight.Bold, modifier = Modifier.clickable { confirmRevokeAll = true })
+                            Text(tr("Revocar todos"), color = palette.red, fontSize = 11.sp, fontWeight = FontWeight.Bold, modifier = Modifier.clickable { confirmRevokeAll = true })
                         }
                     }
                     if (dispList.isEmpty()) {
-                        Text("No hay dispositivos web guardados como confiables.", color = palette.textMuted, fontSize = 12.sp)
+                        Text(tr("No hay dispositivos web guardados como confiables."), color = palette.textMuted, fontSize = 12.sp)
                     } else {
                         dispList.forEach { d ->
                             val dId = d.optInt("id", 0)
@@ -656,14 +657,14 @@ private fun Seguridad2FaModuleScreen(
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
                                 Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                                    Text(d.optString("dispositivo", "Dispositivo"), color = palette.textMain, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                                    Text(d.optString("dispositivo", tr("Dispositivo")), color = palette.textMain, fontSize = 12.sp, fontWeight = FontWeight.Bold)
                                     Text("${d.optString("ip")} · ${d.optString("ubicacion")}", color = palette.textMuted, fontSize = 10.5.sp)
-                                    Text("Expira: ${d.optString("expira_en").take(10)}", color = palette.cyan, fontSize = 10.sp, fontFamily = FontFamily.Monospace)
+                                    Text(trf("Expira: %1\$s", d.optString("expira_en").take(10)), color = palette.cyan, fontSize = 10.sp, fontFamily = FontFamily.Monospace)
                                 }
                                 IconButton(onClick = {
                                     scope.launch {
                                         val res = AppApiClient.postSeguridadAction(activeKey, JSONObject().put("accion", "revocar_dispositivo").put("id", dId))
-                                        onShowToast(if (res.ok) "Dispositivo revocado" else (res.errorMsg ?: "Error"))
+                                        onShowToast(if (res.ok) mTr("Dispositivo revocado") else (res.errorMsg ?: mTr("Error")))
                                         if (res.ok) reloadNonce++
                                     }
                                 }) {
@@ -738,7 +739,7 @@ private fun HostingLinksModuleScreen(
 
     if (showPickLinkMiners) {
         MultiAsicPickerDialog(
-            title = "ASICs para Enlace Público",
+            title = tr("ASICs para Enlace Público"),
             miners = minersAvailable,
             initialSelectedIps = linkIps.toSet(),
             palette = palette,
@@ -752,7 +753,7 @@ private fun HostingLinksModuleScreen(
 
     if (showPickClientMiners) {
         MultiAsicPickerDialog(
-            title = "ASICs del Cliente Hosting",
+            title = tr("ASICs del Cliente Hosting"),
             miners = minersAvailable,
             initialSelectedIps = cliIps.toSet(),
             palette = palette,
@@ -766,8 +767,8 @@ private fun HostingLinksModuleScreen(
 
     Column(modifier = Modifier.fillMaxSize()) {
         ModuleTopBar(
-            title = "Enlaces de Hosting",
-            subtitle = "Solo lectura pública & cuentas cliente",
+            title = tr("Enlaces de Hosting"),
+            subtitle = tr("Solo lectura pública & cuentas cliente"),
             icon = MgIconType.EXTERNAL,
             accent = palette.green,
             palette = palette,
@@ -785,7 +786,7 @@ private fun HostingLinksModuleScreen(
                 .padding(4.dp),
             horizontalArrangement = Arrangement.spacedBy(4.dp)
         ) {
-            listOf(0 to "Enlaces (${enlacesList.size})", 1 to "Clientes (${cuentasList.size})").forEach { (idxT, lblT) ->
+            listOf(0 to trf("Enlaces (%1\$d)", enlacesList.size), 1 to trf("Clientes (%1\$d)", cuentasList.size)).forEach { (idxT, lblT) ->
                 val act = subTab == idxT
                 Box(
                     modifier = Modifier
@@ -815,22 +816,22 @@ private fun HostingLinksModuleScreen(
                             horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Text("+ Nuevo Enlace de Solo Lectura", color = palette.green, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                            Text(tr("+ Nuevo Enlace de Solo Lectura"), color = palette.green, fontSize = 13.sp, fontWeight = FontWeight.Bold)
                             MgVectorIcon(icon = if (showCreateLink) MgIconType.CHEVRON_UP else MgIconType.CHEVRON_DOWN, tint = palette.green, size = 15.dp)
                         }
                         if (showCreateLink) {
-                            ProInputField(value = linkTitle, onValueChange = { linkTitle = it }, placeholder = "Ej: Cliente Inversionista A", label = "Título del enlace", palette = palette)
+                            ProInputField(value = linkTitle, onValueChange = { linkTitle = it }, placeholder = tr("Ej: Cliente Inversionista A"), label = tr("Título del enlace"), palette = palette)
                             OutlinedButton(
                                 onClick = { showPickLinkMiners = true },
                                 modifier = Modifier.fillMaxWidth().height(40.dp),
                                 shape = RoundedCornerShape(9.dp)
                             ) {
-                                Text("Seleccionar ASICs (${linkIps.size} elegidos)", color = palette.cyan, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                                Text(trf("Seleccionar ASICs (%1\$d elegidos)", linkIps.size), color = palette.cyan, fontSize = 12.sp, fontWeight = FontWeight.Bold)
                             }
                             Button(
                                 onClick = {
                                     if (linkIps.isEmpty()) {
-                                        onShowToast("Selecciona al menos un ASIC")
+                                        onShowToast(mTr("Selecciona al menos un ASIC"))
                                         return@Button
                                     }
                                     scope.launch {
@@ -839,7 +840,7 @@ private fun HostingLinksModuleScreen(
                                             apiKey,
                                             JSONObject().put("accion", "crear_enlace").put("titulo", linkTitle.ifBlank { "Cliente Hosting" }).put("ips", arr)
                                         )
-                                        onShowToast(if (res.ok) (res.data?.optString("msg") ?: "Enlace creado") else (res.errorMsg ?: "Error"))
+                                        onShowToast(if (res.ok) (res.data?.optString("msg") ?: mTr("Enlace creado")) else (res.errorMsg ?: mTr("Error")))
                                         if (res.ok) {
                                             linkTitle = ""; linkIps = emptyList(); showCreateLink = false; nonce++
                                         }
@@ -849,14 +850,14 @@ private fun HostingLinksModuleScreen(
                                 shape = RoundedCornerShape(9.dp),
                                 colors = ButtonDefaults.buttonColors(containerColor = palette.green)
                             ) {
-                                Text("Generar Enlace Compartible", color = Color(0xFF042F2E), fontWeight = FontWeight.ExtraBold)
+                                Text(tr("Generar Enlace Compartible"), color = Color(0xFF042F2E), fontWeight = FontWeight.ExtraBold)
                             }
                         }
                     }
                 }
                 if (enlacesList.isEmpty() && !loading) {
                     item(key = "host_links_empty") {
-                        SectionCard(palette) { Text("Aún no creaste enlaces públicos de solo lectura.", color = palette.textMuted, fontSize = 12.5.sp) }
+                        SectionCard(palette) { Text(tr("Aún no creaste enlaces públicos de solo lectura."), color = palette.textMuted, fontSize = 12.5.sp) }
                     }
                 } else {
                     items(enlacesList, key = { "hl_${it.optInt("id")}" }) { e ->
@@ -868,18 +869,18 @@ private fun HostingLinksModuleScreen(
                                     Text(e.optString("titulo"), color = palette.textMain, fontSize = 13.5.sp, fontWeight = FontWeight.ExtraBold)
                                     Text("$ipsCnt ASICs · ${e.optString("fecha_creacion").take(10)}", color = palette.textMuted, fontSize = 10.5.sp, fontFamily = FontFamily.Monospace)
                                 }
-                                StatusPillBadge("Solo lectura", palette.green)
+                                StatusPillBadge(tr("Solo lectura"), palette.green)
                             }
                             Text(url, color = palette.cyan, fontSize = 11.sp, fontFamily = FontFamily.Monospace, maxLines = 1, overflow = TextOverflow.Ellipsis)
                             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                 OutlinedButton(
                                     onClick = {
                                         clipboard.setText(AnnotatedString(url))
-                                        onShowToast("Enlace copiado")
+                                        onShowToast(mTr("Enlace copiado"))
                                     },
                                     modifier = Modifier.weight(1f).height(36.dp),
                                     shape = RoundedCornerShape(8.dp)
-                                ) { Text("Copiar", color = palette.cyan, fontSize = 11.5.sp, fontWeight = FontWeight.Bold) }
+                                ) { Text(tr("Copiar"), color = palette.cyan, fontSize = 11.5.sp, fontWeight = FontWeight.Bold) }
                                 OutlinedButton(
                                     onClick = {
                                         val s = Intent(Intent.ACTION_SEND).apply {
@@ -887,15 +888,15 @@ private fun HostingLinksModuleScreen(
                                             putExtra(Intent.EXTRA_SUBJECT, e.optString("titulo"))
                                             putExtra(Intent.EXTRA_TEXT, url)
                                         }
-                                        ctx.startActivity(Intent.createChooser(s, "Compartir enlace de hosting"))
+                                        ctx.startActivity(Intent.createChooser(s, mTr("Compartir enlace de hosting")))
                                     },
                                     modifier = Modifier.weight(1f).height(36.dp),
                                     shape = RoundedCornerShape(8.dp)
-                                ) { Text("Compartir", color = palette.green, fontSize = 11.5.sp, fontWeight = FontWeight.Bold) }
+                                ) { Text(tr("Compartir"), color = palette.green, fontSize = 11.5.sp, fontWeight = FontWeight.Bold) }
                                 IconButton(onClick = {
                                     scope.launch {
                                         val res = AppApiClient.postHostingAction(apiKey, JSONObject().put("accion", "eliminar_enlace").put("enlace_id", e.optInt("id")))
-                                        onShowToast(if (res.ok) "Enlace revocado" else (res.errorMsg ?: "Error"))
+                                        onShowToast(if (res.ok) mTr("Enlace revocado") else (res.errorMsg ?: mTr("Error")))
                                         if (res.ok) nonce++
                                     }
                                 }) { MgVectorIcon(icon = MgIconType.TRASH, tint = palette.red, size = 16.dp) }
@@ -911,31 +912,31 @@ private fun HostingLinksModuleScreen(
                             horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Text("+ Crear Cuenta de Cliente Hosting", color = palette.cyan, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                            Text(tr("+ Crear Cuenta de Cliente Hosting"), color = palette.cyan, fontSize = 13.sp, fontWeight = FontWeight.Bold)
                             MgVectorIcon(icon = if (showCreateClient) MgIconType.CHEVRON_UP else MgIconType.CHEVRON_DOWN, tint = palette.cyan, size = 15.dp)
                         }
                         if (showCreateClient) {
-                            ProInputField(value = cliUser, onValueChange = { cliUser = it }, placeholder = "cliente_vip", label = "Usuario de acceso", palette = palette)
-                            ProInputField(value = cliPass, onValueChange = { cliPass = it }, placeholder = "Mín. 6 caracteres", label = "Contraseña", isPassword = true, palette = palette)
+                            ProInputField(value = cliUser, onValueChange = { cliUser = it }, placeholder = tr("cliente_vip"), label = tr("Usuario de acceso"), palette = palette)
+                            ProInputField(value = cliPass, onValueChange = { cliPass = it }, placeholder = tr("Mín. 6 caracteres"), label = tr("Contraseña"), isPassword = true, palette = palette)
                             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                ProInputField(modifier = Modifier.weight(1f), value = cliDisplay, onValueChange = { cliDisplay = it }, placeholder = "Nombre visible", label = "Cliente", palette = palette)
-                                ProInputField(modifier = Modifier.weight(1f), value = cliEmail, onValueChange = { cliEmail = it }, placeholder = "correo@", label = "Email (opcional)", palette = palette)
+                                ProInputField(modifier = Modifier.weight(1f), value = cliDisplay, onValueChange = { cliDisplay = it }, placeholder = tr("Nombre visible"), label = tr("Cliente"), palette = palette)
+                                ProInputField(modifier = Modifier.weight(1f), value = cliEmail, onValueChange = { cliEmail = it }, placeholder = tr("correo@"), label = tr("Correo (opcional)"), palette = palette)
                             }
                             OutlinedButton(
                                 onClick = { showPickClientMiners = true },
                                 modifier = Modifier.fillMaxWidth().height(40.dp),
                                 shape = RoundedCornerShape(9.dp)
                             ) {
-                                Text("Asignar ASICs (${cliIps.size} elegidos)", color = palette.cyan, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                                Text(trf("Asignar ASICs (%1\$d elegidos)", cliIps.size), color = palette.cyan, fontSize = 12.sp, fontWeight = FontWeight.Bold)
                             }
-                            ProSwitchRow("Permitir encender LED", checked = permLed, palette = palette) { permLed = it }
-                            ProSwitchRow("Permitir reiniciar ASICs", checked = permRestart, palette = palette) { permRestart = it }
-                            ProSwitchRow("Permitir ver Logs", checked = permLogs, palette = palette) { permLogs = it }
-                            ProSwitchRow("Permitir cambiar Pools", checked = permPools, palette = palette) { permPools = it }
+                            ProSwitchRow(tr("Permitir encender LED"), checked = permLed, palette = palette) { permLed = it }
+                            ProSwitchRow(tr("Permitir reiniciar ASICs"), checked = permRestart, palette = palette) { permRestart = it }
+                            ProSwitchRow(tr("Permitir ver registros"), checked = permLogs, palette = palette) { permLogs = it }
+                            ProSwitchRow(tr("Permitir cambiar Pools"), checked = permPools, palette = palette) { permPools = it }
                             Button(
                                 onClick = {
                                     if (cliUser.length < 3 || cliPass.length < 6 || cliIps.isEmpty()) {
-                                        onShowToast("Completa usuario (>=3), clave (>=6) y selecciona ASICs")
+                                        onShowToast(mTr("Completa usuario (>=3), clave (>=6) y selecciona ASICs"))
                                         return@Button
                                     }
                                     scope.launch {
@@ -946,7 +947,7 @@ private fun HostingLinksModuleScreen(
                                             JSONObject().put("accion", "crear_cuenta").put("username", cliUser.trim()).put("password", cliPass)
                                                 .put("nombre_display", cliDisplay.ifBlank { cliUser }).put("email", cliEmail).put("ips", arr).put("permisos", pObj)
                                         )
-                                        onShowToast(if (res.ok) (res.data?.optString("msg") ?: "Cuenta creada") else (res.errorMsg ?: "Error"))
+                                        onShowToast(if (res.ok) (res.data?.optString("msg") ?: mTr("Cuenta creada")) else (res.errorMsg ?: mTr("Error")))
                                         if (res.ok) {
                                             cliUser = ""; cliPass = ""; cliDisplay = ""; cliEmail = ""; cliIps = emptyList(); showCreateClient = false; nonce++
                                         }
@@ -955,13 +956,13 @@ private fun HostingLinksModuleScreen(
                                 modifier = Modifier.fillMaxWidth().height(42.dp),
                                 shape = RoundedCornerShape(9.dp),
                                 colors = ButtonDefaults.buttonColors(containerColor = palette.blue)
-                            ) { Text("Crear Cuenta Hosting", color = Color.White, fontWeight = FontWeight.Bold) }
+                            ) { Text(tr("Crear Cuenta Hosting"), color = Color.White, fontWeight = FontWeight.Bold) }
                         }
                     }
                 }
                 if (cuentasList.isEmpty() && !loading) {
                     item(key = "host_clients_empty") {
-                        SectionCard(palette) { Text("No hay cuentas de clientes creadas aún.", color = palette.textMuted, fontSize = 12.5.sp) }
+                        SectionCard(palette) { Text(tr("No hay cuentas de clientes creadas aún."), color = palette.textMuted, fontSize = 12.5.sp) }
                     }
                 } else {
                     items(cuentasList, key = { "hc_${it.optInt("id")}" }) { c ->
@@ -970,11 +971,11 @@ private fun HostingLinksModuleScreen(
                         val ipsC = c.optJSONArray("ips")?.length() ?: 0
                         val perms = c.optJSONObject("permisos") ?: JSONObject()
                         val permsLabel = buildList {
-                            add("Estado")
+                            add(mTr("Estado"))
                             if (perms.optBoolean("blink_led")) add("LED")
-                            if (perms.optBoolean("reiniciar")) add("Reiniciar")
+                            if (perms.optBoolean("reiniciar")) add(mTr("Reiniciar"))
                             if (perms.optBoolean("cambiar_pools")) add("Pools")
-                            if (perms.optBoolean("ver_logs")) add("Logs")
+                            if (perms.optBoolean("ver_logs")) add(mTr("Registros"))
                         }.joinToString(" · ")
                         SectionCard(palette) {
                             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
@@ -982,24 +983,24 @@ private fun HostingLinksModuleScreen(
                                     Text("${c.optString("nombre_display")} (@${c.optString("username")})", color = palette.textMain, fontSize = 13.sp, fontWeight = FontWeight.ExtraBold)
                                     Text("$ipsC ASICs · $permsLabel", color = palette.textMuted, fontSize = 10.5.sp)
                                 }
-                                StatusPillBadge(if (act) "Activa" else "Suspendida", if (act) palette.green else palette.red)
+                                StatusPillBadge(if (act) tr("Activa") else tr("Suspendida"), if (act) palette.green else palette.red)
                             }
                             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                 OutlinedButton(
                                     onClick = {
                                         scope.launch {
                                             val res = AppApiClient.postHostingAction(apiKey, JSONObject().put("accion", "toggle_cuenta").put("cuenta_id", cid))
-                                            onShowToast(if (res.ok) (res.data?.optString("msg") ?: "Actualizada") else (res.errorMsg ?: "Error"))
+                                            onShowToast(if (res.ok) (res.data?.optString("msg") ?: mTr("Actualizada")) else (res.errorMsg ?: mTr("Error")))
                                             if (res.ok) nonce++
                                         }
                                     },
                                     modifier = Modifier.weight(1f).height(36.dp),
                                     shape = RoundedCornerShape(8.dp)
-                                ) { Text(if (act) "Suspender" else "Reactivar", color = palette.amber, fontSize = 11.5.sp, fontWeight = FontWeight.Bold) }
+                                ) { Text(if (act) tr("Suspender") else tr("Reactivar"), color = palette.amber, fontSize = 11.5.sp, fontWeight = FontWeight.Bold) }
                                 IconButton(onClick = {
                                     scope.launch {
                                         val res = AppApiClient.postHostingAction(apiKey, JSONObject().put("accion", "eliminar_cuenta").put("cuenta_id", cid))
-                                        onShowToast(if (res.ok) "Cliente eliminado" else (res.errorMsg ?: "Error"))
+                                        onShowToast(if (res.ok) mTr("Cliente eliminado") else (res.errorMsg ?: mTr("Error")))
                                         if (res.ok) nonce++
                                     }
                                 }) { MgVectorIcon(icon = MgIconType.TRASH, tint = palette.red, size = 16.dp) }
@@ -1079,7 +1080,7 @@ private fun RacksModuleScreen(
             onDismissRequest = { selectedCell = null },
             containerColor = palette.card,
             title = {
-                Text("$curRackName · Fila $f / Col $c", color = palette.textMain, fontWeight = FontWeight.ExtraBold)
+                Text(trf("%1\$s · Fila %2\$d / Col %3\$d", curRackName, f, c), color = palette.textMain, fontWeight = FontWeight.ExtraBold)
             },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -1091,7 +1092,7 @@ private fun RacksModuleScreen(
                             Text("$nomEx ($ipEx)", color = palette.textMain, fontSize = 13.sp, fontWeight = FontWeight.Bold)
                             Text(existing.optString("modelo"), color = palette.textMuted, fontSize = 11.sp)
                             Text(
-                                if (onEx) "${existing.optDouble("hashrate")} ${existing.optString("unidad")} · ${existing.optInt("temp")}°C" else "Sin conexión",
+                                if (onEx) "${existing.optDouble("hashrate")} ${existing.optString("unidad")} · ${existing.optInt("temp")}°C" else tr("Sin conexión"),
                                 color = if (onEx) palette.green else palette.red,
                                 fontSize = 12.sp,
                                 fontFamily = FontFamily.Monospace,
@@ -1106,7 +1107,7 @@ private fun RacksModuleScreen(
                             modifier = Modifier.fillMaxWidth().height(38.dp),
                             shape = RoundedCornerShape(8.dp),
                             colors = ButtonDefaults.buttonColors(containerColor = palette.blue)
-                        ) { Text("Abrir Telemetría del ASIC", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 12.sp) }
+                        ) { Text(tr("Abrir Telemetría del ASIC"), color = Color.White, fontWeight = FontWeight.Bold, fontSize = 12.sp) }
                         OutlinedButton(
                             onClick = {
                                 scope.launch {
@@ -1114,19 +1115,19 @@ private fun RacksModuleScreen(
                                         apiKey,
                                         JSONObject().put("accion", "asignar").put("ip", ipEx).put("rack_nombre", "").put("fila", 0).put("col", 0)
                                     )
-                                    onShowToast(if (res.ok) "Retirado del rack" else (res.errorMsg ?: "Error"))
+                                    onShowToast(if (res.ok) mTr("Retirado del rack") else (res.errorMsg ?: mTr("Error")))
                                     selectedCell = null
                                     if (res.ok) nonce++
                                 }
                             },
                             modifier = Modifier.fillMaxWidth().height(38.dp),
                             shape = RoundedCornerShape(8.dp)
-                        ) { Text("Quitar de esta posición", color = palette.red, fontWeight = FontWeight.Bold, fontSize = 12.sp) }
+                        ) { Text(tr("Quitar de esta posición"), color = palette.red, fontWeight = FontWeight.Bold, fontSize = 12.sp) }
                     } else {
-                        Text("Asignar ASIC disponible a esta celda:", color = palette.textSec, fontSize = 11.5.sp)
-                        ProInputField(value = assignFilter, onValueChange = { assignFilter = it }, placeholder = "Filtrar ASIC sin rack...", palette = palette)
+                        Text(tr("Asignar ASIC disponible a esta celda:"), color = palette.textSec, fontSize = 11.5.sp)
+                        ProInputField(value = assignFilter, onValueChange = { assignFilter = it }, placeholder = tr("Filtrar ASIC sin rack..."), palette = palette)
                         if (pickList.isEmpty()) {
-                            Text("Todos tus ASICs ya tienen posición asignada.", color = palette.textMuted, fontSize = 11.5.sp)
+                            Text(tr("Todos tus ASICs ya tienen posición asignada."), color = palette.textMuted, fontSize = 11.5.sp)
                         } else {
                             LazyColumn(modifier = Modifier.heightIn(max = 260.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
                                 items(pickList, key = { it.optString("ip") }) { m ->
@@ -1143,7 +1144,7 @@ private fun RacksModuleScreen(
                                                         apiKey,
                                                         JSONObject().put("accion", "asignar").put("ip", ipM).put("rack_nombre", curRackName).put("fila", f).put("col", c)
                                                     )
-                                                    onShowToast(if (res.ok) "ASIC ubicado en F$f·C$c" else (res.errorMsg ?: "Error"))
+                                                    onShowToast(if (res.ok) mTrf("ASIC ubicado en F%1\$d·C%2\$d", f, c) else (res.errorMsg ?: mTr("Error")))
                                                     selectedCell = null
                                                     assignFilter = ""
                                                     if (res.ok) nonce++
@@ -1154,7 +1155,7 @@ private fun RacksModuleScreen(
                                         verticalAlignment = Alignment.CenterVertically
                                     ) {
                                         Text("${m.optString("nombre")} ($ipM)", color = palette.textMain, fontSize = 12.sp, fontWeight = FontWeight.Bold)
-                                        Text("+ Ubicar", color = palette.cyan, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                                        Text(tr("+ Ubicar"), color = palette.cyan, fontSize = 11.sp, fontWeight = FontWeight.Bold)
                                     }
                                 }
                             }
@@ -1163,14 +1164,14 @@ private fun RacksModuleScreen(
                 }
             },
             confirmButton = {},
-            dismissButton = { TextButton(onClick = { selectedCell = null }) { Text("Cerrar", color = palette.textMuted) } }
+            dismissButton = { TextButton(onClick = { selectedCell = null }) { Text(tr("Cerrar"), color = palette.textMuted) } }
         )
     }
 
     Column(modifier = Modifier.fillMaxSize()) {
         ModuleTopBar(
-            title = "Racks y Posiciones",
-            subtitle = "${racksList.size} estante(s) · ${unassignedMiners.size} sin asignar",
+            title = tr("Racks y Posiciones"),
+            subtitle = trf("%1\$d estante(s) · %2\$d sin asignar", racksList.size, unassignedMiners.size),
             icon = MgIconType.SERVER_RACKS,
             accent = palette.cyan,
             palette = palette,
@@ -1194,20 +1195,20 @@ private fun RacksModuleScreen(
                             }
                         }
                         Spacer(modifier = Modifier.width(6.dp))
-                        FilterPill(if (showCreateRack) "Cerrar" else "+ Rack", showCreateRack, palette, palette.green) {
+                        FilterPill(if (showCreateRack) tr("Cerrar") else tr("+ Rack"), showCreateRack, palette, palette.green) {
                             showCreateRack = !showCreateRack
                         }
                     }
                     if (showCreateRack) {
-                        ProInputField(value = newRackName, onValueChange = { newRackName = it }, placeholder = "Ej: Contenedor 1 - Rack A", label = "Nombre del Rack", palette = palette)
+                        ProInputField(value = newRackName, onValueChange = { newRackName = it }, placeholder = tr("Ej: Contenedor 1 - Rack A"), label = tr("Nombre del Rack"), palette = palette)
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            ProInputField(modifier = Modifier.weight(1f), value = newRackRows, onValueChange = { newRackRows = it.filter(Char::isDigit).take(2) }, placeholder = "4", label = "Filas (1-12)", keyboardType = KeyboardType.Number, palette = palette)
-                            ProInputField(modifier = Modifier.weight(1f), value = newRackCols, onValueChange = { newRackCols = it.filter(Char::isDigit).take(2) }, placeholder = "6", label = "Columnas (1-16)", keyboardType = KeyboardType.Number, palette = palette)
+                            ProInputField(modifier = Modifier.weight(1f), value = newRackRows, onValueChange = { newRackRows = it.filter(Char::isDigit).take(2) }, placeholder = "4", label = tr("Filas (1-12)"), keyboardType = KeyboardType.Number, palette = palette)
+                            ProInputField(modifier = Modifier.weight(1f), value = newRackCols, onValueChange = { newRackCols = it.filter(Char::isDigit).take(2) }, placeholder = "6", label = tr("Columnas (1-16)"), keyboardType = KeyboardType.Number, palette = palette)
                         }
                         Button(
                             onClick = {
                                 if (newRackName.isBlank()) {
-                                    onShowToast("Ingresa un nombre para el rack")
+                                    onShowToast(mTr("Ingresa un nombre para el rack"))
                                     return@Button
                                 }
                                 scope.launch {
@@ -1216,7 +1217,7 @@ private fun RacksModuleScreen(
                                         JSONObject().put("accion", "crear").put("nombre", newRackName.trim())
                                             .put("filas", newRackRows.toIntOrNull() ?: 4).put("columnas", newRackCols.toIntOrNull() ?: 6)
                                     )
-                                    onShowToast(if (res.ok) (res.data?.optString("msg") ?: "Rack creado") else (res.errorMsg ?: "Error"))
+                                    onShowToast(if (res.ok) (res.data?.optString("msg") ?: mTr("Rack creado")) else (res.errorMsg ?: mTr("Error")))
                                     if (res.ok) {
                                         newRackName = ""; showCreateRack = false; nonce++
                                     }
@@ -1225,25 +1226,25 @@ private fun RacksModuleScreen(
                             modifier = Modifier.fillMaxWidth().height(40.dp),
                             shape = RoundedCornerShape(9.dp),
                             colors = ButtonDefaults.buttonColors(containerColor = palette.green)
-                        ) { Text("Crear / Actualizar Rack", color = Color(0xFF042F2E), fontWeight = FontWeight.ExtraBold) }
+                        ) { Text(tr("Crear / Actualizar Rack"), color = Color(0xFF042F2E), fontWeight = FontWeight.ExtraBold) }
                     }
                 }
             }
             if (currentRack == null && !loading) {
                 item(key = "rack_empty") {
                     SectionCard(palette) {
-                        Text("No hay racks configurados. Toca '+ Rack' arriba para armar tu matriz física.", color = palette.textMuted, fontSize = 12.5.sp)
+                        Text(tr("No hay racks configurados. Toca '+ Rack' arriba para armar tu matriz física."), color = palette.textMuted, fontSize = 12.5.sp)
                     }
                 }
             } else if (currentRack != null) {
                 item(key = "rack_grid_$curRackName") {
                     SectionCard(palette) {
                         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                            Text("$curRackName (${cellMap.size}/${curFilas * curCols} ocupados)", color = palette.textMain, fontSize = 13.sp, fontWeight = FontWeight.ExtraBold)
-                            Text("Eliminar", color = palette.red, fontSize = 11.sp, fontWeight = FontWeight.Bold, modifier = Modifier.clickable {
+                            Text(trf("%1\$s (%2\$d/%3\$d ocupados)", curRackName, cellMap.size, curFilas * curCols), color = palette.textMain, fontSize = 13.sp, fontWeight = FontWeight.ExtraBold)
+                            Text(tr("Eliminar"), color = palette.red, fontSize = 11.sp, fontWeight = FontWeight.Bold, modifier = Modifier.clickable {
                                 scope.launch {
                                     val res = AppApiClient.postRacksAction(apiKey, JSONObject().put("accion", "eliminar").put("nombre", curRackName))
-                                    onShowToast(if (res.ok) "Rack eliminado" else (res.errorMsg ?: "Error"))
+                                    onShowToast(if (res.ok) mTr("Rack eliminado") else (res.errorMsg ?: mTr("Error")))
                                     if (res.ok) { selectedRackIdx = 0; nonce++ }
                                 }
                             })
@@ -1274,11 +1275,11 @@ private fun RacksModuleScreen(
                                             ) {
                                                 if (mCell == null) {
                                                     Text("F$f·C$c", color = palette.textMuted, fontSize = 9.5.sp, fontFamily = FontFamily.Monospace)
-                                                    Text("+ Libre", color = palette.cyan, fontSize = 9.sp, fontWeight = FontWeight.Bold)
+                                                    Text(tr("+ Libre"), color = palette.cyan, fontSize = 9.sp, fontWeight = FontWeight.Bold)
                                                 } else {
                                                     Text(mCell.optString("nombre"), color = palette.textMain, fontSize = 10.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                                                     Text(
-                                                        if (mCell.optBoolean("online")) "${mCell.optDouble("hashrate")}T · ${mCell.optInt("temp")}°" else "OFF",
+                                                        if (mCell.optBoolean("online")) "${mCell.optDouble("hashrate")}T · ${mCell.optInt("temp")}°" else MgI18n.trShortOff(LocalAppLang.current),
                                                         color = cellCol,
                                                         fontSize = 9.2.sp,
                                                         fontFamily = FontFamily.Monospace,
@@ -1359,11 +1360,11 @@ private fun FirmwareOtaModuleScreen(
 
     flashingFwId?.let { targetId ->
         MultiAsicPickerDialog(
-            title = "Flashear Firmware OTA",
+            title = tr("Flashear Firmware OTA"),
             miners = miners,
             initialSelectedIps = emptySet(),
             palette = palette,
-            confirmLabel = "Enviar Flasheo OTA",
+            confirmLabel = tr("Enviar Flasheo OTA"),
             onDismiss = { flashingFwId = null },
             onConfirm = { ips ->
                 flashingFwId = null
@@ -1371,7 +1372,7 @@ private fun FirmwareOtaModuleScreen(
                 scope.launch {
                     val arr = JSONArray().apply { ips.forEach { put(it) } }
                     val res = AppApiClient.postFirmwareAction(apiKey, JSONObject().put("accion", "flashear").put("firmware_id", targetId).put("ips", arr))
-                    onShowToast(if (res.ok) (res.data?.optString("msg") ?: "Flasheo iniciado") else (res.errorMsg ?: "Error"))
+                    onShowToast(if (res.ok) (res.data?.optString("msg") ?: mTr("Flasheo iniciado")) else (res.errorMsg ?: mTr("Error")))
                     if (res.ok) nonce++
                 }
             }
@@ -1380,8 +1381,8 @@ private fun FirmwareOtaModuleScreen(
 
     Column(modifier = Modifier.fillMaxSize()) {
         ModuleTopBar(
-            title = "Firmware OTA",
-            subtitle = "${fws.size} archivo(s) · ${jobs.size} trabajo(s)",
+            title = tr("Firmware OTA"),
+            subtitle = trf("%1\$d archivo(s) · %2\$d trabajo(s)", fws.size, jobs.size),
             icon = MgIconType.CHIP,
             accent = palette.blue,
             palette = palette,
@@ -1397,7 +1398,7 @@ private fun FirmwareOtaModuleScreen(
             item(key = "fw_upload") {
                 SectionCard(palette) {
                     Row(modifier = Modifier.fillMaxWidth().clickable { showUpload = !showUpload }, horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                        Text("+ Subir Firmware al Servidor", color = palette.cyan, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                        Text(tr("+ Subir Firmware al Servidor"), color = palette.cyan, fontSize = 13.sp, fontWeight = FontWeight.Bold)
                         MgVectorIcon(icon = if (showUpload) MgIconType.CHEVRON_UP else MgIconType.CHEVRON_DOWN, tint = palette.cyan, size = 15.dp)
                     }
                     if (showUpload) {
@@ -1405,22 +1406,22 @@ private fun FirmwareOtaModuleScreen(
                             onClick = { filePicker.launch(arrayOf("*/*")) },
                             modifier = Modifier.fillMaxWidth().height(40.dp),
                             shape = RoundedCornerShape(9.dp)
-                        ) { Text(if (pickedName.isBlank()) "Elegir archivo (.tar.gz / .img / .bin)" else "Archivo: $pickedName", color = palette.cyan, fontSize = 11.5.sp, fontWeight = FontWeight.Bold) }
-                        ProInputField(value = fwNom, onValueChange = { fwNom = it }, placeholder = "Nombre descriptivo", label = "Nombre Firmware", palette = palette)
+                        ) { Text(if (pickedName.isBlank()) tr("Elegir archivo (.tar.gz / .img / .bin)") else trf("Archivo: %1\$s", pickedName), color = palette.cyan, fontSize = 11.5.sp, fontWeight = FontWeight.Bold) }
+                        ProInputField(value = fwNom, onValueChange = { fwNom = it }, placeholder = tr("Nombre descriptivo"), label = tr("Nombre Firmware"), palette = palette)
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            ProInputField(modifier = Modifier.weight(1f), value = fwMod, onValueChange = { fwMod = it }, placeholder = "S19 Pro / S21", label = "Modelo", palette = palette)
-                            ProInputField(modifier = Modifier.weight(1f), value = fwVer, onValueChange = { fwVer = it }, placeholder = "v2.4.1", label = "Versión", palette = palette)
+                            ProInputField(modifier = Modifier.weight(1f), value = fwMod, onValueChange = { fwMod = it }, placeholder = "S19 Pro / S21", label = tr("Modelo"), palette = palette)
+                            ProInputField(modifier = Modifier.weight(1f), value = fwVer, onValueChange = { fwVer = it }, placeholder = "v2.4.1", label = tr("Versión"), palette = palette)
                         }
                         Button(
                             enabled = !uploading,
                             onClick = {
                                 val u = pickedUri
-                                if (u == null) { onShowToast("Selecciona un archivo primero"); return@Button }
+                                if (u == null) { onShowToast(mTr("Selecciona un archivo primero")); return@Button }
                                 scope.launch {
                                     uploading = true
                                     val res = AppApiClient.uploadFirmwareFile(apiKey, ctx.contentResolver, u, pickedName, fwNom, fwMod, fwVer)
                                     uploading = false
-                                    onShowToast(if (res.ok) (res.data?.optString("msg") ?: "Subido") else (res.errorMsg ?: "Error"))
+                                    onShowToast(if (res.ok) (res.data?.optString("msg") ?: mTr("Subido")) else (res.errorMsg ?: mTr("Error")))
                                     if (res.ok) {
                                         pickedUri = null; pickedName = ""; fwNom = ""; fwMod = ""; fwVer = ""; showUpload = false; nonce++
                                     }
@@ -1429,7 +1430,7 @@ private fun FirmwareOtaModuleScreen(
                             modifier = Modifier.fillMaxWidth().height(42.dp),
                             shape = RoundedCornerShape(9.dp),
                             colors = ButtonDefaults.buttonColors(containerColor = palette.blue)
-                        ) { Text(if (uploading) "Subiendo..." else "Subir Firmware", color = Color.White, fontWeight = FontWeight.Bold) }
+                        ) { Text(if (uploading) tr("Subiendo...") else tr("Subir Firmware"), color = Color.White, fontWeight = FontWeight.Bold) }
                     }
                 }
             }
@@ -1449,11 +1450,11 @@ private fun FirmwareOtaModuleScreen(
                             modifier = Modifier.weight(1f).height(36.dp),
                             shape = RoundedCornerShape(8.dp),
                             colors = ButtonDefaults.buttonColors(containerColor = palette.blue)
-                        ) { Text("Flashear ASICs", color = Color.White, fontSize = 11.5.sp, fontWeight = FontWeight.Bold) }
+                        ) { Text(tr("Flashear ASICs"), color = Color.White, fontSize = 11.5.sp, fontWeight = FontWeight.Bold) }
                         IconButton(onClick = {
                             scope.launch {
                                 val res = AppApiClient.postFirmwareAction(apiKey, JSONObject().put("accion", "eliminar").put("firmware_id", fwId))
-                                onShowToast(if (res.ok) "Firmware eliminado" else (res.errorMsg ?: "Error"))
+                                onShowToast(if (res.ok) mTr("Firmware eliminado") else (res.errorMsg ?: mTr("Error")))
                                 if (res.ok) nonce++
                             }
                         }) { MgVectorIcon(icon = MgIconType.TRASH, tint = palette.red, size = 16.dp) }
@@ -1462,7 +1463,7 @@ private fun FirmwareOtaModuleScreen(
             }
             if (jobs.isNotEmpty()) {
                 item(key = "fw_jobs_hdr") {
-                    Text("TRABAJOS OTA RECIENTES", color = palette.textMuted, fontSize = 10.5.sp, fontWeight = FontWeight.Bold)
+                    Text(tr("TRABAJOS OTA RECIENTES"), color = palette.textMuted, fontSize = 10.5.sp, fontWeight = FontWeight.Bold)
                 }
                 items(jobs, key = { "fwj_${it.optInt("id")}" }) { j ->
                     val st = j.optString("estado")
@@ -1486,7 +1487,8 @@ private fun FirmwareOtaModuleScreen(
                             Text("${j.optString("ip")} · ${j.optString("fw_nombre")}", color = palette.textMain, fontSize = 12.sp, fontWeight = FontWeight.Bold)
                             Text(j.optString("mensaje"), color = palette.textMuted, fontSize = 10.5.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         }
-                        StatusPillBadge("$st ${j.optInt("progreso")}%", stCol, showDot = false)
+                        val stDisp = MgI18n.trOtaJobState(st, LocalAppLang.current)
+                        StatusPillBadge("$stDisp ${j.optInt("progreso")}%", stCol, showDot = false)
                     }
                 }
             }
@@ -1522,8 +1524,8 @@ private fun TecnicosModuleScreen(
 
     Column(modifier = Modifier.fillMaxSize()) {
         ModuleTopBar(
-            title = "Técnicos y Permisos",
-            subtitle = "Subcuentas operativas con acceso limitado",
+            title = tr("Técnicos y Permisos"),
+            subtitle = tr("Subcuentas operativas con acceso limitado"),
             icon = MgIconType.USER,
             accent = palette.amber,
             palette = palette,
@@ -1538,9 +1540,9 @@ private fun TecnicosModuleScreen(
         ) {
             item(key = "tec_info") {
                 SectionCard(palette, borderColor = palette.amber.copy(alpha = 0.4f)) {
-                    Text("ROL TÉCNICO DE CAMPO", color = palette.amber, fontSize = 10.5.sp, fontWeight = FontWeight.ExtraBold)
+                    Text(tr("ROL TÉCNICO DE CAMPO"), color = palette.amber, fontSize = 10.5.sp, fontWeight = FontWeight.ExtraBold)
                     Text(
-                        "Los técnicos pueden monitorear telemetría, encender LEDs, reiniciar y pausar equipos. NO pueden cambiar pools, contraseñas, tarifa, facturación ni eliminar granjas.",
+                        tr("Los técnicos pueden monitorear telemetría, encender LEDs, reiniciar y pausar equipos. NO pueden cambiar pools, contraseñas, tarifa, facturación ni eliminar granjas."),
                         color = palette.textSec,
                         fontSize = 11.5.sp,
                         lineHeight = 15.sp
@@ -1549,33 +1551,33 @@ private fun TecnicosModuleScreen(
             }
             item(key = "tec_create") {
                 SectionCard(palette) {
-                    Text("CREAR SUBCUENTA TÉCNICO", color = palette.cyan, fontSize = 11.sp, fontWeight = FontWeight.Bold)
-                    ProInputField(value = uTec, onValueChange = { uTec = it }, placeholder = "tecnico_nave1", label = "Usuario (3-30 caracteres)", palette = palette)
-                    ProInputField(value = pTec, onValueChange = { pTec = it }, placeholder = "Mínimo 6 caracteres", label = "Contraseña", isPassword = true, palette = palette)
+                    Text(tr("CREAR SUBCUENTA TÉCNICO"), color = palette.cyan, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                    ProInputField(value = uTec, onValueChange = { uTec = it }, placeholder = tr("tecnico_nave1"), label = tr("Usuario (3-30 caracteres)"), palette = palette)
+                    ProInputField(value = pTec, onValueChange = { pTec = it }, placeholder = tr("Mínimo 6 caracteres"), label = tr("Contraseña"), isPassword = true, palette = palette)
                     Button(
                         enabled = !busy,
                         onClick = {
                             if (uTec.trim().length < 3 || pTec.length < 6) {
-                                onShowToast("Usuario >=3 chars y clave >=6 chars")
+                                onShowToast(mTr("Usuario >=3 chars y clave >=6 chars"))
                                 return@Button
                             }
                             scope.launch {
                                 busy = true
                                 val res = AppApiClient.postTecnicosAction(apiKey, JSONObject().put("accion", "crear_tecnico").put("username", uTec.trim()).put("password", pTec))
                                 busy = false
-                                onShowToast(if (res.ok) (res.data?.optString("msg") ?: "Técnico creado") else (res.errorMsg ?: "Error"))
+                                onShowToast(if (res.ok) (res.data?.optString("msg") ?: mTr("Técnico creado")) else (res.errorMsg ?: mTr("Error")))
                                 if (res.ok) { uTec = ""; pTec = ""; nonce++ }
                             }
                         },
                         modifier = Modifier.fillMaxWidth().height(42.dp),
                         shape = RoundedCornerShape(9.dp),
                         colors = ButtonDefaults.buttonColors(containerColor = palette.blue)
-                    ) { Text(if (busy) "Creando..." else "Crear Técnico", color = Color.White, fontWeight = FontWeight.Bold) }
+                    ) { Text(if (busy) tr("Creando...") else tr("Crear Técnico"), color = Color.White, fontWeight = FontWeight.Bold) }
                 }
             }
             if (tecnicos.isEmpty() && !loading) {
                 item(key = "tec_empty") {
-                    SectionCard(palette) { Text("No tienes subcuentas técnicas creadas.", color = palette.textMuted, fontSize = 12.5.sp) }
+                    SectionCard(palette) { Text(tr("No tienes subcuentas técnicas creadas."), color = palette.textMuted, fontSize = 12.5.sp) }
                 }
             } else {
                 items(tecnicos, key = { "tc_${it.optInt("id")}" }) { t ->
@@ -1584,12 +1586,12 @@ private fun TecnicosModuleScreen(
                         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                             Column(modifier = Modifier.weight(1f)) {
                                 Text("@${t.optString("username")}", color = palette.textMain, fontSize = 13.5.sp, fontWeight = FontWeight.ExtraBold)
-                                Text("Alta: ${t.optString("fecha_registro").ifBlank { "-" }} · Último acceso: ${t.optString("ultima_conexion").ifBlank { "Nunca" }}", color = palette.textMuted, fontSize = 10.5.sp)
+                                Text(trf("Alta: %1\$s · Último acceso: %2\$s", t.optString("fecha_registro").ifBlank { "-" }, t.optString("ultima_conexion").ifBlank { tr("Nunca") }), color = palette.textMuted, fontSize = 10.5.sp)
                             }
                             IconButton(onClick = {
                                 scope.launch {
                                     val res = AppApiClient.postTecnicosAction(apiKey, JSONObject().put("accion", "eliminar_tecnico").put("tec_id", tid))
-                                    onShowToast(if (res.ok) "Técnico eliminado" else (res.errorMsg ?: "Error"))
+                                    onShowToast(if (res.ok) mTr("Técnico eliminado") else (res.errorMsg ?: mTr("Error")))
                                     if (res.ok) nonce++
                                 }
                             }) { MgVectorIcon(icon = MgIconType.TRASH, tint = palette.red, size = 16.dp) }
@@ -1631,13 +1633,13 @@ private fun AdminPanelModuleScreen(
                 val tKey = res.data.optString("target_api_key", "")
                 if (tUser.isNotEmpty() && tKey.isNotEmpty()) {
                     editingUser = null
-                    onShowToast(res.data.optString("msg", "Modo Soporte: @$tUser"))
+                    onShowToast(res.data.optString("msg", mTrf("Modo Soporte: @%1\$s", tUser)))
                     onEnterSupportMode(tUser, tKey)
                 } else {
-                    onShowToast("Respuesta de soporte inválida")
+                    onShowToast(mTr("Respuesta de soporte inválida"))
                 }
             } else {
-                onShowToast(res.errorMsg ?: "No se pudo abrir Modo Soporte")
+                onShowToast(res.errorMsg ?: mTr("No se pudo abrir Modo Soporte"))
             }
         }
     }
@@ -1673,7 +1675,7 @@ private fun AdminPanelModuleScreen(
         AlertDialog(
             onDismissRequest = { editingUser = null },
             containerColor = palette.card,
-            title = { Text("Gestionar @$uNom", color = palette.textMain, fontWeight = FontWeight.ExtraBold) },
+            title = { Text(trf("Gestionar @%1\$s", uNom), color = palette.textMain, fontWeight = FontWeight.ExtraBold) },
             text = {
                 Column(modifier = Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     if (!uNom.equals("Admin", ignoreCase = true)) {
@@ -1686,7 +1688,7 @@ private fun AdminPanelModuleScreen(
                             MgVectorIcon(icon = MgIconType.SHIELD_CHECK, tint = Color(0xFF042F2E), size = 15.dp)
                             Spacer(modifier = Modifier.width(6.dp))
                             Text(
-                                text = if (enteringSupportUid == uid) "Abriendo soporte..." else "Entrar en Modo Soporte",
+                                text = if (enteringSupportUid == uid) tr("Abriendo soporte...") else tr("Entrar en Modo Soporte"),
                                 color = Color(0xFF042F2E),
                                 fontWeight = FontWeight.ExtraBold,
                                 fontSize = 12.sp
@@ -1694,10 +1696,10 @@ private fun AdminPanelModuleScreen(
                         }
                     }
 
-                    Text("Regalar días Pro:", color = palette.gold, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                    Text(tr("Regalar días Pro:"), color = palette.gold, fontSize = 11.sp, fontWeight = FontWeight.Bold)
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        ProInputField(modifier = Modifier.weight(1f), value = giftDays, onValueChange = { giftDays = it.filter(Char::isDigit) }, placeholder = "30", label = "Días Pro", keyboardType = KeyboardType.Number, palette = palette)
-                        ProInputField(modifier = Modifier.weight(1f), value = giftLimit, onValueChange = { giftLimit = it.filter(Char::isDigit) }, placeholder = "20", label = "Lím. ASICs", keyboardType = KeyboardType.Number, palette = palette)
+                        ProInputField(modifier = Modifier.weight(1f), value = giftDays, onValueChange = { giftDays = it.filter(Char::isDigit) }, placeholder = "30", label = tr("Días Pro"), keyboardType = KeyboardType.Number, palette = palette)
+                        ProInputField(modifier = Modifier.weight(1f), value = giftLimit, onValueChange = { giftLimit = it.filter(Char::isDigit) }, placeholder = "20", label = tr("Lím. ASICs"), keyboardType = KeyboardType.Number, palette = palette)
                     }
                     Button(
                         onClick = {
@@ -1707,66 +1709,66 @@ private fun AdminPanelModuleScreen(
                                     JSONObject().put("accion", "regalar_pro").put("user_id", uid)
                                         .put("dias_pro", giftDays.toIntOrNull() ?: 15).put("limite_mineros", giftLimit.toIntOrNull() ?: 20)
                                 )
-                                onShowToast(if (res.ok) (res.data?.optString("msg") ?: "Regalo aplicado") else (res.errorMsg ?: "Error"))
+                                onShowToast(if (res.ok) (res.data?.optString("msg") ?: mTr("Regalo aplicado")) else (res.errorMsg ?: mTr("Error")))
                                 if (res.ok) { editingUser = null; nonce++; onDashboardRefresh() }
                             }
                         },
                         modifier = Modifier.fillMaxWidth().height(38.dp),
                         colors = ButtonDefaults.buttonColors(containerColor = palette.gold)
-                    ) { Text("Aplicar Regalo Pro", color = Color(0xFF1F1200), fontWeight = FontWeight.ExtraBold, fontSize = 12.sp) }
+                    ) { Text(tr("Aplicar Regalo Pro"), color = Color(0xFF1F1200), fontWeight = FontWeight.ExtraBold, fontSize = 12.sp) }
 
-                    Text("Ajustar Saldo USDT / Bonus:", color = palette.green, fontSize = 11.sp, fontWeight = FontWeight.Bold)
-                    ProInputField(value = saldoAmt, onValueChange = { saldoAmt = it }, placeholder = "10", label = "Monto USDT", keyboardType = KeyboardType.Decimal, palette = palette)
+                    Text(tr("Ajustar Saldo USDT / Bonus:"), color = palette.green, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                    ProInputField(value = saldoAmt, onValueChange = { saldoAmt = it }, placeholder = "10", label = tr("Monto USDT"), keyboardType = KeyboardType.Decimal, palette = palette)
                     Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         OutlinedButton(
                             onClick = {
                                 scope.launch {
                                     val res = AppApiClient.postAdminAction(apiKey, JSONObject().put("accion", "movimiento_saldo").put("user_id", uid).put("tipo_mov", "deposito").put("monto", saldoAmt.toDoubleOrNull() ?: 0.0))
-                                    onShowToast(if (res.ok) (res.data?.optString("msg") ?: "Saldo acreditado") else (res.errorMsg ?: "Error"))
+                                    onShowToast(if (res.ok) (res.data?.optString("msg") ?: mTr("Saldo acreditado")) else (res.errorMsg ?: mTr("Error")))
                                     if (res.ok) { editingUser = null; nonce++ }
                                 }
                             },
                             modifier = Modifier.weight(1f).height(36.dp)
-                        ) { Text("+ Saldo", color = palette.green, fontSize = 11.sp, fontWeight = FontWeight.Bold) }
+                        ) { Text(tr("+ Saldo"), color = palette.green, fontSize = 11.sp, fontWeight = FontWeight.Bold) }
                         OutlinedButton(
                             onClick = {
                                 scope.launch {
                                     val res = AppApiClient.postAdminAction(apiKey, JSONObject().put("accion", "movimiento_saldo").put("user_id", uid).put("tipo_mov", "bonus").put("monto", saldoAmt.toDoubleOrNull() ?: 0.0))
-                                    onShowToast(if (res.ok) (res.data?.optString("msg") ?: "Bonus acreditado") else (res.errorMsg ?: "Error"))
+                                    onShowToast(if (res.ok) (res.data?.optString("msg") ?: mTr("Bonus acreditado")) else (res.errorMsg ?: mTr("Error")))
                                     if (res.ok) { editingUser = null; nonce++ }
                                 }
                             },
                             modifier = Modifier.weight(1f).height(36.dp)
-                        ) { Text("+ Bonus", color = palette.cyan, fontSize = 11.sp, fontWeight = FontWeight.Bold) }
+                        ) { Text(tr("+ Bonus"), color = palette.cyan, fontSize = 11.sp, fontWeight = FontWeight.Bold) }
                     }
 
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        FilterPill("Plan Gratis", editPlan == "Gratis", palette, palette.cyan) { editPlan = "Gratis" }
-                        FilterPill("Plan Pro", editPlan == "Pro", palette, palette.gold) { editPlan = "Pro" }
+                        FilterPill(tr("Plan Gratis"), editPlan == "Gratis", palette, palette.cyan) { editPlan = "Gratis" }
+                        FilterPill(tr("Plan Pro"), editPlan == "Pro", palette, palette.gold) { editPlan = "Pro" }
                     }
-                    ProSwitchRow("Cuenta suspendida", checked = editSusp, palette = palette) { editSusp = it }
+                    ProSwitchRow(tr("Cuenta suspendida"), checked = editSusp, palette = palette) { editSusp = it }
                     Button(
                         onClick = {
                             scope.launch {
                                 val res = AppApiClient.postAdminAction(apiKey, JSONObject().put("accion", "editar_usuario").put("user_id", uid).put("plan", editPlan).put("suspendido", editSusp))
-                                onShowToast(if (res.ok) (res.data?.optString("msg") ?: "Actualizado") else (res.errorMsg ?: "Error"))
+                                onShowToast(if (res.ok) (res.data?.optString("msg") ?: mTr("Actualizado")) else (res.errorMsg ?: mTr("Error")))
                                 if (res.ok) { editingUser = null; nonce++; onDashboardRefresh() }
                             }
                         },
                         modifier = Modifier.fillMaxWidth().height(38.dp),
                         colors = ButtonDefaults.buttonColors(containerColor = palette.blue)
-                    ) { Text("Guardar Estado / Plan", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 12.sp) }
+                    ) { Text(tr("Guardar Estado / Plan"), color = Color.White, fontWeight = FontWeight.Bold, fontSize = 12.sp) }
                 }
             },
             confirmButton = {},
-            dismissButton = { TextButton(onClick = { editingUser = null }) { Text("Cerrar", color = palette.textMuted) } }
+            dismissButton = { TextButton(onClick = { editingUser = null }) { Text(tr("Cerrar"), color = palette.textMuted) } }
         )
     }
 
     Column(modifier = Modifier.fillMaxSize()) {
         ModuleTopBar(
-            title = "Panel Administrador",
-            subtitle = "Sistema global · Control maestro",
+            title = tr("Panel Administrador"),
+            subtitle = tr("Sistema global · Control maestro"),
             icon = MgIconType.SLIDERS,
             accent = palette.red,
             palette = palette,
@@ -1781,42 +1783,42 @@ private fun AdminPanelModuleScreen(
         ) {
             item(key = "adm_kpis") {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-                    StatusPillBadge("Usuarios: ${dataJson?.optInt("total_usuarios") ?: 0}", palette.cyan, false)
-                    StatusPillBadge("Pro: ${dataJson?.optInt("total_pro") ?: 0}", palette.green, false)
-                    StatusPillBadge("ASICs BD: ${dataJson?.optInt("total_mineros") ?: 0}", palette.blue, false)
+                    StatusPillBadge(trf("Usuarios: %1\$d", dataJson?.optInt("total_usuarios") ?: 0), palette.cyan, false)
+                    StatusPillBadge(trf("Pro: %1\$d", dataJson?.optInt("total_pro") ?: 0), palette.green, false)
+                    StatusPillBadge(trf("ASICs BD: %1\$d", dataJson?.optInt("total_mineros") ?: 0), palette.blue, false)
                 }
             }
             item(key = "adm_tools") {
                 SectionCard(palette) {
-                    Text("ANUNCIO GLOBAL Y MANTENIMIENTO", color = palette.textMuted, fontSize = 10.5.sp, fontWeight = FontWeight.Bold)
-                    ProInputField(value = announcementTxt, onValueChange = { announcementTxt = it }, placeholder = "Mensaje visible en el panel (vacío = ocultar)", label = "Banner Global", palette = palette)
+                    Text(tr("ANUNCIO GLOBAL Y MANTENIMIENTO"), color = palette.textMuted, fontSize = 10.5.sp, fontWeight = FontWeight.Bold)
+                    ProInputField(value = announcementTxt, onValueChange = { announcementTxt = it }, placeholder = tr("Mensaje visible en el panel (vacío = ocultar)"), label = tr("Aviso Global"), palette = palette)
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         Button(
                             onClick = {
                                 scope.launch {
                                     val res = AppApiClient.postAdminAction(apiKey, JSONObject().put("accion", "guardar_anuncio").put("anuncio_global", announcementTxt))
-                                    onShowToast(if (res.ok) (res.data?.optString("msg") ?: "Actualizado") else (res.errorMsg ?: "Error"))
+                                    onShowToast(if (res.ok) (res.data?.optString("msg") ?: mTr("Actualizado")) else (res.errorMsg ?: mTr("Error")))
                                 }
                             },
                             modifier = Modifier.weight(1f).height(38.dp),
                             shape = RoundedCornerShape(8.dp),
                             colors = ButtonDefaults.buttonColors(containerColor = palette.blue)
-                        ) { Text("Publicar Anuncio", color = Color.White, fontSize = 11.5.sp, fontWeight = FontWeight.Bold) }
+                        ) { Text(tr("Publicar Anuncio"), color = Color.White, fontSize = 11.5.sp, fontWeight = FontWeight.Bold) }
                         OutlinedButton(
                             onClick = {
                                 scope.launch {
                                     val res = AppApiClient.postAdminAction(apiKey, JSONObject().put("accion", "limpiar_bd_manual").put("dias_retencion", 30))
-                                    onShowToast(if (res.ok) (res.data?.optString("msg") ?: "Limpieza OK") else (res.errorMsg ?: "Error"))
+                                    onShowToast(if (res.ok) (res.data?.optString("msg") ?: mTr("Limpieza completada")) else (res.errorMsg ?: mTr("Error")))
                                 }
                             },
                             modifier = Modifier.weight(1f).height(38.dp),
                             shape = RoundedCornerShape(8.dp)
-                        ) { Text("Limpiar BD >30d", color = palette.amber, fontSize = 11.5.sp, fontWeight = FontWeight.Bold) }
+                        ) { Text(tr("Limpiar BD >30d"), color = palette.amber, fontSize = 11.5.sp, fontWeight = FontWeight.Bold) }
                     }
                 }
             }
             item(key = "adm_search") {
-                ProInputField(value = userSearch, onValueChange = { userSearch = it }, placeholder = "Buscar usuario o email (${users.size})...", palette = palette)
+                ProInputField(value = userSearch, onValueChange = { userSearch = it }, placeholder = trf("Buscar usuario o correo (%1\$d)...", users.size), palette = palette)
             }
             items(users, key = { "au_${it.optInt("id")}" }) { u ->
                 val isProU = u.optString("plan") == "Pro"
@@ -1837,7 +1839,7 @@ private fun AdminPanelModuleScreen(
                 ) {
                     Column(modifier = Modifier.weight(1f).padding(end = 6.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                         Text("@$uRowNom (${u.optInt("mineros")} ASICs)", color = palette.textMain, fontSize = 13.sp, fontWeight = FontWeight.Bold)
-                        Text("${u.optString("email").ifBlank { "Sin email" }} · $${String.format(Locale.US, "%.2f", u.optDouble("saldo"))}", color = palette.textMuted, fontSize = 10.5.sp)
+                        Text("${u.optString("email").ifBlank { tr("Sin correo") }} · $${String.format(Locale.US, "%.2f", u.optDouble("saldo"))}", color = palette.textMuted, fontSize = 10.5.sp)
                     }
                     Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
                         if (!isSelfAdmin) {
@@ -1852,7 +1854,7 @@ private fun AdminPanelModuleScreen(
                                 horizontalArrangement = Arrangement.spacedBy(4.dp)
                             ) {
                                 Text(
-                                    text = if (enteringSupportUid == uRowId) "..." else "Soporte",
+                                    text = if (enteringSupportUid == uRowId) "..." else tr("Soporte"),
                                     color = palette.cyan,
                                     fontSize = 10.sp,
                                     fontWeight = FontWeight.Bold,
@@ -1860,7 +1862,7 @@ private fun AdminPanelModuleScreen(
                                 )
                             }
                         }
-                        StatusPillBadge(if (suspU) "Susp." else u.optString("plan"), if (suspU) palette.red else if (isProU) palette.green else palette.cyan)
+                        StatusPillBadge(if (suspU) tr("Susp.") else MgI18n.trPlanName(u.optString("plan"), LocalAppLang.current), if (suspU) palette.red else if (isProU) palette.green else palette.cyan)
                     }
                 }
             }
@@ -1879,8 +1881,8 @@ fun NativeLegalDocumentDialog(
         Surface(modifier = Modifier.fillMaxWidth(0.94f).fillMaxHeight(0.84f), shape = RoundedCornerShape(14.dp), color = palette.card) {
             Column(modifier = Modifier.fillMaxSize()) {
                 ModuleTopBar(
-                    title = if (isPrivacy) "Política de Privacidad" else "Términos de Uso",
-                    subtitle = "Gris Systems · Última actualización Nov 2026",
+                    title = if (isPrivacy) tr("Política de Privacidad") else tr("Términos de Uso"),
+                    subtitle = tr("Gris Systems · Última actualización Nov 2026"),
                     icon = MgIconType.SHIELD_CHECK,
                     accent = palette.cyan,
                     palette = palette,
@@ -1891,15 +1893,15 @@ fun NativeLegalDocumentDialog(
                     verticalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
                     if (isPrivacy) {
-                        LegalSection(palette, "Compromiso de seguridad", "El Minero Gris nunca solicita ni almacena claves privadas de billeteras cripto, frases semilla ni modifica tus pools sin tu orden explícita.")
-                        LegalSection(palette, "1. Información que recopilamos", "• Cuenta: usuario, correo opcional, contraseña cifrada y API Key privada.\n• Telemetría ASIC: hashrate, temperaturas, ventiladores, consumo, pools e IP local.\n• Agente: tipo de dispositivo, IP local y estado de batería.\n• Ubicación opcional: solo si activas GPS para clima de granja.")
-                        LegalSection(palette, "2. Cómo funciona el Túnel", "La app solo abre conexiones salientes cifradas (HTTPS/WSS). No requiere abrir puertos en tu router.")
-                        LegalSection(palette, "3. Eliminación de cuenta", "Puedes eliminar permanentemente tu cuenta y datos desde Cuenta > Eliminar cuenta y datos o escribiendo a soporte@elminerogris.com.")
+                        LegalSection(palette, tr("Compromiso de seguridad"), tr("El Minero Gris nunca solicita ni almacena claves privadas de billeteras cripto, frases semilla ni modifica tus pools sin tu orden explícita."))
+                        LegalSection(palette, tr("1. Información que recopilamos"), tr("• Cuenta: usuario, correo opcional, contraseña cifrada y API Key privada.\n• Telemetría ASIC: hashrate, temperaturas, ventiladores, consumo, pools e IP local.\n• Agente: tipo de dispositivo, IP local y estado de batería.\n• Ubicación opcional: solo si activas GPS para clima de granja."))
+                        LegalSection(palette, tr("2. Cómo funciona el Túnel"), tr("La app solo abre conexiones salientes cifradas (HTTPS/WSS). No requiere abrir puertos en tu router."))
+                        LegalSection(palette, tr("3. Eliminación de cuenta"), tr("Puedes eliminar permanentemente tu cuenta y datos desde Cuenta > Eliminar cuenta y datos o escribiendo a soporte@elminerogris.com."))
                     } else {
-                        LegalSection(palette, "1. Descripción del servicio", "El Minero Gris es una plataforma de monitoreo y gestión remota ASIC (Antminer, WhatsMiner y otros firmwares) con plan base y niveles escalables.")
-                        LegalSection(palette, "2. Responsabilidad del usuario", "Eres responsable de tu clave y API Key. El Watchdog y corte térmico son herramientas de apoyo; la seguridad eléctrica y ventilación siguen bajo tu cuidado.")
-                        LegalSection(palette, "3. Disponibilidad", "Trabajamos para mantener la plataforma 24/7, aunque interrupciones eléctricas locales o de ISP están fuera de nuestro control.")
-                        LegalSection(palette, "4. Soporte y contacto", "Desarrollado por Gris Systems. Contacto oficial: soporte@elminerogris.com.")
+                        LegalSection(palette, tr("1. Descripción del servicio"), tr("El Minero Gris es una plataforma de monitoreo y gestión remota ASIC (Antminer, WhatsMiner y otros firmwares) con plan base y niveles escalables."))
+                        LegalSection(palette, tr("2. Responsabilidad del usuario"), tr("Eres responsable de tu clave y API Key. El Watchdog y corte térmico son herramientas de apoyo; la seguridad eléctrica y ventilación siguen bajo tu cuidado."))
+                        LegalSection(palette, tr("3. Disponibilidad"), tr("Trabajamos para mantener la plataforma 24/7, aunque interrupciones eléctricas locales o de ISP están fuera de nuestro control."))
+                        LegalSection(palette, tr("4. Soporte y contacto"), tr("Desarrollado por Gris Systems. Contacto oficial: soporte@elminerogris.com."))
                     }
                 }
             }
@@ -1935,12 +1937,12 @@ fun NativeRegisterDialog(
     AlertDialog(
         onDismissRequest = { if (!busy) onDismiss() },
         containerColor = palette.card,
-        title = { Text("Crear Cuenta en MinerGris", color = palette.textMain, fontWeight = FontWeight.ExtraBold) },
+        title = { Text(tr("Crear Cuenta en MinerGris"), color = palette.textMain, fontWeight = FontWeight.ExtraBold) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(9.dp)) {
-                ProInputField(value = u, onValueChange = { u = it }, placeholder = "tu_granja (sin espacios)", label = "Nombre de usuario", palette = palette)
-                ProInputField(value = em, onValueChange = { em = it }, placeholder = "correo@ejemplo.com", label = "Correo electrónico", keyboardType = KeyboardType.Email, palette = palette)
-                ProInputField(value = p, onValueChange = { p = it }, placeholder = "Mínimo 6 caracteres", label = "Contraseña", isPassword = true, palette = palette)
+                ProInputField(value = u, onValueChange = { u = it }, placeholder = tr("tu_granja (sin espacios)"), label = tr("Nombre de usuario"), palette = palette)
+                ProInputField(value = em, onValueChange = { em = it }, placeholder = tr("correo@ejemplo.com"), label = tr("Correo electrónico"), keyboardType = KeyboardType.Email, palette = palette)
+                ProInputField(value = p, onValueChange = { p = it }, placeholder = tr("Mínimo 6 caracteres"), label = tr("Contraseña"), isPassword = true, palette = palette)
                 if (err != null) Text(err!!, color = palette.red, fontSize = 11.5.sp)
             }
         },
@@ -1949,7 +1951,7 @@ fun NativeRegisterDialog(
                 enabled = !busy,
                 onClick = {
                     if (u.trim().length < 3 || em.isBlank() || p.length < 6) {
-                        err = "Completa usuario (>=3), correo y clave (>=6)."
+                        err = mTr("Completa usuario (>=3), correo y clave (>=6).")
                         return@Button
                     }
                     scope.launch {
@@ -1957,18 +1959,18 @@ fun NativeRegisterDialog(
                         val res = AppApiClient.registerUser(u, em, p)
                         busy = false
                         if (res.ok && res.data != null) {
-                            onShowToast(res.data.optString("msg", "¡Cuenta creada!"))
+                            onShowToast(res.data.optString("msg", mTr("¡Cuenta creada!")))
                             onDismiss()
                             onSuccess(res.data)
                         } else {
-                            err = res.errorMsg ?: "No se pudo crear la cuenta"
+                            err = res.errorMsg ?: mTr("No se pudo crear la cuenta")
                         }
                     }
                 },
                 colors = ButtonDefaults.buttonColors(containerColor = palette.blue)
-            ) { Text(if (busy) "Creando..." else "Crear Cuenta", color = Color.White, fontWeight = FontWeight.Bold) }
+            ) { Text(if (busy) tr("Creando...") else tr("Crear Cuenta"), color = Color.White, fontWeight = FontWeight.Bold) }
         },
-        dismissButton = { TextButton(enabled = !busy, onClick = onDismiss) { Text("Cancelar", color = palette.textMuted) } }
+        dismissButton = { TextButton(enabled = !busy, onClick = onDismiss) { Text(tr("Cancelar"), color = palette.textMuted) } }
     )
 }
 
@@ -1990,17 +1992,17 @@ fun NativeRecoverDialog(
     AlertDialog(
         onDismissRequest = { if (!busy) onDismiss() },
         containerColor = palette.card,
-        title = { Text("Recuperar Acceso", color = palette.textMain, fontWeight = FontWeight.ExtraBold) },
+        title = { Text(tr("Recuperar Acceso"), color = palette.textMain, fontWeight = FontWeight.ExtraBold) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(9.dp)) {
                 if (step == 1) {
-                    Text("Enviaremos un código de 6 dígitos al bot de Telegram vinculado a tu cuenta.", color = palette.textSec, fontSize = 12.sp)
-                    ProInputField(value = u, onValueChange = { u = it }, placeholder = "Usuario o correo", label = "Cuenta a recuperar", palette = palette)
+                    Text(tr("Enviaremos un código de 6 dígitos al bot de Telegram vinculado a tu cuenta."), color = palette.textSec, fontSize = 12.sp)
+                    ProInputField(value = u, onValueChange = { u = it }, placeholder = tr("Usuario o correo"), label = tr("Cuenta a recuperar"), palette = palette)
                 } else {
-                    Text("Ingresa el código recibido en tu Telegram y define una nueva contraseña.", color = palette.green, fontSize = 12.sp)
-                    ProInputField(value = code, onValueChange = { code = it.filter(Char::isDigit).take(6) }, placeholder = "6 dígitos", label = "Código Telegram", keyboardType = KeyboardType.Number, palette = palette)
-                    ProInputField(value = p1, onValueChange = { p1 = it }, placeholder = "Nueva clave (>=6)", label = "Nueva contraseña", isPassword = true, palette = palette)
-                    ProInputField(value = p2, onValueChange = { p2 = it }, placeholder = "Repite nueva clave", label = "Confirmar clave", isPassword = true, palette = palette)
+                    Text(tr("Ingresa el código recibido en tu Telegram y define una nueva contraseña."), color = palette.green, fontSize = 12.sp)
+                    ProInputField(value = code, onValueChange = { code = it.filter(Char::isDigit).take(6) }, placeholder = tr("6 dígitos"), label = tr("Código Telegram"), keyboardType = KeyboardType.Number, palette = palette)
+                    ProInputField(value = p1, onValueChange = { p1 = it }, placeholder = tr("Nueva clave (>=6)"), label = tr("Nueva contraseña"), isPassword = true, palette = palette)
+                    ProInputField(value = p2, onValueChange = { p2 = it }, placeholder = tr("Repite nueva clave"), label = tr("Confirmar clave"), isPassword = true, palette = palette)
                 }
                 if (err != null) Text(err!!, color = palette.red, fontSize = 11.5.sp)
             }
@@ -2015,22 +2017,22 @@ fun NativeRecoverDialog(
                             val res = AppApiClient.recoverPasswordRequest(u)
                             busy = false
                             if (res.ok) step = 2
-                            else err = res.errorMsg ?: "No se pudo solicitar el código"
+                            else err = res.errorMsg ?: mTr("No se pudo solicitar el código")
                         } else {
                             val res = AppApiClient.recoverPasswordVerify(u, code, p1, p2)
                             busy = false
                             if (res.ok) {
-                                onShowToast(res.data?.optString("msg") ?: "Contraseña actualizada")
+                                onShowToast(res.data?.optString("msg") ?: mTr("Contraseña actualizada"))
                                 onDismiss()
                             } else {
-                                err = res.errorMsg ?: "Código o contraseña inválidos"
+                                err = res.errorMsg ?: mTr("Código o contraseña inválidos")
                             }
                         }
                     }
                 },
                 colors = ButtonDefaults.buttonColors(containerColor = palette.blue)
-            ) { Text(if (busy) "..." else if (step == 1) "Enviar Código" else "Restablecer Clave", color = Color.White, fontWeight = FontWeight.Bold) }
+            ) { Text(if (busy) "..." else if (step == 1) tr("Enviar Código") else tr("Restablecer Clave"), color = Color.White, fontWeight = FontWeight.Bold) }
         },
-        dismissButton = { TextButton(enabled = !busy, onClick = onDismiss) { Text("Cerrar", color = palette.textMuted) } }
+        dismissButton = { TextButton(enabled = !busy, onClick = onDismiss) { Text(tr("Cerrar"), color = palette.textMuted) } }
     )
 }

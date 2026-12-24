@@ -108,12 +108,14 @@ fun GranjasNativeScreen(
         AlertDialog(
             onDismissRequest = { if (!busyAction) deletingFarm = null },
             containerColor = palette.card,
-            title = { Text("Eliminar granja", color = palette.textMain, fontWeight = FontWeight.Bold) },
+            title = { Text(tr("Eliminar granja"), color = palette.textMain, fontWeight = FontWeight.Bold) },
             text = {
                 Text(
-                    "Se eliminará la sede '${farmDel.nombre}'" +
-                        (if (farmDel.total > 0) " junto con sus ${farmDel.total} mineros registrados." else ".") +
-                        "\n¿Deseas continuar?",
+                    if (farmDel.total > 0) {
+                        trf("Se eliminará la sede '%1\$s' junto con sus %2\$d mineros registrados.\n¿Deseas continuar?", farmDel.nombre, farmDel.total)
+                    } else {
+                        trf("Se eliminará la sede '%1\$s'.\n¿Deseas continuar?", farmDel.nombre)
+                    },
                     color = palette.textSec,
                     fontSize = 13.sp
                 )
@@ -130,7 +132,7 @@ fun GranjasNativeScreen(
                                 onUnauthorized()
                                 return@launch
                             }
-                            onShowToast(if (res.ok) (res.data ?: "Granja eliminada") else (res.errorMsg ?: "Error al eliminar"))
+                            onShowToast(if (res.ok) mTr(res.data ?: "Granja eliminada") else mTr(res.errorMsg ?: "Error al eliminar"))
                             if (res.ok) {
                                 deletingFarm = null
                                 onRefresh()
@@ -138,12 +140,12 @@ fun GranjasNativeScreen(
                         }
                     }
                 ) {
-                    Text(if (busyAction) "Eliminando..." else "Eliminar", color = palette.red, fontWeight = FontWeight.Bold)
+                    Text(if (busyAction) tr("Eliminando...") else tr("Eliminar"), color = palette.red, fontWeight = FontWeight.Bold)
                 }
             },
             dismissButton = {
                 TextButton(enabled = !busyAction, onClick = { deletingFarm = null }) {
-                    Text("Cancelar", color = palette.textMuted)
+                    Text(tr("Cancelar"), color = palette.textMuted)
                 }
             }
         )
@@ -166,11 +168,11 @@ fun GranjasNativeScreen(
     }
 
     confirmFarmCmd?.let { (farmC, cmdC, ipsC) ->
-        val tituloCmd = if (cmdC == "reset") "Restablecer de fábrica" else "Reiniciar granja"
+        val tituloCmd = if (cmdC == "reset") tr("Restablecer de fábrica") else tr("Reiniciar granja")
         val descCmd = if (cmdC == "reset") {
-            "ATENCIÓN: Se restablecerán de fábrica los ${ipsC.size} ASICs de '${farmC.nombre}'. Esta acción borra pools y claves locales."
+            trf("ATENCIÓN: Se restablecerán de fábrica los %1\$d ASICs de '%2\$s'. Esta acción borra pools y claves locales.", ipsC.size, farmC.nombre)
         } else {
-            "Se enviará orden de reinicio a los ${ipsC.size} ASICs de '${farmC.nombre}'."
+            trf("Se enviará orden de reinicio a los %1\$d ASICs de '%2\$s'.", ipsC.size, farmC.nombre)
         }
         AlertDialog(
             onDismissRequest = { if (!busyAction) confirmFarmCmd = null },
@@ -189,14 +191,14 @@ fun GranjasNativeScreen(
                                 onUnauthorized()
                                 return@launch
                             }
-                            onShowToast(if (res.ok) (res.data ?: "Orden enviada") else (res.errorMsg ?: "Error"))
+                            onShowToast(if (res.ok) mTr(res.data ?: "Orden enviada") else mTr(res.errorMsg ?: "Error"))
                             confirmFarmCmd = null
                             if (res.ok) onRefresh()
                         }
                     }
                 ) {
                     Text(
-                        text = if (busyAction) "Enviando..." else "Confirmar",
+                        text = if (busyAction) tr("Enviando...") else tr("Confirmar"),
                         color = if (cmdC == "reset") palette.red else palette.cyan,
                         fontWeight = FontWeight.Bold
                     )
@@ -204,7 +206,7 @@ fun GranjasNativeScreen(
             },
             dismissButton = {
                 TextButton(enabled = !busyAction, onClick = { confirmFarmCmd = null }) {
-                    Text("Cancelar", color = palette.textMuted)
+                    Text(tr("Cancelar"), color = palette.textMuted)
                 }
             }
         )
@@ -255,7 +257,7 @@ fun GranjasNativeScreen(
                         MgVectorIcon(icon = MgIconType.SERVER_RACKS, tint = palette.cyan, size = 18.dp)
                     }
                     AutoSizeSingleLineText(
-                        text = "Mis Granjas",
+                        text = tr("Mis Granjas"),
                         color = palette.textMain,
                         maxFontSize = 16.sp,
                         minFontSize = 11.5.sp,
@@ -266,7 +268,7 @@ fun GranjasNativeScreen(
 
                 GradientActionButton(
                     icon = MgIconType.RADAR,
-                    label = "Escanear Red",
+                    label = tr("Escanear Red"),
                     palette = palette,
                     accent = palette.cyan,
                     onClick = onOpenScanner
@@ -278,18 +280,18 @@ fun GranjasNativeScreen(
             item(key = "granjas_empty") {
                 SectionCard(palette) {
                     Text(
-                        text = "Aún no hay granjas activas detectadas",
+                        text = tr("Aún no hay granjas activas detectadas"),
                         color = palette.textMain,
                         fontSize = 15.sp,
                         fontWeight = FontWeight.Bold
                     )
                     Text(
-                        text = "En cuanto tu Agente Android o PC transmitan datos, su sede aparecerá aquí con todos sus ASICs.",
+                        text = tr("En cuanto tu Agente Android o PC transmitan datos, su sede aparecerá aquí con todos sus ASICs."),
                         color = palette.textMuted,
                         fontSize = 12.5.sp
                     )
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        GradientActionButton(MgIconType.RADAR, "Buscar ASICs", palette, palette.cyan) {
+                        GradientActionButton(MgIconType.RADAR, tr("Buscar ASICs"), palette, palette.cyan) {
                             onOpenScanner()
                         }
                         OutlinedButton(
@@ -297,7 +299,7 @@ fun GranjasNativeScreen(
                             modifier = Modifier.weight(1f).height(38.dp),
                             shape = RoundedCornerShape(9.dp)
                         ) {
-                            Text("Abrir Agente", color = palette.cyan, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                            Text(tr("Abrir Agente"), color = palette.cyan, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
                         }
                     }
                 }
@@ -324,20 +326,20 @@ fun GranjasNativeScreen(
                         if (g.gateway.isNotEmpty() && agTarget.isNotEmpty()) {
                             onOpenWebPage("/proxy/${g.gateway}/?scheme=http&agent_id=$agTarget&farm_id=${g.farmId}&is_router=1")
                         } else {
-                            onShowToast("Router o agente puente sin conexión")
+                            onShowToast(mTr("Router o agente puente sin conexión"))
                         }
                     },
                     onOpenPools = {
-                        if (farmMiners.isEmpty()) onShowToast("No hay equipos en esta granja")
+                        if (farmMiners.isEmpty()) onShowToast(mTr("No hay equipos en esta granja"))
                         else poolsFarm = g to farmMiners
                     },
                     onBulkCmd = { cmd ->
-                        if (farmIps.isEmpty()) onShowToast("No hay equipos en esta granja")
+                        if (farmIps.isEmpty()) onShowToast(mTr("No hay equipos en esta granja"))
                         else confirmFarmCmd = Triple(g, cmd, farmIps)
                     },
                     onToggleSleep = { activateSleep ->
                         if (farmIps.isEmpty()) {
-                            onShowToast("No hay equipos en esta granja")
+                            onShowToast(mTr("No hay equipos en esta granja"))
                         } else {
                             val cmd = if (activateSleep) "sleep" else "normal"
                             scope.launch {
@@ -346,7 +348,7 @@ fun GranjasNativeScreen(
                                     onUnauthorized()
                                     return@launch
                                 }
-                                onShowToast(if (res.ok) (res.data ?: "Modo actualizado") else (res.errorMsg ?: "Error"))
+                                onShowToast(if (res.ok) mTr(res.data ?: "Modo actualizado") else mTr(res.errorMsg ?: "Error"))
                                 if (res.ok) onRefresh()
                             }
                         }
@@ -382,7 +384,7 @@ private fun FarmWebCard(
     val tieneAgente = activosAg.isNotEmpty()
     val ultimoAg = remember(g.agentes) { g.agentes.firstOrNull() }
 
-    val statusText = if (totalMin == 0) "SIN EQUIPOS" else "$onlineMin/$totalMin ONLINE"
+    val statusText = if (totalMin == 0) tr("SIN EQUIPOS") else "$onlineMin/$totalMin ${tr("EN LÍNEA")}"
     val statusColor = when {
         totalMin == 0 -> palette.textMuted
         onlineMin == 0 -> palette.red
@@ -448,7 +450,7 @@ private fun FarmWebCard(
                 ) {
                     MgVectorIcon(icon = MgIconType.LOCATION, tint = palette.cyan, size = 10.5.dp)
                     AutoSizeSingleLineText(
-                        text = g.ciudad.ifEmpty { "Ubicación" },
+                        text = g.ciudad.ifEmpty { tr("Ubicación") },
                         color = palette.textSec,
                         maxFontSize = 10.sp,
                         minFontSize = 7.5.sp,
@@ -488,7 +490,7 @@ private fun FarmWebCard(
                     horizontalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
                     MgVectorIcon(icon = MgIconType.TRASH, tint = palette.red, size = 11.dp)
-                    Text("Eliminar", color = palette.red, fontSize = 9.8.sp, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Monospace)
+                    Text(tr("Eliminar"), color = palette.red, fontSize = 9.8.sp, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Monospace)
                 }
             }
         }
@@ -512,16 +514,16 @@ private fun FarmWebCard(
             else -> palette.textMuted
         }
         val screenWidthDp = LocalConfiguration.current.screenWidthDp
-        val ganLbl = if (screenWidthDp < 355) "GANAN./DÍA" else "GANANCIA/DÍA"
+        val ganLbl = if (screenWidthDp < 355) tr("GANAN./DÍA") else tr("GANANCIA/DÍA")
         Row(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(horizontal = 10.dp, vertical = 10.dp),
             horizontalArrangement = Arrangement.spacedBy(5.dp)
         ) {
-            FarmKpiCell("HASHRATE", "${String.format(Locale.US, "%.1f", g.hashrateTh)} TH", Color(0xFF3B82F6), palette, Modifier.weight(1f))
-            FarmKpiCell("CONSUMO", "${String.format(Locale.US, "%.2f", g.consumoKw)} kW", palette.purple, palette, Modifier.weight(1f))
-            FarmKpiCell("TEMP MÁX", "${maxTemp}°C", tempColor, palette, Modifier.weight(1f))
+            FarmKpiCell(tr("HASHRATE"), "${String.format(Locale.US, "%.1f", g.hashrateTh)} TH", Color(0xFF3B82F6), palette, Modifier.weight(1f))
+            FarmKpiCell(tr("CONSUMO"), "${String.format(Locale.US, "%.2f", g.consumoKw)} kW", palette.purple, palette, Modifier.weight(1f))
+            FarmKpiCell(tr("TEMP MÁX"), "${maxTemp}°C", tempColor, palette, Modifier.weight(1f))
             FarmKpiCell(ganLbl, ganStr, ganCol, palette, Modifier.weight(1f))
         }
 
@@ -544,7 +546,7 @@ private fun FarmWebCard(
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
                         MgVectorIcon(icon = MgIconType.AGENT_NODES, tint = palette.cyan, size = 13.dp)
                         Text(
-                            text = "${activosAg.size} AGENTES CONECTADOS",
+                            text = trf("%1\$d AGENTES CONECTADOS", activosAg.size),
                             color = palette.cyan,
                             fontSize = 10.sp,
                             fontWeight = FontWeight.Bold
@@ -560,7 +562,7 @@ private fun FarmWebCard(
                         horizontalArrangement = Arrangement.spacedBy(4.dp)
                     ) {
                         MgVectorIcon(icon = MgIconType.SHIELD_CHECK, tint = palette.green, size = 11.dp)
-                        Text("Respaldo activo", color = palette.green, fontSize = 9.5.sp, fontWeight = FontWeight.Bold)
+                        Text(tr("Respaldo activo"), color = palette.green, fontSize = 9.5.sp, fontWeight = FontWeight.Bold)
                     }
                 }
             }
@@ -588,9 +590,9 @@ private fun FarmWebCard(
                     ) {
                         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                             Box(modifier = Modifier.size(7.dp).clip(CircleShape).background(palette.red))
-                            Text("Agente desconectado", color = palette.red, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                            Text(tr("Agente desconectado"), color = palette.red, fontSize = 12.sp, fontWeight = FontWeight.Bold)
                         }
-                        StatusPillBadge("Sin conexión", palette.red, showDot = false)
+                        StatusPillBadge(tr("Sin conexión"), palette.red, showDot = false)
                     }
                     Row(
                         modifier = Modifier.fillMaxWidth(),
@@ -598,13 +600,13 @@ private fun FarmWebCard(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Text(
-                            text = "Sin puente activo en esta granja.",
+                            text = tr("Sin puente activo en esta granja."),
                             color = palette.textMuted,
                             fontSize = 11.sp,
                             modifier = Modifier.weight(1f)
                         )
                         Text(
-                            text = "Vincular",
+                            text = tr("Vincular"),
                             color = palette.cyan,
                             fontSize = 11.sp,
                             fontWeight = FontWeight.Bold,
@@ -647,9 +649,9 @@ private fun FarmWebCard(
                 }
                 Column(modifier = Modifier.weight(1f)) {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-                        Text("Router", color = palette.textMain, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                        Text(tr("Router"), color = palette.textMain, fontSize = 12.sp, fontWeight = FontWeight.Bold)
                         Text(
-                            text = g.gateway.ifEmpty { "Sin configurar" },
+                            text = g.gateway.ifEmpty { tr("Sin configurar") },
                             color = palette.blue,
                             fontSize = 11.5.sp,
                             fontFamily = FontFamily.Monospace,
@@ -686,10 +688,10 @@ private fun FarmWebCard(
                     horizontalArrangement = Arrangement.spacedBy(5.dp)
                 ) {
                     MgVectorIcon(icon = MgIconType.EXTERNAL, tint = Color(0xFFF8FAFC), size = 12.dp)
-                    AutoSizeSingleLineText("Entrar al Router", color = Color(0xFFF8FAFC), maxFontSize = 11.sp, minFontSize = 8.2.sp, fontWeight = FontWeight.Bold)
+                    AutoSizeSingleLineText(tr("Entrar al Router"), color = Color(0xFFF8FAFC), maxFontSize = 11.sp, minFontSize = 8.2.sp, fontWeight = FontWeight.Bold)
                 }
             } else {
-                Text("Sin acceso remoto", color = palette.textMuted, fontSize = 10.5.sp)
+                Text(tr("Sin acceso remoto"), color = palette.textMuted, fontSize = 10.5.sp)
             }
         }
 
@@ -710,7 +712,7 @@ private fun FarmWebCard(
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.weight(1f)) {
                     MgVectorIcon(icon = MgIconType.CHIP_SPEC, tint = palette.cyan, size = 14.dp)
                     AutoSizeSingleLineText(
-                        text = "EQUIPOS ASIC ($totalMin)",
+                        text = trf("EQUIPOS ASIC (%1\$d)", totalMin),
                         color = palette.textMuted,
                         maxFontSize = 11.sp,
                         minFontSize = 8.5.sp,
@@ -718,12 +720,12 @@ private fun FarmWebCard(
                         modifier = Modifier.weight(1f, fill = false)
                     )
                 }
-                AutoSizeSingleLineText("Toca para ver detalle", color = palette.textMuted, maxFontSize = 10.sp, minFontSize = 8.sp)
+                AutoSizeSingleLineText(tr("Toca para ver detalle"), color = palette.textMuted, maxFontSize = 10.sp, minFontSize = 8.sp)
             }
 
             if (farmMiners.isEmpty()) {
                 Text(
-                    text = "Sin ASICs asignados todavía. Usa Escanear Red arriba.",
+                    text = tr("Sin ASICs asignados todavía. Usa Escanear Red arriba."),
                     color = palette.textMuted,
                     fontSize = 11.5.sp,
                     modifier = Modifier.padding(vertical = 4.dp)
@@ -763,7 +765,7 @@ private fun FarmWebCard(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Text(
-                            text = if (showAllTilesInFarm) "Mostrar resumen (18 de ${farmMiners.size}) ▴" else "Ver todos los ${farmMiners.size} ASICs de esta granja ▾",
+                            text = if (showAllTilesInFarm) trf("Mostrar resumen (18 de %1\$d) ▴", farmMiners.size) else trf("Ver todos los %1\$d ASICs de esta granja ▾", farmMiners.size),
                             color = palette.cyan,
                             fontSize = 11.sp,
                             fontWeight = FontWeight.Bold
@@ -785,21 +787,21 @@ private fun FarmWebCard(
             horizontalArrangement = Arrangement.spacedBy(5.dp)
         ) {
             FarmBarBtn(
-                label = "Pools",
+                label = tr("Pools"),
                 icon = MgIconType.POOLS_DB,
                 color = palette.green,
                 modifier = Modifier.weight(1f),
                 onClick = onOpenPools
             )
             FarmBarBtn(
-                label = "Reiniciar",
+                label = tr("Reiniciar"),
                 icon = MgIconType.RESTART,
                 color = Color(0xFF38BDF8),
                 modifier = Modifier.weight(1.1f),
                 onClick = { onBulkCmd("restart") }
             )
             FarmBarBtn(
-                label = "Restablecer",
+                label = tr("Restablecer"),
                 icon = MgIconType.SHIELD,
                 color = Color(0xFFFB923C),
                 modifier = Modifier.weight(1.25f),
@@ -820,7 +822,7 @@ private fun FarmWebCard(
                 horizontalArrangement = Arrangement.spacedBy(4.dp)
             ) {
                 MgVectorIcon(icon = MgIconType.MOON, tint = if (sleepChecked) palette.amber else palette.textMuted, size = 12.dp)
-                Text("Reposo", color = palette.textMain, fontSize = 10.5.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
+                Text(tr("Reposo"), color = palette.textMain, fontSize = 10.5.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
                 Box(
                     modifier = Modifier
                         .size(width = 24.dp, height = 14.dp)
@@ -956,7 +958,7 @@ private fun AgentWebItemCard(palette: MgPalette, ag: AgenteItem, isOnline: Boole
                         Box(modifier = Modifier.size(6.5.dp).clip(CircleShape).background(dotCol))
                     }
                     Text(
-                        text = if (isOnline) "En línea" else "Desconectado",
+                        text = if (isOnline) tr("En línea") else tr("Desconectado"),
                         color = txtCol,
                         fontSize = 9.8.sp,
                         fontWeight = FontWeight.Bold,
@@ -977,18 +979,18 @@ private fun AgentWebItemCard(palette: MgPalette, ag: AgenteItem, isOnline: Boole
                         horizontalArrangement = Arrangement.spacedBy(4.dp)
                     ) {
                         MgVectorIcon(icon = MgIconType.SHIELD_CHECK, tint = palette.green, size = 11.dp)
-                        Text("Túnel Activo", color = palette.green, fontSize = 9.8.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+                        Text(tr("Túnel Activo"), color = palette.green, fontSize = 9.8.sp, fontWeight = FontWeight.Bold, maxLines = 1)
                     }
                 } else {
                     StatusPillBadge(
-                        text = "⏳ túnel",
+                        text = tr("⏳ túnel"),
                         color = palette.amber,
                         showDot = false
                     )
                 }
             } else {
                 StatusPillBadge(
-                    text = "Sin conexión",
+                    text = tr("Sin conexión"),
                     color = palette.red,
                     showDot = false
                 )
@@ -1003,7 +1005,7 @@ private fun AgentWebItemCard(palette: MgPalette, ag: AgenteItem, isOnline: Boole
             if (isOnline && ag.localIp.isNotEmpty()) {
                 AgentSpecChip("IP: ${ag.localIp}", palette.cyan, palette, icon = MgIconType.GLOBE, iconTint = Color(0xFF38BDF8))
             } else if (!isOnline && ag.ultimaAct.isNotEmpty()) {
-                AgentSpecChip("Últ: ${ag.ultimaAct.take(16)}", palette.textSec, palette, icon = MgIconType.CLOCK, iconTint = palette.red)
+                AgentSpecChip(trf("Últ: %1\$s", ag.ultimaAct.take(16)), palette.textSec, palette, icon = MgIconType.CLOCK, iconTint = palette.red)
             }
             if (ag.batteryPct >= 0) {
                 AnimatedBatteryChip(
@@ -1213,7 +1215,7 @@ private fun RackMinerTile(
                 overflow = TextOverflow.Ellipsis
             )
             Text(
-                text = if (miner.online) "${miner.tempMax}°C" else "OFF",
+                text = if (miner.online) "${miner.tempMax}°C" else MgI18n.trShortOff(LocalAppLang.current),
                 color = tileCol,
                 fontSize = 10.5.sp,
                 fontWeight = FontWeight.Bold,
@@ -1273,13 +1275,13 @@ private fun RenombrarGranjaModal(
     AlertDialog(
         onDismissRequest = onDismiss,
         containerColor = palette.card,
-        title = { Text("Cambiar Nombre de Granja", color = palette.textMain, fontSize = 15.5.sp, fontWeight = FontWeight.Bold) },
+        title = { Text(tr("Cambiar Nombre de Granja"), color = palette.textMain, fontSize = 15.5.sp, fontWeight = FontWeight.Bold) },
         text = {
             Column(
                 modifier = Modifier.fillMaxWidth(),
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                ProInputField(nombre, { if (it.length <= 20) nombre = it }, "Granja Principal", palette, "Nombre de la granja")
+                ProInputField(nombre, { if (it.length <= 20) nombre = it }, tr("Granja Principal"), palette, tr("Nombre de la granja"))
             }
         },
         confirmButton = {
@@ -1288,7 +1290,7 @@ private fun RenombrarGranjaModal(
                 onClick = {
                     val nomClean = nombre.trim()
                     if (nomClean.isEmpty()) {
-                        onShowToast("Ingresa un nombre")
+                        onShowToast(mTr("Ingresa un nombre"))
                         return@TextButton
                     }
                     scope.launch {
@@ -1308,17 +1310,17 @@ private fun RenombrarGranjaModal(
                             onUnauthorized()
                             return@launch
                         }
-                        onShowToast(if (res.ok) "Nombre actualizado" else (res.errorMsg ?: "Error"))
+                        onShowToast(if (res.ok) mTr("Nombre actualizado") else mTr(res.errorMsg ?: "Error"))
                         if (res.ok) onSaved()
                     }
                 }
             ) {
-                Text(if (saving) "Guardando..." else "Guardar", color = palette.green, fontWeight = FontWeight.Bold)
+                Text(if (saving) tr("Guardando...") else tr("Guardar"), color = palette.green, fontWeight = FontWeight.Bold)
             }
         },
         dismissButton = {
             TextButton(enabled = !saving, onClick = onDismiss) {
-                Text("Cancelar", color = palette.textMuted)
+                Text(tr("Cancelar"), color = palette.textMuted)
             }
         }
     )

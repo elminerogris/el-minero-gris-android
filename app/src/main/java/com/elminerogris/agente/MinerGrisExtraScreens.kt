@@ -86,7 +86,7 @@ fun AlertasWatchdogNativeScreen(
             saving = true
             val res = AppApiClient.saveAlertasConfig(apiKey, config)
             saving = false
-            onShowToast(if (res.ok) (res.data ?: "Guardado") else (res.errorMsg ?: "Error"))
+            onShowToast(if (res.ok) (res.data ?: mTr("Guardado")) else (res.errorMsg ?: mTr("Error")))
         }
     }
 
@@ -106,9 +106,9 @@ fun AlertasWatchdogNativeScreen(
         item(key = "al_header") {
             PageHeaderBanner(
                 icon = MgIconType.SHIELD,
-                title = "Alertas",
-                subtitle = "Watchdog 24/7, térmica y Telegram",
-                badgeText = if (config.wdActivo || config.protActivo) "Protegido" else "En espera",
+                title = tr("Alertas"),
+                subtitle = tr("Watchdog 24/7, térmica y Telegram"),
+                badgeText = if (config.wdActivo || config.protActivo) tr("Protegido") else tr("En espera"),
                 badgeColor = if (config.wdActivo || config.protActivo) palette.green else palette.amber,
                 palette = palette,
                 trailing = {
@@ -128,9 +128,9 @@ fun AlertasWatchdogNativeScreen(
                 horizontalArrangement = Arrangement.spacedBy(4.dp)
             ) {
                 listOf(
-                    0 to "Eventos (${alertas.size})",
-                    1 to "Watchdog",
-                    2 to "Telegram"
+                    0 to trf("Eventos (%1\$d)", alertas.size),
+                    1 to tr("Watchdog"),
+                    2 to tr("Telegram")
                 ).forEach { (idxTab, lblTab) ->
                     val act = subTab == idxTab
                     Box(
@@ -160,7 +160,7 @@ fun AlertasWatchdogNativeScreen(
                 item(key = "al_empty") {
                     SectionCard(palette) {
                         Text(
-                            text = "No hay eventos recientes registrados todavía.",
+                            text = tr("No hay eventos recientes registrados todavía."),
                             color = palette.textMuted,
                             fontSize = 13.sp
                         )
@@ -214,7 +214,7 @@ fun AlertasWatchdogNativeScreen(
                             Text(al.mensaje, color = palette.textMain, fontSize = 12.5.sp, lineHeight = 16.sp)
                             if (al.ip.isNotEmpty()) {
                                 Text(
-                                    text = "Equipo: ${al.ip} · ${al.fecha}",
+                                    text = trf("Equipo: %1\$s · %2\$s", al.ip, al.fecha),
                                     color = palette.textMuted,
                                     fontSize = 10.5.sp,
                                     fontFamily = FontFamily.Monospace
@@ -227,28 +227,28 @@ fun AlertasWatchdogNativeScreen(
         } else if (subTab == 1) {
             item(key = "al_wd_card") {
                 SectionCard(palette) {
-                    Text("WATCHDOG INTELIGENTE 24/7", color = palette.cyan, fontSize = 11.5.sp, fontWeight = FontWeight.Bold)
+                    Text(tr("WATCHDOG INTELIGENTE 24/7"), color = palette.cyan, fontSize = 11.5.sp, fontWeight = FontWeight.Bold)
                     ProSwitchRow(
-                        title = "Watchdog Activo",
-                        subtitle = "Reinicio automático de equipos caídos o sin hashrate",
+                        title = tr("Watchdog Activo"),
+                        subtitle = tr("Reinicio automático de equipos caídos o sin hashrate"),
                         checked = config.wdActivo,
                         palette = palette
                     ) { config = config.copy(wdActivo = it) }
                     ProSwitchRow(
-                        title = "Reinicio por Hashrate en 0",
-                        subtitle = "Reinicia si el equipo está en línea pero sin minar",
+                        title = tr("Reinicio por Hashrate en 0"),
+                        subtitle = tr("Reinicia si el equipo está en línea pero sin minar"),
                         checked = config.wdZeroHr,
                         palette = palette
                     ) { config = config.copy(wdZeroHr = it) }
                     ProSwitchRow(
-                        title = "Detectar Placa Muerta / Chips 0",
-                        subtitle = "Reinicia si cae una hashboard",
+                        title = tr("Detectar Placa Muerta / Chips 0"),
+                        subtitle = tr("Reinicia si cae una placa hash"),
                         checked = config.wdDeadBoard,
                         palette = palette
                     ) { config = config.copy(wdDeadBoard = it) }
                     ProSwitchRow(
-                        title = "Protección Arranque en Frío",
-                        subtitle = "Pausa/protege por debajo de ${config.wdColdTemp}°C",
+                        title = tr("Protección Arranque en Frío"),
+                        subtitle = trf("Pausa/protege por debajo de %1\$d°C", config.wdColdTemp),
                         checked = config.wdColdOn,
                         palette = palette
                     ) { config = config.copy(wdColdOn = it) }
@@ -257,16 +257,16 @@ fun AlertasWatchdogNativeScreen(
 
             item(key = "al_prot_card") {
                 SectionCard(palette) {
-                    Text("PROTECCIÓN TÉRMICA & VENTILADORES", color = palette.amber, fontSize = 11.5.sp, fontWeight = FontWeight.Bold)
+                    Text(tr("PROTECCIÓN TÉRMICA & VENTILADORES"), color = palette.amber, fontSize = 11.5.sp, fontWeight = FontWeight.Bold)
                     ProSwitchRow(
-                        title = "Protección Automática Activa",
-                        subtitle = "Activa cortes de emergencia y resguardo",
+                        title = tr("Protección Automática Activa"),
+                        subtitle = tr("Activa cortes de emergencia y resguardo"),
                         checked = config.protActivo,
                         palette = palette
                     ) { config = config.copy(protActivo = it) }
                     ProSwitchRow(
-                        title = "Corte por Temperatura Alta",
-                        subtitle = "Acción al superar el límite de chip (${config.protTempVal}°C)",
+                        title = tr("Corte por Temperatura Alta"),
+                        subtitle = trf("Acción al superar el límite de chip (%1\$d°C)", config.protTempVal),
                         checked = config.protTempOn,
                         palette = palette
                     ) { config = config.copy(protTempOn = it) }
@@ -281,28 +281,28 @@ fun AlertasWatchdogNativeScreen(
                                 }
                             },
                             placeholder = "85",
-                            label = "Máx. Chip (°C)",
+                            label = tr("Máx. Chip (°C)"),
                             keyboardType = KeyboardType.Number,
                             palette = palette
                         )
                         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                            FilterPill("Reposo", config.protTempAccion == "sleep", palette, palette.amber) {
+                            FilterPill(tr("Reposo"), config.protTempAccion == "sleep", palette, palette.amber) {
                                 config = config.copy(protTempAccion = "sleep")
                             }
-                            FilterPill("Modo Low", config.protTempAccion == "profile_low", palette, palette.cyan) {
+                            FilterPill(tr("Modo Bajo"), config.protTempAccion == "profile_low", palette, palette.cyan) {
                                 config = config.copy(protTempAccion = "profile_low")
                             }
                         }
                     }
                     ProSwitchRow(
-                        title = "Corte por Falla de Ventilador (0 RPM)",
-                        subtitle = "Suspende el equipo si un ventilador falla",
+                        title = tr("Corte por Falla de Ventilador (0 RPM)"),
+                        subtitle = tr("Suspende el equipo si un ventilador falla"),
                         checked = config.protFanOn,
                         palette = palette
                     ) { config = config.copy(protFanOn = it) }
                     ProSwitchRow(
-                        title = "Reanudación Automática",
-                        subtitle = "Despierta el ASIC al normalizarse la temperatura",
+                        title = tr("Reanudación Automática"),
+                        subtitle = tr("Despierta el ASIC al normalizarse la temperatura"),
                         checked = config.protWakeupOn,
                         palette = palette
                     ) { config = config.copy(protWakeupOn = it) }
@@ -318,16 +318,16 @@ fun AlertasWatchdogNativeScreen(
                     colors = ButtonDefaults.buttonColors(containerColor = palette.blue)
                 ) {
                     if (saving) CircularProgressIndicator(color = Color.White, modifier = Modifier.size(18.dp), strokeWidth = 2.dp)
-                    else Text("Guardar Reglas de Protección", color = Color.White, fontWeight = FontWeight.Bold)
+                    else Text(tr("Guardar Reglas de Protección"), color = Color.White, fontWeight = FontWeight.Bold)
                 }
             }
         } else {
             item(key = "al_tg_card") {
                 SectionCard(palette) {
-                    Text("NOTIFICACIONES TELEGRAM", color = palette.cyan, fontSize = 11.5.sp, fontWeight = FontWeight.Bold)
+                    Text(tr("NOTIFICACIONES TELEGRAM"), color = palette.cyan, fontSize = 11.5.sp, fontWeight = FontWeight.Bold)
                     ProSwitchRow(
-                        title = "Alertas Telegram Activas",
-                        subtitle = "Avisos instantáneos por caída, temperatura o reinicios",
+                        title = tr("Alertas Telegram Activas"),
+                        subtitle = tr("Avisos instantáneos por caída, temperatura o reinicios"),
                         checked = config.alertasActivas,
                         palette = palette
                     ) { config = config.copy(alertasActivas = it) }
@@ -335,14 +335,14 @@ fun AlertasWatchdogNativeScreen(
                         value = config.tgToken,
                         onValueChange = { config = config.copy(tgToken = it) },
                         placeholder = "123456:ABC-DEF...",
-                        label = "Bot Token (BotFather)",
+                        label = tr("Bot Token (BotFather)"),
                         palette = palette
                     )
                     ProInputField(
                         value = config.tgChatId,
                         onValueChange = { config = config.copy(tgChatId = it) },
-                        placeholder = "Ej: 987654321",
-                        label = "Tu Chat ID",
+                        placeholder = tr("Ej: 987654321"),
+                        label = tr("Tu ID de Chat"),
                         keyboardType = KeyboardType.Number,
                         palette = palette
                     )
@@ -353,14 +353,14 @@ fun AlertasWatchdogNativeScreen(
                                 testingTg = true
                                 val res = AppApiClient.testTelegram(apiKey, config.tgToken, config.tgChatId)
                                 testingTg = false
-                                onShowToast(if (res.ok) (res.data ?: "Mensaje enviado") else (res.errorMsg ?: "Error"))
+                                onShowToast(if (res.ok) (res.data ?: mTr("Mensaje enviado")) else (res.errorMsg ?: mTr("Error")))
                             }
                         },
                         modifier = Modifier.fillMaxWidth(),
                         shape = RoundedCornerShape(10.dp)
                     ) {
                         Text(
-                            if (testingTg) "Enviando prueba..." else "Enviar Mensaje de Prueba a Telegram",
+                            if (testingTg) tr("Enviando prueba...") else tr("Enviar Mensaje de Prueba a Telegram"),
                             color = palette.cyan,
                             fontWeight = FontWeight.SemiBold
                         )
@@ -370,10 +370,10 @@ fun AlertasWatchdogNativeScreen(
 
             item(key = "al_curt_card") {
                 SectionCard(palette) {
-                    Text("HORARIO TARIFA PICO (CURTAILMENT)", color = palette.gold, fontSize = 11.5.sp, fontWeight = FontWeight.Bold)
+                    Text(tr("HORARIO TARIFA PICO (REDUCCIÓN)"), color = palette.gold, fontSize = 11.5.sp, fontWeight = FontWeight.Bold)
                     ProSwitchRow(
-                        title = "Programación Horaria Activa",
-                        subtitle = "Reduce potencia o suspende en hora punta eléctrica",
+                        title = tr("Programación Horaria Activa"),
+                        subtitle = tr("Reduce potencia o suspende en hora punta eléctrica"),
                         checked = config.curtActivo,
                         palette = palette
                     ) { config = config.copy(curtActivo = it) }
@@ -383,7 +383,7 @@ fun AlertasWatchdogNativeScreen(
                             value = config.curtInicio,
                             onValueChange = { config = config.copy(curtInicio = it) },
                             placeholder = "18:00",
-                            label = "Hora Inicio",
+                            label = tr("Hora Inicio"),
                             palette = palette
                         )
                         ProInputField(
@@ -391,18 +391,18 @@ fun AlertasWatchdogNativeScreen(
                             value = config.curtFin,
                             onValueChange = { config = config.copy(curtFin = it) },
                             placeholder = "22:00",
-                            label = "Hora Fin",
+                            label = tr("Hora Fin"),
                             palette = palette
                         )
                     }
                     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         Box(modifier = Modifier.weight(1f)) {
-                            FilterPill("Modo Bajo (Low)", config.curtAccion == "profile|low", palette, palette.cyan) {
+                            FilterPill(tr("Modo Bajo"), config.curtAccion == "profile|low", palette, palette.cyan) {
                                 config = config.copy(curtAccion = "profile|low")
                             }
                         }
                         Box(modifier = Modifier.weight(1f)) {
-                            FilterPill("Modo Reposo (Sleep)", config.curtAccion == "sleep", palette, palette.amber) {
+                            FilterPill(tr("Modo Reposo"), config.curtAccion == "sleep", palette, palette.amber) {
                                 config = config.copy(curtAccion = "sleep")
                             }
                         }
@@ -419,7 +419,7 @@ fun AlertasWatchdogNativeScreen(
                     colors = ButtonDefaults.buttonColors(containerColor = palette.blue)
                 ) {
                     if (saving) CircularProgressIndicator(color = Color.White, modifier = Modifier.size(18.dp), strokeWidth = 2.dp)
-                    else Text("Guardar Telegram y Horarios", color = Color.White, fontWeight = FontWeight.Bold)
+                    else Text(tr("Guardar Telegram y Horarios"), color = Color.White, fontWeight = FontWeight.Bold)
                 }
             }
         }
@@ -510,20 +510,20 @@ fun SmartScannerModal(
                 val j = res.data
                 val failedAuth = j.optJSONArray("auth_failed")
                 if (failedAuth != null && failedAuth.length() > 0) {
-                    authErrMap[k] = "Clave incorrecta"
+                    authErrMap[k] = mTr("Clave incorrecta")
                     credOkMap.remove(k)
-                    onShowToast("Clave incorrecta en ${m.ip}. Edita usuario/clave abajo y reintenta.")
+                    onShowToast(mTrf("Clave incorrecta en %1\$s. Edita usuario/clave abajo y reintenta.", m.ip))
                 } else {
                     authErrMap.remove(k)
                     credOkMap[k] = true
-                    onShowToast(j.optString("msg", "Minero ${m.ip} agregado"))
+                    onShowToast(j.optString("msg", mTrf("Minero %1\$s agregado", m.ip)))
                     refreshResults(silent = true)
                     onAdded()
                 }
             } else {
-                val err = res.errorMsg ?: "No se pudo agregar ${m.ip}"
+                val err = res.errorMsg ?: mTrf("No se pudo agregar %1\$s", m.ip)
                 if (err.contains("401") || err.contains("incorrecta", ignoreCase = true) || err.contains("contraseña", ignoreCase = true)) {
-                    authErrMap[k] = "Clave incorrecta"
+                    authErrMap[k] = mTr("Clave incorrecta")
                     credOkMap.remove(k)
                 }
                 onShowToast(err)
@@ -543,11 +543,11 @@ fun SmartScannerModal(
             val res = AppApiClient.addScannedItems(apiKey, items = emptyList(), eliminarItems = listOf(delObj))
             busyKey = ""
             if (res.ok) {
-                onShowToast("Minero ${m.ip} quitado del panel")
+                onShowToast(mTrf("Minero %1\$s quitado del panel", m.ip))
                 refreshResults(silent = true)
                 onAdded()
             } else {
-                onShowToast(res.errorMsg ?: "Error quitando ${m.ip}")
+                onShowToast(res.errorMsg ?: mTrf("Error quitando %1\$s", m.ip))
             }
         }
     }
@@ -570,16 +570,16 @@ fun SmartScannerModal(
                                 (f.optString("agent_id").isEmpty() || it.agentId == f.optString("agent_id"))
                         }
                         if (match != null) {
-                            authErrMap[itemKey(match)] = "Clave incorrecta"
+                            authErrMap[itemKey(match)] = mTr("Clave incorrecta")
                             credOkMap.remove(itemKey(match))
                         }
                     }
                 }
-                onShowToast(j.optString("msg", "Operación completada"))
+                onShowToast(j.optString("msg", mTr("Operación completada")))
                 refreshResults(silent = true)
                 onAdded()
             } else {
-                onShowToast(res.errorMsg ?: "Error agregando lote")
+                onShowToast(res.errorMsg ?: mTr("Error agregando lote"))
             }
         }
     }
@@ -632,7 +632,7 @@ fun SmartScannerModal(
                             }
                             Column {
                                 Text(
-                                    "Escáner de ASICs en Red",
+                                    tr("Escáner de ASICs en Red"),
                                     color = palette.textMain,
                                     fontSize = 15.5.sp,
                                     fontWeight = FontWeight.ExtraBold
@@ -640,7 +640,7 @@ fun SmartScannerModal(
                                 val activosCnt = scanData?.activosCount ?: 0
                                 val limiteCnt = scanData?.limite ?: 5000
                                 Text(
-                                    "Capacidad: $activosCnt / $limiteCnt mineros",
+                                    trf("Capacidad: %1\$d / %2\$d mineros", activosCnt, limiteCnt),
                                     color = palette.green,
                                     fontSize = 11.sp,
                                     fontWeight = FontWeight.SemiBold,
@@ -667,7 +667,7 @@ fun SmartScannerModal(
                             modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
                             horizontalArrangement = Arrangement.spacedBy(6.dp)
                         ) {
-                            FilterPill("Todas las Granjas", selectedFarmId.isEmpty(), palette, palette.cyan) {
+                            FilterPill(tr("Todas las Granjas"), selectedFarmId.isEmpty(), palette, palette.cyan) {
                                 selectedFarmId = ""
                             }
                             farmChoices.forEach { g ->
@@ -688,23 +688,23 @@ fun SmartScannerModal(
                                 scope.launch {
                                     scanning = true
                                     scanProgress = 0.15f
-                                    scanStatusTxt = "Enviando señal radar al agente LAN..."
+                                    scanStatusTxt = mTr("Enviando señal radar al agente LAN...")
                                     val res = AppApiClient.startLanScan(apiKey, selectedFarmId)
                                     if (!res.ok) {
                                         scanning = false
                                         scanProgress = 0f
-                                        onShowToast(res.errorMsg ?: "Error iniciando escaneo")
+                                        onShowToast(res.errorMsg ?: mTr("Error iniciando escaneo"))
                                         return@launch
                                     }
-                                    onShowToast(res.data ?: "Escaneo iniciado")
+                                    onShowToast(res.data ?: mTr("Escaneo iniciado"))
                                     for (step in 1..4) {
                                         delay(2200L)
                                         scanProgress = 0.25f + (step * 0.18f)
-                                        scanStatusTxt = "Analizando IPs, CGMiner/BMMiner y HTTP... (${(scanProgress * 100).toInt()}%)"
+                                        scanStatusTxt = mTrf("Analizando IPs, CGMiner/BMMiner y HTTP... (%1\$d%%)", (scanProgress * 100).toInt())
                                         refreshResults(silent = true)
                                     }
                                     scanProgress = 1f
-                                    scanStatusTxt = "Escaneo completado"
+                                    scanStatusTxt = mTr("Escaneo completado")
                                     delay(500L)
                                     scanning = false
                                     scanProgress = 0f
@@ -719,11 +719,11 @@ fun SmartScannerModal(
                             if (scanning) {
                                 CircularProgressIndicator(color = Color.White, modifier = Modifier.size(15.dp), strokeWidth = 2.dp)
                                 Spacer(modifier = Modifier.width(6.dp))
-                                Text("Escaneando...", color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                                Text(tr("Escaneando..."), color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.Bold)
                             } else {
                                 MgVectorIcon(MgIconType.RADAR, tint = Color.White, size = 15.dp)
                                 Spacer(modifier = Modifier.width(6.dp))
-                                Text("Escanear Red Ahora", color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                                Text(tr("Escanear Red Ahora"), color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.Bold)
                             }
                         }
 
@@ -738,7 +738,7 @@ fun SmartScannerModal(
                                 contentPadding = PaddingValues(horizontal = 12.dp)
                             ) {
                                 Text(
-                                    if (busyKey == "ADD_ALL") "..." else "+ Todos (${pendAllList.size})",
+                                    if (busyKey == "ADD_ALL") "..." else trf("+ Todos (%1\$d)", pendAllList.size),
                                     color = Color(0xFF062814),
                                     fontSize = 12.sp,
                                     fontWeight = FontWeight.ExtraBold
@@ -773,7 +773,7 @@ fun SmartScannerModal(
                             horizontalArrangement = Arrangement.spacedBy(7.dp)
                         ) {
                             ScannerKpiCard(
-                                title = "ASICs Detectados",
+                                title = tr("ASICs Detectados"),
                                 value = asicsTotal.toString(),
                                 color = Color(0xFF38BDF8),
                                 icon = MgIconType.MINERS,
@@ -783,7 +783,7 @@ fun SmartScannerModal(
                                 onClick = { filterMode = "all" }
                             )
                             ScannerKpiCard(
-                                title = "Por Configurar",
+                                title = tr("Por Configurar"),
                                 value = pendingTotal.toString(),
                                 color = Color(0xFFF59E0B),
                                 icon = MgIconType.ZAP,
@@ -793,7 +793,7 @@ fun SmartScannerModal(
                                 onClick = { filterMode = "pending" }
                             )
                             ScannerKpiCard(
-                                title = "Ya Añadidos",
+                                title = tr("Ya Añadidos"),
                                 value = addedTotal.toString(),
                                 color = Color(0xFF10B981),
                                 icon = MgIconType.CHECK,
@@ -811,18 +811,18 @@ fun SmartScannerModal(
                             ProInputField(
                                 value = searchQuery,
                                 onValueChange = { searchQuery = it },
-                                placeholder = "Buscar por IP, modelo, MAC o nombre...",
+                                placeholder = tr("Buscar por IP, modelo, MAC o nombre..."),
                                 palette = palette
                             )
                             Row(
                                 modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
                                 horizontalArrangement = Arrangement.spacedBy(6.dp)
                             ) {
-                                FilterPill("Todos ($asicsTotal)", filterMode == "all", palette) { filterMode = "all" }
-                                FilterPill("Por agregar ($pendingTotal)", filterMode == "pending", palette, palette.amber) { filterMode = "pending" }
-                                FilterPill("Añadidos ($addedTotal)", filterMode == "added", palette, palette.green) { filterMode = "added" }
+                                FilterPill(trf("Todos (%1\$d)", asicsTotal), filterMode == "all", palette) { filterMode = "all" }
+                                FilterPill(trf("Por agregar (%1\$d)", pendingTotal), filterMode == "pending", palette, palette.amber) { filterMode = "pending" }
+                                FilterPill(trf("Añadidos (%1\$d)", addedTotal), filterMode == "added", palette, palette.green) { filterMode = "added" }
                                 if (authErrTotal > 0 || filterMode == "auth_err") {
-                                    FilterPill("Sin acceso ($authErrTotal)", filterMode == "auth_err", palette, palette.red) { filterMode = "auth_err" }
+                                    FilterPill(trf("Sin acceso (%1\$d)", authErrTotal), filterMode == "auth_err", palette, palette.red) { filterMode = "auth_err" }
                                 }
                             }
                         }
@@ -845,7 +845,7 @@ fun SmartScannerModal(
                             listOf(
                                 ScannerGroupInfo(
                                     farmId = selectedFarmId.ifEmpty { "default" },
-                                    farmNombre = "Red Local Detectada",
+                                    farmNombre = mTr("Red Local Detectada"),
                                     onlineCount = 1,
                                     mineros = allDesc
                                 )
@@ -858,13 +858,13 @@ fun SmartScannerModal(
                             item {
                                 SectionCard(palette) {
                                     Text(
-                                        "No se detectaron equipos nuevos en la última ventana de escaneo",
+                                        tr("No se detectaron equipos nuevos en la última ventana de escaneo"),
                                         color = palette.textMain,
                                         fontSize = 13.5.sp,
                                         fontWeight = FontWeight.Bold
                                     )
                                     Text(
-                                        "Verifica que tu Agente local esté encendido en la misma red WiFi/LAN de tus ASICs y presiona 'Escanear Red Ahora'.",
+                                        tr("Verifica que tu Agente local esté encendido en la misma red WiFi/LAN de tus ASICs y presiona 'Escanear Red Ahora'."),
                                         color = palette.textMuted,
                                         fontSize = 12.sp
                                     )
@@ -953,12 +953,12 @@ fun SmartScannerModal(
                                                     fontFamily = FontFamily.Monospace
                                                 )
                                                 if (authErrInGroup > 0) {
-                                                    StatusPillBadge("$authErrInGroup err", palette.red, showDot = false)
+                                                    StatusPillBadge(trf("%1\$d err", authErrInGroup), palette.red, showDot = false)
                                                 }
                                             }
                                             if (pendInGroup.isNotEmpty()) {
                                                 Text(
-                                                    text = "+ Nuevos (${pendInGroup.size})",
+                                                    text = trf("+ Nuevos (%1\$d)", pendInGroup.size),
                                                     color = Color(0xFF34D399),
                                                     fontSize = 10.sp,
                                                     fontWeight = FontWeight.ExtraBold,
@@ -975,7 +975,7 @@ fun SmartScannerModal(
                                         if (!isCollapsed) {
                                             if (filteredMiners.isEmpty()) {
                                                 Text(
-                                                    "Sin ASICs detectados en esta red.",
+                                                    tr("Sin ASICs detectados en esta red."),
                                                     color = palette.textMuted,
                                                     fontSize = 11.5.sp,
                                                     modifier = Modifier.padding(14.dp)
@@ -1029,7 +1029,7 @@ fun SmartScannerModal(
                                                                     )
                                                                     Column(modifier = Modifier.weight(1f)) {
                                                                         Text(
-                                                                            m.modelo.ifEmpty { "ASIC Miner" },
+                                                                            m.modelo.ifEmpty { tr("Minero ASIC") },
                                                                             color = if (authErr != null) Color(0xFFFECACA) else palette.textMain,
                                                                             fontSize = 12.sp,
                                                                             fontWeight = FontWeight.Bold,
@@ -1071,8 +1071,8 @@ fun SmartScannerModal(
                                                                                 scope.launch {
                                                                                     val br = AppApiClient.blinkScannedMiner(apiKey, m.ip, m.agentId, nextLed)
                                                                                     onShowToast(
-                                                                                        if (br.ok) (if (nextLed) "LED ON en ${m.ip}" else "LED OFF en ${m.ip}")
-                                                                                        else (br.errorMsg ?: "Error LED")
+                                                                                        if (br.ok) (if (nextLed) mTrf("LED encendido en %1\$s", m.ip) else mTrf("LED apagado en %1\$s", m.ip))
+                                                                                        else (br.errorMsg ?: mTr("Error LED"))
                                                                                     )
                                                                                 }
                                                                             }
@@ -1092,7 +1092,7 @@ fun SmartScannerModal(
                                                                 ScanCompactField(
                                                                     value = currNom,
                                                                     onValueChange = { customNombres[k] = it.take(15) },
-                                                                    placeholder = "Nombre / ID",
+                                                                    placeholder = tr("Nombre / ID"),
                                                                     palette = palette,
                                                                     modifier = Modifier.weight(1f)
                                                                 )
@@ -1110,7 +1110,7 @@ fun SmartScannerModal(
                                                                 }
                                                                 if (m.yaAgregado) {
                                                                     Text(
-                                                                        text = if (isBusy) "..." else "✓ Añadido",
+                                                                        text = if (isBusy) "..." else tr("✓ Añadido"),
                                                                         color = Color(0xFF34D399),
                                                                         fontSize = 11.sp,
                                                                         fontWeight = FontWeight.Bold,
@@ -1123,7 +1123,7 @@ fun SmartScannerModal(
                                                                     )
                                                                 } else {
                                                                     Text(
-                                                                        text = if (isBusy) "..." else "+ Agregar",
+                                                                        text = if (isBusy) "..." else tr("+ Agregar"),
                                                                         color = Color(0xFF062814),
                                                                         fontSize = 11.sp,
                                                                         fontWeight = FontWeight.ExtraBold,
@@ -1161,13 +1161,13 @@ fun SmartScannerModal(
                                                                             authErrMap.remove(k)
                                                                             credOkMap.remove(k)
                                                                         },
-                                                                        placeholder = "clave",
+                                                                        placeholder = tr("clave"),
                                                                         palette = palette,
                                                                         isError = authErr != null,
                                                                         modifier = Modifier.weight(1f)
                                                                     )
                                                                     Text(
-                                                                        text = if (isTestingCred) "..." else if (credOkMap[k] == true) "✓ OK" else "Probar",
+                                                                        text = if (isTestingCred) "..." else if (credOkMap[k] == true) tr("✓ Válida") else tr("Probar"),
                                                                         color = if (credOkMap[k] == true) palette.green else if (authErr != null) Color(0xFFFCA5A5) else palette.cyan,
                                                                         fontSize = 10.5.sp,
                                                                         fontWeight = FontWeight.Bold,
@@ -1190,11 +1190,11 @@ fun SmartScannerModal(
                                                                                     if (tr.ok) {
                                                                                         authErrMap.remove(k)
                                                                                         credOkMap[k] = true
-                                                                                        onShowToast(tr.data ?: "Acceso correcto en ${m.ip}")
+                                                                                        onShowToast(tr.data ?: mTrf("Acceso correcto en %1\$s", m.ip))
                                                                                     } else {
-                                                                                        authErrMap[k] = tr.errorMsg ?: "Clave incorrecta"
+                                                                                        authErrMap[k] = tr.errorMsg ?: mTr("Clave incorrecta")
                                                                                         credOkMap.remove(k)
-                                                                                        onShowToast(tr.errorMsg ?: "Clave incorrecta para ${m.ip}")
+                                                                                        onShowToast(tr.errorMsg ?: mTrf("Clave incorrecta para %1\$s", m.ip))
                                                                                     }
                                                                                 }
                                                                             }
@@ -1388,7 +1388,7 @@ fun FarmPoolsWebModal(
         if (saving) return
         val u1 = s1.trim()
         if (u1.isEmpty()) {
-            onShowToast("Ingresa la dirección de la Pool 1.")
+            onShowToast(mTr("Ingresa la dirección de la Pool 1."))
             return
         }
         val u2 = s2.trim()
@@ -1409,7 +1409,7 @@ fun FarmPoolsWebModal(
                 .put("comando", "guardar_pools|$u1|$w|$p|$u2|$w2|$p2|$u3|$w3|$p3")
         }
         if (orders.isEmpty()) {
-            onShowToast("Escribe un Worker válido para los ASICs.")
+            onShowToast(mTr("Escribe un Worker válido para los ASICs."))
             return
         }
         scope.launch {
@@ -1420,7 +1420,7 @@ fun FarmPoolsWebModal(
                 onUnauthorized()
                 return@launch
             }
-            onShowToast(if (res.ok) (res.data ?: "Pools enviadas a ${orders.size} ASICs") else (res.errorMsg ?: "Error enviando pools"))
+            onShowToast(if (res.ok) (res.data ?: mTrf("Pools enviadas a %1\$d ASICs", orders.size)) else (res.errorMsg ?: mTr("Error enviando pools")))
             if (res.ok) {
                 onSaved()
             }
@@ -1431,16 +1431,16 @@ fun FarmPoolsWebModal(
         AlertDialog(
             onDismissRequest = { showConfirmSave = false },
             containerColor = palette.card,
-            title = { Text("Aplicar Pools a Granja", color = palette.textMain, fontWeight = FontWeight.Bold) },
-            text = { Text("¿Aplicar esta configuración a los ${sortedMiners.size} ASICs de '${farm.nombre}'?", color = palette.textSec, fontSize = 13.sp) },
+            title = { Text(tr("Aplicar Pools a Granja"), color = palette.textMain, fontWeight = FontWeight.Bold) },
+            text = { Text(trf("¿Aplicar esta configuración a los %1\$d ASICs de '%2\$s'?", sortedMiners.size, farm.nombre), color = palette.textSec, fontSize = 13.sp) },
             confirmButton = {
                 TextButton(onClick = {
                     showConfirmSave = false
                     execSavePools()
-                }) { Text("Aplicar", color = palette.green, fontWeight = FontWeight.Bold) }
+                }) { Text(tr("Aplicar"), color = palette.green, fontWeight = FontWeight.Bold) }
             },
             dismissButton = {
-                TextButton(onClick = { showConfirmSave = false }) { Text("Cancelar", color = palette.textMuted) }
+                TextButton(onClick = { showConfirmSave = false }) { Text(tr("Cancelar"), color = palette.textMuted) }
             }
         )
     }
@@ -1482,7 +1482,7 @@ fun FarmPoolsWebModal(
                         ) {
                             MgVectorIcon(MgIconType.SLIDERS, tint = Color(0xFF34D399), size = 15.dp)
                         }
-                        Text("Configurar Pools", color = Color(0xFFF8FAFC), fontSize = 14.5.sp, fontWeight = FontWeight.Bold)
+                        Text(tr("Configurar Pools"), color = Color(0xFFF8FAFC), fontSize = 14.5.sp, fontWeight = FontWeight.Bold)
                         Text(
                             farm.nombre,
                             color = Color(0xFF38BDF8),
@@ -1505,7 +1505,7 @@ fun FarmPoolsWebModal(
                                 .clickable(enabled = !saving) { showConfirmSave = true }
                                 .padding(horizontal = 10.dp, vertical = 6.dp)
                         ) {
-                            Text(if (saving) "..." else "Aplicar", color = Color(0xFF062814), fontSize = 11.5.sp, fontWeight = FontWeight.ExtraBold)
+                            Text(if (saving) "..." else tr("Aplicar"), color = Color(0xFF062814), fontSize = 11.5.sp, fontWeight = FontWeight.ExtraBold)
                         }
                         Box(
                             modifier = Modifier
@@ -1539,7 +1539,7 @@ fun FarmPoolsWebModal(
                                 .padding(12.dp),
                             verticalArrangement = Arrangement.spacedBy(9.dp)
                         ) {
-                            Text("PLANTILLAS DE POOLS RÁPIDAS", color = Color(0xFF38BDF8), fontSize = 10.5.sp, fontWeight = FontWeight.Bold)
+                            Text(tr("PLANTILLAS DE POOLS RÁPIDAS"), color = Color(0xFF38BDF8), fontSize = 10.5.sp, fontWeight = FontWeight.Bold)
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
                                 horizontalArrangement = Arrangement.spacedBy(5.dp)
@@ -1579,7 +1579,7 @@ fun FarmPoolsWebModal(
                             ).forEach { (tag, valStr, onChg) ->
                                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                                     Text(
-                                        tag,
+                                        tr(tag),
                                         color = Color(0xFF94A3B8),
                                         fontSize = 10.sp,
                                         fontWeight = FontWeight.Bold,
@@ -1593,7 +1593,7 @@ fun FarmPoolsWebModal(
                                     ScanCompactField(
                                         value = valStr,
                                         onValueChange = onChg,
-                                        placeholder = if (tag == "Pool 3") "Opcional" else "stratum+tcp://...",
+                                        placeholder = if (tag == "Pool 3") tr("Opcional") else "stratum+tcp://...",
                                         palette = palette,
                                         modifier = Modifier.weight(1f)
                                     )
@@ -1602,7 +1602,7 @@ fun FarmPoolsWebModal(
                         }
                     }
 
-                    // Card 2: Barra Rápida (Usuario Base + Contraseña + Auto-Numerar ON/OFF)
+                    // Card 2: Barra Rápida (Usuario Base + Contraseña + Auto-Numerar)
                     item {
                         Column(
                             modifier = Modifier
@@ -1614,20 +1614,20 @@ fun FarmPoolsWebModal(
                             verticalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
                             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                                Text("Usuario Base:", color = Color(0xFFCBD5E1), fontSize = 11.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.width(86.dp))
+                                Text(tr("Usuario Base:"), color = Color(0xFFCBD5E1), fontSize = 11.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.width(86.dp))
                                 ScanCompactField(
                                     value = baseWorker,
                                     onValueChange = {
                                         baseWorker = it
                                         if (autoNum) applyAutoSeq(it)
                                     },
-                                    placeholder = "Ej: MiCuenta.001",
+                                    placeholder = tr("Ej: MiCuenta.001"),
                                     palette = palette,
                                     modifier = Modifier.weight(1f)
                                 )
                             }
                             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                                Text("Contraseña:", color = Color(0xFFCBD5E1), fontSize = 11.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.width(86.dp))
+                                Text(tr("Contraseña:"), color = Color(0xFFCBD5E1), fontSize = 11.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.width(86.dp))
                                 ScanCompactField(
                                     value = basePass,
                                     onValueChange = { np ->
@@ -1660,7 +1660,7 @@ fun FarmPoolsWebModal(
                                             .background(if (autoNum) Color(0xFF10B981) else Color(0xFF64748B))
                                     )
                                     Text(
-                                        if (autoNum) "Auto-Num: ON" else "Auto-Num: OFF",
+                                        if (autoNum) tr("Auto-Num: Act.") else tr("Auto-Num: Apag."),
                                         color = if (autoNum) Color(0xFF34D399) else Color(0xFF94A3B8),
                                         fontSize = 10.sp,
                                         fontWeight = FontWeight.Bold
@@ -1686,10 +1686,10 @@ fun FarmPoolsWebModal(
                                     .padding(horizontal = 8.dp, vertical = 7.dp),
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
-                                Text("Ver", color = Color(0xFF94A3B8), fontSize = 9.5.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center, modifier = Modifier.width(26.dp))
-                                Text("ASIC / IP", color = Color(0xFF94A3B8), fontSize = 9.5.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1.05f))
-                                Text("Worker", color = Color(0xFF94A3B8), fontSize = 9.5.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1.25f).padding(start = 4.dp))
-                                Text("Pass", color = Color(0xFF94A3B8), fontSize = 9.5.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(0.65f).padding(start = 4.dp))
+                                Text(tr("Ver"), color = Color(0xFF94A3B8), fontSize = 9.5.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center, modifier = Modifier.width(26.dp))
+                                Text(tr("ASIC / IP"), color = Color(0xFF94A3B8), fontSize = 9.5.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1.05f))
+                                Text(tr("Worker"), color = Color(0xFF94A3B8), fontSize = 9.5.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1.25f).padding(start = 4.dp))
+                                Text(tr("Clave"), color = Color(0xFF94A3B8), fontSize = 9.5.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(0.65f).padding(start = 4.dp))
                             }
                             Box(modifier = Modifier.fillMaxWidth().height(1.dp).background(Color(0x14FFFFFF)))
 
@@ -1725,7 +1725,7 @@ fun FarmPoolsWebModal(
                                         ScanCompactField(
                                             value = wCur,
                                             onValueChange = { rowWorkers[mk] = it },
-                                            placeholder = "worker",
+                                            placeholder = tr("worker"),
                                             palette = palette,
                                             modifier = Modifier.weight(1.25f).padding(start = 4.dp)
                                         )
@@ -1746,7 +1746,7 @@ fun FarmPoolsWebModal(
                                                 .padding(horizontal = 12.dp, vertical = 8.dp),
                                             verticalArrangement = Arrangement.spacedBy(4.dp)
                                         ) {
-                                            Text("Vista previa (Pool 1, 2 y 3):", color = Color(0xFF94A3B8), fontSize = 9.5.sp, fontWeight = FontWeight.Bold)
+                                            Text(tr("Vista previa (Pool 1, 2 y 3):"), color = Color(0xFF94A3B8), fontSize = 9.5.sp, fontWeight = FontWeight.Bold)
                                             listOf(1 to s1, 2 to s2, 3 to s3).forEach { (idxP, urlP) ->
                                                 val hasUrl = urlP.trim().isNotEmpty()
                                                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
@@ -1791,12 +1791,12 @@ fun FarmPoolsWebModal(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
-                        "Se aplicará a ${sortedMiners.size} ASICs.",
+                        trf("Se aplicará a %1\$d ASICs.", sortedMiners.size),
                         color = Color(0xFF94A3B8),
                         fontSize = 11.sp
                     )
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        TextButton(onClick = onDismiss) { Text("Cancelar", color = Color(0xFF94A3B8), fontSize = 12.sp) }
+                        TextButton(onClick = onDismiss) { Text(tr("Cancelar"), color = Color(0xFF94A3B8), fontSize = 12.sp) }
                         Button(
                             onClick = { showConfirmSave = true },
                             enabled = !saving && s1.trim().isNotEmpty(),
@@ -1805,7 +1805,7 @@ fun FarmPoolsWebModal(
                             contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp)
                         ) {
                             Text(
-                                if (saving) "Enviando..." else "Aplicar a la Granja",
+                                if (saving) tr("Enviando...") else tr("Aplicar a la Granja"),
                                 color = Color(0xFF062814),
                                 fontSize = 12.sp,
                                 fontWeight = FontWeight.ExtraBold
@@ -1873,25 +1873,25 @@ fun PoolsEditorModal(
                         }
                     }
                 }
-                Text("POOL 1 (PRINCIPAL)", color = palette.cyan, fontSize = 11.sp, fontWeight = FontWeight.Bold)
-                ProInputField(u1, { u1 = it }, "stratum+tcp://btc.viabtc.io:3333", palette, "URL Pool 1")
+                Text(tr("POOL 1 (PRINCIPAL)"), color = palette.cyan, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                ProInputField(u1, { u1 = it }, "stratum+tcp://btc.viabtc.io:3333", palette, tr("URL Pool 1"))
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    ProInputField(w1, { w1 = it }, "cuenta.worker", palette, "Worker 1", modifier = Modifier.weight(1.4f))
-                    ProInputField(pw1, { pw1 = it }, "123", palette, "Pass 1", modifier = Modifier.weight(0.6f))
+                    ProInputField(w1, { w1 = it }, tr("cuenta.worker"), palette, tr("Worker 1"), modifier = Modifier.weight(1.4f))
+                    ProInputField(pw1, { pw1 = it }, "123", palette, tr("Clave 1"), modifier = Modifier.weight(0.6f))
                 }
 
-                Text("POOL 2 (RESPALDO)", color = palette.textMuted, fontSize = 11.sp, fontWeight = FontWeight.Bold)
-                ProInputField(u2, { u2 = it }, "stratum+tcp://...", palette, "URL Pool 2")
+                Text(tr("POOL 2 (RESPALDO)"), color = palette.textMuted, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                ProInputField(u2, { u2 = it }, "stratum+tcp://...", palette, tr("URL Pool 2"))
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    ProInputField(w2, { w2 = it }, "cuenta.worker", palette, "Worker 2", modifier = Modifier.weight(1.4f))
-                    ProInputField(pw2, { pw2 = it }, "123", palette, "Pass 2", modifier = Modifier.weight(0.6f))
+                    ProInputField(w2, { w2 = it }, tr("cuenta.worker"), palette, tr("Worker 2"), modifier = Modifier.weight(1.4f))
+                    ProInputField(pw2, { pw2 = it }, "123", palette, tr("Clave 2"), modifier = Modifier.weight(0.6f))
                 }
 
-                Text("POOL 3 (RESPALDO)", color = palette.textMuted, fontSize = 11.sp, fontWeight = FontWeight.Bold)
-                ProInputField(u3, { u3 = it }, "stratum+tcp://...", palette, "URL Pool 3")
+                Text(tr("POOL 3 (RESPALDO)"), color = palette.textMuted, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                ProInputField(u3, { u3 = it }, "stratum+tcp://...", palette, tr("URL Pool 3"))
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    ProInputField(w3, { w3 = it }, "cuenta.worker", palette, "Worker 3", modifier = Modifier.weight(1.4f))
-                    ProInputField(pw3, { pw3 = it }, "Opcional", palette, "Pass 3", modifier = Modifier.weight(0.6f))
+                    ProInputField(w3, { w3 = it }, tr("cuenta.worker"), palette, tr("Worker 3"), modifier = Modifier.weight(1.4f))
+                    ProInputField(pw3, { pw3 = it }, tr("Opcional"), palette, tr("Clave 3"), modifier = Modifier.weight(0.6f))
                 }
             }
         },
@@ -1908,11 +1908,11 @@ fun PoolsEditorModal(
                     )
                 }
             ) {
-                Text("Aplicar Pools", color = palette.blue, fontWeight = FontWeight.Bold)
+                Text(tr("Aplicar Pools"), color = palette.blue, fontWeight = FontWeight.Bold)
             }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) { Text("Cancelar", color = palette.textMuted) }
+            TextButton(onClick = onDismiss) { Text(tr("Cancelar"), color = palette.textMuted) }
         }
     )
 }
@@ -1937,22 +1937,22 @@ fun NetworkConfigModal(
     AlertDialog(
         onDismissRequest = onDismiss,
         containerColor = palette.card,
-        title = { Text("Configuración de Red LAN", color = palette.textMain, fontSize = 15.5.sp, fontWeight = FontWeight.Bold) },
+        title = { Text(tr("Configuración de Red LAN"), color = palette.textMain, fontSize = 15.5.sp, fontWeight = FontWeight.Bold) },
         text = {
             Column(
                 modifier = Modifier.fillMaxWidth().verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    FilterPill("IP Fija (Static)", proto == "2", palette, palette.cyan) { proto = "2" }
-                    FilterPill("Automática (DHCP)", proto == "1", palette, palette.blue) { proto = "1" }
+                    FilterPill(tr("IP Fija (Estática)"), proto == "2", palette, palette.cyan) { proto = "2" }
+                    FilterPill(tr("Automática (DHCP)"), proto == "1", palette, palette.blue) { proto = "1" }
                 }
-                ProInputField(host, { host = it }, "Antminer", palette, "Hostname")
+                ProInputField(host, { host = it }, "Antminer", palette, tr("Nombre del Equipo"))
                 if (proto == "2") {
-                    ProInputField(nip, { nip = it }, "192.168.0.10", palette, "Dirección IPv4")
-                    ProInputField(mask, { mask = it }, "255.255.255.0", palette, "Máscara de Subred")
-                    ProInputField(gw, { gw = it }, "192.168.0.1", palette, "Puerta de Enlace (Router)")
-                    ProInputField(dns, { dns = it }, "8.8.8.8", palette, "Servidor DNS")
+                    ProInputField(nip, { nip = it }, "192.168.0.10", palette, tr("Dirección IPv4"))
+                    ProInputField(mask, { mask = it }, "255.255.255.0", palette, tr("Máscara de Subred"))
+                    ProInputField(gw, { gw = it }, "192.168.0.1", palette, tr("Puerta de Enlace (Router)"))
+                    ProInputField(dns, { dns = it }, "8.8.8.8", palette, tr("Servidor DNS"))
                 }
             }
         },
@@ -1969,11 +1969,11 @@ fun NetworkConfigModal(
                     )
                 )
             }) {
-                Text("Guardar Red", color = palette.blue, fontWeight = FontWeight.Bold)
+                Text(tr("Guardar Red"), color = palette.blue, fontWeight = FontWeight.Bold)
             }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) { Text("Cancelar", color = palette.textMuted) }
+            TextButton(onClick = onDismiss) { Text(tr("Cancelar"), color = palette.textMuted) }
         }
     )
 }
@@ -2053,21 +2053,21 @@ fun PlanesSuscripcionDialog(
             ) {
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = if (isPlayStore) "NIVELES Y CAPACIDAD DE FLOTA" else "PLANES Y CAPACIDAD DE FLOTA",
+                        text = if (isPlayStore) tr("NIVELES Y CAPACIDAD DE FLOTA") else tr("PLANES Y CAPACIDAD DE FLOTA"),
                         color = goldAccent,
                         fontSize = 10.sp,
                         fontWeight = FontWeight.ExtraBold,
                         fontFamily = FontFamily.Monospace
                     )
                     Text(
-                        text = "Nivel actual: $planActual",
+                        text = trf("Nivel actual: %1\$s", MgI18n.trPlanName(planActual, LocalAppLang.current)),
                         color = palette.textMain,
                         fontSize = 16.sp,
                         fontWeight = FontWeight.ExtraBold
                     )
                     if (!usuario.proHasta.isNullOrEmpty() && (usuario.proDias ?: 0) > 0) {
                         Text(
-                            text = "${usuario.proDias} días activos · vence ${usuario.proHasta}",
+                            text = trf("%1\$d días activos · vence %2\$s", usuario.proDias, usuario.proHasta),
                             color = palette.green,
                             fontSize = 11.sp,
                             fontWeight = FontWeight.SemiBold
@@ -2084,7 +2084,7 @@ fun PlanesSuscripcionDialog(
                             .clickable { showRechargeBox = !showRechargeBox }
                             .padding(horizontal = 10.dp, vertical = 6.dp)
                     ) {
-                        Text("SALDO USDT", color = palette.textMuted, fontSize = 8.5.sp, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Monospace)
+                        Text(tr("SALDO USDT"), color = palette.textMuted, fontSize = 8.5.sp, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Monospace)
                         Text(
                             text = "$${String.format(Locale.US, "%.2f", usuario.saldoUsdt)}",
                             color = palette.green,
@@ -2123,10 +2123,10 @@ fun PlanesSuscripcionDialog(
                     verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                        Text("TU USO ACTUAL", color = palette.textMuted, fontSize = 10.sp, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Monospace)
+                        Text(tr("TU USO ACTUAL"), color = palette.textMuted, fontSize = 10.sp, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Monospace)
                         if (pctAsics >= 66) {
                             Text(
-                                text = "⚠ Flota al $pctAsics%",
+                                text = trf("⚠ Flota al %1\$d%%", pctAsics),
                                 color = goldAccent,
                                 fontSize = 10.sp,
                                 fontWeight = FontWeight.ExtraBold,
@@ -2137,12 +2137,12 @@ fun PlanesSuscripcionDialog(
                             )
                         }
                     }
-                    PlanUsageBar("Granjas activas", granjasUsadas, granjasMax, palette.cyan, palette)
-                    PlanUsageBar("Equipos ASIC", minerosUsados, minerosMax, if (pctAsics >= 75) goldAccent else palette.blue, palette)
+                    PlanUsageBar(tr("Granjas activas"), granjasUsadas, granjasMax, palette.cyan, palette)
+                    PlanUsageBar(tr("Equipos ASIC"), minerosUsados, minerosMax, if (pctAsics >= 75) goldAccent else palette.blue, palette)
                 }
 
                 // Selector horizontal estilo Tinder de los 4 niveles (Pro pre-seleccionado)
-                val tierLabels = listOf("Base 3", "Inicio 10", "★ Pro 20", "30+")
+                val tierLabels = listOf(tr("Base 3"), tr("Inicio 10"), tr("★ Pro 20"), "30+")
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -2192,7 +2192,7 @@ fun PlanesSuscripcionDialog(
                             .padding(4.dp),
                         horizontalArrangement = Arrangement.spacedBy(4.dp)
                     ) {
-                        listOf(1 to "1m", 3 to "3m -10%", 6 to "★ 6m -18%", 12 to "12m -25%").forEach { (m, txt) ->
+                        listOf(1 to tr("1m"), 3 to tr("3m -10%"), 6 to tr("★ 6m -18%"), 12 to tr("12m -25%")).forEach { (m, txt) ->
                             val active = cicloMeses == m
                             Box(
                                 modifier = Modifier
@@ -2226,63 +2226,63 @@ fun PlanesSuscripcionDialog(
                 val tierFeatures: List<Pair<String, Boolean>>
                 when (selectedTier) {
                     0 -> {
-                        tierTitle = "Gratis"
-                        tierTag = if (usuario.limiteEfectivo <= 4 && !usuario.esPro) "NIVEL ACTUAL" else "NIVEL BASE"
-                        tierCapText = "3 ASICs · 1 sede"
+                        tierTitle = tr("Gratis")
+                        tierTag = if (usuario.limiteEfectivo <= 4 && !usuario.esPro) tr("NIVEL ACTUAL") else tr("NIVEL BASE")
+                        tierCapText = tr("3 ASICs · 1 sede")
                         tierAccent = palette.textSec
                         tierBaseCost = 0.0
                         tierAsics = 3
                         tierPlanKey = "free"
                         tierFeatures = listOf(
-                            "1 granja / hasta 3 equipos ASIC" to true,
-                            "Telemetría en vivo y alertas Telegram" to true,
-                            "Watchdog de reinicio automático 24/7" to false,
-                            "Mapa de Racks y Links Hosting" to false
+                            tr("1 granja / hasta 3 equipos ASIC") to true,
+                            tr("Telemetría en vivo y alertas Telegram") to true,
+                            tr("Watchdog de reinicio automático 24/7") to false,
+                            tr("Mapa de Racks y Enlaces Hosting") to false
                         )
                     }
                     1 -> {
-                        tierTitle = "Inicio"
-                        tierTag = if (planActual.equals("Inicio", ignoreCase = true)) "NIVEL ACTUAL" else "ESCALÓN INICIAL"
-                        tierCapText = "10 ASICs · 2 sedes"
+                        tierTitle = tr("Inicio")
+                        tierTag = if (planActual.equals("Inicio", ignoreCase = true)) tr("NIVEL ACTUAL") else tr("ESCALÓN INICIAL")
+                        tierCapText = tr("10 ASICs · 2 sedes")
                         tierAccent = palette.cyan
                         tierBaseCost = 3.0
                         tierAsics = 10
                         tierPlanKey = "inicio"
                         tierFeatures = listOf(
-                            "2 granjas / hasta 10 mineros ASIC" to true,
-                            "Watchdog automático de reinicio 24/7" to true,
-                            "Historial de telemetría 7 días" to true,
-                            "Mapa de Racks y Links Hosting" to false
+                            tr("2 granjas / hasta 10 mineros ASIC") to true,
+                            tr("Watchdog automático de reinicio 24/7") to true,
+                            tr("Historial de telemetría 7 días") to true,
+                            tr("Mapa de Racks y Enlaces Hosting") to false
                         )
                     }
                     3 -> {
-                        tierTitle = "Personalizado"
-                        tierTag = if (planActual.contains("Personalizado", ignoreCase = true)) "NIVEL ACTUAL" else "ESCALA INDUSTRIAL"
-                        tierCapText = if (isPlayStore) "30+ ASICs · Sedes ∞" else "$customAsics ASICs · Sedes ∞"
+                        tierTitle = tr("Personalizado")
+                        tierTag = if (planActual.contains("Personalizado", ignoreCase = true)) tr("NIVEL ACTUAL") else tr("ESCALA INDUSTRIAL")
+                        tierCapText = if (isPlayStore) tr("30+ ASICs · Sedes ∞") else trf("%1\$d ASICs · Sedes ∞", customAsics)
                         tierAccent = palette.purple
                         tierBaseCost = (customAsics / 10.0) * 3.0
                         tierAsics = customAsics
                         tierPlanKey = "custom"
                         tierFeatures = listOf(
-                            "Granjas ilimitadas / 30 a 1,000+ ASICs" to true,
-                            "Watchdog + Corte Térmico Hydro automático" to true,
-                            "Mapa de Racks, Hosting y Roles de Técnicos" to true,
-                            "Historial completo 30 días+ y soporte VIP" to true
+                            tr("Granjas ilimitadas / 30 a 1,000+ ASICs") to true,
+                            tr("Watchdog + Corte Térmico Hydro automático") to true,
+                            tr("Mapa de Racks, Hosting y Roles de Técnicos") to true,
+                            tr("Historial completo 30 días+ y soporte VIP") to true
                         )
                     }
                     else -> {
-                        tierTitle = "Pro"
-                        tierTag = if (planActual.equals("Pro", ignoreCase = true)) "★ ACTUAL · FAVORITO" else "★ MÁS POPULAR · FAVORITO"
-                        tierCapText = "20 ASICs · 5 sedes"
+                        tierTitle = tr("Pro")
+                        tierTag = if (planActual.equals("Pro", ignoreCase = true)) tr("★ ACTUAL · FAVORITO") else tr("★ MÁS POPULAR · FAVORITO")
+                        tierCapText = tr("20 ASICs · 5 sedes")
                         tierAccent = goldAccent
                         tierBaseCost = 6.0
                         tierAsics = 20
                         tierPlanKey = "pro"
                         tierFeatures = listOf(
-                            "5 granjas / hasta 20 mineros ASIC" to true,
-                            "Watchdog 24/7 y Corte Térmico Hydro" to true,
-                            "Mapa de Racks y Enlaces públicos Hosting" to true,
-                            "Historial térmico completo de 30 días" to true
+                            tr("5 granjas / hasta 20 mineros ASIC") to true,
+                            tr("Watchdog 24/7 y Corte Térmico Hydro") to true,
+                            tr("Mapa de Racks y Enlaces públicos Hosting") to true,
+                            tr("Historial térmico completo de 30 días") to true
                         )
                     }
                 }
@@ -2344,9 +2344,9 @@ fun PlanesSuscripcionDialog(
                                     fontWeight = FontWeight.ExtraBold,
                                     fontFamily = FontFamily.Monospace
                                 )
-                                Text("Capacidad técnica", color = palette.textMuted, fontSize = 10.sp)
+                                Text(tr("Capacidad técnica"), color = palette.textMuted, fontSize = 10.sp)
                             } else if (tierBaseCost <= 0.0) {
-                                Text("$0 /mes", color = palette.textMain, fontSize = 18.sp, fontWeight = FontWeight.ExtraBold, fontFamily = FontFamily.Monospace)
+                                Text(tr("$0 /mes"), color = palette.textMain, fontSize = 18.sp, fontWeight = FontWeight.ExtraBold, fontFamily = FontFamily.Monospace)
                                 Text(tierCapText, color = palette.textMuted, fontSize = 10.5.sp)
                             } else {
                                 Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -2360,7 +2360,7 @@ fun PlanesSuscripcionDialog(
                                         )
                                     }
                                     Text(
-                                        text = "$${String.format(Locale.US, "%.2f", effMensual)}/m",
+                                        text = trf("\$%1\$s/m", String.format(Locale.US, "%.2f", effMensual)),
                                         color = tierAccent,
                                         fontSize = 18.sp,
                                         fontWeight = FontWeight.ExtraBold,
@@ -2368,7 +2368,7 @@ fun PlanesSuscripcionDialog(
                                     )
                                 }
                                 Text(
-                                    text = if (ahorro > 0.0) "Ahorras $${String.format(Locale.US, "%.2f", ahorro)} · Total $${String.format(Locale.US, "%.2f", totalNeto)}" else tierCapText,
+                                    text = if (ahorro > 0.0) trf("Ahorras \$%1\$s · Total \$%2\$s", String.format(Locale.US, "%.2f", ahorro), String.format(Locale.US, "%.2f", totalNeto)) else tierCapText,
                                     color = palette.green,
                                     fontSize = 10.sp,
                                     fontWeight = FontWeight.Bold
@@ -2405,7 +2405,7 @@ fun PlanesSuscripcionDialog(
                             horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Text("Capacidad deseada:", color = palette.textSec, fontSize = 11.sp, fontWeight = FontWeight.Medium)
+                            Text(tr("Capacidad deseada:"), color = palette.textSec, fontSize = 11.sp, fontWeight = FontWeight.Medium)
                             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                 Box(
                                     modifier = Modifier.size(28.dp).clip(RoundedCornerShape(7.dp)).background(palette.card).border(1.dp, palette.border, RoundedCornerShape(7.dp)).clickable { if (customAsics > 30) customAsics -= 10 },
@@ -2431,7 +2431,7 @@ fun PlanesSuscripcionDialog(
                                         montoUsdt = totalNeto.toInt().coerceAtLeast(3)
                                         showRechargeBox = true
                                     }
-                                    onShowToast(res.data?.optString("msg") ?: res.errorMsg ?: "Error")
+                                    onShowToast(res.data?.optString("msg") ?: res.errorMsg ?: mTr("Error"))
                                     if (res.ok) onPlanUpdated()
                                 }
                             },
@@ -2441,7 +2441,7 @@ fun PlanesSuscripcionDialog(
                             colors = ButtonDefaults.buttonColors(containerColor = if (isHeroPro) goldAccent else tierAccent)
                         ) {
                             Text(
-                                text = "Activar $tierTitle ($${String.format(Locale.US, "%.2f", totalNeto)})",
+                                text = trf("Activar %1\$s (\$%2\$s)", tierTitle, String.format(Locale.US, "%.2f", totalNeto)),
                                 color = Color(0xFF05070C),
                                 fontSize = 12.5.sp,
                                 fontWeight = FontWeight.ExtraBold
@@ -2461,15 +2461,15 @@ fun PlanesSuscripcionDialog(
                     verticalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
                     Text(
-                        text = "COMPARATIVA DE FUNCIONES POR NIVEL",
+                        text = tr("COMPARATIVA DE FUNCIONES POR NIVEL"),
                         color = palette.textMuted,
                         fontSize = 9.5.sp,
                         fontWeight = FontWeight.ExtraBold,
                         fontFamily = FontFamily.Monospace
                     )
                     Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                        Text("Función", modifier = Modifier.weight(1.65f), color = palette.textSec, fontSize = 10.sp, fontWeight = FontWeight.Bold)
-                        listOf("Base", "Ini", "★ Pro", "30+").forEachIndexed { idx, col ->
+                        Text(tr("Función"), modifier = Modifier.weight(1.65f), color = palette.textSec, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                        listOf(tr("Base"), tr("Ini"), tr("★ Pro"), "30+").forEachIndexed { idx, col ->
                             Text(
                                 text = col,
                                 modifier = Modifier
@@ -2488,13 +2488,13 @@ fun PlanesSuscripcionDialog(
                     Box(modifier = Modifier.fillMaxWidth().height(1.dp).background(palette.borderSubtle))
 
                     val matrixRows = listOf(
-                        listOf("Equipos ASIC", "3", "10", "20", "30+"),
-                        listOf("Granjas / Sedes", "1", "2", "5", "∞"),
-                        listOf("Watchdog 24/7", "—", "✓", "✓", "✓"),
-                        listOf("Corte Térmico", "—", "—", "✓", "✓"),
-                        listOf("Mapa de Racks", "—", "—", "✓", "✓"),
-                        listOf("Hosting Público", "—", "—", "✓", "✓"),
-                        listOf("Historial", "24h", "7d", "30d", "30d+")
+                        listOf(tr("Equipos ASIC"), "3", "10", "20", "30+"),
+                        listOf(tr("Granjas / Sedes"), "1", "2", "5", "∞"),
+                        listOf(tr("Watchdog 24/7"), "—", "✓", "✓", "✓"),
+                        listOf(tr("Corte Térmico"), "—", "—", "✓", "✓"),
+                        listOf(tr("Mapa de Racks"), "—", "—", "✓", "✓"),
+                        listOf(tr("Hosting Público"), "—", "—", "✓", "✓"),
+                        listOf(tr("Historial"), "24h", "7d", "30d", "30d+")
                     )
                     matrixRows.forEachIndexed { rIdx, cols ->
                         Row(
@@ -2534,7 +2534,7 @@ fun PlanesSuscripcionDialog(
 
                 if (isPlayStore) {
                     Text(
-                        text = "La capacidad y funciones de tu cuenta se sincronizan automáticamente con tu perfil activo.",
+                        text = tr("La capacidad y funciones de tu cuenta se sincronizan automáticamente con tu perfil activo."),
                         color = palette.textMuted,
                         fontSize = 10.5.sp,
                         textAlign = TextAlign.Center,
@@ -2553,8 +2553,8 @@ fun PlanesSuscripcionDialog(
                             .padding(12.dp),
                         verticalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
-                        Text("CUPÓN PROMOCIONAL", color = palette.green, fontSize = 10.sp, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Monospace)
-                        Text("Usa PRO10 para activar hasta 10 máquinas gratis.", color = palette.textSec, fontSize = 11.5.sp)
+                        Text(tr("CUPÓN PROMOCIONAL"), color = palette.green, fontSize = 10.sp, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Monospace)
+                        Text(tr("Usa PRO10 para activar hasta 10 máquinas gratis."), color = palette.textSec, fontSize = 11.5.sp)
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                             ProInputField(
                                 value = cuponTxt,
@@ -2570,7 +2570,7 @@ fun PlanesSuscripcionDialog(
                                         busyCupon = true
                                         val res = AppApiClient.canjearCupon(apiKey, cuponTxt)
                                         busyCupon = false
-                                        onShowToast(if (res.ok) (res.data ?: "Cupón aplicado") else (res.errorMsg ?: "Cupón inválido"))
+                                        onShowToast(if (res.ok) (res.data ?: mTr("Cupón aplicado")) else (res.errorMsg ?: mTr("Cupón inválido")))
                                         if (res.ok) onPlanUpdated()
                                     }
                                 },
@@ -2578,7 +2578,7 @@ fun PlanesSuscripcionDialog(
                                 shape = RoundedCornerShape(8.dp),
                                 colors = ButtonDefaults.buttonColors(containerColor = palette.green)
                             ) {
-                                Text(if (busyCupon) "..." else "Aplicar", color = Color(0xFF042F2E), fontSize = 12.sp, fontWeight = FontWeight.ExtraBold)
+                                Text(if (busyCupon) "..." else tr("Aplicar"), color = Color(0xFF042F2E), fontSize = 12.sp, fontWeight = FontWeight.ExtraBold)
                             }
                         }
                     }
@@ -2598,8 +2598,8 @@ fun PlanesSuscripcionDialog(
                             horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Text("RECARGAR SALDO CON USDT", color = palette.cyan, fontSize = 10.5.sp, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Monospace)
-                            Text(if (showRechargeBox) "Ocultar" else "Abrir ▾", color = palette.cyan, fontSize = 11.5.sp, fontWeight = FontWeight.Bold)
+                            Text(tr("RECARGAR SALDO CON USDT"), color = palette.cyan, fontSize = 10.5.sp, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Monospace)
+                            Text(if (showRechargeBox) tr("Ocultar") else tr("Abrir ▾"), color = palette.cyan, fontSize = 11.5.sp, fontWeight = FontWeight.Bold)
                         }
                         if (showRechargeBox) {
                             Row(modifier = Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -2622,7 +2622,7 @@ fun PlanesSuscripcionDialog(
                                         if (res.ok && res.data != null) {
                                             activeOrder = res.data
                                         } else {
-                                            onShowToast(res.errorMsg ?: "No se pudo generar dirección USDT")
+                                            onShowToast(res.errorMsg ?: mTr("No se pudo generar dirección USDT"))
                                         }
                                     }
                                 },
@@ -2632,7 +2632,7 @@ fun PlanesSuscripcionDialog(
                                 colors = ButtonDefaults.buttonColors(containerColor = palette.blue)
                             ) {
                                 Text(
-                                    if (creatingUsdt) "Generando orden USDT..." else "Generar Dirección de Pago ($$montoUsdt USDT)",
+                                    if (creatingUsdt) tr("Generando orden USDT...") else trf("Generar Dirección de Pago (\$%1\$d USDT)", montoUsdt),
                                     color = Color.White,
                                     fontSize = 12.sp,
                                     fontWeight = FontWeight.Bold
@@ -2660,7 +2660,7 @@ fun PlanesSuscripcionDialog(
                                     horizontalAlignment = Alignment.CenterHorizontally,
                                     verticalArrangement = Arrangement.spacedBy(7.dp)
                                 ) {
-                                    Text("Envía exacto: $amt USDT (${ord.optString("red_label")})", color = palette.textMain, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                                    Text(trf("Envía exacto: %1\$s USDT (%2\$s)", amt, ord.optString("red_label")), color = palette.textMain, fontSize = 12.sp, fontWeight = FontWeight.Bold)
                                     if (bmpQr != null) {
                                         Image(
                                             bitmap = bmpQr,
@@ -2678,7 +2678,7 @@ fun PlanesSuscripcionDialog(
                                             .fillMaxWidth()
                                             .clickable {
                                                 clipboard.setText(AnnotatedString(addr))
-                                                onShowToast("Dirección USDT copiada")
+                                                onShowToast(mTr("Dirección USDT copiada"))
                                             }
                                             .padding(4.dp)
                                     )
@@ -2686,12 +2686,12 @@ fun PlanesSuscripcionDialog(
                                         OutlinedButton(
                                             onClick = {
                                                 clipboard.setText(AnnotatedString(addr))
-                                                onShowToast("Dirección USDT copiada")
+                                                onShowToast(mTr("Dirección USDT copiada"))
                                             },
                                             modifier = Modifier.weight(1f).height(36.dp),
                                             shape = RoundedCornerShape(8.dp)
                                         ) {
-                                            Text("Copiar Dirección", color = palette.cyan, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                                            Text(tr("Copiar Dirección"), color = palette.cyan, fontSize = 11.sp, fontWeight = FontWeight.Bold)
                                         }
                                         Button(
                                             onClick = {
@@ -2702,11 +2702,11 @@ fun PlanesSuscripcionDialog(
                                                     checkingPago = false
                                                     val est = stRes.data?.optString("estado", "") ?: ""
                                                     if (est == "pagado") {
-                                                        onShowToast("¡Pago USDT confirmado y acreditado!")
+                                                        onShowToast(mTr("¡Pago USDT confirmado y acreditado!"))
                                                         activeOrder = null
                                                         onPlanUpdated()
                                                     } else {
-                                                        onShowToast("Estado actual: ${est.ifEmpty { "esperando confirmación" }}")
+                                                        onShowToast(mTrf("Estado actual: %1\$s", est.ifEmpty { mTr("esperando confirmación") }))
                                                     }
                                                 }
                                             },
@@ -2714,7 +2714,7 @@ fun PlanesSuscripcionDialog(
                                             shape = RoundedCornerShape(8.dp),
                                             colors = ButtonDefaults.buttonColors(containerColor = palette.green)
                                         ) {
-                                            Text(if (checkingPago) "Revisando..." else "Verificar Pago", color = Color(0xFF042F2E), fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                                            Text(if (checkingPago) tr("Revisando...") else tr("Verificar Pago"), color = Color(0xFF042F2E), fontSize = 11.sp, fontWeight = FontWeight.Bold)
                                         }
                                     }
                                 }
@@ -2735,7 +2735,7 @@ private fun PlanUsageBar(label: String, used: Int, max: Int, accent: Color, pale
         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
             Text(label, color = palette.textSec, fontSize = 11.5.sp)
             Text(
-                text = "$used / ${if (max >= 999) "Ilimitado" else max}",
+                text = "$used / ${if (max >= 999) tr("Ilimitado") else max}",
                 color = palette.textMain,
                 fontSize = 11.5.sp,
                 fontWeight = FontWeight.Bold,

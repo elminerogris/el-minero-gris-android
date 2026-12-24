@@ -48,7 +48,7 @@ object AppApiClient {
             client.newCall(builder.build()).execute().use { resp ->
                 val body = resp.body?.string().orEmpty()
                 if (resp.code == 401 && !apiKey.isNullOrEmpty()) {
-                    return@withContext ApiResult(ok = false, unauthorized = true, errorMsg = "Sesión expirada")
+                    return@withContext ApiResult(ok = false, unauthorized = true, errorMsg = mTr("Sesión expirada"))
                 }
                 val obj = try { JSONObject(body) } catch (_: Exception) { null }
                 if (resp.isSuccessful && obj != null && obj.optBoolean("ok", false)) {
@@ -56,12 +56,12 @@ object AppApiClient {
                 } else {
                     ApiResult(
                         ok = false,
-                        errorMsg = obj?.optString("msg").orEmpty().ifEmpty { "Error (${resp.code})" }
+                        errorMsg = obj?.optString("msg").orEmpty().ifEmpty { mTrf("Error (%1\$d)", resp.code) }
                     )
                 }
             }
         } catch (_: Exception) {
-            ApiResult(ok = false, errorMsg = "Sin conexión con el servidor")
+            ApiResult(ok = false, errorMsg = mTr("Sin conexión con el servidor"))
         }
     }
 
@@ -78,7 +78,7 @@ object AppApiClient {
             client.newCall(req).execute().use { resp ->
                 val body = resp.body?.string().orEmpty()
                 if (resp.code == 401) {
-                    return@withContext ApiResult(ok = false, unauthorized = true, errorMsg = "Sesión expirada")
+                    return@withContext ApiResult(ok = false, unauthorized = true, errorMsg = mTr("Sesión expirada"))
                 }
                 val obj = try { JSONObject(body) } catch (_: Exception) { null }
                 if (resp.isSuccessful && obj != null && obj.optBoolean("ok", false)) {
@@ -86,12 +86,12 @@ object AppApiClient {
                 } else {
                     ApiResult(
                         ok = false,
-                        errorMsg = obj?.optString("msg").orEmpty().ifEmpty { "Error (${resp.code})" }
+                        errorMsg = obj?.optString("msg").orEmpty().ifEmpty { mTrf("Error (%1\$d)", resp.code) }
                     )
                 }
             }
         } catch (_: Exception) {
-            ApiResult(ok = false, errorMsg = "Sin conexión con el servidor")
+            ApiResult(ok = false, errorMsg = mTr("Sin conexión con el servidor"))
         }
     }
 
@@ -358,7 +358,7 @@ object AppApiClient {
         val res = postJson("/api/app/escaner/iniciar", apiKey, payload)
         return ApiResult(
             ok = res.ok,
-            data = if (res.ok) "Escaneo LAN enviado a tus agentes" else null,
+            data = if (res.ok) mTr("Escaneo LAN enviado a tus agentes") else null,
             errorMsg = res.errorMsg,
             unauthorized = res.unauthorized
         )
@@ -664,7 +664,7 @@ object AppApiClient {
                 }
             }
         } catch (_: Exception) {
-            ApiResult(ok = false, errorMsg = "Error de red subiendo firmware")
+            ApiResult(ok = false, errorMsg = mTr("Error de red subiendo firmware"))
         }
     }
 
