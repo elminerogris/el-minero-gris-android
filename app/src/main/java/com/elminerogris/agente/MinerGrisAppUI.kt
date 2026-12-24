@@ -627,18 +627,36 @@ private fun LanguagePickerDropdownChip(
         DropdownMenu(
             expanded = expanded,
             onDismissRequest = { expanded = false },
-            modifier = Modifier.background(palette.card)
+            modifier = Modifier
+                .background(palette.card)
+                .heightIn(max = 420.dp)
         ) {
             val sysLang = remember { MgI18n.resolveSystemLang() }
             DropdownMenuItem(
                 text = {
                     val sel = langMode == "auto"
-                    Text(
-                        text = "${tr("Automático")} (${sysLang.nativeName})",
-                        color = if (sel) palette.cyan else palette.textMain,
-                        fontWeight = if (sel) FontWeight.ExtraBold else FontWeight.Medium,
-                        fontSize = 12.5.sp
-                    )
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Text(
+                            text = "AUTO",
+                            color = if (sel) palette.cyan else palette.textMuted,
+                            fontWeight = FontWeight.ExtraBold,
+                            fontSize = 10.sp
+                        )
+                        Text(
+                            text = "${tr("Automático")} (${sysLang.nativeName})",
+                            color = if (sel) palette.cyan else palette.textMain,
+                            fontWeight = if (sel) FontWeight.ExtraBold else FontWeight.Medium,
+                            fontSize = 12.5.sp,
+                            modifier = Modifier.weight(1f)
+                        )
+                        if (sel) {
+                            Text("✓", color = palette.cyan, fontWeight = FontWeight.ExtraBold, fontSize = 12.sp)
+                        }
+                    }
                 },
                 onClick = { onSelectLangMode("auto"); expanded = false }
             )
@@ -647,12 +665,29 @@ private fun LanguagePickerDropdownChip(
                 val sel = langMode == lOpt.code
                 DropdownMenuItem(
                     text = {
-                        Text(
-                            text = "${lOpt.nativeName} (${lOpt.shortIso})",
-                            color = if (sel) palette.cyan else palette.textMain,
-                            fontWeight = if (sel) FontWeight.ExtraBold else FontWeight.Medium,
-                            fontSize = 12.5.sp
-                        )
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            Text(
+                                text = lOpt.shortIso,
+                                color = if (sel) palette.cyan else palette.textMuted,
+                                fontWeight = FontWeight.ExtraBold,
+                                fontSize = 10.5.sp,
+                                modifier = Modifier.width(24.dp)
+                            )
+                            Text(
+                                text = lOpt.nativeName,
+                                color = if (sel) palette.cyan else palette.textMain,
+                                fontWeight = if (sel) FontWeight.ExtraBold else FontWeight.Medium,
+                                fontSize = 12.5.sp,
+                                modifier = Modifier.weight(1f)
+                            )
+                            if (sel) {
+                                Text("✓", color = palette.cyan, fontWeight = FontWeight.ExtraBold, fontSize = 12.sp)
+                            }
+                        }
                     },
                     onClick = { onSelectLangMode(lOpt.code); expanded = false }
                 )

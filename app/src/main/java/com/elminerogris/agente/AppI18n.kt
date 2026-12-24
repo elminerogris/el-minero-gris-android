@@ -8,20 +8,26 @@ import java.util.Locale
 enum class MgLang(val code: String, val nativeName: String, val shortIso: String) {
     ES("es", "Español", "ES"),
     EN("en", "English", "EN"),
+    ZH("zh", "简体中文", "ZH"),
+    RU("ru", "Русский", "RU"),
+    KK("kk", "Қазақша", "KK"),
+    AM("am", "አማርኛ", "AM"),
+    AR("ar", "العربية", "AR"),
     PT("pt", "Português", "PT"),
     FR("fr", "Français", "FR"),
     DE("de", "Deutsch", "DE"),
-    RU("ru", "Русский", "RU"),
-    ZH("zh", "简体中文", "ZH"),
-    JA("ja", "日本語", "JA"),
+    ID("id", "Indonesia", "ID"),
+    MS("ms", "Melayu", "MS"),
     TR("tr", "Türkçe", "TR"),
-    KK("kk", "Қазақша", "KK"),
-    AR("ar", "العربية", "AR");
+    VI("vi", "Tiếng Việt", "VI"),
+    HI("hi", "हिन्दी", "HI"),
+    JA("ja", "日本語", "JA");
 
     companion object {
         fun fromCode(raw: String?): MgLang {
             val clean = raw.orEmpty().trim().lowercase(Locale.ROOT).substringBefore('-').substringBefore('_')
-            return entries.firstOrNull { it.code == clean } ?: ES
+            val canon = if (clean == "in") "id" else clean
+            return entries.firstOrNull { it.code == canon } ?: ES
         }
     }
 }
@@ -49,7 +55,8 @@ object MgI18n {
         val clean = raw.orEmpty().trim().lowercase(Locale.ROOT)
         if (clean.isEmpty() || clean == "auto" || clean == "sistema" || clean == "system") return "auto"
         val base = clean.substringBefore('-').substringBefore('_')
-        return if (MgLang.entries.any { it.code == base }) base else "auto"
+        val canon = if (base == "in") "id" else base
+        return if (MgLang.entries.any { it.code == canon }) canon else "auto"
     }
 
     fun resolveEffectiveLang(mode: String): MgLang {
