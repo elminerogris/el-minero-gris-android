@@ -64,11 +64,14 @@ import androidx.compose.ui.layout.IntrinsicMeasurable
 import androidx.compose.ui.layout.IntrinsicMeasureScope
 import androidx.compose.ui.layout.LastBaseline
 import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.Measurable
 import androidx.compose.ui.layout.MeasurePolicy
 import androidx.compose.ui.layout.MeasureResult
 import androidx.compose.ui.layout.MeasureScope
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.layout.positionInWindow
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalView
@@ -94,6 +97,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.IntRect
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.Velocity
@@ -102,6 +107,9 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.compose.ui.window.DialogWindowProvider
+import androidx.compose.ui.window.Popup
+import androidx.compose.ui.window.PopupPositionProvider
+import androidx.compose.ui.window.PopupProperties
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
@@ -1113,36 +1121,158 @@ data class InfoTipData(
     val accion: String = ""
 )
 
+class InfoAnchorState {
+    var lastTapWindowPos: Offset? by mutableStateOf(null)
+}
+
+val LocalInfoAnchorState = compositionLocalOf<InfoAnchorState?> { null }
+
+@Composable
+fun TrackInfoTapHost(
+    anchorState: InfoAnchorState,
+    modifier: Modifier = Modifier,
+    content: @Composable BoxScope.() -> Unit
+) {
+    var rootCoords by remember { mutableStateOf<LayoutCoordinates?>(null) }
+    Box(
+        modifier = modifier
+            .onGloballyPositioned { rootCoords = it }
+            .pointerInput(anchorState) {
+                awaitPointerEventScope {
+                    while (true) {
+                        val ev = awaitPointerEvent(PointerEventPass.Initial)
+                        val down = ev.changes.firstOrNull { it.pressed && !it.previousPressed }
+                        if (down != null) {
+                            val c = rootCoords
+                            anchorState.lastTapWindowPos = if (c != null && c.isAttached) {
+                                c.localToWindow(down.position)
+                            } else {
+                                down.position
+                            }
+                        }
+                    }
+                }
+            },
+        content = content
+    )
+}
+
+private class TooltipPlacementMeta {
+    var placedAbove: Boolean = true
+    var caretLocalX: Float = 0f
+}
+
 @Composable
 fun SmartInfoTooltipDialog(
     tip: InfoTipData,
     palette: MgPalette,
     onDismiss: () -> Unit
 ) {
-    Dialog(
-        onDismissRequest = onDismiss,
-        properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)
-    ) {
-        val dialogView = LocalView.current
-        SideEffect {
-            (dialogView.parent as? DialogWindowProvider)?.window?.setDimAmount(0f)
+    val anchorState = LocalInfoAnchorState.current
+    val tapSnapshot = remember(tip) { anchorState?.lastTapWindowPos }
+    val density = LocalDensity.current
+    val placementMeta = remember(tip) { TooltipPlacementMeta() }
+
+    val gapPx = with(density) { 6.dp.toPx().roundToInt() }
+    val halfTargetPx = with(density) { 12.dp.toPx().roundToInt() }
+    val sideMarginPx = with(density) { 12.dp.toPx().roundToInt() }
+    val safeTopPx = with(density) { 46.dp.toPx().roundToInt() }
+    val caretGuardPx = with(density) { 18.dp.toPx() }
+    val fallbackTopPx = with(density) { 78.dp.toPx().roundToInt() }
+
+    val posProvider = remember(tapSnapshot, density) {
+        object : PopupPositionProvider {
+            override fun calculatePosition(
+                anchorBounds: IntRect,
+                windowSize: IntSize,
+                layoutDirection: LayoutDirection,
+                popupContentSize: IntSize
+            ): IntOffset {
+                if (tapSnapshot == null) {
+                    val xCenter = ((windowSize.width - popupContentSize.width) / 2)
+                        .coerceIn(sideMarginPx, (windowSize.width - popupContentSize.width - sideMarginPx).coerceAtLeast(sideMarginPx))
+                    placementMeta.placedAbove = true
+                    placementMeta.caretLocalX = -1f
+                    return IntOffset(xCenter, fallbackTopPx)
+                }
+                val ax = tapSnapshot.x.roundToInt()
+                val anchorTopY = tapSnapshot.y.roundToInt() - halfTargetPx
+                val anchorBotY = tapSnapshot.y.roundToInt() + halfTargetPx
+                val desiredAboveY = anchorTopY - popupContentSize.height - gapPx
+                val maxBelowY = (windowSize.height - popupContentSize.height - sideMarginPx).coerceAtLeast(safeTopPx)
+                val placeAbove = desiredAboveY >= safeTopPx || (anchorBotY + gapPx) > maxBelowY
+                val outY = if (placeAbove) {
+                    desiredAboveY.coerceAtLeast(safeTopPx)
+                } else {
+                    (anchorBotY + gapPx).coerceAtMost(maxBelowY)
+                }
+                val maxX = (windowSize.width - popupContentSize.width - sideMarginPx).coerceAtLeast(sideMarginPx)
+                val outX = (ax - popupContentSize.width / 2).coerceIn(sideMarginPx, maxX)
+                placementMeta.placedAbove = placeAbove
+                placementMeta.caretLocalX = (tapSnapshot.x - outX.toFloat())
+                    .coerceIn(caretGuardPx, (popupContentSize.width.toFloat() - caretGuardPx).coerceAtLeast(caretGuardPx))
+                return IntOffset(outX, outY)
+            }
         }
+    }
+
+    Popup(
+        popupPositionProvider = posProvider,
+        onDismissRequest = onDismiss,
+        properties = PopupProperties(
+            focusable = true,
+            dismissOnBackPress = true,
+            dismissOnClickOutside = true
+        )
+    ) {
+        val cardBg = palette.card.copy(alpha = 0.96f)
+        val borderCol = palette.cyan.copy(alpha = 0.42f)
+        val caretW = with(density) { 12.dp.toPx() }
+        val caretH = with(density) { 7.dp.toPx() }
+        val strokeW = with(density) { 1.dp.toPx() }
+
         Box(
             modifier = Modifier
-                .fillMaxSize()
-                .clickable(
-                    interactionSource = remember { MutableInteractionSource() },
-                    indication = null
-                ) { onDismiss() }
-                .padding(horizontal = 20.dp, vertical = 72.dp),
-            contentAlignment = Alignment.TopCenter
+                .widthIn(min = 210.dp, max = 310.dp)
+                .drawBehind {
+                    val cx = placementMeta.caretLocalX
+                    if (cx > 0f) {
+                        val halfW = caretW * 0.5f
+                        val padY = caretH
+                        if (placementMeta.placedAbove) {
+                            val baseY = size.height - padY
+                            val tipY = size.height
+                            val tri = Path().apply {
+                                moveTo(cx - halfW, baseY - strokeW)
+                                lineTo(cx, tipY)
+                                lineTo(cx + halfW, baseY - strokeW)
+                                close()
+                            }
+                            drawPath(tri, cardBg)
+                            drawLine(borderCol, Offset(cx - halfW, baseY), Offset(cx, tipY), strokeWidth = strokeW)
+                            drawLine(borderCol, Offset(cx, tipY), Offset(cx + halfW, baseY), strokeWidth = strokeW)
+                        } else {
+                            val baseY = padY
+                            val tipY = 0f
+                            val tri = Path().apply {
+                                moveTo(cx - halfW, baseY + strokeW)
+                                lineTo(cx, tipY)
+                                lineTo(cx + halfW, baseY + strokeW)
+                                close()
+                            }
+                            drawPath(tri, cardBg)
+                            drawLine(borderCol, Offset(cx - halfW, baseY), Offset(cx, tipY), strokeWidth = strokeW)
+                            drawLine(borderCol, Offset(cx, tipY), Offset(cx + halfW, baseY), strokeWidth = strokeW)
+                        }
+                    }
+                }
+                .padding(vertical = 7.dp)
         ) {
             Box(
                 modifier = Modifier
-                    .widthIn(min = 210.dp, max = 315.dp)
                     .clip(RoundedCornerShape(10.dp))
-                    .background(palette.card.copy(alpha = 0.95f))
-                    .border(1.dp, palette.cyan.copy(alpha = 0.36f), RoundedCornerShape(10.dp))
+                    .background(cardBg)
+                    .border(1.dp, borderCol, RoundedCornerShape(10.dp))
                     .drawBehind {
                         drawRect(
                             color = palette.cyan.copy(alpha = 0.85f),
@@ -1155,8 +1285,8 @@ fun SmartInfoTooltipDialog(
                     ) { onDismiss() }
             ) {
                 Column(
-                    modifier = Modifier.padding(start = 13.dp, end = 11.dp, top = 9.dp, bottom = 9.dp),
-                    verticalArrangement = Arrangement.spacedBy(5.dp)
+                    modifier = Modifier.padding(start = 13.dp, end = 11.dp, top = 8.dp, bottom = 8.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
@@ -1166,7 +1296,7 @@ fun SmartInfoTooltipDialog(
                         Text(
                             text = tip.titulo,
                             color = palette.textMain,
-                            fontSize = 12.sp,
+                            fontSize = 11.8.sp,
                             fontWeight = FontWeight.Bold,
                             maxLines = 2,
                             overflow = TextOverflow.Ellipsis,
@@ -1184,8 +1314,8 @@ fun SmartInfoTooltipDialog(
                     Text(
                         text = tip.desc,
                         color = palette.textSec,
-                        fontSize = 11.sp,
-                        lineHeight = 15.sp
+                        fontSize = 10.8.sp,
+                        lineHeight = 14.5.sp
                     )
                     if (tip.rango.isNotEmpty()) {
                         Box(
@@ -1199,9 +1329,9 @@ fun SmartInfoTooltipDialog(
                             Text(
                                 text = tip.rango,
                                 color = palette.cyan,
-                                fontSize = 10.sp,
+                                fontSize = 9.8.sp,
                                 fontWeight = FontWeight.SemiBold,
-                                lineHeight = 13.5.sp
+                                lineHeight = 13.sp
                             )
                         }
                     }
@@ -1209,7 +1339,7 @@ fun SmartInfoTooltipDialog(
                         Text(
                             text = tip.accion,
                             color = palette.green,
-                            fontSize = 10.sp,
+                            fontSize = 9.8.sp,
                             fontWeight = FontWeight.Medium
                         )
                     }

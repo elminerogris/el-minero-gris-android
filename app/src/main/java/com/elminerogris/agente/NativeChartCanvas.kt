@@ -1437,18 +1437,22 @@ fun NativeChartCanvas(
                         textAlign = Paint.Align.CENTER
                         typeface = Typeface.MONOSPACE
                     }
-                    val refPillTextPx = with(density) { 8.5.sp.toPx() }
-                    val refAvgPaint = Paint().apply {
+                    val refPillTextPx = with(density) { 8.8.sp.toPx() }
+                    val refCritOutlineW = max(4.2f, with(density) { 2.0.dp.toPx() })
+                    val refCritStrokePaint = Paint().apply {
                         isAntiAlias = true
                         textSize = refPillTextPx
-                        color = Color(0xFF93C5FD).toArgb()
-                        textAlign = Paint.Align.LEFT
+                        color = Color.Black.toArgb()
+                        textAlign = Paint.Align.RIGHT
                         typeface = Typeface.create(Typeface.MONOSPACE, Typeface.BOLD)
+                        style = Paint.Style.STROKE
+                        strokeWidth = refCritOutlineW
+                        strokeJoin = Paint.Join.ROUND
                     }
                     val refCritPaint = Paint().apply {
                         isAntiAlias = true
                         textSize = refPillTextPx
-                        color = Color(0xFFFCA5A5).toArgb()
+                        color = (if (isLightTheme) Color(0xFFDC2626) else Color(0xFFFCA5A5)).toArgb()
                         textAlign = Paint.Align.RIGHT
                         typeface = Typeface.create(Typeface.MONOSPACE, Typeface.BOLD)
                     }
@@ -1706,7 +1710,7 @@ fun NativeChartCanvas(
                         }
                     }
 
-                    // Línea Promedio TH/s
+                    // Línea Promedio TH/s (sin etiqueta "Prom ... TH/s" dentro del gráfico)
                     if (showHr && avgHr > 0.0) {
                         val yAvg = yHrOf(avgHr)
                         drawLine(
@@ -1716,27 +1720,9 @@ fun NativeChartCanvas(
                             strokeWidth = 1.3f,
                             pathEffect = dashEffect
                         )
-                        val avgLbl = "Prom ${String.format(Locale.US, "%.1f", avgHr)} $unidad"
-                        val txtW = refAvgPaint.measureText(avgLbl)
-                        val padBoxX = with(density) { 5.dp.toPx() }
-                        val boxH = with(density) { 13.dp.toPx() }
-                        val boxLeft = with(density) { 36.dp.toPx() }
-                        val boxTop = (yAvg - boxH - with(density) { 2.dp.toPx() }).coerceAtLeast(padTop)
-                        drawRoundRect(
-                            color = Color(0xCC0F172A),
-                            topLeft = Offset(boxLeft, boxTop),
-                            size = Size(txtW + padBoxX * 2, boxH),
-                            cornerRadius = CornerRadius(4f, 4f)
-                        )
-                        drawContext.canvas.nativeCanvas.drawText(
-                            avgLbl,
-                            boxLeft + padBoxX,
-                            boxTop + boxH - with(density) { 3.5.dp.toPx() },
-                            refAvgPaint
-                        )
                     }
 
-                    // Línea límite térmico
+                    // Línea límite térmico con contorno negro de 2 px (sin marco cuadrado)
                     if ((showTemp || showTMin) && corteTemp in 45..105) {
                         val yCrit = yTempOf(corteTemp)
                         drawLine(
@@ -1747,42 +1733,23 @@ fun NativeChartCanvas(
                             pathEffect = dashEffect
                         )
                         val limLbl = if (isHydro) "Límite Hydro ${corteTemp}°C" else "Límite ${corteTemp}°C"
-                        val txtW = refCritPaint.measureText(limLbl)
-                        val padBoxX = with(density) { 5.dp.toPx() }
-                        val boxH = with(density) { 13.dp.toPx() }
+                        val txtH = with(density) { 11.dp.toPx() }
                         val hudRightOccupied = inspected != null && ((inspected.ts - minTs).toFloat() / spanTs) <= 0.52f
-                        val boxTop = (yCrit + with(density) { 3.dp.toPx() }).coerceAtMost(padTop + drawH - boxH - 2f)
+                        val lblBottom = (yCrit + txtH + with(density) { 2.dp.toPx() }).coerceAtMost(padTop + drawH - 2f)
                         if (hudRightOccupied) {
-                            val boxLeft = with(density) { 36.dp.toPx() }
-                            drawRoundRect(
-                                color = Color(0xCC1E1016),
-                                topLeft = Offset(boxLeft, boxTop),
-                                size = Size(txtW + padBoxX * 2, boxH),
-                                cornerRadius = CornerRadius(4f, 4f)
-                            )
-                            val savedAlign = refCritPaint.textAlign
+                            val xLeft = with(density) { 38.dp.toPx() }
+                            val savedStrokeAlign = refCritStrokePaint.textAlign
+                            val savedFillAlign = refCritPaint.textAlign
+                            refCritStrokePaint.textAlign = Paint.Align.LEFT
                             refCritPaint.textAlign = Paint.Align.LEFT
-                            drawContext.canvas.nativeCanvas.drawText(
-                                limLbl,
-                                boxLeft + padBoxX,
-                                boxTop + boxH - with(density) { 3.5.dp.toPx() },
-                                refCritPaint
-                            )
-                            refCritPaint.textAlign = savedAlign
+                            drawContext.canvas.nativeCanvas.drawText(limLbl, xLeft, lblBottom, refCritStrokePaint)
+                            drawContext.canvas.nativeCanvas.drawText(limLbl, xLeft, lblBottom, refCritPaint)
+                            refCritStrokePaint.textAlign = savedStrokeAlign
+                            refCritPaint.textAlign = savedFillAlign
                         } else {
-                            val boxRight = w - with(density) { 34.dp.toPx() }
-                            drawRoundRect(
-                                color = Color(0xCC1E1016),
-                                topLeft = Offset(boxRight - txtW - padBoxX * 2, boxTop),
-                                size = Size(txtW + padBoxX * 2, boxH),
-                                cornerRadius = CornerRadius(4f, 4f)
-                            )
-                            drawContext.canvas.nativeCanvas.drawText(
-                                limLbl,
-                                boxRight - padBoxX,
-                                boxTop + boxH - with(density) { 3.5.dp.toPx() },
-                                refCritPaint
-                            )
+                            val xRight = w - with(density) { 36.dp.toPx() }
+                            drawContext.canvas.nativeCanvas.drawText(limLbl, xRight, lblBottom, refCritStrokePaint)
+                            drawContext.canvas.nativeCanvas.drawText(limLbl, xRight, lblBottom, refCritPaint)
                         }
                     }
 
@@ -3444,12 +3411,24 @@ private suspend fun saveTelemetryChartPhotoToGallery(
                 pathEffect = android.graphics.DashPathEffect(floatArrayOf(12f, 8f), 0f)
             }
             c.drawLine(padL, yCut, w - padR, yCut, cutP)
+            val limStrPng = if (isHydro) "Límite Hydro ${corteTemp}°C" else "Límite ${corteTemp}°C"
+            val cutStrokeP = Paint(subPaint).apply {
+                color = 0xFF000000.toInt()
+                textAlign = Paint.Align.RIGHT
+                textSize = 18f
+                typeface = Typeface.create(Typeface.MONOSPACE, Typeface.BOLD)
+                style = Paint.Style.STROKE
+                strokeWidth = 5f
+                strokeJoin = Paint.Join.ROUND
+            }
             val cutTxtP = Paint(subPaint).apply {
                 color = if (isLightTheme) 0xFFDC2626.toInt() else 0xFFFCA5A5.toInt()
                 textAlign = Paint.Align.RIGHT
                 textSize = 18f
+                typeface = Typeface.create(Typeface.MONOSPACE, Typeface.BOLD)
             }
-            c.drawText(if (isHydro) "Límite Hydro ${corteTemp}°C" else "Límite ${corteTemp}°C", w - padR - 8f, yCut - 8f, cutTxtP)
+            c.drawText(limStrPng, w - padR - 8f, yCut - 8f, cutStrokeP)
+            c.drawText(limStrPng, w - padR - 8f, yCut - 8f, cutTxtP)
         }
 
         val timeP = Paint(subPaint).apply { textAlign = Paint.Align.CENTER; textSize = 19f }

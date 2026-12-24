@@ -12,7 +12,6 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
@@ -642,87 +641,156 @@ fun MinerDetailNativeScreen(
                                 enter = expandVertically() + fadeIn(),
                                 exit = shrinkVertically() + fadeOut()
                             ) {
-                                val stripState = rememberLazyListState()
-                                LaunchedEffect(showAllAsicsStrip, curSibIdx) {
-                                    if (showAllAsicsStrip && curSibIdx >= 0) {
-                                        stripState.animateScrollToItem((curSibIdx - 1).coerceAtLeast(0))
+                                var switcherFilter by remember(initialMiner.ip) { mutableStateOf("") }
+                                val filteredSiblings = remember(orderedSiblings, switcherFilter) {
+                                    val q = switcherFilter.trim().lowercase()
+                                    if (q.isEmpty()) orderedSiblings
+                                    else orderedSiblings.filter {
+                                        it.nombre.lowercase().contains(q) ||
+                                            it.ip.lowercase().contains(q) ||
+                                            it.modelo.lowercase().contains(q)
                                     }
                                 }
-                                LazyRow(
-                                    state = stripState,
+                                val listState = rememberLazyListState()
+                                LaunchedEffect(showAllAsicsStrip, curSibIdx) {
+                                    if (showAllAsicsStrip && curSibIdx >= 0 && switcherFilter.isEmpty()) {
+                                        listState.animateScrollToItem((curSibIdx - 2).coerceAtLeast(0))
+                                    }
+                                }
+                                Column(
                                     modifier = Modifier
                                         .fillMaxWidth()
                                         .clip(RoundedCornerShape(8.dp))
-                                        .background(palette.wellDeep.copy(alpha = 0.72f))
+                                        .background(palette.wellDeep.copy(alpha = 0.85f))
                                         .border(1.dp, palette.borderSubtle, RoundedCornerShape(8.dp))
-                                        .padding(vertical = 6.dp),
-                                    contentPadding = PaddingValues(horizontal = 7.dp),
-                                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                        .padding(6.dp),
+                                    verticalArrangement = Arrangement.spacedBy(5.dp)
                                 ) {
-                                    itemsIndexed(
-                                        items = orderedSiblings,
-                                        key = { idx, item -> "${item.agentId}_${item.ip}_$idx" }
-                                    ) { _, sib ->
-                                        val isCurrent = sib.ip == initialMiner.ip &&
-                                            (initialMiner.agentId.isEmpty() || sib.agentId == initialMiner.agentId)
-                                        val dotCol = when {
-                                            !sib.online -> palette.red
-                                            sib.esSleep -> palette.amber
-                                            else -> palette.green
-                                        }
-                                        val shortUnit = sib.unidad.substringBefore("/").ifEmpty { "TH" }
-                                        val metricTxt = when {
-                                            !sib.online -> "OFF · .${sib.ip.substringAfterLast('.')}"
-                                            sib.esSleep -> "REPOSO · ${sib.tempMax}°C"
-                                            else -> "${String.format(Locale.US, "%.1f", sib.hashrate)} $shortUnit · ${sib.tempMax}°C"
-                                        }
-                                        Column(
+                                    if (orderedSiblings.size > 8) {
+                                        Row(
                                             modifier = Modifier
-                                                .widthIn(min = 96.dp, max = 148.dp)
-                                                .clip(RoundedCornerShape(7.dp))
-                                                .background(
-                                                    if (isCurrent) palette.blue.copy(alpha = 0.18f) else palette.card
-                                                )
-                                                .border(
-                                                    width = if (isCurrent) 1.3.dp else 1.dp,
-                                                    color = if (isCurrent) palette.cyan else palette.borderSubtle,
-                                                    shape = RoundedCornerShape(7.dp)
-                                                )
-                                                .clickable {
-                                                    showAllAsicsStrip = false
-                                                    if (!isCurrent) onSelectSiblingMiner(sib)
-                                                }
+                                                .fillMaxWidth()
+                                                .clip(RoundedCornerShape(6.dp))
+                                                .background(palette.card)
+                                                .border(1.dp, palette.borderSubtle, RoundedCornerShape(6.dp))
                                                 .padding(horizontal = 8.dp, vertical = 5.dp),
-                                            verticalArrangement = Arrangement.spacedBy(2.dp)
+                                            verticalAlignment = Alignment.CenterVertically,
+                                            horizontalArrangement = Arrangement.spacedBy(6.dp)
                                         ) {
+                                            MgVectorIcon(icon = MgIconType.SEARCH, tint = palette.textMuted, size = 12.dp)
+                                            BasicTextField(
+                                                value = switcherFilter,
+                                                onValueChange = { switcherFilter = it },
+                                                singleLine = true,
+                                                textStyle = TextStyle(color = palette.textMain, fontSize = 11.sp),
+                                                cursorBrush = SolidColor(palette.cyan),
+                                                modifier = Modifier.weight(1f),
+                                                decorationBox = { inner ->
+                                                    if (switcherFilter.isEmpty()) {
+                                                        Text(
+                                                            "Filtrar (${orderedSiblings.size} ASICs)...",
+                                                            color = palette.textMuted.copy(alpha = 0.7f),
+                                                            fontSize = 11.sp
+                                                        )
+                                                    }
+                                                    inner()
+                                                }
+                                            )
+                                            if (switcherFilter.isNotEmpty()) {
+                                                Text(
+                                                    text = "✕",
+                                                    color = palette.textMuted,
+                                                    fontSize = 11.sp,
+                                                    modifier = Modifier
+                                                        .clickable { switcherFilter = "" }
+                                                        .padding(horizontal = 3.dp)
+                                                )
+                                            }
+                                        }
+                                    }
+                                    LazyColumn(
+                                        state = listState,
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .heightIn(max = 224.dp),
+                                        verticalArrangement = Arrangement.spacedBy(3.dp)
+                                    ) {
+                                        itemsIndexed(
+                                            items = filteredSiblings,
+                                            key = { idx, item -> "${item.agentId}_${item.ip}_$idx" }
+                                        ) { _, sib ->
+                                            val isCurrent = sib.ip == initialMiner.ip &&
+                                                (initialMiner.agentId.isEmpty() || sib.agentId == initialMiner.agentId)
+                                            val dotCol = when {
+                                                !sib.online -> palette.red
+                                                sib.esSleep -> palette.amber
+                                                else -> palette.green
+                                            }
+                                            val shortUnit = sib.unidad.substringBefore("/").ifEmpty { "TH" }
+                                            val metricTxt = when {
+                                                !sib.online -> "OFF"
+                                                sib.esSleep -> "REPOSO · ${sib.tempMax}°C"
+                                                else -> "${String.format(Locale.US, "%.1f", sib.hashrate)} $shortUnit · ${sib.tempMax}°C"
+                                            }
+                                            val metricCol = when {
+                                                !sib.online -> palette.red
+                                                sib.esSleep -> palette.amber
+                                                isCurrent -> palette.cyan
+                                                else -> palette.textMain
+                                            }
                                             Row(
+                                                modifier = Modifier
+                                                    .fillMaxWidth()
+                                                    .clip(RoundedCornerShape(6.dp))
+                                                    .background(
+                                                        if (isCurrent) palette.blue.copy(alpha = 0.18f) else palette.card.copy(alpha = 0.72f)
+                                                    )
+                                                    .border(
+                                                        width = if (isCurrent) 1.dp else 0.7.dp,
+                                                        color = if (isCurrent) palette.cyan.copy(alpha = 0.75f) else palette.borderSubtle,
+                                                        shape = RoundedCornerShape(6.dp)
+                                                    )
+                                                    .clickable {
+                                                        showAllAsicsStrip = false
+                                                        switcherFilter = ""
+                                                        if (!isCurrent) onSelectSiblingMiner(sib)
+                                                    }
+                                                    .padding(horizontal = 8.dp, vertical = 5.dp),
                                                 verticalAlignment = Alignment.CenterVertically,
-                                                horizontalArrangement = Arrangement.spacedBy(4.dp)
+                                                horizontalArrangement = Arrangement.spacedBy(6.dp)
                                             ) {
                                                 Box(
                                                     modifier = Modifier
-                                                        .size(5.5.dp)
+                                                        .size(6.dp)
                                                         .clip(CircleShape)
                                                         .background(dotCol)
                                                 )
                                                 Text(
                                                     text = sib.nombre.ifEmpty { sib.ip },
                                                     color = if (isCurrent) palette.cyan else palette.textMain,
-                                                    fontSize = 10.8.sp,
+                                                    fontSize = 11.sp,
                                                     fontWeight = if (isCurrent) FontWeight.ExtraBold else FontWeight.Bold,
                                                     maxLines = 1,
-                                                    overflow = TextOverflow.Ellipsis
+                                                    overflow = TextOverflow.Ellipsis,
+                                                    modifier = Modifier.widthIn(max = 120.dp)
+                                                )
+                                                Text(
+                                                    text = ".${sib.ip.substringAfterLast('.')}",
+                                                    color = palette.textMuted,
+                                                    fontSize = 9.5.sp,
+                                                    fontFamily = FontFamily.Monospace,
+                                                    maxLines = 1
+                                                )
+                                                Spacer(modifier = Modifier.weight(1f))
+                                                Text(
+                                                    text = metricTxt,
+                                                    color = metricCol,
+                                                    fontSize = 10.sp,
+                                                    fontWeight = FontWeight.Bold,
+                                                    fontFamily = FontFamily.Monospace,
+                                                    maxLines = 1
                                                 )
                                             }
-                                            Text(
-                                                text = metricTxt,
-                                                color = if (isCurrent) palette.textMain else palette.textMuted,
-                                                fontSize = 9.2.sp,
-                                                fontWeight = FontWeight.SemiBold,
-                                                fontFamily = FontFamily.Monospace,
-                                                maxLines = 1,
-                                                overflow = TextOverflow.Ellipsis
-                                            )
                                         }
                                     }
                                 }

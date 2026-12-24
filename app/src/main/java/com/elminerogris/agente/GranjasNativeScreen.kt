@@ -42,6 +42,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.launch
 import java.util.Locale
+import kotlin.math.roundToInt
 
 @Composable
 fun GranjasNativeScreen(
@@ -1096,11 +1097,7 @@ private fun AnimatedBatteryChip(
             }
         }
 
-        val isNarrowPhone = LocalConfiguration.current.screenWidthDp < 480
-        val battTxt = buildString {
-            append("${pct}%")
-            if (tempC > 0.0 && !isNarrowPhone) append(" · ${String.format(Locale.US, "%.1f", tempC)}°C")
-        }
+        val battTxt = if (tempC > 0.0) "${pct}% · ${tempC.roundToInt()}°C" else "${pct}%"
         Text(
             text = battTxt,
             color = battCol,

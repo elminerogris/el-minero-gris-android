@@ -115,6 +115,7 @@ fun MinerGrisAppRoot(
     var showScannerModal by remember { mutableStateOf(false) }
     var showQuickJump by remember { mutableStateOf(false) }
     var minerosFilterRequest by remember { mutableStateOf<Pair<String, Int>?>(null) }
+    val infoAnchorState = remember { InfoAnchorState() }
 
     LaunchedEffect(apiKey, refreshTrigger) {
         loadingDash = true
@@ -170,33 +171,36 @@ fun MinerGrisAppRoot(
         )
     }
 
-    if (selectedMiner != null) {
-        key(selectedMiner.agentId, selectedMiner.farmId, selectedMiner.ip) {
-            MinerDetailNativeScreen(
-                context = context,
-                palette = p,
-                isLightTheme = isLightTheme,
-                apiKey = apiKey,
-                ownerKey = username.ifEmpty { apiKey },
-                initialMiner = selectedMiner,
-                siblingMiners = dashboard?.mineros ?: emptyList(),
-                onSelectSiblingMiner = { onSelectMiner(it) },
-                onBack = {
-                    onSelectMiner(null)
-                    refreshTrigger++
-                },
-                onOpenWebPage = onOpenWebPage,
-                onUnauthorized = {
-                    onShowToast("Sesión expirada")
-                    onLogout()
-                },
-                onShowToast = onShowToast
-            )
-        }
-        return
-    }
-
-    Scaffold(
+    CompositionLocalProvider(LocalInfoAnchorState provides infoAnchorState) {
+        TrackInfoTapHost(
+            anchorState = infoAnchorState,
+            modifier = Modifier.fillMaxSize()
+        ) {
+            if (selectedMiner != null) {
+                key(selectedMiner.agentId, selectedMiner.farmId, selectedMiner.ip) {
+                    MinerDetailNativeScreen(
+                        context = context,
+                        palette = p,
+                        isLightTheme = isLightTheme,
+                        apiKey = apiKey,
+                        ownerKey = username.ifEmpty { apiKey },
+                        initialMiner = selectedMiner,
+                        siblingMiners = dashboard?.mineros ?: emptyList(),
+                        onSelectSiblingMiner = { onSelectMiner(it) },
+                        onBack = {
+                            onSelectMiner(null)
+                            refreshTrigger++
+                        },
+                        onOpenWebPage = onOpenWebPage,
+                        onUnauthorized = {
+                            onShowToast("Sesión expirada")
+                            onLogout()
+                        },
+                        onShowToast = onShowToast
+                    )
+                }
+            } else {
+                Scaffold(
         containerColor = p.bg,
         topBar = {
             Row(
@@ -467,6 +471,9 @@ fun MinerGrisAppRoot(
                         onShowToast = onShowToast
                     )
                 }
+            }
+        }
+        }
             }
         }
     }
