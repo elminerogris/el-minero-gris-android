@@ -23,6 +23,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -889,11 +890,12 @@ fun RedLanFullScreen(
 
     val rowChecked = remember(farmMiners) {
         mutableStateMapOf<String, Boolean>().apply {
-            farmMiners.forEach { put(minerKey(it), true) }
+            farmMiners.forEach { put(minerKey(it), it.online) }
         }
     }
     val rowTargetIps = remember(farmMiners) { mutableStateMapOf<String, String>() }
     val rowTargetHosts = remember(farmMiners) { mutableStateMapOf<String, String>() }
+    val offlineFarmCount = remember(farmMiners) { farmMiners.count { !it.online } }
 
     fun applySequentialIpsAndHosts(startIpStr: String, hostPref: String) {
         val parts = startIpStr.trim().split('.')
@@ -923,7 +925,7 @@ fun RedLanFullScreen(
     }
 
     // Detectar duplicados o IPs inválidas en las filas marcadas
-    val checkedMiners = farmMiners.filter { rowChecked[minerKey(it)] == true }
+    val checkedMiners = farmMiners.filter { rowChecked[minerKey(it)] == true && it.online }
     val duplicateTargetIps = remember(checkedMiners, rowTargetIps.toMap(), bulkIsDhcp) {
         if (bulkIsDhcp) emptySet()
         else checkedMiners.mapNotNull { m -> rowTargetIps[minerKey(m)]?.trim()?.takeIf { it.isNotEmpty() } }
@@ -932,7 +934,11 @@ fun RedLanFullScreen(
     val hasInvalidIps = !bulkIsDhcp && checkedMiners.any { m -> !isValidIpv4Addr(rowTargetIps[minerKey(m)].orEmpty()) }
 
     fun execBulkRedLan() {
-        if (savingBulk || checkedMiners.isEmpty()) return
+        if (savingBulk) return
+        if (checkedMiners.isEmpty()) {
+            onShowToast(mTr("Selecciona al menos un ASIC en línea para aplicar la configuración de red."))
+            return
+        }
         if (!bulkIsDhcp) {
             if (!isValidIpv4Addr(baseMask) || !isValidIpv4Addr(baseGateway)) {
                 onShowToast(mTr("Verifica Puerta de enlace (Router) y Máscara IPv4 válidas"))
@@ -1195,6 +1201,33 @@ fun RedLanFullScreen(
                     }
                 }
 
+                if (offlineFarmCount > 0) {
+                    item(key = "lan_offline_banner") {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(RoundedCornerShape(10.dp))
+                                .background(palette.amber.copy(alpha = 0.12f))
+                                .border(1.dp, palette.amber.copy(alpha = 0.42f), RoundedCornerShape(10.dp))
+                                .padding(horizontal = 11.dp, vertical = 8.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            MgVectorIcon(icon = MgIconType.ALERT_TRIANGLE, tint = palette.amber, size = 15.dp)
+                            Text(
+                                text = if (offlineFarmCount >= farmMiners.size) {
+                                    tr("Todos los ASICs de esta granja están desconectados. Enciéndelos o revisa su red Ethernet para cambiar IP/DHCP.")
+                                } else {
+                                    trf("%1\$d ASIC(s) sin conexión fueron desmarcados y se omitirán (no admiten cambios de red sin conexión).", offlineFarmCount)
+                                },
+                                color = palette.amber,
+                                fontSize = 11.2.sp,
+                                lineHeight = 14.5.sp
+                            )
+                        }
+                    }
+                }
+
                 // Tabla de ASICs de la Granja (igual estilo visual que Pools de Granjas)
                 item(key = "lan_bulk_table") {
                     Column(
@@ -1208,10 +1241,17 @@ fun RedLanFullScreen(
                             modifier = Modifier.fillMaxWidth().background(palette.well).padding(horizontal = 8.dp, vertical = 7.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            val allSel = farmMiners.isNotEmpty() && farmMiners.all { rowChecked[minerKey(it)] == true }
+                            val onlineList = farmMiners.filter { it.online }
+                            val allSel = onlineList.isNotEmpty() && onlineList.all { rowChecked[minerKey(it)] == true }
                             Checkbox(
                                 checked = allSel,
-                                onCheckedChange = { chk -> farmMiners.forEach { rowChecked[minerKey(it)] = chk } },
+                                onCheckedChange = { chk ->
+                                    if (chk && onlineList.isEmpty()) {
+                                        onShowToast(mTr("No hay ASICs en línea disponibles para seleccionar."))
+                                    } else {
+                                        farmMiners.forEach { rowChecked[minerKey(it)] = chk && it.online }
+                                    }
+                                },
                                 modifier = Modifier.size(22.dp)
                             )
                             Text(tr("ASIC / Actual"), color = palette.textMuted, fontSize = 9.5.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(0.95f).padding(start = 4.dp))
@@ -1222,7 +1262,7 @@ fun RedLanFullScreen(
 
                         farmMiners.forEach { m ->
                             val mk = minerKey(m)
-                            val checked = rowChecked[mk] == true
+                            val checked = m.online && (rowChecked[mk] == true)
                             val tIp = rowTargetIps[mk] ?: m.ip
                             val tHost = rowTargetHosts[mk] ?: "Antminer"
                             val badIp = checked && !bulkIsDhcp && (!isValidIpv4Addr(tIp) || tIp.trim() in duplicateTargetIps)
@@ -1230,18 +1270,40 @@ fun RedLanFullScreen(
                             Row(
                                 modifier = Modifier
                                     .fillMaxWidth()
+                                    .alpha(if (m.online) 1f else 0.56f)
                                     .background(if (badIp) palette.red.copy(alpha = 0.08f) else Color.Transparent)
                                     .padding(horizontal = 8.dp, vertical = 6.dp),
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
                                 Checkbox(
                                     checked = checked,
-                                    onCheckedChange = { rowChecked[mk] = it },
+                                    onCheckedChange = { nxt ->
+                                        if (!m.online) {
+                                            onShowToast(mTr("Este ASIC está desconectado. Conéctalo a la red antes de cambiar su IP o DHCP."))
+                                        } else {
+                                            rowChecked[mk] = nxt
+                                        }
+                                    },
                                     modifier = Modifier.size(22.dp)
                                 )
                                 Column(modifier = Modifier.weight(0.95f).padding(start = 4.dp)) {
                                     Text(m.nombre, color = palette.textMain, fontSize = 11.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                    Text(m.ip, color = if (m.online) palette.cyan else palette.red, fontSize = 9.5.sp, fontFamily = FontFamily.Monospace, maxLines = 1)
+                                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                                        Text(m.ip, color = if (m.online) palette.cyan else palette.red, fontSize = 9.5.sp, fontFamily = FontFamily.Monospace, maxLines = 1)
+                                        if (!m.online) {
+                                            Text(
+                                                text = tr("Sin red"),
+                                                color = palette.amber,
+                                                fontSize = 8.sp,
+                                                fontWeight = FontWeight.Bold,
+                                                modifier = Modifier
+                                                    .clip(RoundedCornerShape(4.dp))
+                                                    .background(palette.amber.copy(alpha = 0.14f))
+                                                    .border(0.6.dp, palette.amber.copy(alpha = 0.45f), RoundedCornerShape(4.dp))
+                                                    .padding(horizontal = 4.dp, vertical = 1.dp)
+                                            )
+                                        }
+                                    }
                                 }
                                 if (bulkIsDhcp) {
                                     Text(

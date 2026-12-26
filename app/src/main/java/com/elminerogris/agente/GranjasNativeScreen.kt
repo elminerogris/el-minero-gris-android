@@ -67,6 +67,7 @@ fun GranjasNativeScreen(
     var poolsFarm by remember { mutableStateOf<Pair<GranjaItem, List<MineroItem>>?>(null) }
     var confirmFarmCmd by remember { mutableStateOf<Triple<GranjaItem, String, List<String>>?>(null) }
     var busyAction by remember { mutableStateOf(false) }
+    var activeTooltip by remember { mutableStateOf<InfoTipData?>(null) }
 
     renamingFarm?.let { farmRen ->
         RenombrarGranjaModal(
@@ -168,11 +169,22 @@ fun GranjasNativeScreen(
     }
 
     confirmFarmCmd?.let { (farmC, cmdC, ipsC) ->
+        val totalInFarm = remember(dash.mineros, farmC.farmId, farmC.agentId) {
+            dash.mineros.count {
+                it.farmId == farmC.farmId || (it.farmId.isEmpty() && farmC.agentId.isNotEmpty() && it.agentId == farmC.agentId)
+            }
+        }
+        val skippedOffline = (totalInFarm - ipsC.size).coerceAtLeast(0)
         val tituloCmd = if (cmdC == "reset") tr("Restablecer de fábrica") else tr("Reiniciar granja")
-        val descCmd = if (cmdC == "reset") {
-            trf("ATENCIÓN: Se restablecerán de fábrica los %1\$d ASICs de '%2\$s'. Esta acción borra pools y claves locales.", ipsC.size, farmC.nombre)
+        val baseDescCmd = if (cmdC == "reset") {
+            trf("ATENCIÓN: Se restablecerán de fábrica los %1\$d ASICs en línea de '%2\$s'. Esta acción borra pools y claves locales.", ipsC.size, farmC.nombre)
         } else {
-            trf("Se enviará orden de reinicio a los %1\$d ASICs de '%2\$s'.", ipsC.size, farmC.nombre)
+            trf("Se enviará orden de reinicio a los %1\$d ASICs en línea de '%2\$s'.", ipsC.size, farmC.nombre)
+        }
+        val descCmd = if (skippedOffline > 0) {
+            "$baseDescCmd\n\n⚠️ " + trf("%1\$d ASIC(s) sin conexión se omitirán automáticamente.", skippedOffline)
+        } else {
+            baseDescCmd
         }
         AlertDialog(
             onDismissRequest = { if (!busyAction) confirmFarmCmd = null },
@@ -212,19 +224,36 @@ fun GranjasNativeScreen(
         )
     }
 
+    val parentAnchor = LocalInfoAnchorState.current
+    val localAnchor = remember { InfoAnchorState() }
+    val effectiveAnchor = parentAnchor ?: localAnchor
     val granjasListState = rememberLazyListState()
-    MgPullToRefreshBox(
-        refreshing = refreshing,
-        onRefresh = onRefresh,
-        palette = palette,
-        modifier = Modifier.fillMaxSize()
-    ) {
-        LazyColumn(
-            state = granjasListState,
-            modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(12.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
+
+    CompositionLocalProvider(LocalInfoAnchorState provides effectiveAnchor) {
+        activeTooltip?.let { tip ->
+            SmartInfoTooltipDialog(
+                tip = tip,
+                palette = palette,
+                onDismiss = { activeTooltip = null }
+            )
+        }
+
+        TrackInfoTapHost(
+            anchorState = effectiveAnchor,
+            modifier = Modifier.fillMaxSize()
         ) {
+            MgPullToRefreshBox(
+                refreshing = refreshing,
+                onRefresh = onRefresh,
+                palette = palette,
+                modifier = Modifier.fillMaxSize()
+            ) {
+                LazyColumn(
+                    state = granjasListState,
+                    modifier = Modifier.fillMaxSize(),
+                    contentPadding = PaddingValues(12.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
         // Header idéntico a _header.html ("Mis Granjas" + "Escanear Red")
         item(key = "granjas_header") {
             Row(
@@ -311,7 +340,7 @@ fun GranjasNativeScreen(
                         it.farmId == g.farmId || (it.farmId.isEmpty() && g.agentId.isNotEmpty() && it.agentId == g.agentId)
                     }
                 }
-                val farmIps = remember(farmMiners) { farmMiners.map { it.ip }.distinct() }
+                val onlineIps = remember(farmMiners) { farmMiners.filter { it.online }.map { it.ip }.distinct() }
                 FarmWebCard(
                     palette = palette,
                     g = g,
@@ -334,30 +363,38 @@ fun GranjasNativeScreen(
                         else poolsFarm = g to farmMiners
                     },
                     onBulkCmd = { cmd ->
-                        if (farmIps.isEmpty()) onShowToast(mTr("No hay equipos en esta granja"))
-                        else confirmFarmCmd = Triple(g, cmd, farmIps)
+                        when {
+                            farmMiners.isEmpty() -> onShowToast(mTr("No hay equipos en esta granja"))
+                            onlineIps.isEmpty() -> onShowToast(mTr("Todos los ASICs de esta granja están desconectados. Enciéndelos o revisa su red Ethernet."))
+                            else -> confirmFarmCmd = Triple(g, cmd, onlineIps)
+                        }
                     },
                     onToggleSleep = { activateSleep ->
-                        if (farmIps.isEmpty()) {
-                            onShowToast(mTr("No hay equipos en esta granja"))
-                        } else {
-                            val cmd = if (activateSleep) "sleep" else "normal"
-                            scope.launch {
-                                val res = AppApiClient.sendBulkCommand(apiKey, farmIps, cmd)
-                                if (res.unauthorized) {
-                                    onUnauthorized()
-                                    return@launch
+                        when {
+                            farmMiners.isEmpty() -> onShowToast(mTr("No hay equipos en esta granja"))
+                            onlineIps.isEmpty() -> onShowToast(mTr("Todos los ASICs de esta granja están desconectados. No se puede cambiar el modo reposo."))
+                            else -> {
+                                val cmd = if (activateSleep) "sleep" else "normal"
+                                scope.launch {
+                                    val res = AppApiClient.sendBulkCommand(apiKey, onlineIps, cmd)
+                                    if (res.unauthorized) {
+                                        onUnauthorized()
+                                        return@launch
+                                    }
+                                    onShowToast(if (res.ok) mTr(res.data ?: "Modo actualizado") else mTr(res.errorMsg ?: "Error"))
+                                    if (res.ok) onRefresh()
                                 }
-                                onShowToast(if (res.ok) mTr(res.data ?: "Modo actualizado") else mTr(res.errorMsg ?: "Error"))
-                                if (res.ok) onRefresh()
                             }
                         }
-                    }
+                    },
+                    onShowTooltip = { activeTooltip = it }
                 )
             }
         }
+            }
+        }
     }
-    }
+}
 }
 
 @Composable
@@ -373,7 +410,8 @@ private fun FarmWebCard(
     onOpenRouter: () -> Unit,
     onOpenPools: () -> Unit,
     onBulkCmd: (String) -> Unit,
-    onToggleSleep: (Boolean) -> Unit
+    onToggleSleep: (Boolean) -> Unit,
+    onShowTooltip: (InfoTipData) -> Unit
 ) {
     val totalMin = farmMiners.size.coerceAtLeast(g.total)
     val onlineMin = if (farmMiners.isNotEmpty()) farmMiners.count { it.online } else g.online
@@ -401,7 +439,7 @@ private fun FarmWebCard(
             .fillMaxWidth()
             .clip(RoundedCornerShape(10.dp))
             .background(palette.card)
-            .border(1.dp, palette.border, RoundedCornerShape(10.dp))
+            .border(1.2.dp, Color(0xFF38BDF8).copy(alpha = 0.55f), RoundedCornerShape(10.dp))
     ) {
         // 1. Cabecera idéntica a _tarjeta_granja.html móvil en 1 fila:
         // [SERVER_RACKS] [Nombre] [✎] [📍 Ciudad]      [0/7 ONLINE | Eliminar]
@@ -467,6 +505,15 @@ private fun FarmWebCard(
                         .clip(RoundedCornerShape(20.dp))
                         .background(statusColor.copy(alpha = 0.13f))
                         .border(1.dp, statusColor.copy(alpha = 0.40f), RoundedCornerShape(20.dp))
+                        .clickable {
+                            onShowTooltip(
+                                InfoTipData(
+                                    titulo = mTr("Estado de la Granja"),
+                                    desc = mTrf("Muestra cuántos ASICs están respondiendo en línea (%1\$d de %2\$d registrados) dentro de esta granja.", onlineMin, totalMin),
+                                    rango = mTr("Verde: todos activos · Ámbar: parcial · Rojo: sin red")
+                                )
+                            )
+                        }
                         .padding(horizontal = 8.dp, vertical = 3.dp)
                 ) {
                     Text(
@@ -521,10 +568,70 @@ private fun FarmWebCard(
                 .padding(horizontal = 10.dp, vertical = 10.dp),
             horizontalArrangement = Arrangement.spacedBy(5.dp)
         ) {
-            FarmKpiCell(tr("HASHRATE"), "${String.format(Locale.US, "%.1f", g.hashrateTh)} TH", Color(0xFF3B82F6), palette, Modifier.weight(1f))
-            FarmKpiCell(tr("CONSUMO"), "${String.format(Locale.US, "%.2f", g.consumoKw)} kW", palette.purple, palette, Modifier.weight(1f))
-            FarmKpiCell(tr("TEMP MÁX"), "${maxTemp}°C", tempColor, palette, Modifier.weight(1f))
-            FarmKpiCell(ganLbl, ganStr, ganCol, palette, Modifier.weight(1f))
+            FarmKpiCell(
+                label = tr("HASHRATE"),
+                value = "${String.format(Locale.US, "%.1f", g.hashrateTh)} TH",
+                color = Color(0xFF3B82F6),
+                palette = palette,
+                modifier = Modifier.weight(1f),
+                onClick = {
+                    onShowTooltip(
+                        InfoTipData(
+                            titulo = mTr("Hashrate de Granja"),
+                            desc = mTr("Poder de cómputo total sumado de todos los ASICs activos en esta granja."),
+                            rango = "${String.format(Locale.US, "%.1f", g.hashrateTh)} TH/s"
+                        )
+                    )
+                }
+            )
+            FarmKpiCell(
+                label = tr("CONSUMO"),
+                value = "${String.format(Locale.US, "%.2f", g.consumoKw)} kW",
+                color = palette.purple,
+                palette = palette,
+                modifier = Modifier.weight(1f),
+                onClick = {
+                    onShowTooltip(
+                        InfoTipData(
+                            titulo = mTr("Consumo de Granja"),
+                            desc = mTr("Potencia eléctrica total estimada consumida por los ASICs activos de esta sede."),
+                            rango = "${String.format(Locale.US, "%.2f", g.consumoKw)} kW"
+                        )
+                    )
+                }
+            )
+            FarmKpiCell(
+                label = tr("TEMP MÁX"),
+                value = "${maxTemp}°C",
+                color = tempColor,
+                palette = palette,
+                modifier = Modifier.weight(1f),
+                onClick = {
+                    onShowTooltip(
+                        InfoTipData(
+                            titulo = mTr("Temperatura Máxima de Granja"),
+                            desc = mTr("Temperatura de chip más alta detectada entre todos los equipos en línea de esta granja."),
+                            rango = mTr("Óptimo < 75°C (Aire) · < 70°C (Hydro)")
+                        )
+                    )
+                }
+            )
+            FarmKpiCell(
+                label = ganLbl,
+                value = ganStr,
+                color = ganCol,
+                palette = palette,
+                modifier = Modifier.weight(1f),
+                onClick = {
+                    onShowTooltip(
+                        InfoTipData(
+                            titulo = mTr("Ganancia Diaria Estimada"),
+                            desc = mTr("Rentabilidad neta estimada por día para esta sede según el hashrate activo, consumo y tarifa eléctrica configurada."),
+                            rango = ganStr
+                        )
+                    )
+                }
+            )
         }
 
         Box(modifier = Modifier.fillMaxWidth().height(1.dp).background(palette.borderSubtle))
@@ -557,6 +664,15 @@ private fun FarmWebCard(
                             .clip(RoundedCornerShape(999.dp))
                             .background(palette.green.copy(alpha = 0.11f))
                             .border(1.dp, palette.green.copy(alpha = 0.32f), RoundedCornerShape(999.dp))
+                            .clickable {
+                                onShowTooltip(
+                                    InfoTipData(
+                                        titulo = mTr("Respaldo Multi-Agente"),
+                                        desc = mTrf("Tienes %1\$d agentes puente activos en esta granja. Si uno se apaga o pierde internet, otro mantiene la comunicación y el túnel sin interrupciones.", activosAg.size),
+                                        rango = mTr("Alta disponibilidad activa")
+                                    )
+                                )
+                            }
                             .padding(horizontal = 7.dp, vertical = 2.dp),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(4.dp)
@@ -569,10 +685,10 @@ private fun FarmWebCard(
 
             if (activosAg.isNotEmpty()) {
                 activosAg.forEach { ag ->
-                    AgentWebItemCard(palette = palette, ag = ag, isOnline = true)
+                    AgentWebItemCard(palette = palette, ag = ag, isOnline = true, onShowTooltip = onShowTooltip)
                 }
             } else if (ultimoAg != null) {
-                AgentWebItemCard(palette = palette, ag = ultimoAg, isOnline = false)
+                AgentWebItemCard(palette = palette, ag = ultimoAg, isOnline = false, onShowTooltip = onShowTooltip)
             } else {
                 Column(
                     modifier = Modifier
@@ -633,7 +749,22 @@ private fun FarmWebCard(
             horizontalArrangement = Arrangement.SpaceBetween
         ) {
             Row(
-                modifier = Modifier.weight(1f),
+                modifier = Modifier
+                    .weight(1f)
+                    .clip(RoundedCornerShape(8.dp))
+                    .clickable {
+                        onShowTooltip(
+                            InfoTipData(
+                                titulo = mTr("Router de la Granja"),
+                                desc = if (g.gateway.isNotEmpty()) {
+                                    mTrf("Puerta de enlace LAN %1\$s. Sirve para administrar la red local de los ASICs de esta sede de forma remota con 'Entrar al Router'.", g.gateway)
+                                } else {
+                                    mTr("Puerta de enlace de la red local. Se detectará automáticamente en cuanto el agente reporte un escaneo de red.")
+                                },
+                                rango = if (g.routerMac.isNotEmpty()) "MAC: ${g.routerMac}" else mTr("Red LAN local")
+                            )
+                        )
+                    },
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(9.dp)
             ) {
@@ -732,12 +863,12 @@ private fun FarmWebCard(
                 )
             } else {
                 var showAllTilesInFarm by remember(g.farmId) { mutableStateOf(false) }
-                val tileLimit = if (farmMiners.size > 18 && !showAllTilesInFarm) 18 else farmMiners.size
+                val tileLimit = if (farmMiners.size > 24 && !showAllTilesInFarm) 24 else farmMiners.size
                 val visibleTiles = remember(farmMiners, tileLimit) { farmMiners.take(tileLimit) }
-                visibleTiles.chunked(3).forEach { rowItems ->
+                visibleTiles.chunked(4).forEach { rowItems ->
                     Row(
                         modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                        horizontalArrangement = Arrangement.spacedBy(4.dp)
                     ) {
                         rowItems.forEach { m ->
                             RackMinerTile(
@@ -747,12 +878,12 @@ private fun FarmWebCard(
                                 modifier = Modifier.weight(1f)
                             )
                         }
-                        repeat(3 - rowItems.size) {
+                        repeat(4 - rowItems.size) {
                             Spacer(modifier = Modifier.weight(1f))
                         }
                     }
                 }
-                if (farmMiners.size > 18) {
+                if (farmMiners.size > 24) {
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -765,7 +896,7 @@ private fun FarmWebCard(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Text(
-                            text = if (showAllTilesInFarm) trf("Mostrar resumen (18 de %1\$d) ▴", farmMiners.size) else trf("Ver todos los %1\$d ASICs de esta granja ▾", farmMiners.size),
+                            text = if (showAllTilesInFarm) trf("Mostrar resumen (24 de %1\$d) ▴", farmMiners.size) else trf("Ver todos los %1\$d ASICs de esta granja ▾", farmMiners.size),
                             color = palette.cyan,
                             fontSize = 11.sp,
                             fontWeight = FontWeight.Bold
@@ -813,9 +944,13 @@ private fun FarmWebCard(
                     .background(palette.wellDeep)
                     .border(1.dp, palette.border, RoundedCornerShape(14.dp))
                     .clickable {
-                        val next = !sleepChecked
-                        sleepChecked = next
-                        onToggleSleep(next)
+                        if (onlineMin <= 0) {
+                            onToggleSleep(sleepChecked)
+                        } else {
+                            val next = !sleepChecked
+                            sleepChecked = next
+                            onToggleSleep(next)
+                        }
                     }
                     .padding(horizontal = 7.dp, vertical = 5.dp),
                 verticalAlignment = Alignment.CenterVertically,
@@ -849,13 +984,15 @@ private fun FarmKpiCell(
     value: String,
     color: Color,
     palette: MgPalette,
-    modifier: Modifier
+    modifier: Modifier,
+    onClick: (() -> Unit)? = null
 ) {
     Column(
         modifier = modifier
             .clip(RoundedCornerShape(6.dp))
             .background(palette.well)
             .border(1.dp, palette.borderSubtle, RoundedCornerShape(6.dp))
+            .then(if (onClick != null) Modifier.clickable { onClick() } else Modifier)
             .padding(horizontal = 3.dp, vertical = 6.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
@@ -884,7 +1021,12 @@ private fun FarmKpiCell(
 }
 
 @Composable
-private fun AgentWebItemCard(palette: MgPalette, ag: AgenteItem, isOnline: Boolean) {
+private fun AgentWebItemCard(
+    palette: MgPalette,
+    ag: AgenteItem,
+    isOnline: Boolean,
+    onShowTooltip: (InfoTipData) -> Unit
+) {
     // Paridad 100% con _agente_info.html (@media <= 640px):
     // Borde degradado sutil, pulso en vivo en "En línea", batería gráfica + animación de carga (1.8s),
     // icono cubo 3D en versión, e icono escudo en "Túnel Activo".
@@ -941,6 +1083,19 @@ private fun AgentWebItemCard(palette: MgPalette, ag: AgenteItem, isOnline: Boole
                         .clip(RoundedCornerShape(999.dp))
                         .background(dotCol.copy(alpha = 0.12f))
                         .border(1.dp, dotCol.copy(alpha = 0.34f), RoundedCornerShape(999.dp))
+                        .clickable {
+                            onShowTooltip(
+                                InfoTipData(
+                                    titulo = if (isOnline) mTr("Agente Puente en Línea") else mTr("Agente Puente Desconectado"),
+                                    desc = if (isOnline) {
+                                        mTrf("El dispositivo '%1\$s' está conectado al servidor, leyendo temperaturas de los ASICs y listo para enviar comandos.", ag.device)
+                                    } else {
+                                        mTrf("El dispositivo '%1\$s' dejó de reportar. Sin un agente activo en la granja no llegan datos ni órdenes nuevas.", ag.device)
+                                    },
+                                    rango = if (isOnline) mTr("Comunicación en tiempo real") else mTr("Verifica app e internet en la granja")
+                                )
+                            )
+                        }
                         .padding(horizontal = 7.dp, vertical = 2.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(5.dp)
@@ -974,6 +1129,15 @@ private fun AgentWebItemCard(palette: MgPalette, ag: AgenteItem, isOnline: Boole
                             .clip(RoundedCornerShape(12.dp))
                             .background(palette.green.copy(alpha = 0.12f))
                             .border(1.dp, palette.green.copy(alpha = 0.40f), RoundedCornerShape(12.dp))
+                            .clickable {
+                                onShowTooltip(
+                                    InfoTipData(
+                                        titulo = mTr("Túnel Remoto Activo"),
+                                        desc = mTr("Enlace cifrado abierto entre este agente y tu cuenta. Permite usar 'Abrir Web Local' en los ASICs y 'Entrar al Router' a distancia."),
+                                        rango = mTr("Acceso Web Local habilitado")
+                                    )
+                                )
+                            }
                             .padding(horizontal = 7.dp, vertical = 2.5.dp),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(4.dp)
@@ -982,18 +1146,46 @@ private fun AgentWebItemCard(palette: MgPalette, ag: AgenteItem, isOnline: Boole
                         Text(tr("Túnel Activo"), color = palette.green, fontSize = 9.8.sp, fontWeight = FontWeight.Bold, maxLines = 1)
                     }
                 } else {
+                    Box(
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(12.dp))
+                            .clickable {
+                                onShowTooltip(
+                                    InfoTipData(
+                                        titulo = mTr("Túnel en Preparación"),
+                                        desc = mTr("El agente está conectado, pero aún termina de negociar el puente inverso para abrir interfaces web locales. Suele activarse en pocos segundos."),
+                                        rango = mTr("Sincronizando enlace seguro")
+                                    )
+                                )
+                            }
+                    ) {
+                        StatusPillBadge(
+                            text = tr("⏳ túnel"),
+                            color = palette.amber,
+                            showDot = false
+                        )
+                    }
+                }
+            } else {
+                Box(
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(12.dp))
+                        .clickable {
+                            onShowTooltip(
+                                InfoTipData(
+                                    titulo = mTr("Túnel Sin Conexión"),
+                                    desc = mTr("El enlace remoto está caído porque el dispositivo agente está desconectado o sin acceso a internet en la granja."),
+                                    rango = mTr("Web Local y Router no disponibles")
+                                )
+                            )
+                        }
+                ) {
                     StatusPillBadge(
-                        text = tr("⏳ túnel"),
-                        color = palette.amber,
+                        text = tr("Sin conexión"),
+                        color = palette.red,
                         showDot = false
                     )
                 }
-            } else {
-                StatusPillBadge(
-                    text = tr("Sin conexión"),
-                    color = palette.red,
-                    showDot = false
-                )
             }
         }
 
@@ -1003,9 +1195,39 @@ private fun AgentWebItemCard(palette: MgPalette, ag: AgenteItem, isOnline: Boole
             verticalAlignment = Alignment.CenterVertically
         ) {
             if (isOnline && ag.localIp.isNotEmpty()) {
-                AgentSpecChip("IP: ${ag.localIp}", palette.cyan, palette, icon = MgIconType.GLOBE, iconTint = Color(0xFF38BDF8))
+                AgentSpecChip(
+                    text = "IP: ${ag.localIp}",
+                    tint = palette.cyan,
+                    palette = palette,
+                    icon = MgIconType.GLOBE,
+                    iconTint = Color(0xFF38BDF8),
+                    onClick = {
+                        onShowTooltip(
+                            InfoTipData(
+                                titulo = mTr("IP Local del Agente"),
+                                desc = mTrf("Dirección privada (%1\$s) del celular o PC puente dentro del Wi-Fi/LAN de tu granja para hablar directamente con tus ASICs y Router.", ag.localIp),
+                                rango = mTr("Red interna LAN")
+                            )
+                        )
+                    }
+                )
             } else if (!isOnline && ag.ultimaAct.isNotEmpty()) {
-                AgentSpecChip(trf("Últ: %1\$s", ag.ultimaAct.take(16)), palette.textSec, palette, icon = MgIconType.CLOCK, iconTint = palette.red)
+                AgentSpecChip(
+                    text = trf("Últ: %1\$s", ag.ultimaAct.take(16)),
+                    tint = palette.textSec,
+                    palette = palette,
+                    icon = MgIconType.CLOCK,
+                    iconTint = palette.red,
+                    onClick = {
+                        onShowTooltip(
+                            InfoTipData(
+                                titulo = mTr("Último Reporte"),
+                                desc = mTrf("Fecha y hora en que este agente puente se comunicó por última vez (%1\$s).", ag.ultimaAct.take(16)),
+                                rango = mTr("Agente desconectado")
+                            )
+                        )
+                    }
+                )
             }
             if (ag.batteryPct >= 0) {
                 AnimatedBatteryChip(
@@ -1013,12 +1235,38 @@ private fun AgentWebItemCard(palette: MgPalette, ag: AgenteItem, isOnline: Boole
                     charging = ag.charging,
                     tempC = ag.batteryTempC,
                     isOnline = isOnline,
-                    palette = palette
+                    palette = palette,
+                    onClick = {
+                        val estadoCarga = if (isOnline && ag.charging) mTr("Conectado al cargador") else mTr("Usando batería interna")
+                        val extraTemp = if (ag.batteryTempC > 0.0) " · ${ag.batteryTempC.roundToInt()}°C" else ""
+                        onShowTooltip(
+                            InfoTipData(
+                                titulo = mTr("Batería y Temperatura del Celular"),
+                                desc = mTrf("Nivel actual: %1\$d%%%2\$s (%3\$s). Mantén el teléfono agente conectado a la corriente y bien ventilado para no interrumpir la granja.", ag.batteryPct, extraTemp, estadoCarga),
+                                rango = mTr("Ideal: 80–100% cargando · Temp < 42°C")
+                            )
+                        )
+                    }
                 )
             }
             if (ag.appVersion.isNotEmpty()) {
                 val cleanVer = ag.appVersion.trim().removePrefix("v").removePrefix("V")
-                AgentSpecChip("v$cleanVer", Color(0xFFA78BFA), palette, icon = MgIconType.BOX_CUBE, iconTint = Color(0xFFA78BFA))
+                AgentSpecChip(
+                    text = "v$cleanVer",
+                    tint = Color(0xFFA78BFA),
+                    palette = palette,
+                    icon = MgIconType.BOX_CUBE,
+                    iconTint = Color(0xFFA78BFA),
+                    onClick = {
+                        onShowTooltip(
+                            InfoTipData(
+                                titulo = mTr("Versión Android del Agente"),
+                                desc = mTrf("Este puente ejecuta la app versión v%1\$s. Mantenerla al día asegura compatibilidad con escaneo, túnel estable y soporte técnico.", cleanVer),
+                                rango = mTrf("Versión instalada: v%1\$s", cleanVer)
+                            )
+                        )
+                    }
+                )
             }
         }
     }
@@ -1030,7 +1278,8 @@ private fun AnimatedBatteryChip(
     charging: Boolean,
     tempC: Double,
     isOnline: Boolean,
-    palette: MgPalette
+    palette: MgPalette,
+    onClick: (() -> Unit)? = null
 ) {
     val isChargingLive = isOnline && charging
     val battCol = when {
@@ -1054,6 +1303,7 @@ private fun AnimatedBatteryChip(
             .clip(RoundedCornerShape(5.dp))
             .background(palette.wellDeep)
             .border(1.dp, battCol.copy(alpha = 0.42f), RoundedCornerShape(5.dp))
+            .then(if (onClick != null) Modifier.clickable { onClick() } else Modifier)
             .padding(horizontal = 6.dp, vertical = 3.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(4.dp)
@@ -1143,13 +1393,15 @@ private fun AgentSpecChip(
     tint: Color,
     palette: MgPalette,
     icon: MgIconType? = null,
-    iconTint: Color = tint
+    iconTint: Color = tint,
+    onClick: (() -> Unit)? = null
 ) {
     Row(
         modifier = Modifier
             .clip(RoundedCornerShape(5.dp))
             .background(palette.wellDeep)
             .border(1.dp, palette.borderSubtle, RoundedCornerShape(5.dp))
+            .then(if (onClick != null) Modifier.clickable { onClick() } else Modifier)
             .padding(horizontal = 6.dp, vertical = 3.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(4.dp)
@@ -1183,13 +1435,13 @@ private fun RackMinerTile(
     )
     Row(
         modifier = modifier
-            .height(50.dp)
-            .clip(RoundedCornerShape(8.dp))
+            .height(36.dp)
+            .clip(RoundedCornerShape(7.dp))
             .background(palette.well)
             .border(
                 1.dp,
                 if (miner.online) tileCol.copy(alpha = 0.42f) else palette.border,
-                RoundedCornerShape(8.dp)
+                RoundedCornerShape(7.dp)
             )
             .clickable { onClick() }
     ) {
@@ -1202,25 +1454,24 @@ private fun RackMinerTile(
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(horizontal = 7.dp, vertical = 6.dp),
-            verticalArrangement = Arrangement.SpaceBetween
+                .padding(horizontal = 5.dp, vertical = 3.dp),
+            verticalArrangement = Arrangement.spacedBy(1.dp, Alignment.CenterVertically)
         ) {
-            Text(
+            AutoSizeSingleLineText(
                 text = miner.nombre.ifEmpty { miner.ip },
                 color = if (miner.online) palette.textMain else palette.textMuted,
-                fontSize = 11.sp,
+                maxFontSize = 10.5.sp,
+                minFontSize = 7.2.sp,
                 fontWeight = FontWeight.Bold,
-                fontFamily = FontFamily.Monospace,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
+                fontFamily = FontFamily.Monospace
             )
-            Text(
+            AutoSizeSingleLineText(
                 text = if (miner.online) "${miner.tempMax}°C" else MgI18n.trShortOff(LocalAppLang.current),
                 color = tileCol,
-                fontSize = 10.5.sp,
+                maxFontSize = 9.8.sp,
+                minFontSize = 7.2.sp,
                 fontWeight = FontWeight.Bold,
-                fontFamily = FontFamily.Monospace,
-                maxLines = 1
+                fontFamily = FontFamily.Monospace
             )
         }
     }

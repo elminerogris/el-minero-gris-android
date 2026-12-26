@@ -24,6 +24,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
@@ -133,6 +134,8 @@ private fun MultiAsicPickerDialog(
     palette: MgPalette,
     confirmLabel: String = "",
     farmQuickFilters: List<Pair<String, Set<String>>> = emptyList(),
+    disabledIps: Set<String> = emptySet(),
+    onDisabledTap: ((String) -> Unit)? = null,
     onDismiss: () -> Unit,
     onConfirm: (List<String>) -> Unit
 ) {
@@ -162,13 +165,17 @@ private fun MultiAsicPickerDialog(
                 }
                 ProInputField(value = q, onValueChange = { q = it }, placeholder = tr("Buscar ASIC por nombre, IP o modelo..."), palette = palette)
                 Row(modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    FilterPill(trf("Seleccionar visibles (%1\$d)", filtered.size), false, palette, palette.cyan) {
-                        selected = selected + filtered.map { it.first }
+                    val selectableFiltered = remember(filtered, disabledIps) {
+                        filtered.map { it.first }.filter { it !in disabledIps }
+                    }
+                    FilterPill(trf("Seleccionar visibles (%1\$d)", selectableFiltered.size), false, palette, palette.cyan) {
+                        selected = selected + selectableFiltered
                     }
                     farmQuickFilters.forEach { (fLabel, fIps) ->
-                        val allInFarm = fIps.isNotEmpty() && fIps.all { it in selected }
-                        FilterPill("$fLabel (${fIps.size})", allInFarm, palette, palette.green) {
-                            selected = if (allInFarm) selected - fIps else selected + fIps
+                        val fOnline = remember(fIps, disabledIps) { fIps - disabledIps }
+                        val allInFarm = fOnline.isNotEmpty() && fOnline.all { it in selected }
+                        FilterPill("$fLabel (${fOnline.size})", allInFarm, palette, palette.green) {
+                            selected = if (allInFarm) selected - fOnline else selected + fOnline
                         }
                     }
                     FilterPill(trf("Limpiar (%1\$d)", selected.size), false, palette, palette.red) {
@@ -182,23 +189,50 @@ private fun MultiAsicPickerDialog(
                     verticalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
                     items(filtered, key = { it.first }) { (ip, nom, mod) ->
-                        val isSel = selected.contains(ip)
+                        val isDisabled = ip in disabledIps
+                        val isSel = !isDisabled && selected.contains(ip)
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
+                                .alpha(if (isDisabled) 0.54f else 1f)
                                 .clip(RoundedCornerShape(8.dp))
                                 .background(if (isSel) palette.blue.copy(alpha = 0.16f) else palette.card)
                                 .border(1.dp, if (isSel) palette.cyan else palette.borderSubtle, RoundedCornerShape(8.dp))
-                                .clickable { selected = if (isSel) selected - ip else selected + ip }
+                                .clickable {
+                                    if (isDisabled) {
+                                        onDisabledTap?.invoke(ip)
+                                    } else {
+                                        selected = if (isSel) selected - ip else selected + ip
+                                    }
+                                }
                                 .padding(horizontal = 10.dp, vertical = 8.dp),
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
                             Checkbox(checked = isSel, onCheckedChange = {
-                                selected = if (isSel) selected - ip else selected + ip
+                                if (isDisabled) {
+                                    onDisabledTap?.invoke(ip)
+                                } else {
+                                    selected = if (isSel) selected - ip else selected + ip
+                                }
                             }, modifier = Modifier.size(20.dp))
                             Column(modifier = Modifier.weight(1f)) {
-                                Text(nom.ifBlank { ip }, color = palette.textMain, fontSize = 12.5.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                    Text(nom.ifBlank { ip }, color = palette.textMain, fontSize = 12.5.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
+                                    if (isDisabled) {
+                                        Text(
+                                            text = tr("Sin conexión"),
+                                            color = palette.amber,
+                                            fontSize = 8.5.sp,
+                                            fontWeight = FontWeight.Bold,
+                                            modifier = Modifier
+                                                .clip(RoundedCornerShape(4.dp))
+                                                .background(palette.amber.copy(alpha = 0.15f))
+                                                .border(0.7.dp, palette.amber.copy(alpha = 0.45f), RoundedCornerShape(4.dp))
+                                                .padding(horizontal = 5.dp, vertical = 1.dp)
+                                        )
+                                    }
+                                }
                                 Text("$ip · $mod", color = palette.textMuted, fontSize = 10.5.sp, fontFamily = FontFamily.Monospace, maxLines = 1, overflow = TextOverflow.Ellipsis)
                             }
                         }
@@ -1669,6 +1703,18 @@ private fun FirmwareOtaModuleScreen(
             Triple(o.optString("ip"), o.optString("nombre"), "${o.optString("modelo")} · ${o.optString("fw_tipo")}")
         }
     }
+    val offlineMinerIps = remember(dataJson) {
+        val arr = dataJson?.optJSONArray("mineros") ?: JSONArray()
+        buildSet {
+            for (i in 0 until arr.length()) {
+                val o = arr.optJSONObject(i) ?: continue
+                if (o.has("online") && !o.optBoolean("online", true)) {
+                    val ipStr = o.optString("ip")
+                    if (ipStr.isNotEmpty()) add(ipStr)
+                }
+            }
+        }
+    }
 
     flashingFwId?.let { targetId ->
         MultiAsicPickerDialog(
@@ -1677,6 +1723,10 @@ private fun FirmwareOtaModuleScreen(
             initialSelectedIps = emptySet(),
             palette = palette,
             confirmLabel = tr("Enviar Flasheo OTA"),
+            disabledIps = offlineMinerIps,
+            onDisabledTap = {
+                onShowToast(mTr("Este ASIC está desconectado. Conéctalo a la red antes de flashear firmware OTA."))
+            },
             onDismiss = { flashingFwId = null },
             onConfirm = { ips ->
                 flashingFwId = null

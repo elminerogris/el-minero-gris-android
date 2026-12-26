@@ -91,6 +91,7 @@ class MainActivity : AppCompatActivity() {
     private lateinit var composeView: ComposeView
     private lateinit var webHeaderBar: LinearLayout
     private lateinit var btnCerrarWebOverlay: Button
+    private lateinit var btnReloadWebOverlay: Button
     private lateinit var txtWebOverlayTitle: TextView
 
     // Estado reactivo 100% nativo para Compose UI
@@ -835,7 +836,7 @@ class MainActivity : AppCompatActivity() {
                 domStorageEnabled = true
                 useWideViewPort = true
                 loadWithOverviewMode = true
-                builtInZoomControls = false
+                builtInZoomControls = true
                 displayZoomControls = false
                 setSupportZoom(true)
                 cacheMode = WebSettings.LOAD_DEFAULT
@@ -1030,14 +1031,36 @@ class MainActivity : AppCompatActivity() {
                 setOnClickListener { cerrarWebOverlay() }
             }
             txtWebOverlayTitle = TextView(this@MainActivity).apply {
-                text = "Herramientas Web"
+                text = mTr("Herramientas Web")
                 textSize = 14f
                 setTypeface(null, Typeface.BOLD)
                 setTextColor(Color.WHITE)
-                setPadding(12.dp(), 0, 0, 0)
+                setPadding(10.dp(), 0, 8.dp(), 0)
+                maxLines = 1
+                ellipsize = android.text.TextUtils.TruncateAt.END
+                layoutParams = LinearLayout.LayoutParams(
+                    0,
+                    LinearLayout.LayoutParams.WRAP_CONTENT,
+                    1f
+                )
+            }
+            btnReloadWebOverlay = Button(this@MainActivity).apply {
+                text = "↻"
+                isAllCaps = false
+                textSize = 15f
+                setTypeface(null, Typeface.BOLD)
+                setTextColor(Color.parseColor("#60A5FA"))
+                background = fondo("#0A0C12", 8, "#25283A")
+                setPadding(10.dp(), 4.dp(), 10.dp(), 4.dp())
+                minimumHeight = 34.dp()
+                minHeight = 34.dp()
+                minimumWidth = 38.dp()
+                minWidth = 38.dp()
+                setOnClickListener { webView.reload() }
             }
             addView(btnCerrarWebOverlay)
             addView(txtWebOverlayTitle)
+            addView(btnReloadWebOverlay)
         }
 
         val webInnerFrame = FrameLayout(this).apply {
@@ -2068,23 +2091,37 @@ class MainActivity : AppCompatActivity() {
             val bgWell = if (esTemaClaro) "#F8FAFC" else "#0A0C12"
             val border = if (esTemaClaro) "#CBD5E1" else "#25283A"
             val txtCol = if (esTemaClaro) "#0F172A" else "#FFFFFF"
+            val accentCol = if (esTemaClaro) "#2563EB" else "#60A5FA"
             webHeaderBar.setBackgroundColor(Color.parseColor(bgTop))
             txtWebOverlayTitle.setTextColor(Color.parseColor(txtCol))
+            btnCerrarWebOverlay.text = mTr("← Volver a la app")
+            btnCerrarWebOverlay.setTextColor(Color.parseColor(accentCol))
             txtWebOverlayTitle.text = when {
-                ruta.startsWith("/alertas") -> "Alertas y Watchdog"
-                ruta.startsWith("/plan") -> "Plan Pro"
-                ruta.startsWith("/ajustes") -> "Ajustes de Cuenta"
-                ruta.startsWith("/granjas") -> "Granjas y Red (Web)"
-                ruta.startsWith("/admin") -> "Panel Administrador"
-                ruta.startsWith("/register") -> "Crear Cuenta"
-                ruta.startsWith("/privacidad") -> "Política de Privacidad"
-                ruta.startsWith("/terminos") -> "Términos de Uso"
-                else -> "Panel Web"
+                ruta.startsWith("/proxy/") && ruta.contains("is_router=1") -> mTr("Router Local")
+                ruta.startsWith("/proxy/") -> mTr("Web Local ASIC")
+                ruta.startsWith("/alertas") -> mTr("Alertas y Watchdog")
+                ruta.startsWith("/plan") -> mTr("Plan Pro")
+                ruta.startsWith("/ajustes") -> mTr("Ajustes de Cuenta")
+                ruta.startsWith("/granjas") -> mTr("Granjas y Red (Web)")
+                ruta.startsWith("/admin") -> mTr("Panel Administrador")
+                ruta.startsWith("/register") -> mTr("Crear Cuenta")
+                ruta.startsWith("/privacidad") -> mTr("Política de Privacidad")
+                ruta.startsWith("/terminos") -> mTr("Términos de Uso")
+                else -> mTr("Panel Web")
             }
-            btnCerrarWebOverlay.background = GradientDrawable().apply {
+            val btnBg = GradientDrawable().apply {
                 setColor(Color.parseColor(bgWell))
                 cornerRadius = 8 * resources.displayMetrics.density
                 setStroke((1f * resources.displayMetrics.density).toInt().coerceAtLeast(1), Color.parseColor(border))
+            }
+            btnCerrarWebOverlay.background = btnBg
+            if (::btnReloadWebOverlay.isInitialized) {
+                btnReloadWebOverlay.setTextColor(Color.parseColor(accentCol))
+                btnReloadWebOverlay.background = GradientDrawable().apply {
+                    setColor(Color.parseColor(bgWell))
+                    cornerRadius = 8 * resources.displayMetrics.density
+                    setStroke((1f * resources.displayMetrics.density).toInt().coerceAtLeast(1), Color.parseColor(border))
+                }
             }
         }
         val cleanPath = if (ruta.startsWith("/")) ruta else "/$ruta"

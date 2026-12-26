@@ -1577,8 +1577,14 @@ private fun MinerosNativeScreen(
     fun execBulk(accion: String, extra: Map<String, String> = emptyMap()) {
         if (sendingBulk || selectedIps.isEmpty()) return
         val selectedMiners = dash.mineros.filter { selectedIps.contains("${it.agentId}|${it.ip}") }
-        val ipList = selectedMiners.map { it.ip }.ifEmpty { selectedIps.toList() }
-        val itemsList = selectedMiners.map { Triple(it.ip, it.agentId, it.farmId) }
+        val isDeleteAcc = (accion == "eliminar")
+        val targetMiners = if (isDeleteAcc) selectedMiners else selectedMiners.filter { it.online }
+        if (!isDeleteAcc && targetMiners.isEmpty()) {
+            onShowToast(mTr("Todos los ASICs seleccionados están desconectados. Enciéndelos o revisa su cable Ethernet."))
+            return
+        }
+        val ipList = targetMiners.map { it.ip }.ifEmpty { selectedIps.toList() }
+        val itemsList = targetMiners.map { Triple(it.ip, it.agentId, it.farmId) }
         scope.launch {
             sendingBulk = true
             val res = AppApiClient.sendBulkCommand(apiKey, ipList, accion, extra, items = itemsList)
@@ -1598,11 +1604,22 @@ private fun MinerosNativeScreen(
 
     if (pendingBulkConfirm != null) {
         val (acc, titulo) = pendingBulkConfirm!!
+        val selectedObjs = dash.mineros.filter { selectedIps.contains("${it.agentId}|${it.ip}") }
+        val onlineSel = selectedObjs.count { it.online }
+        val offSel = (selectedObjs.size - onlineSel).coerceAtLeast(0)
+        val confirmBody = if (acc == "eliminar") {
+            trf("Se aplicará '%1\$s' a %2\$d equipo(s) seleccionados.", acc, selectedIps.size)
+        } else if (offSel > 0) {
+            trf("Se aplicará '%1\$s' a %2\$d equipo(s) en línea.", acc, onlineSel) +
+                "\n\n⚠️ " + trf("%1\$d ASIC(s) sin conexión se omitirán automáticamente.", offSel)
+        } else {
+            trf("Se aplicará '%1\$s' a %2\$d equipo(s) seleccionados.", acc, selectedIps.size)
+        }
         AlertDialog(
             onDismissRequest = { pendingBulkConfirm = null },
             containerColor = palette.card,
             title = { Text(titulo, color = palette.textMain, fontWeight = FontWeight.Bold) },
-            text = { Text(trf("Se aplicará '%1\$s' a %2\$d equipo(s) seleccionados.", acc, selectedIps.size), color = palette.textSec) },
+            text = { Text(confirmBody, color = palette.textSec) },
             confirmButton = {
                 TextButton(onClick = {
                     pendingBulkConfirm = null
@@ -1881,20 +1898,27 @@ private fun MinerosNativeScreen(
                     ) {
                         selectedIps = if (selectedIps.size == filtered.size) emptySet() else filtered.map { "${it.agentId}|${it.ip}" }.toSet()
                     }
+                    fun hasAnyOnlineSelected(): Boolean {
+                        val anyOn = dash.mineros.any { selectedIps.contains("${it.agentId}|${it.ip}") && it.online }
+                        if (!anyOn) {
+                            onShowToast(mTr("Todos los ASICs seleccionados están desconectados. Enciéndelos o revisa su cable Ethernet."))
+                        }
+                        return anyOn
+                    }
                     FilterPill(tr("Pools"), selectedIps.isNotEmpty(), palette, palette.blue) {
-                        if (selectedIps.isNotEmpty()) showBulkPoolsModal = true
+                        if (selectedIps.isNotEmpty() && hasAnyOnlineSelected()) showBulkPoolsModal = true
                     }
                     FilterPill(tr("Reiniciar"), selectedIps.isNotEmpty(), palette, palette.amber) {
-                        if (selectedIps.isNotEmpty()) pendingBulkConfirm = "restart" to mTr("Reiniciar Seleccionados")
+                        if (selectedIps.isNotEmpty() && hasAnyOnlineSelected()) pendingBulkConfirm = "restart" to mTr("Reiniciar Seleccionados")
                     }
                     FilterPill(tr("Reposo"), selectedIps.isNotEmpty(), palette, palette.amber) {
-                        if (selectedIps.isNotEmpty()) pendingBulkConfirm = "sleep" to mTr("Poner en Reposo")
+                        if (selectedIps.isNotEmpty() && hasAnyOnlineSelected()) pendingBulkConfirm = "sleep" to mTr("Poner en Reposo")
                     }
                     FilterPill(tr("Reanudar"), selectedIps.isNotEmpty(), palette, palette.green) {
-                        if (selectedIps.isNotEmpty()) pendingBulkConfirm = "normal" to mTr("Reanudar Minado")
+                        if (selectedIps.isNotEmpty() && hasAnyOnlineSelected()) pendingBulkConfirm = "normal" to mTr("Reanudar Minado")
                     }
                     FilterPill("LED", selectedIps.isNotEmpty(), palette, palette.cyan) {
-                        if (selectedIps.isNotEmpty()) execBulk("blink_on")
+                        if (selectedIps.isNotEmpty() && hasAnyOnlineSelected()) execBulk("blink_on")
                     }
                     FilterPill(tr("Quitar"), selectedIps.isNotEmpty(), palette, palette.red) {
                         if (selectedIps.isNotEmpty()) pendingBulkConfirm = "eliminar" to mTr("Quitar del Panel")

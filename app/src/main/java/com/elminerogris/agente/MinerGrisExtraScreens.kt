@@ -21,6 +21,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -1455,6 +1456,8 @@ fun FarmPoolsEditorScreen(
     var saving by remember { mutableStateOf(false) }
     var showConfirmSave by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
+    val onlineMiners = remember(sortedMiners) { sortedMiners.filter { it.online } }
+    val offlineCount = (sortedMiners.size - onlineMiners.size).coerceAtLeast(0)
 
     val rowWorkers = remember(sortedMiners) {
         mutableStateMapOf<String, String>().apply {
@@ -1478,6 +1481,10 @@ fun FarmPoolsEditorScreen(
 
     fun execSavePools() {
         if (saving) return
+        if (onlineMiners.isEmpty()) {
+            onShowToast(mTr("Todos los ASICs de esta granja están desconectados. No se pueden guardar Pools sin conexión."))
+            return
+        }
         val u1 = s1.trim()
         if (u1.isEmpty()) {
             onShowToast(mTr("Ingresa la dirección de la Pool 1."))
@@ -1485,7 +1492,7 @@ fun FarmPoolsEditorScreen(
         }
         val u2 = s2.trim()
         val u3 = s3.trim()
-        val orders = sortedMiners.mapNotNull { m ->
+        val orders = onlineMiners.mapNotNull { m ->
             val mk = minerKey(m)
             val w = (rowWorkers[mk] ?: "").trim()
             val p = (rowPasses[mk] ?: "123").trim().ifEmpty { "123" }
@@ -1520,11 +1527,17 @@ fun FarmPoolsEditorScreen(
     }
 
     if (showConfirmSave) {
+        val baseConfirmTxt = trf("¿Aplicar esta configuración a %1\$d ASIC(s) en línea de '%2\$s'?", onlineMiners.size, farm.nombre)
+        val confirmTxt = if (offlineCount > 0) {
+            "$baseConfirmTxt\n\n⚠️ " + trf("%1\$d ASIC(s) sin conexión se omitirán automáticamente.", offlineCount)
+        } else {
+            baseConfirmTxt
+        }
         AlertDialog(
             onDismissRequest = { showConfirmSave = false },
             containerColor = palette.card,
             title = { Text(tr("Aplicar Pools a Granja"), color = palette.textMain, fontWeight = FontWeight.Bold) },
-            text = { Text(trf("¿Aplicar esta configuración a los %1\$d ASICs de '%2\$s'?", sortedMiners.size, farm.nombre), color = palette.textSec, fontSize = 13.sp) },
+            text = { Text(confirmTxt, color = palette.textSec, fontSize = 13.sp) },
             confirmButton = {
                 TextButton(onClick = {
                     showConfirmSave = false
@@ -1595,9 +1608,16 @@ fun FarmPoolsEditorScreen(
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
                 Box(
                     modifier = Modifier
+                        .alpha(if (onlineMiners.isNotEmpty()) 1f else 0.52f)
                         .clip(RoundedCornerShape(7.dp))
                         .background(Color(0xFF10B981))
-                        .clickable(enabled = !saving) { showConfirmSave = true }
+                        .clickable(enabled = !saving) {
+                            if (onlineMiners.isEmpty()) {
+                                onShowToast(mTr("Todos los ASICs de esta granja están desconectados. Conecta al menos uno primero."))
+                            } else {
+                                showConfirmSave = true
+                            }
+                        }
                         .padding(horizontal = 10.dp, vertical = 6.dp)
                 ) {
                     Text(if (saving) "..." else tr("Aplicar"), color = Color(0xFF062814), fontSize = 11.5.sp, fontWeight = FontWeight.ExtraBold)
@@ -1660,6 +1680,33 @@ fun FarmPoolsEditorScreen(
                     contentPadding = PaddingValues(vertical = 12.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
+                    if (offlineCount > 0) {
+                        item {
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clip(RoundedCornerShape(10.dp))
+                                    .background(Color(0x1FF59E0B))
+                                    .border(1.dp, Color(0x66F59E0B), RoundedCornerShape(10.dp))
+                                    .padding(horizontal = 11.dp, vertical = 8.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                MgVectorIcon(icon = MgIconType.ALERT_TRIANGLE, tint = Color(0xFFFBBF24), size = 15.dp)
+                                Text(
+                                    text = if (onlineMiners.isEmpty()) {
+                                        tr("Todos los ASICs de esta granja están desconectados. No se pueden aplicar Pools hasta que vuelvan a estar en línea.")
+                                    } else {
+                                        trf("%1\$d ASIC(s) sin conexión se omitirán al guardar (%2\$d en línea).", offlineCount, onlineMiners.size)
+                                    },
+                                    color = Color(0xFFFDE68A),
+                                    fontSize = 11.5.sp,
+                                    lineHeight = 15.sp
+                                )
+                            }
+                        }
+                    }
+
                     // Card 1: Plantillas de Pools Rápidas + 3 Stratums
                     item {
                         Column(
@@ -1831,7 +1878,7 @@ fun FarmPoolsEditorScreen(
                                 val wCur = rowWorkers[mk] ?: ""
                                 val pCur = rowPasses[mk] ?: "123"
 
-                                Column(modifier = Modifier.fillMaxWidth()) {
+                                Column(modifier = Modifier.fillMaxWidth().alpha(if (m.online) 1f else 0.56f)) {
                                     Row(
                                         modifier = Modifier
                                             .fillMaxWidth()
@@ -1852,7 +1899,22 @@ fun FarmPoolsEditorScreen(
                                         }
                                         Column(modifier = Modifier.weight(1.05f).padding(start = 4.dp)) {
                                             Text(m.nombre, color = Color(0xFFF8FAFC), fontSize = 11.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                            Text(m.ip, color = Color(0xFF38BDF8), fontSize = 9.5.sp, fontFamily = FontFamily.Monospace, maxLines = 1)
+                                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                                                Text(m.ip, color = if (m.online) Color(0xFF38BDF8) else Color(0xFFF87171), fontSize = 9.5.sp, fontFamily = FontFamily.Monospace, maxLines = 1)
+                                                if (!m.online) {
+                                                    Text(
+                                                        text = tr("Sin red"),
+                                                        color = Color(0xFFFBBF24),
+                                                        fontSize = 8.sp,
+                                                        fontWeight = FontWeight.Bold,
+                                                        modifier = Modifier
+                                                            .clip(RoundedCornerShape(4.dp))
+                                                            .background(Color(0x26F59E0B))
+                                                            .border(0.6.dp, Color(0x73F59E0B), RoundedCornerShape(4.dp))
+                                                            .padding(horizontal = 4.dp, vertical = 1.dp)
+                                                    )
+                                                }
+                                            }
                                         }
                                         ScanCompactField(
                                             value = wCur,
@@ -1923,17 +1985,29 @@ fun FarmPoolsEditorScreen(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
-                        trf("Se aplicará a %1\$d ASICs.", sortedMiners.size),
-                        color = Color(0xFF94A3B8),
+                        text = if (offlineCount > 0) {
+                            "${trf("Se aplicará a %1\$d ASICs.", onlineMiners.size)} (${trf("%1\$d sin red", offlineCount)})"
+                        } else {
+                            trf("Se aplicará a %1\$d ASICs.", onlineMiners.size)
+                        },
+                        color = if (onlineMiners.isEmpty()) Color(0xFFFBBF24) else Color(0xFF94A3B8),
                         fontSize = 11.sp
                     )
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         TextButton(onClick = onBack) { Text(tr("Cancelar"), color = Color(0xFF94A3B8), fontSize = 12.sp) }
                         Button(
-                            onClick = { showConfirmSave = true },
+                            onClick = {
+                                if (onlineMiners.isEmpty()) {
+                                    onShowToast(mTr("Todos los ASICs de esta granja están desconectados. Conecta al menos uno primero."))
+                                } else {
+                                    showConfirmSave = true
+                                }
+                            },
                             enabled = !saving && s1.trim().isNotEmpty(),
                             shape = RoundedCornerShape(8.dp),
-                            colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF10B981)),
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = if (onlineMiners.isNotEmpty()) Color(0xFF10B981) else Color(0xFF334155)
+                            ),
                             contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp)
                         ) {
                             Text(
