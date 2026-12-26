@@ -102,6 +102,7 @@ fun MinerDetailNativeScreen(
     ownerKey: String,
     initialMiner: MineroItem,
     siblingMiners: List<MineroItem> = emptyList(),
+    initialSectionKey: String? = null,
     onSelectSiblingMiner: ((MineroItem) -> Unit)? = null,
     onBack: () -> Unit,
     onOpenWebPage: (String) -> Unit,
@@ -525,6 +526,24 @@ fun MinerDetailNativeScreen(
     }
 
     val detailListState = rememberLazyListState()
+    LaunchedEffect(initialSectionKey, initialMiner.agentId, initialMiner.ip) {
+        if (!initialSectionKey.isNullOrBlank()) {
+            val hasOfflineBanner = !(detail?.online ?: initialMiner.online)
+            val offDelta = if (hasOfflineBanner) 1 else 0
+            val targetIdx = when (initialSectionKey) {
+                "md_chart" -> 2 + offDelta
+                "md_placas" -> 3 + offDelta
+                "md_pools" -> 4 + offDelta
+                "md_identidad" -> 5 + offDelta
+                "md_red_lan" -> 6 + offDelta
+                else -> null
+            }
+            if (targetIdx != null) {
+                delay(65)
+                detailListState.scrollToItem(targetIdx)
+            }
+        }
+    }
     Scaffold(containerColor = palette.bg) { innerPadding ->
         MgPullToRefreshBox(
             refreshing = loading,

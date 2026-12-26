@@ -2396,3 +2396,78 @@ fun QuickJumpSearchModal(
         }
     }
 }
+
+data class QuickGridShortcutItem(
+    val id: String,
+    val label: String,
+    val icon: MgIconType,
+    val tint: Color? = null,
+    val onClick: () -> Unit
+)
+
+@Composable
+fun ViaBtcQuickGridCard(
+    items: List<QuickGridShortcutItem>,
+    palette: MgPalette,
+    isLightTheme: Boolean,
+    columns: Int = 4
+) {
+    val rows = remember(items, columns) { items.chunked(columns.coerceAtLeast(1)) }
+    val defaultIcoTint = if (isLightTheme) palette.textMain else palette.textMain
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(14.dp))
+            .background(palette.card)
+            .border(1.dp, palette.border, RoundedCornerShape(14.dp))
+            .padding(horizontal = 6.dp, vertical = 10.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        rows.forEach { rowItems ->
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(2.dp),
+                verticalAlignment = Alignment.Top
+            ) {
+                rowItems.forEach { item ->
+                    var labelSizeSp by remember(item.label) { mutableStateOf(10.5f) }
+                    Column(
+                        modifier = Modifier
+                            .weight(1f)
+                            .clip(RoundedCornerShape(10.dp))
+                            .clickable { item.onClick() }
+                            .padding(horizontal = 3.dp, vertical = 7.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        MgVectorIcon(
+                            icon = item.icon,
+                            tint = item.tint ?: defaultIcoTint,
+                            size = 24.dp,
+                            strokeWidth = 1.75f
+                        )
+                        Text(
+                            text = item.label,
+                            color = palette.textSec,
+                            fontSize = labelSizeSp.sp,
+                            lineHeight = (labelSizeSp + 2f).sp,
+                            fontWeight = FontWeight.Medium,
+                            textAlign = TextAlign.Center,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis,
+                            onTextLayout = { res ->
+                                if (res.hasVisualOverflow && labelSizeSp > 7.8f) {
+                                    labelSizeSp = (labelSizeSp - 0.6f).coerceAtLeast(7.8f)
+                                }
+                            },
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                    }
+                }
+                repeat((columns - rowItems.size).coerceAtLeast(0)) {
+                    Spacer(modifier = Modifier.weight(1f))
+                }
+            }
+        }
+    }
+}

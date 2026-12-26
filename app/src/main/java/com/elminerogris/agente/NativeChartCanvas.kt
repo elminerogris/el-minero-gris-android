@@ -89,6 +89,7 @@ import java.util.Date
 import java.util.Locale
 import java.util.TimeZone
 import kotlin.math.abs
+import kotlin.math.hypot
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.roundToInt
@@ -389,8 +390,12 @@ fun NativeChartCanvas(
         if (w != null) weatherState = w
     }
 
-    var zoomFactor by remember(rangoSeleccionado) { mutableStateOf(1f) }
-    var panFraction by remember(rangoSeleccionado) { mutableStateOf(1f) }
+    var zoomFactor by remember { mutableFloatStateOf(1f) }
+    var panFraction by remember { mutableFloatStateOf(1f) }
+    LaunchedEffect(rangoSeleccionado, minerIp) {
+        zoomFactor = 1f
+        panFraction = 1f
+    }
     var selectedIndex by remember { mutableStateOf<Int?>(null) }
     var selectedTouchY by remember { mutableStateOf<Float?>(null) }
     var savingPhoto by remember { mutableStateOf(false) }
@@ -1332,62 +1337,85 @@ fun NativeChartCanvas(
                     .height(280.dp)
                     .background(wellBg)
             ) {
-                Canvas(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .pointerInput(Unit) {
-                            val touchSlopPx = viewConfiguration.touchSlop
-                            awaitEachGesture {
-                                val firstDown = awaitFirstDown(requireUnconsumed = false)
-                                val downX = firstDown.position.x
-                                val downY = firstDown.position.y
-                                var maxPointers = 1
-                                var totalDragX = 0f
-                                var totalDragY = 0f
-                                // 0=undecided, 1=pinch, 2=pan_horiz, 3=crosshair, 4=yield_vertical
-                                var gestureMode = 0
-                                var liveZoom = zoomFactor
-                                var livePan = panFraction
+            val currentZoomState by rememberUpdatedState(zoomFactor)
+            val currentPanState by rememberUpdatedState(panFraction)
 
-                                while (true) {
-                                    val event = awaitPointerEvent()
-                                    val activeChanges = event.changes.filter { it.pressed }
-                                    if (activeChanges.isEmpty()) break
-                                    if (activeChanges.size > maxPointers) maxPointers = activeChanges.size
+            Canvas(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .pointerInput(rangoSeleccionado, minerIp) {
+                        val touchSlopPx = viewConfiguration.touchSlop
+                        awaitEachGesture {
+                            val firstDown = awaitFirstDown(requireUnconsumed = false)
+                            val downX = firstDown.position.x
+                            val downY = firstDown.position.y
+                            var maxPointers = 1
+                            var totalDragX = 0f
+                            var totalDragY = 0f
+                            // 0=undecided, 1=pinch, 2=pan_horiz, 3=crosshair, 4=yield_vertical
+                            var gestureMode = 0
+                            var liveZoom = currentZoomState.coerceIn(1f, 8f)
+                            var livePan = currentPanState.coerceIn(0f, 1f)
+                            var pinchPrimed = false
+                            var prevP0Id = -1L
+                            var prevP1Id = -1L
+                            var prevPinchSpan = 0f
+                            var prevCentroidX = 0f
 
-                                    if (activeChanges.size >= 2) {
-                                        gestureMode = 1
-                                        val zoomDelta = event.calculateZoom()
-                                        val panDelta = event.calculatePan()
-                                        val centroid = event.calculateCentroid(useCurrent = false)
-                                        val widthF = size.width.toFloat().coerceAtLeast(10f)
+                            while (true) {
+                                val event = awaitPointerEvent()
+                                val activeChanges = event.changes.filter { it.pressed }
+                                if (activeChanges.isEmpty()) break
+                                if (activeChanges.size > maxPointers) maxPointers = activeChanges.size
 
-                                        if (abs(zoomDelta - 1f) > 0.004f || abs(panDelta.x) > 0.5f) {
-                                            val oldZ = liveZoom
-                                            val newZ = (oldZ * zoomDelta).coerceIn(1f, 8f)
-                                            val cFrac = if (centroid.x.isFinite()) (centroid.x / widthF).coerceIn(0f, 1f) else 0.5f
-                                            var nextPan = livePan
-                                            if (newZ > 1.03f) {
-                                                val denomPan = (newZ - 1f).coerceAtLeast(0.08f)
-                                                val panShiftFromDrag = -(panDelta.x / widthF) / denomPan
-                                                val anchorShift = if (oldZ > 1.01f) {
-                                                    (cFrac - 0.5f) * ((1f / oldZ) - (1f / newZ)) * (newZ / denomPan)
-                                                } else {
-                                                    (cFrac - 0.5f) * 0.28f
-                                                }
-                                                nextPan = (nextPan + panShiftFromDrag + anchorShift).coerceIn(0f, 1f)
-                                            } else {
-                                                nextPan = 1f
-                                            }
-                                            liveZoom = if (newZ <= 1.03f) 1f else newZ
+                                if (activeChanges.size >= 2) {
+                                    gestureMode = 1
+                                    val c0 = activeChanges[0]
+                                    val c1 = activeChanges[1]
+                                    val p0 = c0.position
+                                    val p1 = c1.position
+                                    val widthF = size.width.toFloat().coerceAtLeast(10f)
+                                    val currSpan = hypot(p0.x - p1.x, p0.y - p1.y).coerceAtLeast(14f)
+                                    val currCx = (p0.x + p1.x) * 0.5f
+
+                                    if (!pinchPrimed || prevP0Id != c0.id.value || prevP1Id != c1.id.value) {
+                                        pinchPrimed = true
+                                        prevP0Id = c0.id.value
+                                        prevP1Id = c1.id.value
+                                        prevPinchSpan = currSpan
+                                        prevCentroidX = currCx
+                                    } else {
+                                        val anchorX = prevCentroidX
+                                        val rawRatio = (currSpan / prevPinchSpan).coerceIn(0.60f, 1.65f)
+                                        prevPinchSpan = currSpan
+                                        prevCentroidX = currCx
+
+                                        val calcZoom = event.calculateZoom()
+                                        val zoomDelta = if (abs(rawRatio - 1f) >= abs(calcZoom - 1f)) rawRatio else calcZoom
+                                        val oldZ = liveZoom
+                                        val newZ = (oldZ * zoomDelta).coerceIn(1f, 8f)
+                                        if (abs(newZ - oldZ) > 0.0005f || abs(currCx - anchorX) > 0.2f) {
+                                            val oldW = 1f / oldZ
+                                            val oldLeft = (1f - oldW) * livePan
+                                            val cFracOld = (anchorX / widthF).coerceIn(0f, 1f)
+                                            val cFracNew = (currCx / widthF).coerceIn(0f, 1f)
+                                            val anchorNorm = (oldLeft + cFracOld * oldW).coerceIn(0f, 1f)
+                                            val newW = 1f / newZ
+                                            val maxLeft = (1f - newW).coerceAtLeast(0f)
+                                            val newLeft = (anchorNorm - cFracNew * newW).coerceIn(0f, maxLeft)
+                                            val nextPan = if (maxLeft > 1e-5f) (newLeft / maxLeft).coerceIn(0f, 1f) else 1f
+                                            liveZoom = newZ
                                             livePan = nextPan
                                             zoomFactor = liveZoom
                                             panFraction = livePan
                                             selectedIndex = null
                                             selectedTouchY = null
                                         }
-                                        event.changes.forEach { if (it.positionChanged()) it.consume() }
-                                    } else if (gestureMode != 1) {
+                                    }
+                                    event.changes.forEach { it.consume() }
+                                } else {
+                                    pinchPrimed = false
+                                    if (gestureMode != 1) {
                                         val ch = activeChanges[0]
                                         val dx = ch.position.x - ch.previousPosition.x
                                         val dy = ch.position.y - ch.previousPosition.y
@@ -1398,11 +1426,16 @@ fun NativeChartCanvas(
                                         val heightF = size.height.toFloat().coerceAtLeast(10f)
 
                                         if (gestureMode == 0) {
-                                            val panSlop = if (liveZoom > 1.05f) touchSlopPx * 0.35f else touchSlopPx * 0.65f
-                                            if (abs(totalDragX) > panSlop || abs(totalDragY) > touchSlopPx) {
-                                                val isHoriz = abs(totalDragX) >= abs(totalDragY) * 0.58f
+                                            val panSlop = if (liveZoom > 1.04f) touchSlopPx * 0.28f else touchSlopPx * 0.60f
+                                            val vertSlop = touchSlopPx * 1.15f
+                                            if (abs(totalDragX) > panSlop || abs(totalDragY) > vertSlop) {
+                                                val isHoriz = if (liveZoom > 1.04f) {
+                                                    abs(totalDragX) >= abs(totalDragY) * 0.45f
+                                                } else {
+                                                    abs(totalDragX) >= abs(totalDragY) * 0.65f
+                                                }
                                                 gestureMode = when {
-                                                    liveZoom > 1.05f && isHoriz -> 2
+                                                    liveZoom > 1.04f && isHoriz -> 2
                                                     isHoriz || (currentSelectedIndex != null && abs(totalDragY) <= touchSlopPx * 1.4f) -> 3
                                                     else -> 4
                                                 }
@@ -1411,11 +1444,15 @@ fun NativeChartCanvas(
 
                                         when (gestureMode) {
                                             2 -> {
-                                                // Paneo horizontal 1:1 con el dedo cuando el gráfico está ampliado
-                                                val denomPan = (liveZoom - 1f).coerceAtLeast(0.08f)
-                                                val shift = -(dx / widthF) / denomPan
-                                                livePan = (livePan + shift).coerceIn(0f, 1f)
-                                                panFraction = livePan
+                                                // Paneo horizontal 1:1 en tiempo visible cuando el gráfico está ampliado
+                                                val w = 1f / liveZoom
+                                                val maxLeft = (1f - w).coerceAtLeast(0f)
+                                                if (maxLeft > 1e-5f) {
+                                                    val curLeft = maxLeft * livePan
+                                                    val newLeft = (curLeft - (dx / widthF) * w).coerceIn(0f, maxLeft)
+                                                    livePan = (newLeft / maxLeft).coerceIn(0f, 1f)
+                                                    panFraction = livePan
+                                                }
                                                 selectedIndex = null
                                                 selectedTouchY = null
                                                 ch.consume()
@@ -1437,42 +1474,53 @@ fun NativeChartCanvas(
                                         }
                                     }
                                 }
+                            }
 
-                                // Si fue un toque rápido (sin pinch ni arrastre)
-                                if (gestureMode == 0 && maxPointers == 1) {
-                                    val nowMs = System.currentTimeMillis()
-                                    val widthF = size.width.toFloat().coerceAtLeast(10f)
-                                    val heightF = size.height.toFloat().coerceAtLeast(10f)
-                                    val isDoubleTap = (nowMs - lastTapTimeMs) < 300L && abs(downX - lastTapX) < with(density) { 42.dp.toPx() }
-                                    if (isDoubleTap) {
-                                        if (liveZoom > 1.05f) {
-                                            zoomFactor = 1f
-                                            panFraction = 1f
-                                        } else {
-                                            zoomFactor = 2.8f
-                                            panFraction = (downX / widthF).coerceIn(0f, 1f)
-                                        }
-                                        selectedIndex = null
-                                        selectedTouchY = null
-                                        lastTapTimeMs = 0L
+                            if (gestureMode == 1 && liveZoom < 1.04f) {
+                                zoomFactor = 1f
+                                panFraction = 1f
+                            }
+
+                            // Si fue un toque rápido (sin pinch ni arrastre)
+                            if (gestureMode == 0 && maxPointers == 1) {
+                                val nowMs = System.currentTimeMillis()
+                                val widthF = size.width.toFloat().coerceAtLeast(10f)
+                                val heightF = size.height.toFloat().coerceAtLeast(10f)
+                                val isDoubleTap = (nowMs - lastTapTimeMs) < 300L && abs(downX - lastTapX) < with(density) { 42.dp.toPx() }
+                                if (isDoubleTap) {
+                                    if (liveZoom > 1.04f) {
+                                        zoomFactor = 1f
+                                        panFraction = 1f
                                     } else {
-                                        val pts = currentVisiblePoints
-                                        if (pts.size >= 2) {
-                                            val frac = (downX / widthF).coerceIn(0f, 1f)
-                                            val targetTs = currentMinTs + (frac * currentSpanTs).toLong()
-                                            val hit = nearestIndexByTs(pts, targetTs)
-                                            val sameVertical = abs(downY - lastTapY) < with(density) { 26.dp.toPx() }
-                                            if (currentSelectedIndex == hit && sameVertical) {
-                                                selectedIndex = null
-                                                selectedTouchY = null
-                                            } else {
-                                                selectedIndex = hit
-                                                selectedTouchY = downY.coerceIn(0f, heightF)
-                                            }
+                                        val newZ = 2.8f
+                                        val newW = 1f / newZ
+                                        val maxLeft = 1f - newW
+                                        val tapFrac = (downX / widthF).coerceIn(0f, 1f)
+                                        val newLeft = (tapFrac - 0.5f * newW).coerceIn(0f, maxLeft)
+                                        zoomFactor = newZ
+                                        panFraction = (newLeft / maxLeft).coerceIn(0f, 1f)
+                                    }
+                                    selectedIndex = null
+                                    selectedTouchY = null
+                                    lastTapTimeMs = 0L
+                                } else {
+                                    val pts = currentVisiblePoints
+                                    if (pts.size >= 2) {
+                                        val frac = (downX / widthF).coerceIn(0f, 1f)
+                                        val targetTs = currentMinTs + (frac * currentSpanTs).toLong()
+                                        val hit = nearestIndexByTs(pts, targetTs)
+                                        val sameVertical = abs(downY - lastTapY) < with(density) { 26.dp.toPx() }
+                                        if (currentSelectedIndex == hit && sameVertical) {
+                                            selectedIndex = null
+                                            selectedTouchY = null
+                                        } else {
+                                            selectedIndex = hit
+                                            selectedTouchY = downY.coerceIn(0f, heightF)
                                         }
-                                        lastTapTimeMs = nowMs
-                                        lastTapX = downX
-                                        lastTapY = downY
+                                    }
+                                    lastTapTimeMs = nowMs
+                                    lastTapX = downX
+                                    lastTapY = downY
                                     }
                                 }
                             }

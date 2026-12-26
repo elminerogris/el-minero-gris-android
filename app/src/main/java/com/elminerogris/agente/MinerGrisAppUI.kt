@@ -20,6 +20,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInParent
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
@@ -127,6 +129,8 @@ fun MinerGrisAppRoot(
     var minerosSearchActive by remember { mutableStateOf(false) }
     var minerosSearchQuery by remember { mutableStateOf("") }
     var minerosFilterRequest by remember { mutableStateOf<Pair<String, Int>?>(null) }
+    var pendingMinerSectionKey by remember { mutableStateOf<String?>(null) }
+    var focusCuentaAgenteNonce by remember { mutableIntStateOf(0) }
     val infoAnchorState = remember { InfoAnchorState() }
 
     LaunchedEffect(effectiveApiKey, refreshTrigger) {
@@ -171,6 +175,7 @@ fun MinerGrisAppRoot(
             palette = p,
             apiKey = effectiveApiKey,
             granjas = dashboard?.granjas ?: emptyList(),
+            existingMiners = dashboard?.mineros ?: emptyList(),
             onDismiss = { showScannerModal = false },
             onAdded = { refreshTrigger++ },
             onShowToast = onShowToast
@@ -203,8 +208,13 @@ fun MinerGrisAppRoot(
                         ownerKey = effectiveUsername.ifEmpty { effectiveApiKey },
                         initialMiner = selectedMiner,
                         siblingMiners = dashboard?.mineros ?: emptyList(),
-                        onSelectSiblingMiner = { onSelectMiner(it) },
+                        initialSectionKey = pendingMinerSectionKey,
+                        onSelectSiblingMiner = {
+                            pendingMinerSectionKey = null
+                            onSelectMiner(it)
+                        },
                         onBack = {
+                            pendingMinerSectionKey = null
                             onSelectMiner(null)
                             refreshTrigger++
                         },
@@ -461,11 +471,19 @@ fun MinerGrisAppRoot(
                 when (selectedTab) {
                     AppTab.RESUMEN -> ResumenNativeScreen(
                         palette = p,
+                        isLightTheme = isLightTheme,
                         apiKey = effectiveApiKey,
                         dash = dash,
                         refreshing = loadingDash,
                         agentSnapshot = agentSnapshot,
-                        onOpenMiner = { onSelectMiner(it) },
+                        onOpenMiner = {
+                            pendingMinerSectionKey = null
+                            onSelectMiner(it)
+                        },
+                        onOpenMinerAtSection = { minerItem, sectionKey ->
+                            pendingMinerSectionKey = sectionKey
+                            onSelectMiner(minerItem)
+                        },
                         onGoToMineros = { onSelectTab(AppTab.MINEROS) },
                         onFilterToMineros = { filterKey ->
                             minerosFilterRequest = filterKey to ((minerosFilterRequest?.second ?: 0) + 1)
@@ -474,8 +492,21 @@ fun MinerGrisAppRoot(
                         onGoToGranjas = { onSelectTab(AppTab.GRANJAS) },
                         onGoToAlertas = { onSelectTab(AppTab.ALERTAS) },
                         onGoToCuenta = { onSelectTab(AppTab.CUENTA) },
+                        onGoToAgente = {
+                            focusCuentaAgenteNonce++
+                            onSelectTab(AppTab.CUENTA)
+                        },
                         onOpenScanner = { showScannerModal = true },
                         onRefresh = { refreshTrigger++ },
+                        onUnauthorized = {
+                            if (supportTarget != null) {
+                                supportTarget = null
+                                onShowToast(mTr("Modo soporte finalizado"))
+                            } else {
+                                onShowToast(mTr("Sesión expirada"))
+                                onLogout()
+                            }
+                        },
                         onShowToast = onShowToast
                     )
                     AppTab.MINEROS -> MinerosNativeScreen(
@@ -554,6 +585,7 @@ fun MinerGrisAppRoot(
                         minerosList = dash.mineros,
                         agentSnapshot = agentSnapshot,
                         supportModeUser = supportTarget?.first,
+                        focusAgenteNonce = focusCuentaAgenteNonce,
                         onSetThemeMode = onSetThemeMode,
                         onSetLangMode = onSetLangMode,
                         onSaved = { refreshTrigger++ },
@@ -890,18 +922,22 @@ private fun LoginNativeScreen(
 @Composable
 private fun ResumenNativeScreen(
     palette: MgPalette,
+    isLightTheme: Boolean,
     apiKey: String,
     dash: AppDashboardData,
     refreshing: Boolean = false,
     agentSnapshot: AgentLocalSnapshot,
     onOpenMiner: (MineroItem) -> Unit,
+    onOpenMinerAtSection: (MineroItem, String) -> Unit,
     onGoToMineros: () -> Unit,
     onFilterToMineros: (String) -> Unit,
     onGoToGranjas: () -> Unit,
     onGoToAlertas: () -> Unit,
     onGoToCuenta: () -> Unit,
+    onGoToAgente: () -> Unit,
     onOpenScanner: () -> Unit,
     onRefresh: () -> Unit,
+    onUnauthorized: () -> Unit,
     onShowToast: (String) -> Unit
 ) {
     val r = dash.resumen
@@ -950,7 +986,184 @@ private fun ResumenNativeScreen(
     var savingTarifa by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
 
+    val resumenScope = rememberCoroutineScope()
+    var pickAsicActionSection by remember { mutableStateOf<Pair<String, String>?>(null) }
+    var showPickFarmPools by remember { mutableStateOf(false) }
+    var poolsModalFarm by remember { mutableStateOf<GranjaItem?>(null) }
+    var resActiveModule by remember { mutableStateOf<CuentaModuleType?>(null) }
+    var showResPlanesModal by remember { mutableStateOf(false) }
+
     val resumenListState = rememberLazyListState()
+
+    if (pickAsicActionSection != null) {
+        val (pickerTitle, targetSection) = pickAsicActionSection!!
+        AlertDialog(
+            onDismissRequest = { pickAsicActionSection = null },
+            containerColor = palette.card,
+            title = {
+                Text(pickerTitle, color = palette.textMain, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+            },
+            text = {
+                LazyColumn(
+                    modifier = Modifier.fillMaxWidth().heightIn(max = 320.dp),
+                    verticalArrangement = Arrangement.spacedBy(7.dp)
+                ) {
+                    items(dash.mineros, key = { "pick_${it.agentId}_${it.ip}" }) { m ->
+                        val stCol = if (!m.online) palette.red else if (m.esSleep) palette.amber else palette.green
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(RoundedCornerShape(9.dp))
+                                .background(palette.well)
+                                .border(1.dp, palette.borderSubtle, RoundedCornerShape(9.dp))
+                                .clickable {
+                                    pickAsicActionSection = null
+                                    onOpenMinerAtSection(m, targetSection)
+                                }
+                                .padding(horizontal = 10.dp, vertical = 8.dp),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                modifier = Modifier.weight(1f)
+                            ) {
+                                Box(modifier = Modifier.size(8.dp).clip(CircleShape).background(stCol))
+                                Column {
+                                    Text(m.nombre.ifBlank { m.ip }, color = palette.textMain, fontSize = 12.5.sp, fontWeight = FontWeight.Bold)
+                                    Text(m.modelo.ifBlank { m.ip }, color = palette.textMuted, fontSize = 10.5.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                }
+                            }
+                            Text(
+                                text = if (targetSection == "md_red_lan") m.ip else if (m.online) "${String.format(Locale.US, "%.1f", m.hashrate)} ${m.unidad}" else tr("Sin conexión"),
+                                color = if (targetSection == "md_red_lan") palette.cyan else if (m.online) palette.blue else palette.red,
+                                fontSize = 11.sp,
+                                fontWeight = FontWeight.Bold,
+                                fontFamily = FontFamily.Monospace
+                            )
+                        }
+                    }
+                }
+            },
+            confirmButton = {},
+            dismissButton = {
+                TextButton(onClick = { pickAsicActionSection = null }) {
+                    Text(tr("Cerrar"), color = palette.textSec)
+                }
+            }
+        )
+    }
+
+    if (showPickFarmPools) {
+        AlertDialog(
+            onDismissRequest = { showPickFarmPools = false },
+            containerColor = palette.card,
+            title = {
+                Text(tr("Elegir Granja · Pools"), color = palette.textMain, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+            },
+            text = {
+                LazyColumn(
+                    modifier = Modifier.fillMaxWidth().heightIn(max = 280.dp),
+                    verticalArrangement = Arrangement.spacedBy(7.dp)
+                ) {
+                    items(dash.granjas, key = { "pickfarm_${it.farmId}" }) { g ->
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(RoundedCornerShape(9.dp))
+                                .background(palette.well)
+                                .border(1.dp, palette.borderSubtle, RoundedCornerShape(9.dp))
+                                .clickable {
+                                    showPickFarmPools = false
+                                    poolsModalFarm = g
+                                }
+                                .padding(horizontal = 10.dp, vertical = 9.dp),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(g.nombre, color = palette.textMain, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                                Text(g.ciudad.ifEmpty { tr("Sin ubicación GPS") }, color = palette.textMuted, fontSize = 10.5.sp)
+                            }
+                            Text(
+                                text = MgI18n.trOnCountBadge(g.online, g.total, LocalAppLang.current),
+                                color = if (g.online > 0) palette.green else palette.textMuted,
+                                fontSize = 11.sp,
+                                fontWeight = FontWeight.Bold,
+                                fontFamily = FontFamily.Monospace
+                            )
+                        }
+                    }
+                }
+            },
+            confirmButton = {},
+            dismissButton = {
+                TextButton(onClick = { showPickFarmPools = false }) {
+                    Text(tr("Cerrar"), color = palette.textSec)
+                }
+            }
+        )
+    }
+
+    if (poolsModalFarm != null) {
+        val g = poolsModalFarm!!
+        val gMiners = remember(dash.mineros, g.farmId, g.agentId) {
+            dash.mineros.filter { m ->
+                m.farmId == g.farmId || (m.farmId.isEmpty() && g.agentId.isNotEmpty() && m.agentId == g.agentId)
+            }
+        }
+        FarmPoolsWebModal(
+            palette = palette,
+            apiKey = apiKey,
+            farm = g,
+            farmMiners = gMiners,
+            onDismiss = { poolsModalFarm = null },
+            onSaved = {
+                poolsModalFarm = null
+                onRefresh()
+            },
+            onUnauthorized = onUnauthorized,
+            onShowToast = onShowToast
+        )
+    }
+
+    if (resActiveModule != null) {
+        CuentaModuleHostDialog(
+            module = resActiveModule!!,
+            palette = palette,
+            apiKey = apiKey,
+            usuario = dash.usuario,
+            onDismiss = { resActiveModule = null },
+            onDashboardRefresh = onRefresh,
+            onCredentialsRotated = { _, _ -> },
+            onOpenMinerByIp = { ipTarget ->
+                val hit = dash.mineros.firstOrNull { it.ip == ipTarget }
+                if (hit != null) {
+                    resActiveModule = null
+                    onOpenMiner(hit)
+                } else {
+                    onShowToast(mTrf("ASIC %1\$s no encontrado en caché actual", ipTarget))
+                }
+            },
+            onEnterSupportMode = { _, _ -> },
+            onShowToast = onShowToast
+        )
+    }
+
+    if (showResPlanesModal) {
+        PlanesSuscripcionDialog(
+            palette = palette,
+            apiKey = apiKey,
+            usuario = dash.usuario,
+            minerosUsados = dash.resumen.total,
+            granjasUsadas = dash.granjas.size.coerceAtLeast(dash.usuario.granjasUsadas),
+            onDismiss = { showResPlanesModal = false },
+            onPlanUpdated = { onRefresh() },
+            onShowToast = onShowToast
+        )
+    }
+
     MgPullToRefreshBox(
         refreshing = refreshing,
         onRefresh = onRefresh,
@@ -971,6 +1184,62 @@ private fun ResumenNativeScreen(
                 badgeText = "${r.online}/${r.total} ${tr("Activos")}",
                 badgeColor = if (r.offline > 0) palette.amber else palette.green,
                 palette = palette
+            )
+        }
+
+        item(key = "res_quick_grid") {
+            val openMinerSection: (String, String) -> Unit = { titleKey, sectionKey ->
+                when {
+                    dash.mineros.isEmpty() -> {
+                        onShowToast(mTr("Escanea y agrega un ASIC primero"))
+                        onOpenScanner()
+                    }
+                    dash.mineros.size == 1 -> {
+                        onOpenMinerAtSection(dash.mineros.first(), sectionKey)
+                    }
+                    else -> {
+                        pickAsicActionSection = titleKey to sectionKey
+                    }
+                }
+            }
+            ViaBtcQuickGridCard(
+                items = listOf(
+                    QuickGridShortcutItem("chart", tr("Gráfico"), MgIconType.LINE_CHART) {
+                        openMinerSection(mTr("Elegir ASIC · Gráfico"), "md_chart")
+                    },
+                    QuickGridShortcutItem("pools", tr("Pools"), MgIconType.POOLS_DB) {
+                        when {
+                            dash.granjas.size == 1 -> poolsModalFarm = dash.granjas.first()
+                            dash.granjas.size > 1 -> showPickFarmPools = true
+                            dash.mineros.isNotEmpty() -> openMinerSection(mTr("Elegir ASIC · Pools"), "md_pools")
+                            else -> onGoToGranjas()
+                        }
+                    },
+                    QuickGridShortcutItem("calc", tr("Calculadora de Ganancias"), MgIconType.CALC) {
+                        calcExpanded = true
+                        val calcIdx = 5 + if (r.total == 0) 1 else 0
+                        resumenScope.launch {
+                            resumenListState.animateScrollToItem(calcIdx)
+                        }
+                    },
+                    QuickGridShortcutItem("agent", tr("Agente"), MgIconType.AGENT) {
+                        onGoToAgente()
+                    },
+                    QuickGridShortcutItem("lan", tr("Configuración Red LAN"), MgIconType.LAN_GLOBE) {
+                        openMinerSection(mTr("Elegir ASIC · Red LAN"), "md_red_lan")
+                    },
+                    QuickGridShortcutItem("hosting", tr("Enlaces de Hosting"), MgIconType.EXTERNAL) {
+                        resActiveModule = CuentaModuleType.HOSTING
+                    },
+                    QuickGridShortcutItem("racks", tr("Racks y Posiciones"), MgIconType.SERVER_RACKS) {
+                        resActiveModule = CuentaModuleType.RACKS
+                    },
+                    QuickGridShortcutItem("plans", tr("Planes"), MgIconType.SHIELD_CHECK) {
+                        showResPlanesModal = true
+                    }
+                ),
+                palette = palette,
+                isLightTheme = isLightTheme
             )
         }
 
@@ -1171,18 +1440,6 @@ private fun ResumenNativeScreen(
                     }
                 }
             }
-        }
-
-        item(key = "res_quick_rail") {
-            HairlineQuickActionRail(
-                items = listOf(
-                    QuickRailItem("01", tr("Escanear"), MgIconType.RADAR, palette.cyan, onOpenScanner),
-                    QuickRailItem("02", tr("Mineros"), MgIconType.MINERS, palette.blue, onGoToMineros),
-                    QuickRailItem("03", tr("Granjas"), MgIconType.FARMS, palette.green, onGoToGranjas),
-                    QuickRailItem("04", tr("Alertas"), MgIconType.ALERTS, palette.amber, onGoToAlertas)
-                ),
-                palette = palette
-            )
         }
 
         item(key = "res_fleet_tel") {
@@ -1620,51 +1877,6 @@ private fun MinerosNativeScreen(
                                     )
                                 },
                                 onClick = { filterState = k; showFilterMenu = false }
-                            )
-                        }
-                        HorizontalDivider(color = palette.borderSubtle)
-                        DropdownMenuItem(
-                            text = {
-                                Text(
-                                    text = if (selectionMode) trf("Salir de selección (%1\$d)", selectedIps.size) else tr("Seleccionar varios"),
-                                    color = if (selectionMode) palette.cyan else palette.textSec,
-                                    fontWeight = FontWeight.SemiBold,
-                                    fontSize = 12.sp
-                                )
-                            },
-                            onClick = {
-                                selectionMode = !selectionMode
-                                if (!selectionMode) selectedIps = emptySet()
-                                showFilterMenu = false
-                            }
-                        )
-                        if (dash.mineros.isNotEmpty()) {
-                            DropdownMenuItem(
-                                text = { Text(tr("Compartir reporte de flota"), color = palette.textSec, fontSize = 12.sp) },
-                                onClick = {
-                                    showFilterMenu = false
-                                    val r = dash.resumen
-                                    val alertasTxt = dash.mineros.filter { !it.online || isMinerThermalWarning(it) }
-                                        .take(8)
-                                        .joinToString("\n") { m ->
-                                            val st = if (!m.online) mTr("SIN CONEXIÓN") else "${m.tempMax}°C · ${String.format(Locale.US, "%.1f", m.hashrate)} ${m.unidad}"
-                                            "• ${m.nombre} (${m.ip}): $st"
-                                        }
-                                    val report = buildString {
-                                        append(mTr("El Minero Gris — Reporte de Flota") + "\n")
-                                        append("${mTr("En línea")}: ${r.online}/${r.total} | ${mTr("Hashrate")}: ${String.format(Locale.US, "%.1f", r.hashrateTh)} TH/s\n")
-                                        append("${mTr("Consumo")}: ${r.consumoKw} kW | ${mTr("Temp Máx")}: ${r.tempMax}°C | ${mTr("Neto/día")}: $${String.format(Locale.US, "%.2f", r.gananciaDiaUsd)}")
-                                        if (alertasTxt.isNotEmpty()) append("\n\n${mTr("Equipos a revisar:")}\n$alertasTxt")
-                                    }
-                                    runCatching {
-                                        val send = Intent(Intent.ACTION_SEND).apply {
-                                            type = "text/plain"
-                                            putExtra(Intent.EXTRA_SUBJECT, mTr("MinerGris · Reporte de Flota"))
-                                            putExtra(Intent.EXTRA_TEXT, report)
-                                        }
-                                        ctx.startActivity(Intent.createChooser(send, mTr("Compartir reporte de flota")))
-                                    }.onFailure { onShowToast(mTr("No se pudo abrir compartir")) }
-                                }
                             )
                         }
                     }
@@ -2133,6 +2345,7 @@ private fun CuentaTabScreen(
     minerosList: List<MineroItem>,
     agentSnapshot: AgentLocalSnapshot,
     supportModeUser: String? = null,
+    focusAgenteNonce: Int = 0,
     onSetThemeMode: (String) -> Unit,
     onSetLangMode: (String) -> Unit,
     onSaved: () -> Unit,
@@ -2173,6 +2386,14 @@ private fun CuentaTabScreen(
     var showDeleteAccountModal by remember { mutableStateOf(false) }
     var deletePassTxt by remember { mutableStateOf("") }
     var deletingAccount by remember { mutableStateOf(false) }
+    val cuentaScrollState = rememberScrollState()
+    var agenteSectionY by remember { mutableIntStateOf(0) }
+    LaunchedEffect(focusAgenteNonce) {
+        if (focusAgenteNonce > 0) {
+            delay(85)
+            cuentaScrollState.animateScrollTo(agenteSectionY)
+        }
+    }
 
     if (showDeleteAccountModal) {
         AlertDialog(
@@ -2273,7 +2494,7 @@ private fun CuentaTabScreen(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .verticalScroll(rememberScrollState())
+            .verticalScroll(cuentaScrollState)
             .padding(14.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
@@ -2467,7 +2688,8 @@ private fun CuentaTabScreen(
         }
 
         // 2. Agente Local 24/7 & Puente LAN + GPS + Diagnóstico (100% nativo Compose)
-        SectionCard(
+        Box(modifier = Modifier.fillMaxWidth().onGloballyPositioned { coords -> agenteSectionY = coords.positionInParent().y.toInt() }) {
+            SectionCard(
             palette = palette,
             borderColor = if (agentSnapshot.running) palette.green.copy(alpha = 0.45f) else palette.amber.copy(alpha = 0.45f)
         ) {
@@ -2630,6 +2852,7 @@ private fun CuentaTabScreen(
                     AutoSizeSingleLineText(tr("Ver Registro Técnico"), color = palette.textSec, maxFontSize = 11.5.sp, minFontSize = 8.5.sp, fontWeight = FontWeight.SemiBold)
                 }
             }
+        }
         }
 
         // 3. Parámetros de Rentabilidad y Credenciales ASIC (solo Propietario)

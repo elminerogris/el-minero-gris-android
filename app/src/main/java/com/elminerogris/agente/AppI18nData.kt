@@ -30,7 +30,7 @@ object AppI18nData {
     }
 
     private fun buildEn(): Map<String, String> {
-        val m = HashMap<String, String>(1293)
+        val m = HashMap<String, String>(1302)
         fillEn_0(m)
         fillEn_1(m)
         fillEn_2(m)
@@ -281,6 +281,7 @@ object AppI18nData {
         m["Cadena #%1\$d"] = "Chain #%1\$d"
         m["Cadena #%1\$d ⊞"] = "Chain #%1\$d ⊞"
         m["Calculadora Rentabilidad BTC"] = "BTC Profitability Calculator"
+        m["Calculadora de Ganancias"] = "Profit Calculator"
         m["Cambiar Nombre de Granja"] = "Rename Farm"
         m["Cambiar Pools (%1\$d equipos)"] = "Change Pools (%1\$d units)"
         m["Cambiar cuenta vinculada"] = "Switch linked account"
@@ -336,6 +337,7 @@ object AppI18nData {
         m["Conectando..."] = "Connecting..."
         m["Conectar e Iniciar Agente"] = "Connect & Start Agent"
         m["Configuración IP Fija enviada al minero."] = "Static IP configuration sent to miner."
+        m["Configuración Red LAN"] = "LAN Network Config"
         m["Configuración de Red LAN"] = "LAN Network Settings"
         m["Configurar Autenticador 2FA"] = "Set Up 2FA Authenticator"
         m["Configurar Pools"] = "Configure Pools"
@@ -455,6 +457,10 @@ object AppI18nData {
         m["El Minero Gris · Telemetría %1\$s (%2\$s%3\$s)"] = "El Minero Gris · Telemetry %1\$s (%2\$s%3\$s)"
         m["El Minero Gris — Reporte de Flota"] = "El Minero Gris — Fleet Report"
         m["El router asignará la dirección al iniciar el ASIC. Si quieres evitar cambios de IP tras cortes de luz, usa IP Fija."] = "The router will assign an IP when the ASIC boots. To prevent IP changes after power outages, use a Static IP."
+        m["Elegir ASIC · Gráfico"] = "Select ASIC · Chart"
+        m["Elegir ASIC · Pools"] = "Select ASIC · Pools"
+        m["Elegir ASIC · Red LAN"] = "Select ASIC · LAN"
+        m["Elegir Granja · Pools"] = "Select Farm · Pools"
         m["Elegir archivo (.tar.gz / .img / .bin)"] = "Choose file (.tar.gz / .img / .bin)"
         m["Eliminando..."] = "Deleting..."
         m["Eliminar"] = "Delete"
@@ -481,14 +487,14 @@ object AppI18nData {
         m["Enlaces de solo lectura y subcuentas cliente"] = "Read-only links and client subaccounts"
         m["Ent"] = "In"
         m["Ent."] = "In."
+    }
+    private fun fillEn_1(m: HashMap<String, String>) {
         m["Entrada"] = "Inlet"
         m["Entrada segura: 20°C–42°C | Salida saludable: < 58°C"] = "Safe inlet: 20°C–42°C | Healthy outlet: < 58°C"
         m["Entrada segura: 20°C–42°C | Salida saludable: < 58°C | ΔT sano: ≤ 12°C"] = "Safe inlet: 20°C–42°C | Healthy outlet: < 58°C | Healthy ΔT: ≤ 12°C"
         m["Entrada/Amb"] = "Inlet/Amb"
         m["Entrada/Amb °C"] = "Inlet/Amb °C"
         m["Entrar al Panel"] = "Open Dashboard"
-    }
-    private fun fillEn_1(m: HashMap<String, String>) {
         m["Entrar al Router"] = "Open Router"
         m["Entrar en Modo Soporte"] = "Enter Support Mode"
         m["Enviando orden DHCP al minero..."] = "Sending DHCP command to miner..."
@@ -527,6 +533,7 @@ object AppI18nData {
         m["Errores estimados en las últimas 24h: %1\$s (%2\$s/min). El acumulado histórico desde arranque (%3\$s) crece con los días sin implicar falla."] = "Estimated errors in last 24h: %1\$s (%2\$s/min). Cumulative errors since boot (%3\$s) grow over time without indicating a fault."
         m["Escanea en Google Authenticator / Authy o copia la clave manual:"] = "Scan in Google Authenticator / Authy or copy the manual key:"
         m["Escanea tu Wi-Fi y agrega equipos en 1 toque"] = "Scan your Wi-Fi and add units in 1 tap"
+        m["Escanea y agrega un ASIC primero"] = "Scan and add an ASIC first"
         m["Escaneando..."] = "Scanning..."
         m["Escanear"] = "Scan"
         m["Escanear Red"] = "Scan Network"
@@ -602,6 +609,7 @@ object AppI18nData {
         m["Granjas ilimitadas / 30 a 1,000+ ASICs"] = "Unlimited farms / 30 to 1,000+ ASICs"
         m["Gratis"] = "Free"
         m["Gris Systems · Última actualización Nov 2026"] = "Gris Systems · Last updated Nov 2026"
+        m["Gráfico"] = "Chart"
         m["Guardado"] = "Saved"
         m["Guardando..."] = "Saving..."
         m["Guardar"] = "Save"
@@ -856,6 +864,7 @@ object AppI18nData {
         m["Plan %1\$s · %2\$d/%3\$s equipos"] = "%1\$s Plan · %2\$d/%3\$s units"
         m["Plan Gratis"] = "Free Plan"
         m["Plan Pro"] = "Pro Plan"
+        m["Planes"] = "Plans"
         m["Plantilla %1\$s aplicada (Clave: %2\$s)"] = "%1\$s template applied (Pass: %2\$s)"
         m["Política de Privacidad"] = "Privacy Policy"
         m["Poner en Reposo"] = "Put to Sleep"
@@ -930,6 +939,8 @@ object AppI18nData {
         m["Registro copiado"] = "Log copied"
         m["Registro copiado al portapapeles"] = "Log copied to clipboard"
         m["Registro único de fábrica"] = "Unique factory record"
+    }
+    private fun fillEn_2(m: HashMap<String, String>) {
         m["Registros"] = "Logs"
         m["Regresaste a tu cuenta @Admin"] = "Returned to your @Admin account"
         m["Reinicia si cae una placa hash"] = "Reboot if a hashboard drops"
@@ -939,8 +950,6 @@ object AppI18nData {
         m["Reiniciar granja"] = "Reboot farm"
         m["Reinicio automático de equipos caídos o sin hashrate"] = "Auto-reboot for crashed or zero-hashrate units"
         m["Reinicio por Hashrate en 0"] = "Zero-Hashrate Reboot"
-    }
-    private fun fillEn_2(m: HashMap<String, String>) {
         m["Reintentar"] = "Retry"
         m["Relación entre vatios consumidos y potencia de minado en este instante."] = "Ratio between watts drawn and current mining hashrate."
         m["Renombrado"] = "Renamed"
@@ -1305,7 +1314,7 @@ object AppI18nData {
     }
 
     private fun buildZh(): Map<String, String> {
-        val m = HashMap<String, String>(1293)
+        val m = HashMap<String, String>(1302)
         fillZh_0(m)
         fillZh_1(m)
         fillZh_2(m)
@@ -1556,6 +1565,7 @@ object AppI18nData {
         m["Cadena #%1\$d"] = "算力链 #%1\$d"
         m["Cadena #%1\$d ⊞"] = "算力链 #%1\$d ⊞"
         m["Calculadora Rentabilidad BTC"] = "BTC 挖矿收益计算器"
+        m["Calculadora de Ganancias"] = "收益计算器"
         m["Cambiar Nombre de Granja"] = "修改矿场名称"
         m["Cambiar Pools (%1\$d equipos)"] = "批量修改矿池（%1\$d 台设备）"
         m["Cambiar cuenta vinculada"] = "切换绑定账户"
@@ -1611,6 +1621,7 @@ object AppI18nData {
         m["Conectando..."] = "正在连接..."
         m["Conectar e Iniciar Agente"] = "连接并启动代理"
         m["Configuración IP Fija enviada al minero."] = "静态 IP 配置已下发至矿机。"
+        m["Configuración Red LAN"] = "局域网配置"
         m["Configuración de Red LAN"] = "局域网网络配置"
         m["Configurar Autenticador 2FA"] = "配置 2FA 验证器"
         m["Configurar Pools"] = "配置矿池"
@@ -1730,6 +1741,10 @@ object AppI18nData {
         m["El Minero Gris · Telemetría %1\$s (%2\$s%3\$s)"] = "El Minero Gris · 遥测数据 %1\$s (%2\$s%3\$s)"
         m["El Minero Gris — Reporte de Flota"] = "El Minero Gris — 矿场运行报告"
         m["El router asignará la dirección al iniciar el ASIC. Si quieres evitar cambios de IP tras cortes de luz, usa IP Fija."] = "矿机启动时将由路由器自动分配地址。如需避免断电重启后 IP 变动，请改用静态 IP。"
+        m["Elegir ASIC · Gráfico"] = "选择 ASIC · 图表"
+        m["Elegir ASIC · Pools"] = "选择 ASIC · 矿池"
+        m["Elegir ASIC · Red LAN"] = "选择 ASIC · 局域网"
+        m["Elegir Granja · Pools"] = "选择矿场 · 矿池"
         m["Elegir archivo (.tar.gz / .img / .bin)"] = "选择固件文件 (.tar.gz / .img / .bin)"
         m["Eliminando..."] = "正在删除..."
         m["Eliminar"] = "删除"
@@ -1756,14 +1771,14 @@ object AppI18nData {
         m["Enlaces de solo lectura y subcuentas cliente"] = "只读共享链接与托管客户子账户"
         m["Ent"] = "进"
         m["Ent."] = "进"
+    }
+    private fun fillZh_1(m: HashMap<String, String>) {
         m["Entrada"] = "进水"
         m["Entrada segura: 20°C–42°C | Salida saludable: < 58°C"] = "安全进水：20°C–42°C | 健康出水：< 58°C"
         m["Entrada segura: 20°C–42°C | Salida saludable: < 58°C | ΔT sano: ≤ 12°C"] = "安全进水：20°C–42°C | 健康出水：< 58°C | 正常温差 ΔT：≤ 12°C"
         m["Entrada/Amb"] = "进风/环境"
         m["Entrada/Amb °C"] = "进风/环境 °C"
         m["Entrar al Panel"] = "登录面板"
-    }
-    private fun fillZh_1(m: HashMap<String, String>) {
         m["Entrar al Router"] = "登录路由器"
         m["Entrar en Modo Soporte"] = "进入技术支持模式"
         m["Enviando orden DHCP al minero..."] = "正在向矿机发送 DHCP 指令..."
@@ -1802,6 +1817,7 @@ object AppI18nData {
         m["Errores estimados en las últimas 24h: %1\$s (%2\$s/min). El acumulado histórico desde arranque (%3\$s) crece con los días sin implicar falla."] = "近 24 小时估算错误：%1\$s (%2\$s/分)。自开机以来的历史累计值 (%3\$s) 会随运行时长增长，并不代表故障。"
         m["Escanea en Google Authenticator / Authy o copia la clave manual:"] = "使用 Google Authenticator / Authy 扫码，或手动复制密钥："
         m["Escanea tu Wi-Fi y agrega equipos en 1 toque"] = "扫描当前 Wi-Fi 局域网，一键批量添加矿机"
+        m["Escanea y agrega un ASIC primero"] = "请先扫描并添加 ASIC 矿机"
         m["Escaneando..."] = "正在扫描..."
         m["Escanear"] = "扫描"
         m["Escanear Red"] = "扫描网络"
@@ -1877,6 +1893,7 @@ object AppI18nData {
         m["Granjas ilimitadas / 30 a 1,000+ ASICs"] = "不限矿场数 / 支持 30 至 1,000+ 台 ASIC"
         m["Gratis"] = "免费版"
         m["Gris Systems · Última actualización Nov 2026"] = "Gris Systems · 最后更新于 2026 年 11 月"
+        m["Gráfico"] = "图表"
         m["Guardado"] = "已保存"
         m["Guardando..."] = "正在保存..."
         m["Guardar"] = "保存"
@@ -2131,6 +2148,7 @@ object AppI18nData {
         m["Plan %1\$s · %2\$d/%3\$s equipos"] = "%1\$s套餐 · %2\$d/%3\$s 台矿机"
         m["Plan Gratis"] = "免费套餐"
         m["Plan Pro"] = "专业套餐"
+        m["Planes"] = "套餐计划"
         m["Plantilla %1\$s aplicada (Clave: %2\$s)"] = "已应用 %1\$s 矿池模板（密码：%2\$s）"
         m["Política de Privacidad"] = "隐私政策"
         m["Poner en Reposo"] = "设为休眠"
@@ -2205,6 +2223,8 @@ object AppI18nData {
         m["Registro copiado"] = "日志已复制"
         m["Registro copiado al portapapeles"] = "日志已复制到剪贴板"
         m["Registro único de fábrica"] = "出厂唯一标识记录"
+    }
+    private fun fillZh_2(m: HashMap<String, String>) {
         m["Registros"] = "运行日志"
         m["Regresaste a tu cuenta @Admin"] = "已切换回你的 @Admin 账户"
         m["Reinicia si cae una placa hash"] = "当算力板掉板时自动重启"
@@ -2214,8 +2234,6 @@ object AppI18nData {
         m["Reiniciar granja"] = "重启整个矿场"
         m["Reinicio automático de equipos caídos o sin hashrate"] = "离线或零算力设备自动重启"
         m["Reinicio por Hashrate en 0"] = "零算力自动重启"
-    }
-    private fun fillZh_2(m: HashMap<String, String>) {
         m["Reintentar"] = "重试"
         m["Relación entre vatios consumidos y potencia de minado en este instante."] = "当前瞬间功耗（瓦特）与实时算力之间的比值。"
         m["Renombrado"] = "已重命名"
@@ -2580,7 +2598,7 @@ object AppI18nData {
     }
 
     private fun buildRu(): Map<String, String> {
-        val m = HashMap<String, String>(1293)
+        val m = HashMap<String, String>(1302)
         fillRu_0(m)
         fillRu_1(m)
         fillRu_2(m)
@@ -2831,6 +2849,7 @@ object AppI18nData {
         m["Cadena #%1\$d"] = "Цепь #%1\$d"
         m["Cadena #%1\$d ⊞"] = "Цепь #%1\$d ⊞"
         m["Calculadora Rentabilidad BTC"] = "Калькулятор доходности BTC"
+        m["Calculadora de Ganancias"] = "Калькулятор доходности"
         m["Cambiar Nombre de Granja"] = "Изменить название фермы"
         m["Cambiar Pools (%1\$d equipos)"] = "Сменить пулы (%1\$d устр.)"
         m["Cambiar cuenta vinculada"] = "Сменить привязанный аккаунт"
@@ -2886,6 +2905,7 @@ object AppI18nData {
         m["Conectando..."] = "Подключение..."
         m["Conectar e Iniciar Agente"] = "Подключить и запустить агент"
         m["Configuración IP Fija enviada al minero."] = "Настройки статического IP отправлены на майнер."
+        m["Configuración Red LAN"] = "Настройка сети LAN"
         m["Configuración de Red LAN"] = "Настройка сети LAN"
         m["Configurar Autenticador 2FA"] = "Настроить аутентификатор 2FA"
         m["Configurar Pools"] = "Настройка пулов"
@@ -3005,6 +3025,10 @@ object AppI18nData {
         m["El Minero Gris · Telemetría %1\$s (%2\$s%3\$s)"] = "El Minero Gris · Телеметрия %1\$s (%2\$s%3\$s)"
         m["El Minero Gris — Reporte de Flota"] = "El Minero Gris — Отчёт по парку"
         m["El router asignará la dirección al iniciar el ASIC. Si quieres evitar cambios de IP tras cortes de luz, usa IP Fija."] = "Роутер выдаст адрес при запуске ASIC. Чтобы IP не менялся после отключения электричества, используйте статический IP."
+        m["Elegir ASIC · Gráfico"] = "Выбрать ASIC · График"
+        m["Elegir ASIC · Pools"] = "Выбрать ASIC · Пулы"
+        m["Elegir ASIC · Red LAN"] = "Выбрать ASIC · Сеть LAN"
+        m["Elegir Granja · Pools"] = "Выбрать ферму · Пулы"
         m["Elegir archivo (.tar.gz / .img / .bin)"] = "Выбрать файл (.tar.gz / .img / .bin)"
         m["Eliminando..."] = "Удаление..."
         m["Eliminar"] = "Удалить"
@@ -3031,14 +3055,14 @@ object AppI18nData {
         m["Enlaces de solo lectura y subcuentas cliente"] = "Ссылки только для чтения и клиентские субаккаунты"
         m["Ent"] = "Вх"
         m["Ent."] = "Вх."
+    }
+    private fun fillRu_1(m: HashMap<String, String>) {
         m["Entrada"] = "Вход"
         m["Entrada segura: 20°C–42°C | Salida saludable: < 58°C"] = "Безопасный вход: 20°C–42°C | Норма выхода: < 58°C"
         m["Entrada segura: 20°C–42°C | Salida saludable: < 58°C | ΔT sano: ≤ 12°C"] = "Безопасный вход: 20°C–42°C | Норма выхода: < 58°C | Здоровый ΔT: ≤ 12°C"
         m["Entrada/Amb"] = "Вход/Окр."
         m["Entrada/Amb °C"] = "Вход/Окр. °C"
         m["Entrar al Panel"] = "Войти в панель"
-    }
-    private fun fillRu_1(m: HashMap<String, String>) {
         m["Entrar al Router"] = "Открыть роутер"
         m["Entrar en Modo Soporte"] = "Войти в режим поддержки"
         m["Enviando orden DHCP al minero..."] = "Отправка команды DHCP на майнер..."
@@ -3077,6 +3101,7 @@ object AppI18nData {
         m["Errores estimados en las últimas 24h: %1\$s (%2\$s/min). El acumulado histórico desde arranque (%3\$s) crece con los días sin implicar falla."] = "Оценочно ошибок за 24ч: %1\$s (%2\$s/мин). Суммарный счётчик с запуска (%3\$s) растёт со временем и не означает поломку."
         m["Escanea en Google Authenticator / Authy o copia la clave manual:"] = "Отсканируйте в Google Authenticator / Authy или скопируйте ключ вручную:"
         m["Escanea tu Wi-Fi y agrega equipos en 1 toque"] = "Сканируйте Wi-Fi и добавляйте устройства в 1 касание"
+        m["Escanea y agrega un ASIC primero"] = "Сначала просканируйте и добавьте ASIC"
         m["Escaneando..."] = "Сканирование..."
         m["Escanear"] = "Сканировать"
         m["Escanear Red"] = "Сканировать сеть"
@@ -3152,6 +3177,7 @@ object AppI18nData {
         m["Granjas ilimitadas / 30 a 1,000+ ASICs"] = "Безлимит ферм / от 30 до 1 000+ ASIC"
         m["Gratis"] = "Бесплатный"
         m["Gris Systems · Última actualización Nov 2026"] = "Gris Systems · Последнее обновление: нояб. 2026"
+        m["Gráfico"] = "График"
         m["Guardado"] = "Сохранено"
         m["Guardando..."] = "Сохранение..."
         m["Guardar"] = "Сохранить"
@@ -3406,6 +3432,7 @@ object AppI18nData {
         m["Plan %1\$s · %2\$d/%3\$s equipos"] = "Тариф %1\$s · %2\$d/%3\$s устр."
         m["Plan Gratis"] = "Бесплатный тариф"
         m["Plan Pro"] = "Тариф Pro"
+        m["Planes"] = "Тарифы"
         m["Plantilla %1\$s aplicada (Clave: %2\$s)"] = "Шаблон %1\$s применён (Пароль: %2\$s)"
         m["Política de Privacidad"] = "Политика конфиденциальности"
         m["Poner en Reposo"] = "Перевести в сон"
@@ -3480,6 +3507,8 @@ object AppI18nData {
         m["Registro copiado"] = "Лог скопирован"
         m["Registro copiado al portapapeles"] = "Лог скопирован в буфер обмена"
         m["Registro único de fábrica"] = "Уникальный заводской номер"
+    }
+    private fun fillRu_2(m: HashMap<String, String>) {
         m["Registros"] = "Логи"
         m["Regresaste a tu cuenta @Admin"] = "Вы вернулись в аккаунт @Admin"
         m["Reinicia si cae una placa hash"] = "Перезагружает при отвале хэш-платы"
@@ -3489,8 +3518,6 @@ object AppI18nData {
         m["Reiniciar granja"] = "Перезагрузить ферму"
         m["Reinicio automático de equipos caídos o sin hashrate"] = "Автоперезагрузка зависших устройств или с нулевым хэшрейтом"
         m["Reinicio por Hashrate en 0"] = "Перезагрузка при 0 хэшрейте"
-    }
-    private fun fillRu_2(m: HashMap<String, String>) {
         m["Reintentar"] = "Повторить"
         m["Relación entre vatios consumidos y potencia de minado en este instante."] = "Соотношение потребляемых ватт к мощности майнинга в данный момент."
         m["Renombrado"] = "Переименовано"
@@ -3855,7 +3882,7 @@ object AppI18nData {
     }
 
     private fun buildKk(): Map<String, String> {
-        val m = HashMap<String, String>(1293)
+        val m = HashMap<String, String>(1302)
         fillKk_0(m)
         fillKk_1(m)
         fillKk_2(m)
@@ -4106,6 +4133,7 @@ object AppI18nData {
         m["Cadena #%1\$d"] = "Тізбек #%1\$d"
         m["Cadena #%1\$d ⊞"] = "Тізбек #%1\$d ⊞"
         m["Calculadora Rentabilidad BTC"] = "BTC табыстылық калькуляторы"
+        m["Calculadora de Ganancias"] = "Табыс калькуляторы"
         m["Cambiar Nombre de Granja"] = "Ферма атауын өзгерту"
         m["Cambiar Pools (%1\$d equipos)"] = "Пулдарды өзгерту (%1\$d құрылғы)"
         m["Cambiar cuenta vinculada"] = "Байланыстырылған аккаунтты ауыстыру"
@@ -4161,6 +4189,7 @@ object AppI18nData {
         m["Conectando..."] = "Қосылуда..."
         m["Conectar e Iniciar Agente"] = "Қосылу және агентті іске қосу"
         m["Configuración IP Fija enviada al minero."] = "Тұрақты IP баптауы майнерге жіберілді."
+        m["Configuración Red LAN"] = "LAN желі баптауы"
         m["Configuración de Red LAN"] = "LAN желісінің баптаулары"
         m["Configurar Autenticador 2FA"] = "2FA аутентификаторын баптау"
         m["Configurar Pools"] = "Пулдарды баптау"
@@ -4280,6 +4309,10 @@ object AppI18nData {
         m["El Minero Gris · Telemetría %1\$s (%2\$s%3\$s)"] = "El Minero Gris · Телеметрия %1\$s (%2\$s%3\$s)"
         m["El Minero Gris — Reporte de Flota"] = "El Minero Gris — Парк есебі"
         m["El router asignará la dirección al iniciar el ASIC. Si quieres evitar cambios de IP tras cortes de luz, usa IP Fija."] = "ASIC іске қосылғанда роутер мекенжайды өзі тағайындайды. Электр өшкеннен кейін IP өзгермеуі үшін Тұрақты IP қолданыңыз."
+        m["Elegir ASIC · Gráfico"] = "ASIC таңдау · График"
+        m["Elegir ASIC · Pools"] = "ASIC таңдау · Пулдар"
+        m["Elegir ASIC · Red LAN"] = "ASIC таңдау · LAN"
+        m["Elegir Granja · Pools"] = "Ферма таңдау · Пулдар"
         m["Elegir archivo (.tar.gz / .img / .bin)"] = "Файлды таңдау (.tar.gz / .img / .bin)"
         m["Eliminando..."] = "Өшірілуде..."
         m["Eliminar"] = "Өшіру"
@@ -4306,14 +4339,14 @@ object AppI18nData {
         m["Enlaces de solo lectura y subcuentas cliente"] = "Тек оқу сілтемелері және клиент қосалқы аккаунттары"
         m["Ent"] = "Кір"
         m["Ent."] = "Кір."
+    }
+    private fun fillKk_1(m: HashMap<String, String>) {
         m["Entrada"] = "Кіру"
         m["Entrada segura: 20°C–42°C | Salida saludable: < 58°C"] = "Қауіпсіз кіру: 20°C–42°C | Қалыпты шығу: < 58°C"
         m["Entrada segura: 20°C–42°C | Salida saludable: < 58°C | ΔT sano: ≤ 12°C"] = "Қауіпсіз кіру: 20°C–42°C | Қалыпты шығу: < 58°C | Қалыпты ΔT: ≤ 12°C"
         m["Entrada/Amb"] = "Кіру/Орта"
         m["Entrada/Amb °C"] = "Кіру/Орта °C"
         m["Entrar al Panel"] = "Панельге кіру"
-    }
-    private fun fillKk_1(m: HashMap<String, String>) {
         m["Entrar al Router"] = "Роутерге кіру"
         m["Entrar en Modo Soporte"] = "Қолдау режиміне кіру"
         m["Enviando orden DHCP al minero..."] = "Майнерге DHCP бұйрығы жіберілуде..."
@@ -4352,6 +4385,7 @@ object AppI18nData {
         m["Errores estimados en las últimas 24h: %1\$s (%2\$s/min). El acumulado histórico desde arranque (%3\$s) crece con los días sin implicar falla."] = "Соңғы 24 сағаттағы шамамен қателер: %1\$s (%2\$s/мин). Қосылғаннан бергі жинақталған сан (%3\$s) ақауды білдірмей, күндер өте өседі."
         m["Escanea en Google Authenticator / Authy o copia la clave manual:"] = "Google Authenticator / Authy қолданбасында сканерлеңіз немесе кілтті қолмен көшіріңіз:"
         m["Escanea tu Wi-Fi y agrega equipos en 1 toque"] = "Wi-Fi желісін сканерлеп, құрылғыларды 1 түртумен қосыңыз"
+        m["Escanea y agrega un ASIC primero"] = "Алдымен ASIC сканерлеп қосыңыз"
         m["Escaneando..."] = "Сканерленуде..."
         m["Escanear"] = "Сканерлеу"
         m["Escanear Red"] = "Желіні сканерлеу"
@@ -4427,6 +4461,7 @@ object AppI18nData {
         m["Granjas ilimitadas / 30 a 1,000+ ASICs"] = "Шексіз ферма / 30-дан 1 000+ ASIC-ке дейін"
         m["Gratis"] = "Тегін"
         m["Gris Systems · Última actualización Nov 2026"] = "Gris Systems · Соңғы жаңарту: қар. 2026"
+        m["Gráfico"] = "График"
         m["Guardado"] = "Сақталды"
         m["Guardando..."] = "Сақталуда..."
         m["Guardar"] = "Сақтау"
@@ -4681,6 +4716,7 @@ object AppI18nData {
         m["Plan %1\$s · %2\$d/%3\$s equipos"] = "%1\$s тарифі · %2\$d/%3\$s құрылғы"
         m["Plan Gratis"] = "Тегін тариф"
         m["Plan Pro"] = "Pro тарифі"
+        m["Planes"] = "Тарифтер"
         m["Plantilla %1\$s aplicada (Clave: %2\$s)"] = "%1\$s үлгісі қолданылды (Құпиясөз: %2\$s)"
         m["Política de Privacidad"] = "Құпиялылық саясаты"
         m["Poner en Reposo"] = "Ұйқы режиміне қою"
@@ -4755,6 +4791,8 @@ object AppI18nData {
         m["Registro copiado"] = "Журнал көшірілді"
         m["Registro copiado al portapapeles"] = "Журнал алмасу буферіне көшірілді"
         m["Registro único de fábrica"] = "Бірегей зауыттық тіркеу нөмірі"
+    }
+    private fun fillKk_2(m: HashMap<String, String>) {
         m["Registros"] = "Журналдар"
         m["Regresaste a tu cuenta @Admin"] = "@Admin аккаунтыңызға оралдыңыз"
         m["Reinicia si cae una placa hash"] = "Хэш тақтасы істен шықса, қайта жүктейді"
@@ -4764,8 +4802,6 @@ object AppI18nData {
         m["Reiniciar granja"] = "Ферманы қайта жүктеу"
         m["Reinicio automático de equipos caídos o sin hashrate"] = "Өшкен немесе хэшрейтсіз құрылғыларды автоматты қайта жүктеу"
         m["Reinicio por Hashrate en 0"] = "Хэшрейт 0 болғанда қайта жүктеу"
-    }
-    private fun fillKk_2(m: HashMap<String, String>) {
         m["Reintentar"] = "Қайта көру"
         m["Relación entre vatios consumidos y potencia de minado en este instante."] = "Осы сәттегі тұтынылған ватт пен майнинг қуаты арасындағы қатынас."
         m["Renombrado"] = "Атауы өзгертілді"
@@ -5130,7 +5166,7 @@ object AppI18nData {
     }
 
     private fun buildAm(): Map<String, String> {
-        val m = HashMap<String, String>(1293)
+        val m = HashMap<String, String>(1302)
         fillAm_0(m)
         fillAm_1(m)
         fillAm_2(m)
@@ -5381,6 +5417,7 @@ object AppI18nData {
         m["Cadena #%1\$d"] = "ቼይን #%1\$d"
         m["Cadena #%1\$d ⊞"] = "ቼይን #%1\$d ⊞"
         m["Calculadora Rentabilidad BTC"] = "የBTC ትርፋማነት ማስያ"
+        m["Calculadora de Ganancias"] = "የትርፍ ማስያ"
         m["Cambiar Nombre de Granja"] = "የፋርም ስም ቀይር"
         m["Cambiar Pools (%1\$d equipos)"] = "ፑሎችን ቀይር (%1\$d መሣሪያዎች)"
         m["Cambiar cuenta vinculada"] = "የተገናኘውን መለያ ቀይር"
@@ -5436,6 +5473,7 @@ object AppI18nData {
         m["Conectando..."] = "በመገናኘት ላይ..."
         m["Conectar e Iniciar Agente"] = "አገናኝ እና ወኪልን አስጀምር"
         m["Configuración IP Fija enviada al minero."] = "የቋሚ IP ቅንብር ወደ ማይነሩ ተልኳል።"
+        m["Configuración Red LAN"] = "የLAN አውታረ መረብ ማዋቀር"
         m["Configuración de Red LAN"] = "የLAN ኔትወርክ ቅንብር"
         m["Configurar Autenticador 2FA"] = "የ2FA አረጋጋጭ አዋቅር"
         m["Configurar Pools"] = "ፑሎችን አዋቅር"
@@ -5555,6 +5593,10 @@ object AppI18nData {
         m["El Minero Gris · Telemetría %1\$s (%2\$s%3\$s)"] = "El Minero Gris · ቴሌሜትሪ %1\$s (%2\$s%3\$s)"
         m["El Minero Gris — Reporte de Flota"] = "El Minero Gris — የፍሊት ሪፖርት"
         m["El router asignará la dirección al iniciar el ASIC. Si quieres evitar cambios de IP tras cortes de luz, usa IP Fija."] = "ASIC ሲነሳ ራውተሩ አድራሻ ይመድባል። ከመብራት መቋረጥ በኋላ የIP ለውጥን ለማስቀረት ቋሚ IP ይጠቀሙ።"
+        m["Elegir ASIC · Gráfico"] = "ASIC ይምረጡ · ግራፍ"
+        m["Elegir ASIC · Pools"] = "ASIC ይምረጡ · ፑሎች"
+        m["Elegir ASIC · Red LAN"] = "ASIC ይምረጡ · LAN"
+        m["Elegir Granja · Pools"] = "እርሻ ይምረጡ · ፑሎች"
         m["Elegir archivo (.tar.gz / .img / .bin)"] = "ፋይል ምረጥ (.tar.gz / .img / .bin)"
         m["Eliminando..."] = "በመሰረዝ ላይ..."
         m["Eliminar"] = "ሰርዝ"
@@ -5581,14 +5623,14 @@ object AppI18nData {
         m["Enlaces de solo lectura y subcuentas cliente"] = "ለንባብ ብቻ አገናኞች እና የደንበኛ ንዑስ መለያዎች"
         m["Ent"] = "መግ"
         m["Ent."] = "መግ."
+    }
+    private fun fillAm_1(m: HashMap<String, String>) {
         m["Entrada"] = "መግቢያ"
         m["Entrada segura: 20°C–42°C | Salida saludable: < 58°C"] = "ደህንነቱ የተጠበቀ መግቢያ: 20°C–42°C | ጤናማ መውጫ: < 58°C"
         m["Entrada segura: 20°C–42°C | Salida saludable: < 58°C | ΔT sano: ≤ 12°C"] = "ደህንነቱ የተጠበቀ መግቢያ: 20°C–42°C | ጤናማ መውጫ: < 58°C | ጤናማ ΔT: ≤ 12°C"
         m["Entrada/Amb"] = "መግቢያ/አካባቢ"
         m["Entrada/Amb °C"] = "መግቢያ/አካባቢ °C"
         m["Entrar al Panel"] = "ወደ ዳሽቦርድ ግባ"
-    }
-    private fun fillAm_1(m: HashMap<String, String>) {
         m["Entrar al Router"] = "ራውተር ክፈት"
         m["Entrar en Modo Soporte"] = "ወደ ድጋፍ ሁኔታ ግባ"
         m["Enviando orden DHCP al minero..."] = "የDHCP ትዕዛዝ ወደ ማይነሩ በመላክ ላይ..."
@@ -5627,6 +5669,7 @@ object AppI18nData {
         m["Errores estimados en las últimas 24h: %1\$s (%2\$s/min). El acumulado histórico desde arranque (%3\$s) crece con los días sin implicar falla."] = "ባለፉት 24ሰ የሚገመቱ ስህተቶች: %1\$s (%2\$s/ደቂቃ)። ከተነሳ ጀምሮ ያለው ድምር (%3\$s) ብልሽት ሳይኖር በቀናት ውስጥ ይጨምራል።"
         m["Escanea en Google Authenticator / Authy o copia la clave manual:"] = "በGoogle Authenticator / Authy ስካን ያድርጉ ወይም ቁልፉን በእጅ ይቅዱ:"
         m["Escanea tu Wi-Fi y agrega equipos en 1 toque"] = "Wi-Fiዎን ስካን ያድርጉና መሣሪያዎችን በ1 ንክኪ ያክሉ"
+        m["Escanea y agrega un ASIC primero"] = "መጀመሪያ ASIC ይቃኙ እና ያክሉ"
         m["Escaneando..."] = "በመቃኘት ላይ..."
         m["Escanear"] = "ስካን አድርግ"
         m["Escanear Red"] = "ኔትወርክ ስካን አድርግ"
@@ -5702,6 +5745,7 @@ object AppI18nData {
         m["Granjas ilimitadas / 30 a 1,000+ ASICs"] = "ያልተገደቡ ፋርሞች / ከ30 እስከ 1,000+ ASICs"
         m["Gratis"] = "ነጻ"
         m["Gris Systems · Última actualización Nov 2026"] = "Gris Systems · የመጨረሻ ዝማኔ ኖቬምበር 2026"
+        m["Gráfico"] = "ግራፍ"
         m["Guardado"] = "ተቀምጧል"
         m["Guardando..."] = "በማስቀመጥ ላይ..."
         m["Guardar"] = "አስቀምጥ"
@@ -5956,6 +6000,7 @@ object AppI18nData {
         m["Plan %1\$s · %2\$d/%3\$s equipos"] = "ዕቅድ %1\$s · %2\$d/%3\$s መሣሪያዎች"
         m["Plan Gratis"] = "ነጻ ዕቅድ"
         m["Plan Pro"] = "Pro ዕቅድ"
+        m["Planes"] = "ዕቅዶች"
         m["Plantilla %1\$s aplicada (Clave: %2\$s)"] = "የ%1\$s ቅንብር ተተግብሯል (የይለፍ ቃል: %2\$s)"
         m["Política de Privacidad"] = "የግላዊነት መመሪያ"
         m["Poner en Reposo"] = "ወደ እረፍት አስገባ"
@@ -6030,6 +6075,8 @@ object AppI18nData {
         m["Registro copiado"] = "መዝገብ ተቀድቷል"
         m["Registro copiado al portapapeles"] = "መዝገቡ ወደ ቅንጥብ ሰሌዳ ተቀድቷል"
         m["Registro único de fábrica"] = "ልዩ የፋብሪካ መዝገብ"
+    }
+    private fun fillAm_2(m: HashMap<String, String>) {
         m["Registros"] = "መዝገቦች"
         m["Regresaste a tu cuenta @Admin"] = "ወደ @Admin መለያዎ ተመልሰዋል"
         m["Reinicia si cae una placa hash"] = "ሃሽ ቦርድ ከወደቀ ዳግም ያስነሳል"
@@ -6039,8 +6086,6 @@ object AppI18nData {
         m["Reiniciar granja"] = "ፋርም ዳግም አስነሳ"
         m["Reinicio automático de equipos caídos o sin hashrate"] = "ለወደቁ ወይም ሃሽሬት ለሌላቸው መሣሪያዎች ራስ-ሰር ዳግም ማስነሳት"
         m["Reinicio por Hashrate en 0"] = "ሃሽሬት 0 ሲሆን ዳግም ማስነሳት"
-    }
-    private fun fillAm_2(m: HashMap<String, String>) {
         m["Reintentar"] = "እንደገና ሞክር"
         m["Relación entre vatios consumidos y potencia de minado en este instante."] = "በአሁኑ ቅጽበት በሚበላው ዋት እና በማዕድን ኃይል መካከል ያለው ጥምርታ።"
         m["Renombrado"] = "ስም ተቀይሯል"
@@ -6405,7 +6450,7 @@ object AppI18nData {
     }
 
     private fun buildAr(): Map<String, String> {
-        val m = HashMap<String, String>(1293)
+        val m = HashMap<String, String>(1302)
         fillAr_0(m)
         fillAr_1(m)
         fillAr_2(m)
@@ -6656,6 +6701,7 @@ object AppI18nData {
         m["Cadena #%1\$d"] = "السلسلة #%1\$d"
         m["Cadena #%1\$d ⊞"] = "السلسلة #%1\$d ⊞"
         m["Calculadora Rentabilidad BTC"] = "حاسبة ربحية BTC"
+        m["Calculadora de Ganancias"] = "حاسبة الأرباح"
         m["Cambiar Nombre de Granja"] = "تغيير اسم المزرعة"
         m["Cambiar Pools (%1\$d equipos)"] = "تغيير المجمعات (%1\$d جهاز)"
         m["Cambiar cuenta vinculada"] = "تغيير الحساب المرتبط"
@@ -6711,6 +6757,7 @@ object AppI18nData {
         m["Conectando..."] = "جارٍ الاتصال..."
         m["Conectar e Iniciar Agente"] = "اتصال وتشغيل الوكيل"
         m["Configuración IP Fija enviada al minero."] = "تم إرسال إعدادات IP الثابت إلى جهاز التعدين."
+        m["Configuración Red LAN"] = "إعداد شبكة LAN"
         m["Configuración de Red LAN"] = "إعدادات شبكة LAN"
         m["Configurar Autenticador 2FA"] = "إعداد تطبيق المصادقة 2FA"
         m["Configurar Pools"] = "إعداد المجمعات"
@@ -6830,6 +6877,10 @@ object AppI18nData {
         m["El Minero Gris · Telemetría %1\$s (%2\$s%3\$s)"] = "El Minero Gris · قياسات %1\$s (%2\$s%3\$s)"
         m["El Minero Gris — Reporte de Flota"] = "El Minero Gris — تقرير الأسطول"
         m["El router asignará la dirección al iniciar el ASIC. Si quieres evitar cambios de IP tras cortes de luz, usa IP Fija."] = "سيعين الراوتر العنوان عند تشغيل ASIC. إذا أردت تجنب تغير IP بعد انقطاع الكهرباء، استخدم IP ثابت."
+        m["Elegir ASIC · Gráfico"] = "اختر ASIC · الرسم البياني"
+        m["Elegir ASIC · Pools"] = "اختر ASIC · التجمعات"
+        m["Elegir ASIC · Red LAN"] = "اختر ASIC · LAN"
+        m["Elegir Granja · Pools"] = "اختر المزرعة · التجمعات"
         m["Elegir archivo (.tar.gz / .img / .bin)"] = "اختر ملفاً (.tar.gz / .img / .bin)"
         m["Eliminando..."] = "جارٍ الحذف..."
         m["Eliminar"] = "حذف"
@@ -6856,14 +6907,14 @@ object AppI18nData {
         m["Enlaces de solo lectura y subcuentas cliente"] = "روابط للقراءة فقط وحسابات فرعية للعملاء"
         m["Ent"] = "دخ"
         m["Ent."] = "دخول"
+    }
+    private fun fillAr_1(m: HashMap<String, String>) {
         m["Entrada"] = "الدخول"
         m["Entrada segura: 20°C–42°C | Salida saludable: < 58°C"] = "دخول آمن: 20°C–42°C | خروج صحي: < 58°C"
         m["Entrada segura: 20°C–42°C | Salida saludable: < 58°C | ΔT sano: ≤ 12°C"] = "دخول آمن: 20°C–42°C | خروج صحي: < 58°C | ΔT سليم: ≤ 12°C"
         m["Entrada/Amb"] = "الدخول/المحيط"
         m["Entrada/Amb °C"] = "الدخول/المحيط °C"
         m["Entrar al Panel"] = "دخول إلى اللوحة"
-    }
-    private fun fillAr_1(m: HashMap<String, String>) {
         m["Entrar al Router"] = "الدخول إلى الراوتر"
         m["Entrar en Modo Soporte"] = "الدخول إلى وضع الدعم"
         m["Enviando orden DHCP al minero..."] = "جارٍ إرسال أمر DHCP إلى جهاز التعدين..."
@@ -6902,6 +6953,7 @@ object AppI18nData {
         m["Errores estimados en las últimas 24h: %1\$s (%2\$s/min). El acumulado histórico desde arranque (%3\$s) crece con los días sin implicar falla."] = "الأخطاء المقدرة في آخر 24 ساعة: %1\$s (%2\$s/دقيقة). الإجمالي التراكمي منذ التشغيل (%3\$s) يزيد مع الأيام ولا يعني وجود عطل."
         m["Escanea en Google Authenticator / Authy o copia la clave manual:"] = "امسح الرمز في Google Authenticator / Authy أو انسخ المفتاح يدوياً:"
         m["Escanea tu Wi-Fi y agrega equipos en 1 toque"] = "افحص شبكة Wi-Fi وأضف الأجهزة بلمسة واحدة"
+        m["Escanea y agrega un ASIC primero"] = "امسح وأضف جهاز ASIC أولاً"
         m["Escaneando..."] = "جارٍ الفحص..."
         m["Escanear"] = "فحص"
         m["Escanear Red"] = "فحص الشبكة"
@@ -6977,6 +7029,7 @@ object AppI18nData {
         m["Granjas ilimitadas / 30 a 1,000+ ASICs"] = "مزارع غير محدودة / من 30 إلى +1,000 جهاز ASIC"
         m["Gratis"] = "مجاني"
         m["Gris Systems · Última actualización Nov 2026"] = "Gris Systems · آخر تحديث نوفمبر 2026"
+        m["Gráfico"] = "الرسم البياني"
         m["Guardado"] = "تم الحفظ"
         m["Guardando..."] = "جارٍ الحفظ..."
         m["Guardar"] = "حفظ"
@@ -7231,6 +7284,7 @@ object AppI18nData {
         m["Plan %1\$s · %2\$d/%3\$s equipos"] = "خطة %1\$s · %2\$d/%3\$s جهاز"
         m["Plan Gratis"] = "الخطة المجانية"
         m["Plan Pro"] = "خطة Pro"
+        m["Planes"] = "الباقات"
         m["Plantilla %1\$s aplicada (Clave: %2\$s)"] = "تم تطبيق قالب %1\$s (كلمة المرور: %2\$s)"
         m["Política de Privacidad"] = "سياسة الخصوصية"
         m["Poner en Reposo"] = "وضع في السكون"
@@ -7305,6 +7359,8 @@ object AppI18nData {
         m["Registro copiado"] = "تم نسخ السجل"
         m["Registro copiado al portapapeles"] = "تم نسخ السجل إلى الحافظة"
         m["Registro único de fábrica"] = "سجل المصنع الفريد"
+    }
+    private fun fillAr_2(m: HashMap<String, String>) {
         m["Registros"] = "السجلات"
         m["Regresaste a tu cuenta @Admin"] = "عدت إلى حسابك @Admin"
         m["Reinicia si cae una placa hash"] = "يعيد التشغيل إذا سقطت لوحة تعدين"
@@ -7314,8 +7370,6 @@ object AppI18nData {
         m["Reiniciar granja"] = "إعادة تشغيل المزرعة"
         m["Reinicio automático de equipos caídos o sin hashrate"] = "إعادة تشغيل تلقائية للأجهزة المتوقفة أو التي معدل تجزئتها صفر"
         m["Reinicio por Hashrate en 0"] = "إعادة التشغيل عند معدل تجزئة 0"
-    }
-    private fun fillAr_2(m: HashMap<String, String>) {
         m["Reintentar"] = "إعادة المحاولة"
         m["Relación entre vatios consumidos y potencia de minado en este instante."] = "النسبة بين الواط المستهلك وقوة التعدين في هذه اللحظة."
         m["Renombrado"] = "تمت إعادة التسمية"
@@ -7680,7 +7734,7 @@ object AppI18nData {
     }
 
     private fun buildPt(): Map<String, String> {
-        val m = HashMap<String, String>(1293)
+        val m = HashMap<String, String>(1302)
         fillPt_0(m)
         fillPt_1(m)
         fillPt_2(m)
@@ -7931,6 +7985,7 @@ object AppI18nData {
         m["Cadena #%1\$d"] = "Cadeia #%1\$d"
         m["Cadena #%1\$d ⊞"] = "Cadeia #%1\$d ⊞"
         m["Calculadora Rentabilidad BTC"] = "Calculadora de Rentabilidade BTC"
+        m["Calculadora de Ganancias"] = "Calculadora de Ganhos"
         m["Cambiar Nombre de Granja"] = "Alterar Nome da Fazenda"
         m["Cambiar Pools (%1\$d equipos)"] = "Alterar Pools (%1\$d equipamentos)"
         m["Cambiar cuenta vinculada"] = "Alterar conta vinculada"
@@ -7986,6 +8041,7 @@ object AppI18nData {
         m["Conectando..."] = "Conectando..."
         m["Conectar e Iniciar Agente"] = "Conectar e Iniciar Agente"
         m["Configuración IP Fija enviada al minero."] = "Configuração de IP Fixo enviada ao minerador."
+        m["Configuración Red LAN"] = "Config. Rede LAN"
         m["Configuración de Red LAN"] = "Configuração de Rede LAN"
         m["Configurar Autenticador 2FA"] = "Configurar Autenticador 2FA"
         m["Configurar Pools"] = "Configurar Pools"
@@ -8105,6 +8161,10 @@ object AppI18nData {
         m["El Minero Gris · Telemetría %1\$s (%2\$s%3\$s)"] = "El Minero Gris · Telemetria %1\$s (%2\$s%3\$s)"
         m["El Minero Gris — Reporte de Flota"] = "El Minero Gris — Relatório da Frota"
         m["El router asignará la dirección al iniciar el ASIC. Si quieres evitar cambios de IP tras cortes de luz, usa IP Fija."] = "O roteador atribuirá o endereço ao iniciar o ASIC. Se quiser evitar mudanças de IP após quedas de energia, use IP Fixo."
+        m["Elegir ASIC · Gráfico"] = "Escolher ASIC · Gráfico"
+        m["Elegir ASIC · Pools"] = "Escolher ASIC · Pools"
+        m["Elegir ASIC · Red LAN"] = "Escolher ASIC · Rede LAN"
+        m["Elegir Granja · Pools"] = "Escolher Fazenda · Pools"
         m["Elegir archivo (.tar.gz / .img / .bin)"] = "Escolher arquivo (.tar.gz / .img / .bin)"
         m["Eliminando..."] = "Excluindo..."
         m["Eliminar"] = "Excluir"
@@ -8131,14 +8191,14 @@ object AppI18nData {
         m["Enlaces de solo lectura y subcuentas cliente"] = "Links somente leitura e subcontas de cliente"
         m["Ent"] = "Ent"
         m["Ent."] = "Ent."
+    }
+    private fun fillPt_1(m: HashMap<String, String>) {
         m["Entrada"] = "Entrada"
         m["Entrada segura: 20°C–42°C | Salida saludable: < 58°C"] = "Entrada segura: 20°C–42°C | Saída saudável: < 58°C"
         m["Entrada segura: 20°C–42°C | Salida saludable: < 58°C | ΔT sano: ≤ 12°C"] = "Entrada segura: 20°C–42°C | Saída saudável: < 58°C | ΔT saudável: ≤ 12°C"
         m["Entrada/Amb"] = "Entrada/Amb"
         m["Entrada/Amb °C"] = "Entrada/Amb °C"
         m["Entrar al Panel"] = "Entrar no Painel"
-    }
-    private fun fillPt_1(m: HashMap<String, String>) {
         m["Entrar al Router"] = "Acessar Roteador"
         m["Entrar en Modo Soporte"] = "Entrar no Modo Suporte"
         m["Enviando orden DHCP al minero..."] = "Enviando comando DHCP ao minerador..."
@@ -8177,6 +8237,7 @@ object AppI18nData {
         m["Errores estimados en las últimas 24h: %1\$s (%2\$s/min). El acumulado histórico desde arranque (%3\$s) crece con los días sin implicar falla."] = "Erros estimados nas últimas 24h: %1\$s (%2\$s/min). O acumulado histórico desde a inicialização (%3\$s) cresce com os dias sem indicar falha."
         m["Escanea en Google Authenticator / Authy o copia la clave manual:"] = "Escaneie no Google Authenticator / Authy ou copie a chave manual:"
         m["Escanea tu Wi-Fi y agrega equipos en 1 toque"] = "Escaneie seu Wi-Fi e adicione equipamentos em 1 toque"
+        m["Escanea y agrega un ASIC primero"] = "Escaneie e adicione um ASIC primeiro"
         m["Escaneando..."] = "Escaneando..."
         m["Escanear"] = "Escanear"
         m["Escanear Red"] = "Escanear Rede"
@@ -8252,6 +8313,7 @@ object AppI18nData {
         m["Granjas ilimitadas / 30 a 1,000+ ASICs"] = "Fazendas ilimitadas / 30 a 1,000+ ASICs"
         m["Gratis"] = "Grátis"
         m["Gris Systems · Última actualización Nov 2026"] = "Gris Systems · Última atualização Nov 2026"
+        m["Gráfico"] = "Gráfico"
         m["Guardado"] = "Salvo"
         m["Guardando..."] = "Salvando..."
         m["Guardar"] = "Salvar"
@@ -8506,6 +8568,7 @@ object AppI18nData {
         m["Plan %1\$s · %2\$d/%3\$s equipos"] = "Plano %1\$s · %2\$d/%3\$s equipamentos"
         m["Plan Gratis"] = "Plano Grátis"
         m["Plan Pro"] = "Plano Pro"
+        m["Planes"] = "Planos"
         m["Plantilla %1\$s aplicada (Clave: %2\$s)"] = "Modelo %1\$s aplicado (Senha: %2\$s)"
         m["Política de Privacidad"] = "Política de Privacidade"
         m["Poner en Reposo"] = "Colocar em Modo Suspenso"
@@ -8580,6 +8643,8 @@ object AppI18nData {
         m["Registro copiado"] = "Registro copiado"
         m["Registro copiado al portapapeles"] = "Registro copiado para a área de transferência"
         m["Registro único de fábrica"] = "Registro único de fábrica"
+    }
+    private fun fillPt_2(m: HashMap<String, String>) {
         m["Registros"] = "Registros"
         m["Regresaste a tu cuenta @Admin"] = "Você voltou para sua conta @Admin"
         m["Reinicia si cae una placa hash"] = "Reinicia se cair uma placa hash"
@@ -8589,8 +8654,6 @@ object AppI18nData {
         m["Reiniciar granja"] = "Reiniciar fazenda"
         m["Reinicio automático de equipos caídos o sin hashrate"] = "Reinicialização automática de equipamentos caídos ou sem hashrate"
         m["Reinicio por Hashrate en 0"] = "Reinicialização por Hashrate em 0"
-    }
-    private fun fillPt_2(m: HashMap<String, String>) {
         m["Reintentar"] = "Tentar novamente"
         m["Relación entre vatios consumidos y potencia de minado en este instante."] = "Relação entre watts consumidos e potência de mineração neste instante."
         m["Renombrado"] = "Renomeado"
@@ -8955,7 +9018,7 @@ object AppI18nData {
     }
 
     private fun buildFr(): Map<String, String> {
-        val m = HashMap<String, String>(1293)
+        val m = HashMap<String, String>(1302)
         fillFr_0(m)
         fillFr_1(m)
         fillFr_2(m)
@@ -9206,6 +9269,7 @@ object AppI18nData {
         m["Cadena #%1\$d"] = "Chaîne #%1\$d"
         m["Cadena #%1\$d ⊞"] = "Chaîne #%1\$d ⊞"
         m["Calculadora Rentabilidad BTC"] = "Calculateur de rentabilité BTC"
+        m["Calculadora de Ganancias"] = "Calculateur de Gains"
         m["Cambiar Nombre de Granja"] = "Renommer la ferme"
         m["Cambiar Pools (%1\$d equipos)"] = "Changer les Pools (%1\$d appareils)"
         m["Cambiar cuenta vinculada"] = "Changer le compte lié"
@@ -9261,6 +9325,7 @@ object AppI18nData {
         m["Conectando..."] = "Connexion..."
         m["Conectar e Iniciar Agente"] = "Connecter et démarrer l'Agent"
         m["Configuración IP Fija enviada al minero."] = "Configuration IP Fixe envoyée au mineur."
+        m["Configuración Red LAN"] = "Config. Réseau LAN"
         m["Configuración de Red LAN"] = "Configuration réseau LAN"
         m["Configurar Autenticador 2FA"] = "Configurer l'authentificateur 2FA"
         m["Configurar Pools"] = "Configurer les Pools"
@@ -9380,6 +9445,10 @@ object AppI18nData {
         m["El Minero Gris · Telemetría %1\$s (%2\$s%3\$s)"] = "El Minero Gris · Télémétrie %1\$s (%2\$s%3\$s)"
         m["El Minero Gris — Reporte de Flota"] = "El Minero Gris — Rapport de flotte"
         m["El router asignará la dirección al iniciar el ASIC. Si quieres evitar cambios de IP tras cortes de luz, usa IP Fija."] = "Le routeur attribuera l'adresse au démarrage de l'ASIC. Pour éviter les changements d'IP après une coupure de courant, utilisez une IP Fixe."
+        m["Elegir ASIC · Gráfico"] = "Choisir ASIC · Graphique"
+        m["Elegir ASIC · Pools"] = "Choisir ASIC · Pools"
+        m["Elegir ASIC · Red LAN"] = "Choisir ASIC · Réseau LAN"
+        m["Elegir Granja · Pools"] = "Choisir Ferme · Pools"
         m["Elegir archivo (.tar.gz / .img / .bin)"] = "Choisir un fichier (.tar.gz / .img / .bin)"
         m["Eliminando..."] = "Suppression..."
         m["Eliminar"] = "Supprimer"
@@ -9406,14 +9475,14 @@ object AppI18nData {
         m["Enlaces de solo lectura y subcuentas cliente"] = "Liens en lecture seule et sous-comptes clients"
         m["Ent"] = "Ent"
         m["Ent."] = "Ent."
+    }
+    private fun fillFr_1(m: HashMap<String, String>) {
         m["Entrada"] = "Entrée"
         m["Entrada segura: 20°C–42°C | Salida saludable: < 58°C"] = "Entrée sûre : 20°C–42°C | Sortie saine : < 58°C"
         m["Entrada segura: 20°C–42°C | Salida saludable: < 58°C | ΔT sano: ≤ 12°C"] = "Entrée sûre : 20°C–42°C | Sortie saine : < 58°C | ΔT sain : ≤ 12°C"
         m["Entrada/Amb"] = "Entrée/Amb"
         m["Entrada/Amb °C"] = "Entrée/Amb °C"
         m["Entrar al Panel"] = "Accéder au panneau"
-    }
-    private fun fillFr_1(m: HashMap<String, String>) {
         m["Entrar al Router"] = "Accéder au routeur"
         m["Entrar en Modo Soporte"] = "Entrer en Mode Support"
         m["Enviando orden DHCP al minero..."] = "Envoi de l'ordre DHCP au mineur..."
@@ -9452,6 +9521,7 @@ object AppI18nData {
         m["Errores estimados en las últimas 24h: %1\$s (%2\$s/min). El acumulado histórico desde arranque (%3\$s) crece con los días sin implicar falla."] = "Erreurs estimées sur les dernières 24h : %1\$s (%2\$s/min). Le cumul historique depuis le démarrage (%3\$s) augmente avec les jours sans indiquer de panne."
         m["Escanea en Google Authenticator / Authy o copia la clave manual:"] = "Scannez dans Google Authenticator / Authy ou copiez la clé manuelle :"
         m["Escanea tu Wi-Fi y agrega equipos en 1 toque"] = "Scannez votre Wi-Fi et ajoutez vos appareils en 1 touche"
+        m["Escanea y agrega un ASIC primero"] = "Scannez et ajoutez d'abord un ASIC"
         m["Escaneando..."] = "Scan en cours..."
         m["Escanear"] = "Scanner"
         m["Escanear Red"] = "Scanner le réseau"
@@ -9527,6 +9597,7 @@ object AppI18nData {
         m["Granjas ilimitadas / 30 a 1,000+ ASICs"] = "Fermes illimitées / 30 à 1 000+ ASICs"
         m["Gratis"] = "Gratuit"
         m["Gris Systems · Última actualización Nov 2026"] = "Gris Systems · Dernière mise à jour Nov 2026"
+        m["Gráfico"] = "Graphique"
         m["Guardado"] = "Enregistré"
         m["Guardando..."] = "Enregistrement..."
         m["Guardar"] = "Enregistrer"
@@ -9781,6 +9852,7 @@ object AppI18nData {
         m["Plan %1\$s · %2\$d/%3\$s equipos"] = "Forfait %1\$s · %2\$d/%3\$s appareils"
         m["Plan Gratis"] = "Forfait Gratuit"
         m["Plan Pro"] = "Forfait Pro"
+        m["Planes"] = "Offres"
         m["Plantilla %1\$s aplicada (Clave: %2\$s)"] = "Modèle %1\$s appliqué (Mdp : %2\$s)"
         m["Política de Privacidad"] = "Politique de Confidentialité"
         m["Poner en Reposo"] = "Mettre en Veille"
@@ -9855,6 +9927,8 @@ object AppI18nData {
         m["Registro copiado"] = "Journal copié"
         m["Registro copiado al portapapeles"] = "Journal copié dans le presse-papiers"
         m["Registro único de fábrica"] = "Numéro unique d'usine"
+    }
+    private fun fillFr_2(m: HashMap<String, String>) {
         m["Registros"] = "Journaux"
         m["Regresaste a tu cuenta @Admin"] = "Vous êtes revenu à votre compte @Admin"
         m["Reinicia si cae una placa hash"] = "Redémarre si une carte hash tombe"
@@ -9864,8 +9938,6 @@ object AppI18nData {
         m["Reiniciar granja"] = "Redémarrer la ferme"
         m["Reinicio automático de equipos caídos o sin hashrate"] = "Redémarrage automatique des équipements hors ligne ou sans hashrate"
         m["Reinicio por Hashrate en 0"] = "Redémarrage si Hashrate à 0"
-    }
-    private fun fillFr_2(m: HashMap<String, String>) {
         m["Reintentar"] = "Réessayer"
         m["Relación entre vatios consumidos y potencia de minado en este instante."] = "Rapport entre les watts consommés et la puissance de minage à cet instant."
         m["Renombrado"] = "Renommé"
@@ -10230,7 +10302,7 @@ object AppI18nData {
     }
 
     private fun buildDe(): Map<String, String> {
-        val m = HashMap<String, String>(1293)
+        val m = HashMap<String, String>(1302)
         fillDe_0(m)
         fillDe_1(m)
         fillDe_2(m)
@@ -10481,6 +10553,7 @@ object AppI18nData {
         m["Cadena #%1\$d"] = "Chain #%1\$d"
         m["Cadena #%1\$d ⊞"] = "Chain #%1\$d ⊞"
         m["Calculadora Rentabilidad BTC"] = "BTC-Rentabilitätsrechner"
+        m["Calculadora de Ganancias"] = "Ertragsrechner"
         m["Cambiar Nombre de Granja"] = "Farmnamen ändern"
         m["Cambiar Pools (%1\$d equipos)"] = "Pools ändern (%1\$d Geräte)"
         m["Cambiar cuenta vinculada"] = "Verknüpftes Konto wechseln"
@@ -10536,6 +10609,7 @@ object AppI18nData {
         m["Conectando..."] = "Verbinde..."
         m["Conectar e Iniciar Agente"] = "Verbinden & Agent starten"
         m["Configuración IP Fija enviada al minero."] = "Statische IP-Konfiguration an Miner gesendet."
+        m["Configuración Red LAN"] = "LAN-Konfiguration"
         m["Configuración de Red LAN"] = "LAN-Netzwerkkonfiguration"
         m["Configurar Autenticador 2FA"] = "2FA-Authenticator einrichten"
         m["Configurar Pools"] = "Pools konfigurieren"
@@ -10655,6 +10729,10 @@ object AppI18nData {
         m["El Minero Gris · Telemetría %1\$s (%2\$s%3\$s)"] = "El Minero Gris · Telemetrie %1\$s (%2\$s%3\$s)"
         m["El Minero Gris — Reporte de Flota"] = "El Minero Gris — Flottenbericht"
         m["El router asignará la dirección al iniciar el ASIC. Si quieres evitar cambios de IP tras cortes de luz, usa IP Fija."] = "Der Router weist die Adresse beim Start des ASICs zu. Um IP-Wechsel nach Stromausfällen zu vermeiden, nutze eine statische IP."
+        m["Elegir ASIC · Gráfico"] = "ASIC wählen · Diagramm"
+        m["Elegir ASIC · Pools"] = "ASIC wählen · Pools"
+        m["Elegir ASIC · Red LAN"] = "ASIC wählen · LAN"
+        m["Elegir Granja · Pools"] = "Farm wählen · Pools"
         m["Elegir archivo (.tar.gz / .img / .bin)"] = "Datei wählen (.tar.gz / .img / .bin)"
         m["Eliminando..."] = "Wird gelöscht..."
         m["Eliminar"] = "Löschen"
@@ -10681,14 +10759,14 @@ object AppI18nData {
         m["Enlaces de solo lectura y subcuentas cliente"] = "Schreibgeschützte Links & Kunden-Unterkonten"
         m["Ent"] = "Ein"
         m["Ent."] = "Einl."
+    }
+    private fun fillDe_1(m: HashMap<String, String>) {
         m["Entrada"] = "Einlass"
         m["Entrada segura: 20°C–42°C | Salida saludable: < 58°C"] = "Sicherer Einlass: 20°C–42°C | Gesunder Auslass: < 58°C"
         m["Entrada segura: 20°C–42°C | Salida saludable: < 58°C | ΔT sano: ≤ 12°C"] = "Sicherer Einlass: 20°C–42°C | Gesunder Auslass: < 58°C | Gesundes ΔT: ≤ 12°C"
         m["Entrada/Amb"] = "Einlass/Umg."
         m["Entrada/Amb °C"] = "Einlass/Umg. °C"
         m["Entrar al Panel"] = "Zum Dashboard"
-    }
-    private fun fillDe_1(m: HashMap<String, String>) {
         m["Entrar al Router"] = "Router öffnen"
         m["Entrar en Modo Soporte"] = "Support-Modus starten"
         m["Enviando orden DHCP al minero..."] = "Sende DHCP-Befehl an Miner..."
@@ -10727,6 +10805,7 @@ object AppI18nData {
         m["Errores estimados en las últimas 24h: %1\$s (%2\$s/min). El acumulado histórico desde arranque (%3\$s) crece con los días sin implicar falla."] = "Geschätzte Fehler in den letzten 24h: %1\$s (%2\$s/Min). Der historische Gesamtwert seit Start (%3\$s) steigt mit den Tagen und deutet auf keinen Defekt hin."
         m["Escanea en Google Authenticator / Authy o copia la clave manual:"] = "In Google Authenticator / Authy scannen oder Schlüssel manuell kopieren:"
         m["Escanea tu Wi-Fi y agrega equipos en 1 toque"] = "Scanne dein WLAN und füge Geräte mit 1 Tipp hinzu"
+        m["Escanea y agrega un ASIC primero"] = "Zuerst einen ASIC scannen und hinzufügen"
         m["Escaneando..."] = "Scanne..."
         m["Escanear"] = "Scannen"
         m["Escanear Red"] = "Netzwerk scannen"
@@ -10802,6 +10881,7 @@ object AppI18nData {
         m["Granjas ilimitadas / 30 a 1,000+ ASICs"] = "Unbegrenzte Farmen / 30 bis 1,000+ ASICs"
         m["Gratis"] = "Kostenlos"
         m["Gris Systems · Última actualización Nov 2026"] = "Gris Systems · Letzte Aktualisierung Nov 2026"
+        m["Gráfico"] = "Diagramm"
         m["Guardado"] = "Gespeichert"
         m["Guardando..."] = "Wird gespeichert..."
         m["Guardar"] = "Speichern"
@@ -11056,6 +11136,7 @@ object AppI18nData {
         m["Plan %1\$s · %2\$d/%3\$s equipos"] = "Tarif %1\$s · %2\$d/%3\$s Geräte"
         m["Plan Gratis"] = "Kostenlos-Tarif"
         m["Plan Pro"] = "Pro-Tarif"
+        m["Planes"] = "Tarife"
         m["Plantilla %1\$s aplicada (Clave: %2\$s)"] = "Vorlage %1\$s angewendet (Passwort: %2\$s)"
         m["Política de Privacidad"] = "Datenschutzerklärung"
         m["Poner en Reposo"] = "In Ruhemodus versetzen"
@@ -11130,6 +11211,8 @@ object AppI18nData {
         m["Registro copiado"] = "Protokoll kopiert"
         m["Registro copiado al portapapeles"] = "Protokoll in die Zwischenablage kopiert"
         m["Registro único de fábrica"] = "Einmalige Werksregistrierung"
+    }
+    private fun fillDe_2(m: HashMap<String, String>) {
         m["Registros"] = "Protokolle"
         m["Regresaste a tu cuenta @Admin"] = "Zurück zu deinem @Admin-Konto"
         m["Reinicia si cae una placa hash"] = "Startet neu, wenn ein Hashboard ausfällt"
@@ -11139,8 +11222,6 @@ object AppI18nData {
         m["Reiniciar granja"] = "Farm neu starten"
         m["Reinicio automático de equipos caídos o sin hashrate"] = "Automatischer Neustart ausgefallener Geräte oder bei 0 Hashrate"
         m["Reinicio por Hashrate en 0"] = "Neustart bei 0 Hashrate"
-    }
-    private fun fillDe_2(m: HashMap<String, String>) {
         m["Reintentar"] = "Erneut versuchen"
         m["Relación entre vatios consumidos y potencia de minado en este instante."] = "Verhältnis zwischen verbrauchten Watt und aktueller Mining-Leistung."
         m["Renombrado"] = "Umbenannt"
@@ -11505,7 +11586,7 @@ object AppI18nData {
     }
 
     private fun buildId(): Map<String, String> {
-        val m = HashMap<String, String>(1293)
+        val m = HashMap<String, String>(1302)
         fillId_0(m)
         fillId_1(m)
         fillId_2(m)
@@ -11756,6 +11837,7 @@ object AppI18nData {
         m["Cadena #%1\$d"] = "Chain #%1\$d"
         m["Cadena #%1\$d ⊞"] = "Chain #%1\$d ⊞"
         m["Calculadora Rentabilidad BTC"] = "Kalkulator Profitabilitas BTC"
+        m["Calculadora de Ganancias"] = "Kalkulator Keuntungan"
         m["Cambiar Nombre de Granja"] = "Ubah Nama Farm"
         m["Cambiar Pools (%1\$d equipos)"] = "Ubah Pool (%1\$d unit)"
         m["Cambiar cuenta vinculada"] = "Ganti akun tertaut"
@@ -11811,6 +11893,7 @@ object AppI18nData {
         m["Conectando..."] = "Menghubungkan..."
         m["Conectar e Iniciar Agente"] = "Hubungkan & Jalankan Agen"
         m["Configuración IP Fija enviada al minero."] = "Pengaturan IP Statis dikirim ke miner."
+        m["Configuración Red LAN"] = "Pengaturan Jaringan LAN"
         m["Configuración de Red LAN"] = "Pengaturan Jaringan LAN"
         m["Configurar Autenticador 2FA"] = "Atur Autentikator 2FA"
         m["Configurar Pools"] = "Atur Pool"
@@ -11930,6 +12013,10 @@ object AppI18nData {
         m["El Minero Gris · Telemetría %1\$s (%2\$s%3\$s)"] = "El Minero Gris · Telemetri %1\$s (%2\$s%3\$s)"
         m["El Minero Gris — Reporte de Flota"] = "El Minero Gris — Laporan Armada"
         m["El router asignará la dirección al iniciar el ASIC. Si quieres evitar cambios de IP tras cortes de luz, usa IP Fija."] = "Router akan memberikan alamat saat ASIC menyala. Jika ingin menghindari perubahan IP setelah mati lampu, gunakan IP Statis."
+        m["Elegir ASIC · Gráfico"] = "Pilih ASIC · Grafik"
+        m["Elegir ASIC · Pools"] = "Pilih ASIC · Pool"
+        m["Elegir ASIC · Red LAN"] = "Pilih ASIC · LAN"
+        m["Elegir Granja · Pools"] = "Pilih Farm · Pool"
         m["Elegir archivo (.tar.gz / .img / .bin)"] = "Pilih file (.tar.gz / .img / .bin)"
         m["Eliminando..."] = "Menghapus..."
         m["Eliminar"] = "Hapus"
@@ -11956,14 +12043,14 @@ object AppI18nData {
         m["Enlaces de solo lectura y subcuentas cliente"] = "Tautan hanya-baca dan sub-akun klien"
         m["Ent"] = "Msk"
         m["Ent."] = "Msk."
+    }
+    private fun fillId_1(m: HashMap<String, String>) {
         m["Entrada"] = "Masuk"
         m["Entrada segura: 20°C–42°C | Salida saludable: < 58°C"] = "Masuk aman: 20°C–42°C | Keluar sehat: < 58°C"
         m["Entrada segura: 20°C–42°C | Salida saludable: < 58°C | ΔT sano: ≤ 12°C"] = "Masuk aman: 20°C–42°C | Keluar sehat: < 58°C | ΔT sehat: ≤ 12°C"
         m["Entrada/Amb"] = "Masuk/Udara"
         m["Entrada/Amb °C"] = "Masuk/Udara °C"
         m["Entrar al Panel"] = "Masuk ke Panel"
-    }
-    private fun fillId_1(m: HashMap<String, String>) {
         m["Entrar al Router"] = "Masuk ke Router"
         m["Entrar en Modo Soporte"] = "Masuk Mode Dukungan"
         m["Enviando orden DHCP al minero..."] = "Mengirim perintah DHCP ke miner..."
@@ -12002,6 +12089,7 @@ object AppI18nData {
         m["Errores estimados en las últimas 24h: %1\$s (%2\$s/min). El acumulado histórico desde arranque (%3\$s) crece con los días sin implicar falla."] = "Perkiraan error 24 jam terakhir: %1\$s (%2\$s/mnt). Total akumulasi sejak menyala (%3\$s) bertambah seiring waktu dan tidak berarti rusak."
         m["Escanea en Google Authenticator / Authy o copia la clave manual:"] = "Pindai di Google Authenticator / Authy atau salin kunci manual:"
         m["Escanea tu Wi-Fi y agrega equipos en 1 toque"] = "Pindai Wi-Fi Anda dan tambahkan unit dalam 1 ketukan"
+        m["Escanea y agrega un ASIC primero"] = "Pindai dan tambahkan ASIC terlebih dahulu"
         m["Escaneando..."] = "Memindai..."
         m["Escanear"] = "Pindai"
         m["Escanear Red"] = "Pindai Jaringan"
@@ -12077,6 +12165,7 @@ object AppI18nData {
         m["Granjas ilimitadas / 30 a 1,000+ ASICs"] = "Farm tak terbatas / 30 hingga 1.000+ ASIC"
         m["Gratis"] = "Gratis"
         m["Gris Systems · Última actualización Nov 2026"] = "Gris Systems · Pembaruan terakhir Nov 2026"
+        m["Gráfico"] = "Grafik"
         m["Guardado"] = "Tersimpan"
         m["Guardando..."] = "Menyimpan..."
         m["Guardar"] = "Simpan"
@@ -12331,6 +12420,7 @@ object AppI18nData {
         m["Plan %1\$s · %2\$d/%3\$s equipos"] = "Paket %1\$s · %2\$d/%3\$s unit"
         m["Plan Gratis"] = "Paket Gratis"
         m["Plan Pro"] = "Paket Pro"
+        m["Planes"] = "Paket"
         m["Plantilla %1\$s aplicada (Clave: %2\$s)"] = "Template %1\$s diterapkan (Kata sandi: %2\$s)"
         m["Política de Privacidad"] = "Kebijakan Privasi"
         m["Poner en Reposo"] = "Masuk Mode Sleep"
@@ -12405,6 +12495,8 @@ object AppI18nData {
         m["Registro copiado"] = "Log disalin"
         m["Registro copiado al portapapeles"] = "Log disalin ke papan klip"
         m["Registro único de fábrica"] = "Catatan unik pabrik"
+    }
+    private fun fillId_2(m: HashMap<String, String>) {
         m["Registros"] = "Log"
         m["Regresaste a tu cuenta @Admin"] = "Anda kembali ke akun @Admin"
         m["Reinicia si cae una placa hash"] = "Restart jika ada hashboard yang mati"
@@ -12414,8 +12506,6 @@ object AppI18nData {
         m["Reiniciar granja"] = "Restart farm"
         m["Reinicio automático de equipos caídos o sin hashrate"] = "Restart otomatis unit yang down atau tanpa hashrate"
         m["Reinicio por Hashrate en 0"] = "Restart saat Hashrate 0"
-    }
-    private fun fillId_2(m: HashMap<String, String>) {
         m["Reintentar"] = "Coba lagi"
         m["Relación entre vatios consumidos y potencia de minado en este instante."] = "Rasio antara watt yang dikonsumsi dan daya mining saat ini."
         m["Renombrado"] = "Nama diubah"
@@ -12780,7 +12870,7 @@ object AppI18nData {
     }
 
     private fun buildMs(): Map<String, String> {
-        val m = HashMap<String, String>(1293)
+        val m = HashMap<String, String>(1302)
         fillMs_0(m)
         fillMs_1(m)
         fillMs_2(m)
@@ -13031,6 +13121,7 @@ object AppI18nData {
         m["Cadena #%1\$d"] = "Rantai #%1\$d"
         m["Cadena #%1\$d ⊞"] = "Rantai #%1\$d ⊞"
         m["Calculadora Rentabilidad BTC"] = "Kalkulator Untung BTC"
+        m["Calculadora de Ganancias"] = "Kalkulator Keuntungan"
         m["Cambiar Nombre de Granja"] = "Tukar Nama Ladang"
         m["Cambiar Pools (%1\$d equipos)"] = "Tukar Pool (%1\$d peranti)"
         m["Cambiar cuenta vinculada"] = "Tukar akaun terpaut"
@@ -13086,6 +13177,7 @@ object AppI18nData {
         m["Conectando..."] = "Menyambung..."
         m["Conectar e Iniciar Agente"] = "Sambung & Mulakan Ejen"
         m["Configuración IP Fija enviada al minero."] = "Tetapan IP Tetap dihantar ke pelombong."
+        m["Configuración Red LAN"] = "Tetapan Rangkaian LAN"
         m["Configuración de Red LAN"] = "Tetapan Rangkaian LAN"
         m["Configurar Autenticador 2FA"] = "Tetapkan Pengesah 2FA"
         m["Configurar Pools"] = "Tetapkan Pool"
@@ -13205,6 +13297,10 @@ object AppI18nData {
         m["El Minero Gris · Telemetría %1\$s (%2\$s%3\$s)"] = "El Minero Gris · Telemetri %1\$s (%2\$s%3\$s)"
         m["El Minero Gris — Reporte de Flota"] = "El Minero Gris — Laporan Armada"
         m["El router asignará la dirección al iniciar el ASIC. Si quieres evitar cambios de IP tras cortes de luz, usa IP Fija."] = "Router akan memberi alamat semasa ASIC dimulakan. Jika ingin elak IP bertukar selepas putus elektrik, guna IP Tetap."
+        m["Elegir ASIC · Gráfico"] = "Pilih ASIC · Carta"
+        m["Elegir ASIC · Pools"] = "Pilih ASIC · Pool"
+        m["Elegir ASIC · Red LAN"] = "Pilih ASIC · LAN"
+        m["Elegir Granja · Pools"] = "Pilih Ladang · Pool"
         m["Elegir archivo (.tar.gz / .img / .bin)"] = "Pilih fail (.tar.gz / .img / .bin)"
         m["Eliminando..."] = "Menghapuskan..."
         m["Eliminar"] = "Hapus"
@@ -13231,14 +13327,14 @@ object AppI18nData {
         m["Enlaces de solo lectura y subcuentas cliente"] = "Pautan baca sahaja & subakaun pelanggan"
         m["Ent"] = "Masuk"
         m["Ent."] = "Masuk"
+    }
+    private fun fillMs_1(m: HashMap<String, String>) {
         m["Entrada"] = "Masuk"
         m["Entrada segura: 20°C–42°C | Salida saludable: < 58°C"] = "Masuk selamat: 20°C–42°C | Keluar sihat: < 58°C"
         m["Entrada segura: 20°C–42°C | Salida saludable: < 58°C | ΔT sano: ≤ 12°C"] = "Masuk selamat: 20°C–42°C | Keluar sihat: < 58°C | ΔT sihat: ≤ 12°C"
         m["Entrada/Amb"] = "Masuk/Amb"
         m["Entrada/Amb °C"] = "Masuk/Amb °C"
         m["Entrar al Panel"] = "Masuk ke Panel"
-    }
-    private fun fillMs_1(m: HashMap<String, String>) {
         m["Entrar al Router"] = "Masuk ke Router"
         m["Entrar en Modo Soporte"] = "Masuk Mod Sokongan"
         m["Enviando orden DHCP al minero..."] = "Menghantar arahan DHCP ke pelombong..."
@@ -13277,6 +13373,7 @@ object AppI18nData {
         m["Errores estimados en las últimas 24h: %1\$s (%2\$s/min). El acumulado histórico desde arranque (%3\$s) crece con los días sin implicar falla."] = "Anggaran ralat dalam 24j terakhir: %1\$s (%2\$s/min). Jumlah terkumpul sejak mula (%3\$s) meningkat mengikut hari tanpa bermaksud kerosakan."
         m["Escanea en Google Authenticator / Authy o copia la clave manual:"] = "Imbas dalam Google Authenticator / Authy atau salin kunci manual:"
         m["Escanea tu Wi-Fi y agrega equipos en 1 toque"] = "Imbas Wi-Fi anda dan tambah peranti dalam 1 ketik"
+        m["Escanea y agrega un ASIC primero"] = "Imbas dan tambah ASIC dahulu"
         m["Escaneando..."] = "Mengimbas..."
         m["Escanear"] = "Imbas"
         m["Escanear Red"] = "Imbas Rangkaian"
@@ -13352,6 +13449,7 @@ object AppI18nData {
         m["Granjas ilimitadas / 30 a 1,000+ ASICs"] = "Ladang tanpa had / 30 hingga 1,000+ ASIC"
         m["Gratis"] = "Percuma"
         m["Gris Systems · Última actualización Nov 2026"] = "Gris Systems · Kemas kini terakhir Nov 2026"
+        m["Gráfico"] = "Carta"
         m["Guardado"] = "Disimpan"
         m["Guardando..."] = "Menyimpan..."
         m["Guardar"] = "Simpan"
@@ -13606,6 +13704,7 @@ object AppI18nData {
         m["Plan %1\$s · %2\$d/%3\$s equipos"] = "Pelan %1\$s · %2\$d/%3\$s peranti"
         m["Plan Gratis"] = "Pelan Percuma"
         m["Plan Pro"] = "Pelan Pro"
+        m["Planes"] = "Pelan"
         m["Plantilla %1\$s aplicada (Clave: %2\$s)"] = "Templat %1\$s digunakan (Kata laluan: %2\$s)"
         m["Política de Privacidad"] = "Dasar Privasi"
         m["Poner en Reposo"] = "Tetapkan Mod Tidur"
@@ -13680,6 +13779,8 @@ object AppI18nData {
         m["Registro copiado"] = "Log disalin"
         m["Registro copiado al portapapeles"] = "Log disalin ke papan keratan"
         m["Registro único de fábrica"] = "Rekod unik kilang"
+    }
+    private fun fillMs_2(m: HashMap<String, String>) {
         m["Registros"] = "Log"
         m["Regresaste a tu cuenta @Admin"] = "Anda kembali ke akaun @Admin anda"
         m["Reinicia si cae una placa hash"] = "Mula semula jika papan hash jatuh"
@@ -13689,8 +13790,6 @@ object AppI18nData {
         m["Reiniciar granja"] = "Mula semula ladang"
         m["Reinicio automático de equipos caídos o sin hashrate"] = "Mula semula automatik bagi peranti jatuh atau tiada hashrate"
         m["Reinicio por Hashrate en 0"] = "Mula Semula apabila Hashrate 0"
-    }
-    private fun fillMs_2(m: HashMap<String, String>) {
         m["Reintentar"] = "Cuba lagi"
         m["Relación entre vatios consumidos y potencia de minado en este instante."] = "Nisbah antara watt digunakan dan kuasa perlombongan pada saat ini."
         m["Renombrado"] = "Dinamakan semula"
@@ -14055,7 +14154,7 @@ object AppI18nData {
     }
 
     private fun buildTr(): Map<String, String> {
-        val m = HashMap<String, String>(1293)
+        val m = HashMap<String, String>(1302)
         fillTr_0(m)
         fillTr_1(m)
         fillTr_2(m)
@@ -14306,6 +14405,7 @@ object AppI18nData {
         m["Cadena #%1\$d"] = "Zincir #%1\$d"
         m["Cadena #%1\$d ⊞"] = "Zincir #%1\$d ⊞"
         m["Calculadora Rentabilidad BTC"] = "BTC Kârlılık Hesaplayıcı"
+        m["Calculadora de Ganancias"] = "Kazanç Hesaplayıcı"
         m["Cambiar Nombre de Granja"] = "Çiftlik Adını Değiştir"
         m["Cambiar Pools (%1\$d equipos)"] = "Havuzları Değiştir (%1\$d cihaz)"
         m["Cambiar cuenta vinculada"] = "Bağlı hesabı değiştir"
@@ -14361,6 +14461,7 @@ object AppI18nData {
         m["Conectando..."] = "Bağlanıyor..."
         m["Conectar e Iniciar Agente"] = "Bağlan ve Ajanı Başlat"
         m["Configuración IP Fija enviada al minero."] = "Sabit IP ayarı madenciye gönderildi."
+        m["Configuración Red LAN"] = "LAN Ağ Ayarları"
         m["Configuración de Red LAN"] = "LAN Ağ Ayarları"
         m["Configurar Autenticador 2FA"] = "2FA Doğrulayıcıyı Yapılandır"
         m["Configurar Pools"] = "Havuzları Ayarla"
@@ -14480,6 +14581,10 @@ object AppI18nData {
         m["El Minero Gris · Telemetría %1\$s (%2\$s%3\$s)"] = "El Minero Gris · Telemetri %1\$s (%2\$s%3\$s)"
         m["El Minero Gris — Reporte de Flota"] = "El Minero Gris — Filo Raporu"
         m["El router asignará la dirección al iniciar el ASIC. Si quieres evitar cambios de IP tras cortes de luz, usa IP Fija."] = "ASIC başladığında adresi router atar. Elektrik kesintilerinden sonra IP değişimini önlemek için Sabit IP kullan."
+        m["Elegir ASIC · Gráfico"] = "ASIC Seç · Grafik"
+        m["Elegir ASIC · Pools"] = "ASIC Seç · Havuzlar"
+        m["Elegir ASIC · Red LAN"] = "ASIC Seç · LAN"
+        m["Elegir Granja · Pools"] = "Çiftlik Seç · Havuzlar"
         m["Elegir archivo (.tar.gz / .img / .bin)"] = "Dosya seç (.tar.gz / .img / .bin)"
         m["Eliminando..."] = "Siliniyor..."
         m["Eliminar"] = "Sil"
@@ -14506,14 +14611,14 @@ object AppI18nData {
         m["Enlaces de solo lectura y subcuentas cliente"] = "Salt okunur bağlantılar ve müşteri alt hesapları"
         m["Ent"] = "Gir"
         m["Ent."] = "Gir."
+    }
+    private fun fillTr_1(m: HashMap<String, String>) {
         m["Entrada"] = "Giriş"
         m["Entrada segura: 20°C–42°C | Salida saludable: < 58°C"] = "Güvenli giriş: 20°C–42°C | Sağlıklı çıkış: < 58°C"
         m["Entrada segura: 20°C–42°C | Salida saludable: < 58°C | ΔT sano: ≤ 12°C"] = "Güvenli giriş: 20°C–42°C | Sağlıklı çıkış: < 58°C | Sağlıklı ΔT: ≤ 12°C"
         m["Entrada/Amb"] = "Giriş/Ortam"
         m["Entrada/Amb °C"] = "Giriş/Ortam °C"
         m["Entrar al Panel"] = "Panele Gir"
-    }
-    private fun fillTr_1(m: HashMap<String, String>) {
         m["Entrar al Router"] = "Router'a Gir"
         m["Entrar en Modo Soporte"] = "Destek Moduna Gir"
         m["Enviando orden DHCP al minero..."] = "Madenciye DHCP komutu gönderiliyor..."
@@ -14552,6 +14657,7 @@ object AppI18nData {
         m["Errores estimados en las últimas 24h: %1\$s (%2\$s/min). El acumulado histórico desde arranque (%3\$s) crece con los días sin implicar falla."] = "Son 24 saatteki tahmini hatalar: %1\$s (%2\$s/dk). Başlangıçtan beri toplam hata (%3\$s) arıza anlamına gelmeden günlerle artar."
         m["Escanea en Google Authenticator / Authy o copia la clave manual:"] = "Google Authenticator / Authy ile tara veya anahtarı manuel kopyala:"
         m["Escanea tu Wi-Fi y agrega equipos en 1 toque"] = "Wi-Fi ağını tara ve tek dokunuşla cihaz ekle"
+        m["Escanea y agrega un ASIC primero"] = "Önce bir ASIC tarayıp ekleyin"
         m["Escaneando..."] = "Taranıyor..."
         m["Escanear"] = "Tara"
         m["Escanear Red"] = "Ağı Tara"
@@ -14627,6 +14733,7 @@ object AppI18nData {
         m["Granjas ilimitadas / 30 a 1,000+ ASICs"] = "Sınırsız çiftlik / 30 - 1.000+ ASIC"
         m["Gratis"] = "Ücretsiz"
         m["Gris Systems · Última actualización Nov 2026"] = "Gris Systems · Son güncelleme Kas 2026"
+        m["Gráfico"] = "Grafik"
         m["Guardado"] = "Kaydedildi"
         m["Guardando..."] = "Kaydediliyor..."
         m["Guardar"] = "Kaydet"
@@ -14881,6 +14988,7 @@ object AppI18nData {
         m["Plan %1\$s · %2\$d/%3\$s equipos"] = "%1\$s Planı · %2\$d/%3\$s cihaz"
         m["Plan Gratis"] = "Ücretsiz Plan"
         m["Plan Pro"] = "Pro Plan"
+        m["Planes"] = "Planlar"
         m["Plantilla %1\$s aplicada (Clave: %2\$s)"] = "%1\$s şablonu uygulandı (Şifre: %2\$s)"
         m["Política de Privacidad"] = "Gizlilik Politikası"
         m["Poner en Reposo"] = "Uykuya Al"
@@ -14955,6 +15063,8 @@ object AppI18nData {
         m["Registro copiado"] = "Günlük kopyalandı"
         m["Registro copiado al portapapeles"] = "Günlük panoya kopyalandı"
         m["Registro único de fábrica"] = "Benzersiz fabrika kaydı"
+    }
+    private fun fillTr_2(m: HashMap<String, String>) {
         m["Registros"] = "Günlükler"
         m["Regresaste a tu cuenta @Admin"] = "@Admin hesabına geri döndün"
         m["Reinicia si cae una placa hash"] = "Bir hash kartı düşerse yeniden başlatır"
@@ -14964,8 +15074,6 @@ object AppI18nData {
         m["Reiniciar granja"] = "Çiftliği yeniden başlat"
         m["Reinicio automático de equipos caídos o sin hashrate"] = "Düşen veya hashrate'i olmayan cihazların otomatik yeniden başlatılması"
         m["Reinicio por Hashrate en 0"] = "0 Hashrate'te Yeniden Başlatma"
-    }
-    private fun fillTr_2(m: HashMap<String, String>) {
         m["Reintentar"] = "Tekrar Dene"
         m["Relación entre vatios consumidos y potencia de minado en este instante."] = "Bu andaki tüketilen watt ile madencilik gücü arasındaki oran."
         m["Renombrado"] = "Yeniden adlandırıldı"
@@ -15330,7 +15438,7 @@ object AppI18nData {
     }
 
     private fun buildVi(): Map<String, String> {
-        val m = HashMap<String, String>(1293)
+        val m = HashMap<String, String>(1302)
         fillVi_0(m)
         fillVi_1(m)
         fillVi_2(m)
@@ -15581,6 +15689,7 @@ object AppI18nData {
         m["Cadena #%1\$d"] = "Chuỗi #%1\$d"
         m["Cadena #%1\$d ⊞"] = "Chuỗi #%1\$d ⊞"
         m["Calculadora Rentabilidad BTC"] = "Máy tính Lợi nhuận BTC"
+        m["Calculadora de Ganancias"] = "Máy tính lợi nhuận"
         m["Cambiar Nombre de Granja"] = "Đổi tên Trang trại"
         m["Cambiar Pools (%1\$d equipos)"] = "Đổi Pool (%1\$d máy)"
         m["Cambiar cuenta vinculada"] = "Đổi tài khoản liên kết"
@@ -15636,6 +15745,7 @@ object AppI18nData {
         m["Conectando..."] = "Đang kết nối..."
         m["Conectar e Iniciar Agente"] = "Kết nối & Chạy Agent"
         m["Configuración IP Fija enviada al minero."] = "Đã gửi cấu hình IP Tĩnh tới máy đào."
+        m["Configuración Red LAN"] = "Cấu hình mạng LAN"
         m["Configuración de Red LAN"] = "Cấu hình Mạng LAN"
         m["Configurar Autenticador 2FA"] = "Thiết lập Trình xác thực 2FA"
         m["Configurar Pools"] = "Cấu hình Pool"
@@ -15755,6 +15865,10 @@ object AppI18nData {
         m["El Minero Gris · Telemetría %1\$s (%2\$s%3\$s)"] = "El Minero Gris · Thông số %1\$s (%2\$s%3\$s)"
         m["El Minero Gris — Reporte de Flota"] = "El Minero Gris — Báo cáo Đội máy"
         m["El router asignará la dirección al iniciar el ASIC. Si quieres evitar cambios de IP tras cortes de luz, usa IP Fija."] = "Router sẽ cấp địa chỉ khi ASIC khởi động. Để tránh đổi IP sau khi mất điện, hãy dùng IP Tĩnh."
+        m["Elegir ASIC · Gráfico"] = "Chọn ASIC · Biểu đồ"
+        m["Elegir ASIC · Pools"] = "Chọn ASIC · Pool"
+        m["Elegir ASIC · Red LAN"] = "Chọn ASIC · Mạng LAN"
+        m["Elegir Granja · Pools"] = "Chọn trại · Pool"
         m["Elegir archivo (.tar.gz / .img / .bin)"] = "Chọn tệp (.tar.gz / .img / .bin)"
         m["Eliminando..."] = "Đang xóa..."
         m["Eliminar"] = "Xóa"
@@ -15781,14 +15895,14 @@ object AppI18nData {
         m["Enlaces de solo lectura y subcuentas cliente"] = "Liên kết chỉ xem và tài khoản phụ khách hàng"
         m["Ent"] = "Vào"
         m["Ent."] = "Vào"
+    }
+    private fun fillVi_1(m: HashMap<String, String>) {
         m["Entrada"] = "Đầu vào"
         m["Entrada segura: 20°C–42°C | Salida saludable: < 58°C"] = "Đầu vào an toàn: 20°C–42°C | Đầu ra tốt: < 58°C"
         m["Entrada segura: 20°C–42°C | Salida saludable: < 58°C | ΔT sano: ≤ 12°C"] = "Đầu vào an toàn: 20°C–42°C | Đầu ra tốt: < 58°C | ΔT tốt: ≤ 12°C"
         m["Entrada/Amb"] = "Vào/M.trường"
         m["Entrada/Amb °C"] = "Vào/MT °C"
         m["Entrar al Panel"] = "Vào Bảng điều khiển"
-    }
-    private fun fillVi_1(m: HashMap<String, String>) {
         m["Entrar al Router"] = "Vào Router"
         m["Entrar en Modo Soporte"] = "Vào Chế độ Hỗ trợ"
         m["Enviando orden DHCP al minero..."] = "Đang gửi lệnh DHCP tới máy đào..."
@@ -15827,6 +15941,7 @@ object AppI18nData {
         m["Errores estimados en las últimas 24h: %1\$s (%2\$s/min). El acumulado histórico desde arranque (%3\$s) crece con los días sin implicar falla."] = "Lỗi ước tính trong 24h qua: %1\$s (%2\$s/phút). Tổng tích lũy từ lúc khởi động (%3\$s) tăng theo ngày mà không phải lỗi hỏng."
         m["Escanea en Google Authenticator / Authy o copia la clave manual:"] = "Quét bằng Google Authenticator / Authy hoặc sao chép khóa thủ công:"
         m["Escanea tu Wi-Fi y agrega equipos en 1 toque"] = "Quét Wi-Fi và thêm máy chỉ với 1 chạm"
+        m["Escanea y agrega un ASIC primero"] = "Hãy quét và thêm ASIC trước"
         m["Escaneando..."] = "Đang quét..."
         m["Escanear"] = "Quét"
         m["Escanear Red"] = "Quét Mạng"
@@ -15902,6 +16017,7 @@ object AppI18nData {
         m["Granjas ilimitadas / 30 a 1,000+ ASICs"] = "Không giới hạn trang trại / 30 đến 1,000+ ASIC"
         m["Gratis"] = "Miễn phí"
         m["Gris Systems · Última actualización Nov 2026"] = "Gris Systems · Cập nhật mới nhất 11/2026"
+        m["Gráfico"] = "Biểu đồ"
         m["Guardado"] = "Đã lưu"
         m["Guardando..."] = "Đang lưu..."
         m["Guardar"] = "Lưu"
@@ -16156,6 +16272,7 @@ object AppI18nData {
         m["Plan %1\$s · %2\$d/%3\$s equipos"] = "Gói %1\$s · %2\$d/%3\$s máy"
         m["Plan Gratis"] = "Gói Miễn phí"
         m["Plan Pro"] = "Gói Pro"
+        m["Planes"] = "Gói cước"
         m["Plantilla %1\$s aplicada (Clave: %2\$s)"] = "Đã áp dụng mẫu %1\$s (Mật khẩu: %2\$s)"
         m["Política de Privacidad"] = "Chính sách Quyền riêng tư"
         m["Poner en Reposo"] = "Chuyển sang Ngủ"
@@ -16230,6 +16347,8 @@ object AppI18nData {
         m["Registro copiado"] = "Đã sao chép nhật ký"
         m["Registro copiado al portapapeles"] = "Đã sao chép nhật ký vào bộ nhớ tạm"
         m["Registro único de fábrica"] = "Mã xuất xưởng duy nhất"
+    }
+    private fun fillVi_2(m: HashMap<String, String>) {
         m["Registros"] = "Nhật ký"
         m["Regresaste a tu cuenta @Admin"] = "Đã quay lại tài khoản @Admin"
         m["Reinicia si cae una placa hash"] = "Khởi động lại nếu sập một bo mạch băm"
@@ -16239,8 +16358,6 @@ object AppI18nData {
         m["Reiniciar granja"] = "Khởi động lại trang trại"
         m["Reinicio automático de equipos caídos o sin hashrate"] = "Tự khởi động lại máy bị sập hoặc mất hashrate"
         m["Reinicio por Hashrate en 0"] = "Khởi động lại khi Hashrate bằng 0"
-    }
-    private fun fillVi_2(m: HashMap<String, String>) {
         m["Reintentar"] = "Thử lại"
         m["Relación entre vatios consumidos y potencia de minado en este instante."] = "Tỷ lệ giữa công suất điện tiêu thụ và tốc độ đào tại thời điểm này."
         m["Renombrado"] = "Đã đổi tên"
@@ -16605,7 +16722,7 @@ object AppI18nData {
     }
 
     private fun buildHi(): Map<String, String> {
-        val m = HashMap<String, String>(1293)
+        val m = HashMap<String, String>(1302)
         fillHi_0(m)
         fillHi_1(m)
         fillHi_2(m)
@@ -16856,6 +16973,7 @@ object AppI18nData {
         m["Cadena #%1\$d"] = "चेन #%1\$d"
         m["Cadena #%1\$d ⊞"] = "चेन #%1\$d ⊞"
         m["Calculadora Rentabilidad BTC"] = "BTC लाभ कैलकुलेटर"
+        m["Calculadora de Ganancias"] = "लाभ कैलकुलेटर"
         m["Cambiar Nombre de Granja"] = "फ़ार्म का नाम बदलें"
         m["Cambiar Pools (%1\$d equipos)"] = "पूल बदलें (%1\$d डिवाइस)"
         m["Cambiar cuenta vinculada"] = "लिंक किया गया खाता बदलें"
@@ -16911,6 +17029,7 @@ object AppI18nData {
         m["Conectando..."] = "कनेक्ट हो रहा है..."
         m["Conectar e Iniciar Agente"] = "कनेक्ट करें और एजेंट शुरू करें"
         m["Configuración IP Fija enviada al minero."] = "स्टैटिक IP सेटिंग माइनर को भेजी गई।"
+        m["Configuración Red LAN"] = "LAN नेटवर्क सेटिंग"
         m["Configuración de Red LAN"] = "LAN नेटवर्क सेटिंग्स"
         m["Configurar Autenticador 2FA"] = "2FA ऑथेंटिकेटर सेट करें"
         m["Configurar Pools"] = "पूल सेट करें"
@@ -17030,6 +17149,10 @@ object AppI18nData {
         m["El Minero Gris · Telemetría %1\$s (%2\$s%3\$s)"] = "El Minero Gris · टेलीमेट्री %1\$s (%2\$s%3\$s)"
         m["El Minero Gris — Reporte de Flota"] = "El Minero Gris — फ़्लीट रिपोर्ट"
         m["El router asignará la dirección al iniciar el ASIC. Si quieres evitar cambios de IP tras cortes de luz, usa IP Fija."] = "ASIC शुरू होने पर राउटर IP देगा। बिजली कटने पर IP बदलने से बचाने के लिए स्टैटिक IP उपयोग करें।"
+        m["Elegir ASIC · Gráfico"] = "ASIC चुनें · चार्ट"
+        m["Elegir ASIC · Pools"] = "ASIC चुनें · पूल"
+        m["Elegir ASIC · Red LAN"] = "ASIC चुनें · LAN"
+        m["Elegir Granja · Pools"] = "फ़ार्म चुनें · पूल"
         m["Elegir archivo (.tar.gz / .img / .bin)"] = "फ़ाइल चुनें (.tar.gz / .img / .bin)"
         m["Eliminando..."] = "हटाया जा रहा है..."
         m["Eliminar"] = "हटाएं"
@@ -17056,14 +17179,14 @@ object AppI18nData {
         m["Enlaces de solo lectura y subcuentas cliente"] = "रीड-ओनली लिंक्स और क्लाइंट सब-अकाउंट"
         m["Ent"] = "इन"
         m["Ent."] = "इन."
+    }
+    private fun fillHi_1(m: HashMap<String, String>) {
         m["Entrada"] = "इनलेट"
         m["Entrada segura: 20°C–42°C | Salida saludable: < 58°C"] = "सुरक्षित इनलेट: 20°C–42°C | स्वस्थ आउटलेट: < 58°C"
         m["Entrada segura: 20°C–42°C | Salida saludable: < 58°C | ΔT sano: ≤ 12°C"] = "सुरक्षित इनलेट: 20°C–42°C | स्वस्थ आउटलेट: < 58°C | स्वस्थ ΔT: ≤ 12°C"
         m["Entrada/Amb"] = "इनटेक/परिवेश"
         m["Entrada/Amb °C"] = "इनटेक/परिवेश °C"
         m["Entrar al Panel"] = "पैनल में प्रवेश करें"
-    }
-    private fun fillHi_1(m: HashMap<String, String>) {
         m["Entrar al Router"] = "राउटर में लॉगिन करें"
         m["Entrar en Modo Soporte"] = "सपोर्ट मोड में जाएं"
         m["Enviando orden DHCP al minero..."] = "माइनर को DHCP कमांड भेजा जा रहा है..."
@@ -17102,6 +17225,7 @@ object AppI18nData {
         m["Errores estimados en las últimas 24h: %1\$s (%2\$s/min). El acumulado histórico desde arranque (%3\$s) crece con los días sin implicar falla."] = "पिछले 24h की अनुमानित त्रुटियाँ: %1\$s (%2\$s/मिनट)। बूट से कुल संख्या (%3\$s) समय के साथ बढ़ती है और यह खराबी नहीं दर्शाती।"
         m["Escanea en Google Authenticator / Authy o copia la clave manual:"] = "Google Authenticator / Authy में स्कैन करें या मैनुअल Key कॉपी करें:"
         m["Escanea tu Wi-Fi y agrega equipos en 1 toque"] = "अपना Wi-Fi स्कैन करें और 1 टैप में डिवाइस जोड़ें"
+        m["Escanea y agrega un ASIC primero"] = "पहले एक ASIC स्कैन करके जोड़ें"
         m["Escaneando..."] = "स्कैन हो रहा है..."
         m["Escanear"] = "स्कैन करें"
         m["Escanear Red"] = "नेटवर्क स्कैन करें"
@@ -17177,6 +17301,7 @@ object AppI18nData {
         m["Granjas ilimitadas / 30 a 1,000+ ASICs"] = "असीमित फ़ार्म / 30 से 1,000+ ASICs"
         m["Gratis"] = "मुफ़्त"
         m["Gris Systems · Última actualización Nov 2026"] = "Gris Systems · अंतिम अपडेट नवम्बर 2026"
+        m["Gráfico"] = "चार्ट"
         m["Guardado"] = "सहेजा गया"
         m["Guardando..."] = "सहेजा जा रहा है..."
         m["Guardar"] = "सहेजें"
@@ -17431,6 +17556,7 @@ object AppI18nData {
         m["Plan %1\$s · %2\$d/%3\$s equipos"] = "प्लान %1\$s · %2\$d/%3\$s डिवाइस"
         m["Plan Gratis"] = "मुफ़्त प्लान"
         m["Plan Pro"] = "Pro प्लान"
+        m["Planes"] = "प्लान"
         m["Plantilla %1\$s aplicada (Clave: %2\$s)"] = "%1\$s टेम्पलेट लागू (पासवर्ड: %2\$s)"
         m["Política de Privacidad"] = "गोपनीयता नीति"
         m["Poner en Reposo"] = "स्लीप मोड में डालें"
@@ -17505,6 +17631,8 @@ object AppI18nData {
         m["Registro copiado"] = "लॉग कॉपी हुआ"
         m["Registro copiado al portapapeles"] = "लॉग क्लिपबोर्ड पर कॉपी हुआ"
         m["Registro único de fábrica"] = "अद्वितीय फ़ैक्टरी रिकॉर्ड"
+    }
+    private fun fillHi_2(m: HashMap<String, String>) {
         m["Registros"] = "लॉग्स"
         m["Regresaste a tu cuenta @Admin"] = "आप अपने @Admin खाते पर लौट आए हैं"
         m["Reinicia si cae una placa hash"] = "हैशबोर्ड गिरने पर रीबूट करें"
@@ -17514,8 +17642,6 @@ object AppI18nData {
         m["Reiniciar granja"] = "फ़ार्म रीबूट करें"
         m["Reinicio automático de equipos caídos o sin hashrate"] = "बंद या 0 हैशरेट वाले डिवाइस का ऑटो-रीबूट"
         m["Reinicio por Hashrate en 0"] = "0 हैशरेट पर रीबूट"
-    }
-    private fun fillHi_2(m: HashMap<String, String>) {
         m["Reintentar"] = "पुनः प्रयास करें"
         m["Relación entre vatios consumidos y potencia de minado en este instante."] = "इस समय खपत किए गए वॉट और माइनिंग पावर का अनुपात।"
         m["Renombrado"] = "नाम बदला गया"
@@ -17880,7 +18006,7 @@ object AppI18nData {
     }
 
     private fun buildJa(): Map<String, String> {
-        val m = HashMap<String, String>(1293)
+        val m = HashMap<String, String>(1302)
         fillJa_0(m)
         fillJa_1(m)
         fillJa_2(m)
@@ -18131,6 +18257,7 @@ object AppI18nData {
         m["Cadena #%1\$d"] = "チェーン #%1\$d"
         m["Cadena #%1\$d ⊞"] = "チェーン #%1\$d ⊞"
         m["Calculadora Rentabilidad BTC"] = "BTC収益計算機"
+        m["Calculadora de Ganancias"] = "収益計算機"
         m["Cambiar Nombre de Granja"] = "ファーム名を変更"
         m["Cambiar Pools (%1\$d equipos)"] = "プール変更 (%1\$d台)"
         m["Cambiar cuenta vinculada"] = "連携アカウントを変更"
@@ -18186,6 +18313,7 @@ object AppI18nData {
         m["Conectando..."] = "接続中..."
         m["Conectar e Iniciar Agente"] = "接続してエージェントを開始"
         m["Configuración IP Fija enviada al minero."] = "固定IP設定をマイナーに送信しました。"
+        m["Configuración Red LAN"] = "LAN設定"
         m["Configuración de Red LAN"] = "LANネットワーク設定"
         m["Configurar Autenticador 2FA"] = "2FA認証アプリを設定"
         m["Configurar Pools"] = "プール設定"
@@ -18305,6 +18433,10 @@ object AppI18nData {
         m["El Minero Gris · Telemetría %1\$s (%2\$s%3\$s)"] = "El Minero Gris · テレメトリー %1\$s (%2\$s%3\$s)"
         m["El Minero Gris — Reporte de Flota"] = "El Minero Gris — フリートレポート"
         m["El router asignará la dirección al iniciar el ASIC. Si quieres evitar cambios de IP tras cortes de luz, usa IP Fija."] = "ASIC起動時にルーターがIPアドレスを割り当てます。停電後のIP変更を防ぎたい場合は固定IPを使用してください。"
+        m["Elegir ASIC · Gráfico"] = "ASIC選択・チャート"
+        m["Elegir ASIC · Pools"] = "ASIC選択・プール"
+        m["Elegir ASIC · Red LAN"] = "ASIC選択・LAN"
+        m["Elegir Granja · Pools"] = "ファーム選択・プール"
         m["Elegir archivo (.tar.gz / .img / .bin)"] = "ファイルを選択 (.tar.gz / .img / .bin)"
         m["Eliminando..."] = "削除中..."
         m["Eliminar"] = "削除"
@@ -18331,14 +18463,14 @@ object AppI18nData {
         m["Enlaces de solo lectura y subcuentas cliente"] = "閲覧専用リンクおよびクライアントサブアカウント"
         m["Ent"] = "入"
         m["Ent."] = "入"
+    }
+    private fun fillJa_1(m: HashMap<String, String>) {
         m["Entrada"] = "入口"
         m["Entrada segura: 20°C–42°C | Salida saludable: < 58°C"] = "安全な入口温度: 20°C〜42°C | 正常な出口温度: 58°C未満"
         m["Entrada segura: 20°C–42°C | Salida saludable: < 58°C | ΔT sano: ≤ 12°C"] = "安全な入口温度: 20°C〜42°C | 正常な出口温度: 58°C未満 | 健全なΔT: 12°C以下"
         m["Entrada/Amb"] = "入口/外気"
         m["Entrada/Amb °C"] = "入口/外気 °C"
         m["Entrar al Panel"] = "パネルにログイン"
-    }
-    private fun fillJa_1(m: HashMap<String, String>) {
         m["Entrar al Router"] = "ルーターにログイン"
         m["Entrar en Modo Soporte"] = "サポートモードに入る"
         m["Enviando orden DHCP al minero..."] = "マイナーにDHCPコマンドを送信中..."
@@ -18377,6 +18509,7 @@ object AppI18nData {
         m["Errores estimados en las últimas 24h: %1\$s (%2\$s/min). El acumulado histórico desde arranque (%3\$s) crece con los días sin implicar falla."] = "過去24時間の推定エラー: %1\$s (%2\$s/分)。起動からの累計 (%3\$s) は稼働日数とともに増えますが、必ずしも故障を意味しません。"
         m["Escanea en Google Authenticator / Authy o copia la clave manual:"] = "Google Authenticator / Authy でスキャンするか、手動キーをコピーしてください:"
         m["Escanea tu Wi-Fi y agrega equipos en 1 toque"] = "Wi-Fiをスキャンしてワンタップで機材を追加"
+        m["Escanea y agrega un ASIC primero"] = "最初にASICをスキャンして追加してください"
         m["Escaneando..."] = "スキャン中..."
         m["Escanear"] = "スキャン"
         m["Escanear Red"] = "ネットワークをスキャン"
@@ -18452,6 +18585,7 @@ object AppI18nData {
         m["Granjas ilimitadas / 30 a 1,000+ ASICs"] = "ファーム数無制限 / 30〜1,000台以上のASIC"
         m["Gratis"] = "無料"
         m["Gris Systems · Última actualización Nov 2026"] = "Gris Systems · 最終更新 2026年11月"
+        m["Gráfico"] = "チャート"
         m["Guardado"] = "保存済み"
         m["Guardando..."] = "保存中..."
         m["Guardar"] = "保存"
@@ -18706,6 +18840,7 @@ object AppI18nData {
         m["Plan %1\$s · %2\$d/%3\$s equipos"] = "プラン %1\$s · %2\$d/%3\$s 台"
         m["Plan Gratis"] = "無料プラン"
         m["Plan Pro"] = "Proプラン"
+        m["Planes"] = "プラン"
         m["Plantilla %1\$s aplicada (Clave: %2\$s)"] = "テンプレート %1\$s を適用しました (パスワード: %2\$s)"
         m["Política de Privacidad"] = "プライバシーポリシー"
         m["Poner en Reposo"] = "スリープにする"
@@ -18780,6 +18915,8 @@ object AppI18nData {
         m["Registro copiado"] = "ログをコピーしました"
         m["Registro copiado al portapapeles"] = "ログをクリップボードにコピーしました"
         m["Registro único de fábrica"] = "工場固有の製造記録"
+    }
+    private fun fillJa_2(m: HashMap<String, String>) {
         m["Registros"] = "ログ"
         m["Regresaste a tu cuenta @Admin"] = "@Admin アカウントに戻りました"
         m["Reinicia si cae una placa hash"] = "ハッシュボード停止時に再起動"
@@ -18789,8 +18926,6 @@ object AppI18nData {
         m["Reiniciar granja"] = "ファームを再起動"
         m["Reinicio automático de equipos caídos o sin hashrate"] = "停止またはハッシュレート0の機材を自動再起動"
         m["Reinicio por Hashrate en 0"] = "ハッシュレート0時の再起動"
-    }
-    private fun fillJa_2(m: HashMap<String, String>) {
         m["Reintentar"] = "再試行"
         m["Relación entre vatios consumidos y potencia de minado en este instante."] = "現時点での消費電力 (W) とマイニング性能の比率です。"
         m["Renombrado"] = "名前を変更しました"

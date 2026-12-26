@@ -434,6 +434,7 @@ fun SmartScannerModal(
     palette: MgPalette,
     apiKey: String,
     granjas: List<GranjaItem>,
+    existingMiners: List<MineroItem> = emptyList(),
     initialFarmId: String = "",
     onDismiss: () -> Unit,
     onAdded: () -> Unit,
@@ -466,9 +467,49 @@ fun SmartScannerModal(
         loadingInitial = false
         if (res.ok && res.data != null) {
             scanData = res.data
+            val regexNum = Regex("^0*(\\d+)$")
+            val usedNums = mutableSetOf<Int>()
+            existingMiners.forEach { em ->
+                regexNum.matchEntire(em.nombre.trim())?.groupValues?.getOrNull(1)?.toIntOrNull()?.let { n ->
+                    if (n >= 1) usedNums.add(n)
+                }
+            }
+            res.data.descubiertos.filter { it.yaAgregado }.forEach { dAdd ->
+                regexNum.matchEntire(dAdd.nombre.trim())?.groupValues?.getOrNull(1)?.toIntOrNull()?.let { n ->
+                    if (n >= 1) usedNums.add(n)
+                }
+            }
+            customNombres.forEach { (ck, cv) ->
+                val isAdded = res.data.descubiertos.any { itemKey(it) == ck && it.yaAgregado }
+                if (isAdded) {
+                    regexNum.matchEntire(cv.trim())?.groupValues?.getOrNull(1)?.toIntOrNull()?.let { n ->
+                        if (n >= 1) usedNums.add(n)
+                    }
+                }
+            }
+            fun nextGapAsicName(): String {
+                var n = 1
+                while (usedNums.contains(n)) n++
+                usedNums.add(n)
+                return String.format(Locale.US, "%03d", n)
+            }
             res.data.descubiertos.forEach { d ->
                 val k = itemKey(d)
-                if (!customNombres.containsKey(k)) customNombres[k] = d.nombre
+                if (!customNombres.containsKey(k)) {
+                    val rawNom = d.nombre.trim()
+                    val resolvedNom = if (d.esAsic && !d.yaAgregado) {
+                        val n = regexNum.matchEntire(rawNom)?.groupValues?.getOrNull(1)?.toIntOrNull()
+                        if (n != null && n >= 1 && !usedNums.contains(n)) {
+                            usedNums.add(n)
+                            String.format(Locale.US, "%03d", n)
+                        } else {
+                            nextGapAsicName()
+                        }
+                    } else {
+                        rawNom
+                    }
+                    customNombres[k] = resolvedNom
+                }
                 if (!credUsers.containsKey(k)) credUsers[k] = d.credUser.ifEmpty { "root" }
                 if (!credPasses.containsKey(k)) credPasses[k] = d.credPass.ifEmpty { "root" }
             }
