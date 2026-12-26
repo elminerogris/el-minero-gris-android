@@ -2197,7 +2197,7 @@ fun OnboardingChecklistCard(
         }
 
         val steps = listOf(
-            Triple(agentRunning, tr("1. Activar Agente LAN"), if (agentRunning) tr("Activo en segundo plano") else tr("Enciende el puente local en Cuenta")) to onGoToCuenta,
+            Triple(agentRunning, tr("1. Activar Agente LAN"), if (agentRunning) tr("Activo en segundo plano") else tr("Enciende el puente local 24/7")) to onGoToCuenta,
             Triple(hasMiners, tr("2. Detectar ASICs"), tr("Escanea tu Wi-Fi y agrega equipos en 1 toque")) to onOpenScanner,
             Triple(false, tr("3. Activar Alertas Telegram"), tr("Watchdog térmico y caídas 24/7")) to onGoToAlertas
         )

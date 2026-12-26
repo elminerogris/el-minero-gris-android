@@ -1351,6 +1351,58 @@ fun FarmPoolsWebModal(
     onUnauthorized: () -> Unit,
     onShowToast: (String) -> Unit
 ) {
+    Dialog(
+        onDismissRequest = onDismiss,
+        properties = DialogProperties(usePlatformDefaultWidth = false)
+    ) {
+        Surface(
+            modifier = Modifier.fillMaxWidth(0.96f).fillMaxHeight(0.90f),
+            shape = RoundedCornerShape(16.dp),
+            color = Color(0xFF090E17),
+            border = androidx.compose.foundation.BorderStroke(1.dp, Color(0x5938BDF8))
+        ) {
+            FarmPoolsEditorScreen(
+                palette = palette,
+                apiKey = apiKey,
+                farms = listOf(farm),
+                initialFarm = farm,
+                allMiners = farmMiners,
+                fullScreen = false,
+                onBack = onDismiss,
+                onSaved = onSaved,
+                onUnauthorized = onUnauthorized,
+                onShowToast = onShowToast
+            )
+        }
+    }
+}
+
+@Composable
+fun FarmPoolsEditorScreen(
+    palette: MgPalette,
+    apiKey: String,
+    farms: List<GranjaItem>,
+    initialFarm: GranjaItem,
+    allMiners: List<MineroItem>,
+    fullScreen: Boolean = true,
+    onBack: () -> Unit,
+    onSaved: () -> Unit,
+    onUnauthorized: () -> Unit,
+    onShowToast: (String) -> Unit
+) {
+    var selectedFarmId by remember(initialFarm.farmId) { mutableStateOf(initialFarm.farmId) }
+    val farm = remember(farms, selectedFarmId, initialFarm) {
+        farms.firstOrNull { it.farmId == selectedFarmId } ?: initialFarm
+    }
+    val farmMiners = remember(allMiners, farm.farmId, farm.agentId) {
+        if (farms.size <= 1 && allMiners.none { it.farmId.isNotEmpty() && it.farmId != farm.farmId }) {
+            allMiners
+        } else {
+            allMiners.filter { m ->
+                m.farmId == farm.farmId || (m.farmId.isEmpty() && farm.agentId.isNotEmpty() && m.agentId == farm.agentId)
+            }.ifEmpty { if (farms.size <= 1) allMiners else emptyList() }
+        }
+    }
     val presets = remember {
         listOf(
             Triple("viabtc", "ViaBTC", listOf("stratum+tcp://btc.viabtc.io:3333", "stratum+tcp://btc.viabtc.io:443", "stratum+tcp://btc.viabtc.io:25")),
@@ -1392,14 +1444,14 @@ fun FarmPoolsWebModal(
     }
 
     val sample = sortedMiners.firstOrNull()
-    var activePreset by remember { mutableStateOf("viabtc") }
-    var s1 by remember { mutableStateOf(sample?.pool1?.takeIf { it.isNotEmpty() && it != "-" } ?: presets[0].third[0]) }
-    var s2 by remember { mutableStateOf(sample?.pool2?.takeIf { it.isNotEmpty() && it != "-" } ?: presets[0].third[1]) }
-    var s3 by remember { mutableStateOf(sample?.pool3?.takeIf { it.isNotEmpty() && it != "-" } ?: presets[0].third[2]) }
-    var baseWorker by remember { mutableStateOf(sample?.worker1?.takeIf { it.isNotEmpty() && it != "-" } ?: "") }
-    var basePass by remember { mutableStateOf("123") }
-    var autoNum by remember { mutableStateOf(true) }
-    var openDrawerKey by remember { mutableStateOf<String?>(null) }
+    var activePreset by remember(farm.farmId) { mutableStateOf("viabtc") }
+    var s1 by remember(farm.farmId) { mutableStateOf(sample?.pool1?.takeIf { it.isNotEmpty() && it != "-" } ?: presets[0].third[0]) }
+    var s2 by remember(farm.farmId) { mutableStateOf(sample?.pool2?.takeIf { it.isNotEmpty() && it != "-" } ?: presets[0].third[1]) }
+    var s3 by remember(farm.farmId) { mutableStateOf(sample?.pool3?.takeIf { it.isNotEmpty() && it != "-" } ?: presets[0].third[2]) }
+    var baseWorker by remember(farm.farmId) { mutableStateOf(sample?.worker1?.takeIf { it.isNotEmpty() && it != "-" } ?: "") }
+    var basePass by remember(farm.farmId) { mutableStateOf("123") }
+    var autoNum by remember(farm.farmId) { mutableStateOf(true) }
+    var openDrawerKey by remember(farm.farmId) { mutableStateOf<String?>(null) }
     var saving by remember { mutableStateOf(false) }
     var showConfirmSave by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
@@ -1485,82 +1537,122 @@ fun FarmPoolsWebModal(
         )
     }
 
-    Dialog(
-        onDismissRequest = onDismiss,
-        properties = DialogProperties(usePlatformDefaultWidth = false)
-    ) {
-        Surface(
-            modifier = Modifier.fillMaxWidth(0.96f).fillMaxHeight(0.90f),
-            shape = RoundedCornerShape(16.dp),
-            color = Color(0xFF090E17),
-            border = androidx.compose.foundation.BorderStroke(1.dp, Color(0x5938BDF8))
+    Column(modifier = Modifier.fillMaxSize().background(Color(0xFF090E17))) {
+        // Header (.cp-header) con botón Volver arriba a la izquierda en modo pantalla completa
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .background(Color(0xF20F172A))
+                .padding(horizontal = 12.dp, vertical = 11.dp),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
         ) {
-            Column(modifier = Modifier.fillMaxSize()) {
-                // Header (.cp-header)
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .background(Color(0xF20F172A))
-                        .padding(horizontal = 14.dp, vertical = 11.dp),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Row(
-                        modifier = Modifier.weight(1f),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+            Row(
+                modifier = Modifier.weight(1f),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                if (fullScreen) {
+                    Box(
+                        modifier = Modifier
+                            .size(34.dp)
+                            .clip(RoundedCornerShape(9.dp))
+                            .background(Color(0x14FFFFFF))
+                            .border(1.dp, Color(0x2EFFFFFF), RoundedCornerShape(9.dp))
+                            .clickable { onBack() },
+                        contentAlignment = Alignment.Center
                     ) {
-                        Box(
-                            modifier = Modifier
-                                .size(30.dp)
-                                .clip(RoundedCornerShape(8.dp))
-                                .background(
-                                    Brush.linearGradient(listOf(Color(0x3810B981), Color(0x2E38BDF8)))
-                                )
-                                .border(1.dp, Color(0x7310B981), RoundedCornerShape(8.dp)),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            MgVectorIcon(MgIconType.SLIDERS, tint = Color(0xFF34D399), size = 15.dp)
-                        }
-                        Text(tr("Configurar Pools"), color = Color(0xFFF8FAFC), fontSize = 14.5.sp, fontWeight = FontWeight.Bold)
-                        Text(
-                            farm.nombre,
-                            color = Color(0xFF38BDF8),
-                            fontSize = 10.sp,
-                            fontFamily = FontFamily.Monospace,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier
-                                .clip(RoundedCornerShape(999.dp))
-                                .background(Color(0x1F38BDF8))
-                                .border(1.dp, Color(0x5938BDF8), RoundedCornerShape(999.dp))
-                                .padding(horizontal = 7.dp, vertical = 2.dp)
-                        )
-                    }
-                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Box(
-                            modifier = Modifier
-                                .clip(RoundedCornerShape(7.dp))
-                                .background(Color(0xFF10B981))
-                                .clickable(enabled = !saving) { showConfirmSave = true }
-                                .padding(horizontal = 10.dp, vertical = 6.dp)
-                        ) {
-                            Text(if (saving) "..." else tr("Aplicar"), color = Color(0xFF062814), fontSize = 11.5.sp, fontWeight = FontWeight.ExtraBold)
-                        }
-                        Box(
-                            modifier = Modifier
-                                .size(30.dp)
-                                .clip(RoundedCornerShape(8.dp))
-                                .background(Color(0x10FFFFFF))
-                                .border(1.dp, Color(0x1FFFFFFF), RoundedCornerShape(8.dp))
-                                .clickable(onClick = onDismiss),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Text("✕", color = Color(0xFF94A3B8), fontSize = 13.sp, fontWeight = FontWeight.Bold)
-                        }
+                        MgVectorIcon(MgIconType.BACK, tint = Color(0xFFF8FAFC), size = 16.dp)
                     }
                 }
-                Box(modifier = Modifier.fillMaxWidth().height(1.dp).background(Color(0x14FFFFFF)))
+                Box(
+                    modifier = Modifier
+                        .size(30.dp)
+                        .clip(RoundedCornerShape(8.dp))
+                        .background(
+                            Brush.linearGradient(listOf(Color(0x3810B981), Color(0x2E38BDF8)))
+                        )
+                        .border(1.dp, Color(0x7310B981), RoundedCornerShape(8.dp)),
+                    contentAlignment = Alignment.Center
+                ) {
+                    MgVectorIcon(MgIconType.SLIDERS, tint = Color(0xFF34D399), size = 15.dp)
+                }
+                Text(tr("Configurar Pools"), color = Color(0xFFF8FAFC), fontSize = 14.5.sp, fontWeight = FontWeight.Bold)
+                Text(
+                    farm.nombre,
+                    color = Color(0xFF38BDF8),
+                    fontSize = 10.sp,
+                    fontFamily = FontFamily.Monospace,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(999.dp))
+                        .background(Color(0x1F38BDF8))
+                        .border(1.dp, Color(0x5938BDF8), RoundedCornerShape(999.dp))
+                        .padding(horizontal = 7.dp, vertical = 2.dp)
+                )
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                Box(
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(7.dp))
+                        .background(Color(0xFF10B981))
+                        .clickable(enabled = !saving) { showConfirmSave = true }
+                        .padding(horizontal = 10.dp, vertical = 6.dp)
+                ) {
+                    Text(if (saving) "..." else tr("Aplicar"), color = Color(0xFF062814), fontSize = 11.5.sp, fontWeight = FontWeight.ExtraBold)
+                }
+                if (!fullScreen) {
+                    Box(
+                        modifier = Modifier
+                            .size(30.dp)
+                            .clip(RoundedCornerShape(8.dp))
+                            .background(Color(0x10FFFFFF))
+                            .border(1.dp, Color(0x1FFFFFFF), RoundedCornerShape(8.dp))
+                            .clickable(onClick = onBack),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text("✕", color = Color(0xFF94A3B8), fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                    }
+                }
+            }
+        }
+        Box(modifier = Modifier.fillMaxWidth().height(1.dp).background(Color(0x14FFFFFF)))
+
+        if (farms.size > 1) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .background(Color(0xFF0D1526))
+                    .horizontalScroll(rememberScrollState())
+                    .padding(horizontal = 12.dp, vertical = 8.dp),
+                horizontalArrangement = Arrangement.spacedBy(7.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                farms.forEach { g ->
+                    val act = g.farmId == farm.farmId
+                    Row(
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(999.dp))
+                            .background(if (act) Color(0xFF2563EB).copy(alpha = 0.25f) else Color(0xB31E293B))
+                            .border(1.dp, if (act) Color(0xFF38BDF8) else Color(0x1FFFFFFF), RoundedCornerShape(999.dp))
+                            .clickable { selectedFarmId = g.farmId }
+                            .padding(horizontal = 10.dp, vertical = 5.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(5.dp)
+                    ) {
+                        Box(modifier = Modifier.size(6.dp).clip(CircleShape).background(if (g.online > 0) Color(0xFF10B981) else Color(0xFFEF4444)))
+                        Text(
+                            "${g.nombre} (${g.total})",
+                            color = if (act) Color(0xFFF8FAFC) else Color(0xFF94A3B8),
+                            fontSize = 11.sp,
+                            fontWeight = if (act) FontWeight.ExtraBold else FontWeight.SemiBold
+                        )
+                    }
+                }
+            }
+            Box(modifier = Modifier.fillMaxWidth().height(1.dp).background(Color(0x14FFFFFF)))
+        }
 
                 // Cuerpo scrollable (.cp-body)
                 LazyColumn(
@@ -1836,7 +1928,7 @@ fun FarmPoolsWebModal(
                         fontSize = 11.sp
                     )
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        TextButton(onClick = onDismiss) { Text(tr("Cancelar"), color = Color(0xFF94A3B8), fontSize = 12.sp) }
+                        TextButton(onClick = onBack) { Text(tr("Cancelar"), color = Color(0xFF94A3B8), fontSize = 12.sp) }
                         Button(
                             onClick = { showConfirmSave = true },
                             enabled = !saving && s1.trim().isNotEmpty(),
@@ -1855,8 +1947,6 @@ fun FarmPoolsWebModal(
                 }
             }
         }
-    }
-}
 
 @Composable
 fun PoolsEditorModal(
@@ -2029,6 +2119,36 @@ fun PlanesSuscripcionDialog(
     onPlanUpdated: () -> Unit,
     onShowToast: (String) -> Unit
 ) {
+    Dialog(
+        onDismissRequest = onDismiss,
+        properties = DialogProperties(usePlatformDefaultWidth = false)
+    ) {
+        PlanesSuscripcionScreenContent(
+            palette = palette,
+            apiKey = apiKey,
+            usuario = usuario,
+            minerosUsados = minerosUsados,
+            granjasUsadas = granjasUsadas,
+            fullScreen = false,
+            onBack = onDismiss,
+            onPlanUpdated = onPlanUpdated,
+            onShowToast = onShowToast
+        )
+    }
+}
+
+@Composable
+fun PlanesSuscripcionScreenContent(
+    palette: MgPalette,
+    apiKey: String,
+    usuario: UsuarioInfo,
+    minerosUsados: Int,
+    granjasUsadas: Int,
+    fullScreen: Boolean = true,
+    onBack: () -> Unit,
+    onPlanUpdated: () -> Unit,
+    onShowToast: (String) -> Unit
+) {
     val scope = rememberCoroutineScope()
     val clipboard = LocalClipboardManager.current
     val isPlayStore = BuildConfig.ES_GOOGLE_PLAY
@@ -2061,36 +2181,54 @@ fun PlanesSuscripcionDialog(
         else -> 1.00
     }
 
-    Dialog(
-        onDismissRequest = onDismiss,
-        properties = DialogProperties(usePlatformDefaultWidth = false)
-    ) {
-        Column(
-            modifier = Modifier
+    Column(
+        modifier = if (fullScreen) {
+            Modifier.fillMaxSize().background(palette.bg)
+        } else {
+            Modifier
                 .fillMaxWidth()
                 .padding(horizontal = 12.dp, vertical = 18.dp)
                 .widthIn(max = 520.dp)
                 .clip(RoundedCornerShape(18.dp))
                 .background(palette.card)
                 .border(1.5.dp, goldAccent.copy(alpha = 0.45f), RoundedCornerShape(18.dp))
-        ) {
-            // Cabecera modal estilo Tinder Gold / TradingView
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .background(
-                        Brush.horizontalGradient(
-                            listOf(
-                                palette.topBar,
-                                goldAccent.copy(alpha = 0.14f),
-                                palette.topBar
-                            )
+        }
+    ) {
+        // Cabecera modal/pantalla completa estilo Tinder Gold / TradingView
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .background(
+                    Brush.horizontalGradient(
+                        listOf(
+                            palette.topBar,
+                            goldAccent.copy(alpha = 0.14f),
+                            palette.topBar
                         )
                     )
-                    .padding(horizontal = 16.dp, vertical = 13.dp),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
+                )
+                .padding(horizontal = 14.dp, vertical = 12.dp),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Row(
+                modifier = Modifier.weight(1f),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
             ) {
+                if (fullScreen) {
+                    Box(
+                        modifier = Modifier
+                            .size(34.dp)
+                            .clip(RoundedCornerShape(9.dp))
+                            .background(palette.well)
+                            .border(1.dp, palette.border, RoundedCornerShape(9.dp))
+                            .clickable { onBack() },
+                        contentAlignment = Alignment.Center
+                    ) {
+                        MgVectorIcon(icon = MgIconType.BACK, tint = palette.textMain, size = 16.dp)
+                    }
+                }
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
                         text = if (isPlayStore) tr("NIVELES Y CAPACIDAD DE FLOTA") else tr("PLANES Y CAPACIDAD DE FLOTA"),
@@ -2102,7 +2240,7 @@ fun PlanesSuscripcionDialog(
                     Text(
                         text = trf("Nivel actual: %1\$s", MgI18n.trPlanName(planActual, LocalAppLang.current)),
                         color = palette.textMain,
-                        fontSize = 16.sp,
+                        fontSize = 15.5.sp,
                         fontWeight = FontWeight.ExtraBold
                     )
                     if (!usuario.proHasta.isNullOrEmpty() && (usuario.proDias ?: 0) > 0) {
@@ -2114,34 +2252,37 @@ fun PlanesSuscripcionDialog(
                         )
                     }
                 }
-                if (!isPlayStore) {
-                    Column(
-                        horizontalAlignment = Alignment.End,
-                        modifier = Modifier
-                            .clip(RoundedCornerShape(10.dp))
-                            .background(palette.well)
-                            .border(1.dp, palette.borderSubtle, RoundedCornerShape(10.dp))
-                            .clickable { showRechargeBox = !showRechargeBox }
-                            .padding(horizontal = 10.dp, vertical = 6.dp)
-                    ) {
-                        Text(tr("SALDO USDT"), color = palette.textMuted, fontSize = 8.5.sp, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Monospace)
-                        Text(
-                            text = "$${String.format(Locale.US, "%.2f", usuario.saldoUsdt)}",
-                            color = palette.green,
-                            fontSize = 13.sp,
-                            fontWeight = FontWeight.ExtraBold,
-                            fontFamily = FontFamily.Monospace
-                        )
-                    }
+            }
+            if (!isPlayStore) {
+                Column(
+                    horizontalAlignment = Alignment.End,
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(10.dp))
+                        .background(palette.well)
+                        .border(1.dp, palette.borderSubtle, RoundedCornerShape(10.dp))
+                        .clickable { showRechargeBox = !showRechargeBox }
+                        .padding(horizontal = 10.dp, vertical = 6.dp)
+                ) {
+                    Text(tr("SALDO USDT"), color = palette.textMuted, fontSize = 8.5.sp, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Monospace)
+                    Text(
+                        text = "$${String.format(Locale.US, "%.2f", usuario.saldoUsdt)}",
+                        color = palette.green,
+                        fontSize = 13.sp,
+                        fontWeight = FontWeight.ExtraBold,
+                        fontFamily = FontFamily.Monospace
+                    )
                 }
+            }
+            if (!fullScreen) {
                 Spacer(modifier = Modifier.width(8.dp))
                 Text(
                     text = "✕",
                     color = palette.textMuted,
                     fontSize = 17.sp,
-                    modifier = Modifier.clickable { onDismiss() }.padding(6.dp)
+                    modifier = Modifier.clickable { onBack() }.padding(6.dp)
                 )
             }
+        }
             Box(modifier = Modifier.fillMaxWidth().height(1.dp).background(palette.borderSubtle))
 
             Column(
@@ -2764,7 +2905,6 @@ fun PlanesSuscripcionDialog(
                 }
             }
         }
-    }
 }
 
 @Composable

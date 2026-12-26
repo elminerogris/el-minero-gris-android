@@ -76,7 +76,7 @@ private fun jsonArrayToStrings(arr: JSONArray?): List<String> {
 }
 
 @Composable
-private fun ModuleTopBar(
+internal fun ModuleTopBar(
     title: String,
     subtitle: String,
     icon: MgIconType,
@@ -132,6 +132,7 @@ private fun MultiAsicPickerDialog(
     initialSelectedIps: Set<String>,
     palette: MgPalette,
     confirmLabel: String = "",
+    farmQuickFilters: List<Pair<String, Set<String>>> = emptyList(),
     onDismiss: () -> Unit,
     onConfirm: (List<String>) -> Unit
 ) {
@@ -160,9 +161,15 @@ private fun MultiAsicPickerDialog(
                     Text("✕", color = palette.textMuted, fontSize = 16.sp, modifier = Modifier.clickable { onDismiss() }.padding(6.dp))
                 }
                 ProInputField(value = q, onValueChange = { q = it }, placeholder = tr("Buscar ASIC por nombre, IP o modelo..."), palette = palette)
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Row(modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     FilterPill(trf("Seleccionar visibles (%1\$d)", filtered.size), false, palette, palette.cyan) {
                         selected = selected + filtered.map { it.first }
+                    }
+                    farmQuickFilters.forEach { (fLabel, fIps) ->
+                        val allInFarm = fIps.isNotEmpty() && fIps.all { it in selected }
+                        FilterPill("$fLabel (${fIps.size})", allInFarm, palette, palette.green) {
+                            selected = if (allInFarm) selected - fIps else selected + fIps
+                        }
                     }
                     FilterPill(trf("Limpiar (%1\$d)", selected.size), false, palette, palette.red) {
                         selected = emptySet()
@@ -243,12 +250,14 @@ fun CuentaModuleHostDialog(
                 CuentaModuleType.HOSTING -> HostingLinksModuleScreen(
                     palette = palette,
                     apiKey = apiKey,
+                    dashMiners = emptyList(),
                     onBack = onDismiss,
                     onShowToast = onShowToast
                 )
                 CuentaModuleType.RACKS -> RacksModuleScreen(
                     palette = palette,
                     apiKey = apiKey,
+                    dashMiners = emptyList(),
                     onBack = onDismiss,
                     onOpenMinerByIp = { ip ->
                         onDismiss()
@@ -679,11 +688,52 @@ private fun Seguridad2FaModuleScreen(
     }
 }
 
+@Composable
+fun HostingFullScreen(
+    palette: MgPalette,
+    apiKey: String,
+    dashMiners: List<MineroItem>,
+    onBack: () -> Unit,
+    onShowToast: (String) -> Unit
+) {
+    Surface(modifier = Modifier.fillMaxSize(), color = palette.bg) {
+        HostingLinksModuleScreen(
+            palette = palette,
+            apiKey = apiKey,
+            dashMiners = dashMiners,
+            onBack = onBack,
+            onShowToast = onShowToast
+        )
+    }
+}
+
+@Composable
+fun RacksFullScreen(
+    palette: MgPalette,
+    apiKey: String,
+    dashMiners: List<MineroItem>,
+    onBack: () -> Unit,
+    onOpenMinerByIp: (String) -> Unit,
+    onShowToast: (String) -> Unit
+) {
+    Surface(modifier = Modifier.fillMaxSize(), color = palette.bg) {
+        RacksModuleScreen(
+            palette = palette,
+            apiKey = apiKey,
+            dashMiners = dashMiners,
+            onBack = onBack,
+            onOpenMinerByIp = onOpenMinerByIp,
+            onShowToast = onShowToast
+        )
+    }
+}
+
 // ==================== 2. ENLACES DE HOSTING Y CLIENTES NATIVO ====================
 @Composable
 private fun HostingLinksModuleScreen(
     palette: MgPalette,
     apiKey: String,
+    dashMiners: List<MineroItem> = emptyList(),
     onBack: () -> Unit,
     onShowToast: (String) -> Unit
 ) {
@@ -694,6 +744,7 @@ private fun HostingLinksModuleScreen(
     var loading by remember { mutableStateOf(true) }
     var dataJson by remember { mutableStateOf<JSONObject?>(null) }
     var nonce by remember { mutableIntStateOf(0) }
+    var showGuide by remember { mutableStateOf(false) }
 
     // Crear enlace público
     var showCreateLink by remember { mutableStateOf(false) }
@@ -712,6 +763,7 @@ private fun HostingLinksModuleScreen(
     var permRestart by remember { mutableStateOf(false) }
     var permPools by remember { mutableStateOf(false) }
     var permLed by remember { mutableStateOf(true) }
+    var clientPresetIdx by remember { mutableIntStateOf(0) }
     var showPickClientMiners by remember { mutableStateOf(false) }
 
     LaunchedEffect(apiKey, nonce) {
@@ -728,6 +780,13 @@ private fun HostingLinksModuleScreen(
             Triple(o.optString("ip"), o.optString("nombre"), o.optString("modelo"))
         }
     }
+    val farmQuickFilters = remember(dashMiners, minersAvailable) {
+        val availSet = minersAvailable.map { it.first }.toSet()
+        dashMiners
+            .filter { it.ip in availSet && it.granjaNombre.isNotBlank() }
+            .groupBy { it.granjaNombre }
+            .map { (gName, list) -> gName to list.map { it.ip }.toSet() }
+    }
     val enlacesList = remember(dataJson) {
         val arr = dataJson?.optJSONArray("enlaces") ?: JSONArray()
         List(arr.length()) { arr.optJSONObject(it) ?: JSONObject() }
@@ -736,6 +795,18 @@ private fun HostingLinksModuleScreen(
         val arr = dataJson?.optJSONArray("cuentas") ?: JSONArray()
         List(arr.length()) { arr.optJSONObject(it) ?: JSONObject() }
     }
+    val sharedAsicIpsCount = remember(enlacesList, cuentasList) {
+        val uIps = mutableSetOf<String>()
+        enlacesList.forEach { e ->
+            val arr = e.optJSONArray("ips")
+            if (arr != null) for (i in 0 until arr.length()) uIps.add(arr.optString(i))
+        }
+        cuentasList.forEach { c ->
+            val arr = c.optJSONArray("ips")
+            if (arr != null) for (i in 0 until arr.length()) uIps.add(arr.optString(i))
+        }
+        uIps.size
+    }
 
     if (showPickLinkMiners) {
         MultiAsicPickerDialog(
@@ -743,6 +814,7 @@ private fun HostingLinksModuleScreen(
             miners = minersAvailable,
             initialSelectedIps = linkIps.toSet(),
             palette = palette,
+            farmQuickFilters = farmQuickFilters,
             onDismiss = { showPickLinkMiners = false },
             onConfirm = { picked ->
                 linkIps = picked
@@ -757,6 +829,7 @@ private fun HostingLinksModuleScreen(
             miners = minersAvailable,
             initialSelectedIps = cliIps.toSet(),
             palette = palette,
+            farmQuickFilters = farmQuickFilters,
             onDismiss = { showPickClientMiners = false },
             onConfirm = { picked ->
                 cliIps = picked
@@ -776,10 +849,75 @@ private fun HostingLinksModuleScreen(
             onRefresh = { nonce++ }
         )
 
+        // Resumen rápido + Guía para principiantes (Onboarding & Aversión a la pérdida)
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(start = 14.dp, end = 14.dp, top = 10.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(10.dp))
+                    .background(palette.card)
+                    .border(1.dp, palette.borderSubtle, RoundedCornerShape(10.dp))
+                    .padding(vertical = 8.dp, horizontal = 10.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Column(modifier = Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
+                    Text("${enlacesList.size}", color = palette.green, fontSize = 14.sp, fontWeight = FontWeight.ExtraBold, fontFamily = FontFamily.Monospace)
+                    Text(tr("Enlaces"), color = palette.textMuted, fontSize = 9.5.sp)
+                }
+                Box(modifier = Modifier.width(1.dp).height(24.dp).background(palette.borderSubtle))
+                Column(modifier = Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
+                    Text("${cuentasList.size}", color = palette.cyan, fontSize = 14.sp, fontWeight = FontWeight.ExtraBold, fontFamily = FontFamily.Monospace)
+                    Text(tr("Clientes"), color = palette.textMuted, fontSize = 9.5.sp)
+                }
+                Box(modifier = Modifier.width(1.dp).height(24.dp).background(palette.borderSubtle))
+                Column(modifier = Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
+                    Text("$sharedAsicIpsCount", color = palette.blue, fontSize = 14.sp, fontWeight = FontWeight.ExtraBold, fontFamily = FontFamily.Monospace)
+                    Text(tr("ASICs compartidos"), color = palette.textMuted, fontSize = 9.5.sp)
+                }
+                Box(
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(8.dp))
+                        .background(if (showGuide) palette.blue.copy(alpha = 0.2f) else palette.well)
+                        .border(1.dp, if (showGuide) palette.cyan else palette.borderSubtle, RoundedCornerShape(8.dp))
+                        .clickable { showGuide = !showGuide }
+                        .padding(horizontal = 9.dp, vertical = 5.dp)
+                ) {
+                    Text(if (showGuide) tr("Ocultar guía") else tr("? Guía"), color = palette.cyan, fontSize = 10.5.sp, fontWeight = FontWeight.Bold)
+                }
+            }
+
+            if (showGuide) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(10.dp))
+                        .background(palette.green.copy(alpha = 0.08f))
+                        .border(1.dp, palette.green.copy(alpha = 0.35f), RoundedCornerShape(10.dp))
+                        .padding(10.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.Top
+                ) {
+                    MgVectorIcon(icon = MgIconType.SHIELD_CHECK, tint = palette.green, size = 16.dp)
+                    Text(
+                        text = tr("1. Selecciona solo los ASICs del cliente o inversionista. 2. Comparte un Enlace de Solo Lectura (sin clave, ideal WhatsApp) o créale una Cuenta Cliente con permisos limitados. Tus demás equipos y Pools quedan 100% ocultos."),
+                        color = palette.textSec,
+                        fontSize = 11.sp,
+                        lineHeight = 15.sp
+                    )
+                }
+            }
+        }
+
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 14.dp, vertical = 10.dp)
+                .padding(horizontal = 14.dp, vertical = 8.dp)
                 .clip(RoundedCornerShape(10.dp))
                 .background(palette.card)
                 .border(1.dp, palette.border, RoundedCornerShape(10.dp))
@@ -820,6 +958,14 @@ private fun HostingLinksModuleScreen(
                             MgVectorIcon(icon = if (showCreateLink) MgIconType.CHEVRON_UP else MgIconType.CHEVRON_DOWN, tint = palette.green, size = 15.dp)
                         }
                         if (showCreateLink) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                                horizontalArrangement = Arrangement.spacedBy(6.dp)
+                            ) {
+                                listOf(tr("Inversionista"), tr("Socio"), tr("Cliente VIP"), tr("Auditoría")).forEach { presetNom ->
+                                    FilterPill(presetNom, linkTitle == presetNom, palette, palette.green) { linkTitle = presetNom }
+                                }
+                            }
                             ProInputField(value = linkTitle, onValueChange = { linkTitle = it }, placeholder = tr("Ej: Cliente Inversionista A"), label = tr("Título del enlace"), palette = palette)
                             OutlinedButton(
                                 onClick = { showPickLinkMiners = true },
@@ -828,6 +974,12 @@ private fun HostingLinksModuleScreen(
                             ) {
                                 Text(trf("Seleccionar ASICs (%1\$d elegidos)", linkIps.size), color = palette.cyan, fontSize = 12.sp, fontWeight = FontWeight.Bold)
                             }
+                            Text(
+                                text = tr("🔒 Seguro: quien abra este link solo verá el estado en vivo; no puede reiniciar ni cambiar pools."),
+                                color = palette.textMuted,
+                                fontSize = 10.5.sp,
+                                lineHeight = 14.sp
+                            )
                             Button(
                                 onClick = {
                                     if (linkIps.isEmpty()) {
@@ -857,42 +1009,49 @@ private fun HostingLinksModuleScreen(
                 }
                 if (enlacesList.isEmpty() && !loading) {
                     item(key = "host_links_empty") {
-                        SectionCard(palette) { Text(tr("Aún no creaste enlaces públicos de solo lectura."), color = palette.textMuted, fontSize = 12.5.sp) }
+                        SectionCard(palette) {
+                            Text(tr("Aún no creaste enlaces públicos de solo lectura."), color = palette.textMain, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                            Text(tr("Crea tu primer enlace arriba para que tu cliente o inversor vea el rendimiento real de sus ASICs 24/7 sin pedirte capturas."), color = palette.textMuted, fontSize = 11.5.sp, lineHeight = 16.sp)
+                        }
                     }
                 } else {
                     items(enlacesList, key = { "hl_${it.optInt("id")}" }) { e ->
                         val url = e.optString("url")
+                        val tituloE = e.optString("titulo")
                         val ipsCnt = e.optJSONArray("ips")?.length() ?: 0
                         SectionCard(palette) {
                             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                                 Column(modifier = Modifier.weight(1f)) {
-                                    Text(e.optString("titulo"), color = palette.textMain, fontSize = 13.5.sp, fontWeight = FontWeight.ExtraBold)
+                                    Text(tituloE, color = palette.textMain, fontSize = 13.5.sp, fontWeight = FontWeight.ExtraBold)
                                     Text("$ipsCnt ASICs · ${e.optString("fecha_creacion").take(10)}", color = palette.textMuted, fontSize = 10.5.sp, fontFamily = FontFamily.Monospace)
                                 }
                                 StatusPillBadge(tr("Solo lectura"), palette.green)
                             }
                             Text(url, color = palette.cyan, fontSize = 11.sp, fontFamily = FontFamily.Monospace, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                                 OutlinedButton(
                                     onClick = {
                                         clipboard.setText(AnnotatedString(url))
                                         onShowToast(mTr("Enlace copiado"))
                                     },
-                                    modifier = Modifier.weight(1f).height(36.dp),
-                                    shape = RoundedCornerShape(8.dp)
-                                ) { Text(tr("Copiar"), color = palette.cyan, fontSize = 11.5.sp, fontWeight = FontWeight.Bold) }
+                                    modifier = Modifier.weight(0.85f).height(36.dp),
+                                    shape = RoundedCornerShape(8.dp),
+                                    contentPadding = PaddingValues(horizontal = 6.dp)
+                                ) { Text(tr("Copiar"), color = palette.cyan, fontSize = 11.sp, fontWeight = FontWeight.Bold) }
                                 OutlinedButton(
                                     onClick = {
+                                        val inviteTxt = mTrf("Monitoreo en vivo (%1\$s · %2\$d ASICs): %3\$s", tituloE, ipsCnt, url)
                                         val s = Intent(Intent.ACTION_SEND).apply {
                                             type = "text/plain"
-                                            putExtra(Intent.EXTRA_SUBJECT, e.optString("titulo"))
-                                            putExtra(Intent.EXTRA_TEXT, url)
+                                            putExtra(Intent.EXTRA_SUBJECT, tituloE)
+                                            putExtra(Intent.EXTRA_TEXT, inviteTxt)
                                         }
                                         ctx.startActivity(Intent.createChooser(s, mTr("Compartir enlace de hosting")))
                                     },
-                                    modifier = Modifier.weight(1f).height(36.dp),
-                                    shape = RoundedCornerShape(8.dp)
-                                ) { Text(tr("Compartir"), color = palette.green, fontSize = 11.5.sp, fontWeight = FontWeight.Bold) }
+                                    modifier = Modifier.weight(1.15f).height(36.dp),
+                                    shape = RoundedCornerShape(8.dp),
+                                    contentPadding = PaddingValues(horizontal = 6.dp)
+                                ) { Text(tr("Enviar Invitación"), color = palette.green, fontSize = 11.sp, fontWeight = FontWeight.Bold, maxLines = 1) }
                                 IconButton(onClick = {
                                     scope.launch {
                                         val res = AppApiClient.postHostingAction(apiKey, JSONObject().put("accion", "eliminar_enlace").put("enlace_id", e.optInt("id")))
@@ -929,10 +1088,23 @@ private fun HostingLinksModuleScreen(
                             ) {
                                 Text(trf("Asignar ASICs (%1\$d elegidos)", cliIps.size), color = palette.cyan, fontSize = 12.sp, fontWeight = FontWeight.Bold)
                             }
-                            ProSwitchRow(tr("Permitir encender LED"), checked = permLed, palette = palette) { permLed = it }
-                            ProSwitchRow(tr("Permitir reiniciar ASICs"), checked = permRestart, palette = palette) { permRestart = it }
-                            ProSwitchRow(tr("Permitir ver registros"), checked = permLogs, palette = palette) { permLogs = it }
-                            ProSwitchRow(tr("Permitir cambiar Pools"), checked = permPools, palette = palette) { permPools = it }
+                            // Plantillas de permisos rápidas (Psicología anti-parálisis para novatos)
+                            Text(tr("PERFIL DE PERMISOS RÁPIDO"), color = palette.textMuted, fontSize = 9.5.sp, fontWeight = FontWeight.Bold)
+                            Row(modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                FilterPill(tr("Solo Ver + LED"), clientPresetIdx == 0, palette, palette.green) {
+                                    clientPresetIdx = 0; permLed = true; permRestart = false; permLogs = false; permPools = false
+                                }
+                                FilterPill(tr("Operador Básico"), clientPresetIdx == 1, palette, palette.cyan) {
+                                    clientPresetIdx = 1; permLed = true; permRestart = true; permLogs = true; permPools = false
+                                }
+                                FilterPill(tr("Socio Pools"), clientPresetIdx == 2, palette, palette.gold) {
+                                    clientPresetIdx = 2; permLed = true; permRestart = true; permLogs = true; permPools = true
+                                }
+                            }
+                            ProSwitchRow(tr("Permitir encender LED"), checked = permLed, palette = palette) { permLed = it; clientPresetIdx = -1 }
+                            ProSwitchRow(tr("Permitir reiniciar ASICs"), checked = permRestart, palette = palette) { permRestart = it; clientPresetIdx = -1 }
+                            ProSwitchRow(tr("Permitir ver registros"), checked = permLogs, palette = palette) { permLogs = it; clientPresetIdx = -1 }
+                            ProSwitchRow(tr("Permitir cambiar Pools"), checked = permPools, palette = palette) { permPools = it; clientPresetIdx = -1 }
                             Button(
                                 onClick = {
                                     if (cliUser.length < 3 || cliPass.length < 6 || cliIps.isEmpty()) {
@@ -962,7 +1134,10 @@ private fun HostingLinksModuleScreen(
                 }
                 if (cuentasList.isEmpty() && !loading) {
                     item(key = "host_clients_empty") {
-                        SectionCard(palette) { Text(tr("No hay cuentas de clientes creadas aún."), color = palette.textMuted, fontSize = 12.5.sp) }
+                        SectionCard(palette) {
+                            Text(tr("No hay cuentas de clientes creadas aún."), color = palette.textMain, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                            Text(tr("Ideal si alojas máquinas de terceros: cada cliente inicia sesión con su usuario y ve únicamente los ASICs asignados."), color = palette.textMuted, fontSize = 11.5.sp, lineHeight = 16.sp)
+                        }
                     }
                 } else {
                     items(cuentasList, key = { "hc_${it.optInt("id")}" }) { c ->
@@ -997,6 +1172,16 @@ private fun HostingLinksModuleScreen(
                                     modifier = Modifier.weight(1f).height(36.dp),
                                     shape = RoundedCornerShape(8.dp)
                                 ) { Text(if (act) tr("Suspender") else tr("Reactivar"), color = palette.amber, fontSize = 11.5.sp, fontWeight = FontWeight.Bold) }
+                                OutlinedButton(
+                                    onClick = {
+                                        val inviteCli = mTrf("Acceso Hosting MinerGris para %1\$s (@%2\$s) · %3\$d ASIC(s): https://elminerogris.com/hosting", c.optString("nombre_display"), c.optString("username"), ipsC)
+                                        clipboard.setText(AnnotatedString(inviteCli))
+                                        onShowToast(mTr("Invitación copiada"))
+                                    },
+                                    modifier = Modifier.weight(0.95f).height(36.dp),
+                                    shape = RoundedCornerShape(8.dp),
+                                    contentPadding = PaddingValues(horizontal = 4.dp)
+                                ) { Text(tr("Copiar acceso"), color = palette.cyan, fontSize = 11.sp, fontWeight = FontWeight.Bold) }
                                 IconButton(onClick = {
                                     scope.launch {
                                         val res = AppApiClient.postHostingAction(apiKey, JSONObject().put("accion", "eliminar_cuenta").put("cuenta_id", cid))
@@ -1018,12 +1203,14 @@ private fun HostingLinksModuleScreen(
 private fun RacksModuleScreen(
     palette: MgPalette,
     apiKey: String,
+    dashMiners: List<MineroItem> = emptyList(),
     onBack: () -> Unit,
     onOpenMinerByIp: (String) -> Unit,
     onShowToast: (String) -> Unit
 ) {
     val scope = rememberCoroutineScope()
     var loading by remember { mutableStateOf(true) }
+    var autoFilling by remember { mutableStateOf(false) }
     var dataJson by remember { mutableStateOf<JSONObject?>(null) }
     var nonce by remember { mutableIntStateOf(0) }
     var selectedRackIdx by remember { mutableIntStateOf(0) }
@@ -1049,6 +1236,7 @@ private fun RacksModuleScreen(
         val arr = dataJson?.optJSONArray("mineros") ?: JSONArray()
         List(arr.length()) { arr.optJSONObject(it) ?: JSONObject() }
     }
+    val dashByIp = remember(dashMiners) { dashMiners.associateBy { it.ip } }
     val currentRack = racksList.getOrNull(selectedRackIdx.coerceIn(0, (racksList.size - 1).coerceAtLeast(0)))
     val curRackName = currentRack?.optString("nombre").orEmpty()
     val curFilas = currentRack?.optInt("filas", 4) ?: 4
@@ -1064,7 +1252,21 @@ private fun RacksModuleScreen(
         }
     }
     val unassignedMiners = remember(minersList) {
-        minersList.filter { it.optString("rack_nombre").isBlank() }
+        minersList.filter { it.optString("rack_nombre").isBlank() }.sortedWith { a, b ->
+            val pa = a.optString("ip").split('.').map { it.toIntOrNull() ?: 0 }
+            val pb = b.optString("ip").split('.').map { it.toIntOrNull() ?: 0 }
+            for (i in 0..3) {
+                val da = pa.getOrElse(i) { 0 }; val db = pb.getOrElse(i) { 0 }
+                if (da != db) return@sortedWith da - db
+            }
+            0
+        }
+    }
+    val rackOnlineCnt = remember(cellMap) { cellMap.values.count { it.optBoolean("online") } }
+    val rackWarnCnt = remember(cellMap) { cellMap.values.count { it.optBoolean("online") && it.optInt("temp") >= 70 } }
+    val rackMaxTemp = remember(cellMap) { cellMap.values.filter { it.optBoolean("online") }.maxOfOrNull { it.optInt("temp") } ?: 0 }
+    val rackPowerKw = remember(cellMap, dashByIp) {
+        cellMap.values.filter { it.optBoolean("online") }.sumOf { m -> dashByIp[m.optString("ip")]?.consumoKw ?: 0.0 }
     }
 
     selectedCell?.let { (f, c) ->
@@ -1088,6 +1290,7 @@ private fun RacksModuleScreen(
                         val ipEx = existing.optString("ip")
                         val nomEx = existing.optString("nombre")
                         val onEx = existing.optBoolean("online")
+                        val agIdEx = dashByIp[ipEx]?.agentId.orEmpty().ifEmpty { "default" }
                         SectionCard(palette) {
                             Text("$nomEx ($ipEx)", color = palette.textMain, fontSize = 13.sp, fontWeight = FontWeight.Bold)
                             Text(existing.optString("modelo"), color = palette.textMuted, fontSize = 11.sp)
@@ -1098,6 +1301,22 @@ private fun RacksModuleScreen(
                                 fontFamily = FontFamily.Monospace,
                                 fontWeight = FontWeight.Bold
                             )
+                        }
+                        if (onEx) {
+                            OutlinedButton(
+                                onClick = {
+                                    scope.launch {
+                                        val res = AppApiClient.sendMinerCommand(apiKey, ipEx, "blink_on", agIdEx)
+                                        onShowToast(if (res.ok) mTr("LED parpadeando para ubicar el equipo") else (res.errorMsg ?: mTr("Error")))
+                                    }
+                                },
+                                modifier = Modifier.fillMaxWidth().height(38.dp),
+                                shape = RoundedCornerShape(8.dp)
+                            ) {
+                                MgVectorIcon(MgIconType.LED, tint = palette.gold, size = 14.dp)
+                                Spacer(modifier = Modifier.width(6.dp))
+                                Text(tr("Parpadear LED Físico"), color = palette.gold, fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                            }
                         }
                         Button(
                             onClick = {
@@ -1200,6 +1419,19 @@ private fun RacksModuleScreen(
                         }
                     }
                     if (showCreateRack) {
+                        Text(tr("TAMAÑOS RÁPIDOS DE ESTANTE"), color = palette.textMuted, fontSize = 9.5.sp, fontWeight = FontWeight.Bold)
+                        Row(modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            listOf(
+                                Triple(tr("Contenedor 2×6"), "2", "6"),
+                                Triple(tr("Estante 4×6"), "4", "6"),
+                                Triple(tr("Estante 6×8"), "6", "8"),
+                                Triple(tr("Galpón 8×10"), "8", "10")
+                            ).forEach { (presetLbl, rS, cS) ->
+                                FilterPill(presetLbl, newRackRows == rS && newRackCols == cS, palette, palette.cyan) {
+                                    newRackRows = rS; newRackCols = cS
+                                }
+                            }
+                        }
                         ProInputField(value = newRackName, onValueChange = { newRackName = it }, placeholder = tr("Ej: Contenedor 1 - Rack A"), label = tr("Nombre del Rack"), palette = palette)
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             ProInputField(modifier = Modifier.weight(1f), value = newRackRows, onValueChange = { newRackRows = it.filter(Char::isDigit).take(2) }, placeholder = "4", label = tr("Filas (1-12)"), keyboardType = KeyboardType.Number, palette = palette)
@@ -1233,10 +1465,92 @@ private fun RacksModuleScreen(
             if (currentRack == null && !loading) {
                 item(key = "rack_empty") {
                     SectionCard(palette) {
-                        Text(tr("No hay racks configurados. Toca '+ Rack' arriba para armar tu matriz física."), color = palette.textMuted, fontSize = 12.5.sp)
+                        Text(tr("Crea tu mapa térmico físico en segundos"), color = palette.textMain, fontSize = 13.5.sp, fontWeight = FontWeight.ExtraBold)
+                        Text(tr("Toca '+ Rack' arriba, elige un formato prearmado (ej: Estante 4×6) y presiona 'Auto-Ubicar por IP' para ver la temperatura de cada equipo en su estante real."), color = palette.textMuted, fontSize = 11.5.sp, lineHeight = 16.sp)
                     }
                 }
             } else if (currentRack != null) {
+                item(key = "rack_heatmap_summary_$curRackName") {
+                    SectionCard(palette) {
+                        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Column(modifier = Modifier.weight(1f).clip(RoundedCornerShape(8.dp)).background(palette.well).padding(8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                                Text(tr("OCUPACIÓN"), color = palette.textMuted, fontSize = 8.5.sp, fontWeight = FontWeight.Bold)
+                                Text("${cellMap.size}/${curFilas * curCols}", color = palette.cyan, fontSize = 13.sp, fontWeight = FontWeight.ExtraBold, fontFamily = FontFamily.Monospace)
+                            }
+                            Column(modifier = Modifier.weight(1f).clip(RoundedCornerShape(8.dp)).background(palette.well).padding(8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                                Text(tr("ACTIVOS"), color = palette.textMuted, fontSize = 8.5.sp, fontWeight = FontWeight.Bold)
+                                Text("$rackOnlineCnt/${cellMap.size}", color = if (rackOnlineCnt == cellMap.size && cellMap.isNotEmpty()) palette.green else palette.amber, fontSize = 13.sp, fontWeight = FontWeight.ExtraBold, fontFamily = FontFamily.Monospace)
+                            }
+                            Column(modifier = Modifier.weight(1f).clip(RoundedCornerShape(8.dp)).background(palette.well).padding(8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                                Text(tr("POTENCIA"), color = palette.textMuted, fontSize = 8.5.sp, fontWeight = FontWeight.Bold)
+                                Text("${String.format(Locale.US, "%.1f", rackPowerKw)} kW", color = palette.purple, fontSize = 13.sp, fontWeight = FontWeight.ExtraBold, fontFamily = FontFamily.Monospace)
+                            }
+                            Column(modifier = Modifier.weight(1f).clip(RoundedCornerShape(8.dp)).background(palette.well).padding(8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                                Text(tr("TEMP MÁX"), color = palette.textMuted, fontSize = 8.5.sp, fontWeight = FontWeight.Bold)
+                                Text("${rackMaxTemp}°C", color = if (rackWarnCnt > 0) palette.amber else palette.green, fontSize = 13.sp, fontWeight = FontWeight.ExtraBold, fontFamily = FontFamily.Monospace)
+                            }
+                        }
+                        Row(modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                                Box(modifier = Modifier.size(7.dp).clip(CircleShape).background(palette.green))
+                                Text(tr("Óptimo"), color = palette.textSec, fontSize = 10.sp)
+                            }
+                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                                Box(modifier = Modifier.size(7.dp).clip(CircleShape).background(palette.amber))
+                                Text(tr("Caliente (≥70°)"), color = palette.textSec, fontSize = 10.sp)
+                            }
+                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                                Box(modifier = Modifier.size(7.dp).clip(CircleShape).background(palette.red))
+                                Text(tr("Sin conexión"), color = palette.textSec, fontSize = 10.sp)
+                            }
+                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                                Box(modifier = Modifier.size(7.dp).clip(CircleShape).background(palette.textMuted))
+                                Text(tr("Libre"), color = palette.textSec, fontSize = 10.sp)
+                            }
+                        }
+                        if (unassignedMiners.isNotEmpty() && cellMap.size < curFilas * curCols) {
+                            Button(
+                                onClick = {
+                                    if (autoFilling) return@Button
+                                    val emptySlots = buildList {
+                                        for (f in 1..curFilas) for (c in 1..curCols) if (cellMap[f to c] == null) add(f to c)
+                                    }
+                                    val countToPlace = minOf(unassignedMiners.size, emptySlots.size)
+                                    if (countToPlace <= 0) return@Button
+                                    scope.launch {
+                                        autoFilling = true
+                                        var placed = 0
+                                        for (i in 0 until countToPlace) {
+                                            val mIp = unassignedMiners[i].optString("ip")
+                                            val (sf, sc) = emptySlots[i]
+                                            val res = AppApiClient.postRacksAction(
+                                                apiKey,
+                                                JSONObject().put("accion", "asignar").put("ip", mIp).put("rack_nombre", curRackName).put("fila", sf).put("col", sc)
+                                            )
+                                            if (res.ok) placed++
+                                        }
+                                        autoFilling = false
+                                        onShowToast(mTrf("%1\$d ASICs ubicados automáticamente por IP", placed))
+                                        nonce++
+                                    }
+                                },
+                                enabled = !autoFilling,
+                                modifier = Modifier.fillMaxWidth().height(38.dp),
+                                shape = RoundedCornerShape(9.dp),
+                                colors = ButtonDefaults.buttonColors(containerColor = palette.cyan.copy(alpha = 0.18f))
+                            ) {
+                                MgVectorIcon(MgIconType.ZAP, tint = palette.cyan, size = 14.dp)
+                                Spacer(modifier = Modifier.width(6.dp))
+                                Text(
+                                    if (autoFilling) tr("Ubicando en celdas...") else trf("⚡ Auto-Ubicar %1\$d Libres por IP", minOf(unassignedMiners.size, (curFilas * curCols) - cellMap.size)),
+                                    color = palette.cyan,
+                                    fontSize = 11.5.sp,
+                                    fontWeight = FontWeight.ExtraBold
+                                )
+                            }
+                        }
+                    }
+                }
                 item(key = "rack_grid_$curRackName") {
                     SectionCard(palette) {
                         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {

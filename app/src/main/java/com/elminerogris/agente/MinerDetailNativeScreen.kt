@@ -103,6 +103,7 @@ fun MinerDetailNativeScreen(
     initialMiner: MineroItem,
     siblingMiners: List<MineroItem> = emptyList(),
     initialSectionKey: String? = null,
+    chartFocusOnly: Boolean = false,
     onSelectSiblingMiner: ((MineroItem) -> Unit)? = null,
     onBack: () -> Unit,
     onOpenWebPage: (String) -> Unit,
@@ -1637,6 +1638,7 @@ fun MinerDetailNativeScreen(
                 )
             }
 
+            if (!chartFocusOnly) {
             // 4. PLACAS DE HASH Y TELEMETRÍA DE CHIPS (_placas_hash.html)
             item(key = "md_placas") {
                 val cadenas = detail?.cadenas.orEmpty()
@@ -2551,445 +2553,101 @@ fun MinerDetailNativeScreen(
 
             // 6B. CONFIGURACIÓN DE RED LAN (_red_info.html móvil 100% + iconos desde 0)
             item(key = "md_red_lan") {
-                val redPrimaryBtnLabel = when {
-                    !netDirty -> tr("Guardar Red")
-                    isDhcp -> tr("Aplicar Modo DHCP")
-                    initNetSnap.getOrElse(0) { "2" } == "1" -> tr("Aplicar IP Fija")
-                    else -> tr("Aplicar Cambios de Red")
-                }
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 12.dp)
-                        .clip(RoundedCornerShape(10.dp))
-                        .background(palette.card)
-                        .border(1.dp, palette.border, RoundedCornerShape(10.dp))
-                ) {
-                    // Cabecera: [LAN_GLOBE] Configuración de Red LAN  [● Modo IP Fija / DHCP]
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .background(palette.well.copy(alpha = 0.7f))
-                            .padding(horizontal = 12.dp, vertical = 10.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.SpaceBetween
-                    ) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(7.dp),
-                            modifier = Modifier.weight(1f)
-                        ) {
-                            MgVectorIcon(icon = MgIconType.LAN_GLOBE, tint = palette.cyan, size = 17.dp)
-                            AutoSizeSingleLineText(
-                                text = tr("Configuración de Red LAN"),
-                                color = palette.textMain,
-                                maxFontSize = 13.8.sp,
-                                minFontSize = 9.5.sp,
-                                fontWeight = FontWeight.Bold,
-                                modifier = Modifier.weight(1f)
-                            )
-                        }
-                        Box(
-                            modifier = Modifier.clickable {
-                                activeTooltip = InfoTipData(
-                                    titulo = mTr("🌐 Protocolo de Asignación IP"),
-                                    desc = mTr("En granjas profesionales se recomienda IP Fija (Estática) para que el minero nunca cambie de dirección tras un corte de luz."),
-                                    rango = mTr("Estática = IP fija permanente | DHCP = Asignada por router")
-                                )
-                            }
-                        ) {
-                            StatusPillBadge(
-                                text = if (isDhcp) tr("Modo DHCP") else tr("Modo IP Fija"),
-                                color = if (isDhcp) palette.purple else palette.cyan,
-                                showDot = true
-                            )
-                        }
-                    }
-
-                    Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
-                        Text(
-                            text = tr("PROTOCOLO IP (TOCA PARA CAMBIAR)"),
-                            color = palette.textMuted,
-                            fontSize = 10.sp,
-                            fontWeight = FontWeight.Bold,
-                            modifier = Modifier.clickable {
-                                activeTooltip = InfoTipData(
-                                    titulo = mTr("🔀 IP Fija (Estática) vs Automática (DHCP)"),
-                                    desc = mTr("Toca IP Fija para conservar siempre la misma dirección o Automática (DHCP) para que tu router la asigne."),
-                                    rango = mTr("Recomendado para minería: IP Fija (Estática)")
-                                )
-                            }
-                        )
-
-                        // Selector segmentado IP Fija / Automática (DHCP) con iconos vectoriales propios
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clip(RoundedCornerShape(8.dp))
-                                .background(palette.wellDeep)
-                                .border(1.dp, palette.borderSubtle, RoundedCornerShape(8.dp))
-                                .padding(4.dp),
-                            horizontalArrangement = Arrangement.spacedBy(5.dp)
-                        ) {
-                            listOf(
-                                Triple(false, tr("IP Fija (Estática)"), MgIconType.LOCK),
-                                Triple(true, tr("Automática (DHCP)"), MgIconType.REFRESH_SYNC)
-                            ).forEach { (dhcpOpt, lblOpt, icoOpt) ->
-                                val activeOpt = (isDhcp == dhcpOpt)
-                                val optCol = if (dhcpOpt) palette.purple else palette.cyan
-                                Row(
-                                    modifier = Modifier
-                                        .weight(1f)
-                                        .clip(RoundedCornerShape(6.dp))
-                                        .background(if (activeOpt) optCol.copy(alpha = 0.20f) else Color.Transparent)
-                                        .border(1.dp, if (activeOpt) optCol.copy(alpha = 0.65f) else Color.Transparent, RoundedCornerShape(6.dp))
-                                        .clickable {
-                                            if (dhcpOpt == isDhcp) return@clickable
-                                            if (dhcpOpt) {
-                                                // Respaldar campos estáticos si existían (paridad _red_info.html)
-                                                if (netIp.isNotBlank() || netMask.isNotBlank() || netGw.isNotBlank() || netDns.isNotBlank()) {
-                                                    lastStaticNetBackup = listOf(netIp, netMask, netGw, netDns)
-                                                }
-                                            } else {
-                                                val bkp = lastStaticNetBackup
-                                                if (bkp != null && bkp.any { it.isNotBlank() }) {
-                                                    netIp = bkp[0]
-                                                    netMask = bkp[1]
-                                                    netGw = bkp[2]
-                                                    netDns = bkp[3]
-                                                } else {
-                                                    netIp = ""
-                                                    netMask = ""
-                                                    netGw = ""
-                                                    netDns = ""
-                                                    ipCheckState = null
-                                                }
-                                            }
-                                            isDhcp = dhcpOpt
-                                            netFooterNote = if (dhcpOpt) {
-                                                mTr("DHCP seleccionado. Presiona \"Aplicar Modo DHCP\" para guardar.") to palette.purple
-                                            } else {
-                                                mTr("IP Fija seleccionada. Presiona \"Aplicar IP Fija\" para guardar.") to palette.cyan
-                                            }
-                                        }
-                                        .padding(horizontal = 6.dp, vertical = 8.dp),
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.Center
-                                ) {
-                                    MgVectorIcon(icon = icoOpt, tint = if (activeOpt) optCol else palette.textMuted, size = 13.dp)
-                                    Spacer(modifier = Modifier.width(5.dp))
-                                    AutoSizeSingleLineText(
-                                        text = lblOpt,
-                                        color = if (activeOpt) optCol else palette.textMuted,
-                                        maxFontSize = 11.sp,
-                                        minFontSize = 7.8.sp,
-                                        fontWeight = FontWeight.Bold,
-                                        modifier = Modifier.weight(1f, fill = false)
-                                    )
-                                }
-                            }
-                        }
-
-                        // Descripción corta fija (paridad .proto-helper-hint de _red_info.html)
-                        Row(
-                            modifier = Modifier.fillMaxWidth().padding(horizontal = 2.dp),
-                            verticalAlignment = Alignment.Top,
-                            horizontalArrangement = Arrangement.spacedBy(6.dp)
-                        ) {
-                            MgVectorIcon(
-                                icon = if (isDhcp) MgIconType.REFRESH_SYNC else MgIconType.LOCK,
-                                tint = if (isDhcp) palette.purple else palette.cyan,
-                                size = 13.dp
-                            )
-                            Text(
-                                text = if (isDhcp) {
-                                    tr("Modo Automático (DHCP): El router asignará IP, máscara y DNS automáticamente. Presiona \"Guardar Red\" abajo para aplicar.")
-                                } else {
-                                    tr("Recomendado: El minero conservará siempre esta misma IP fija permanente aunque se corte la luz o se reinicie el router.")
-                                },
-                                color = palette.textMuted,
-                                fontSize = 10.5.sp,
-                                lineHeight = 14.sp
-                            )
-                        }
-
-                        // Banner rojo de conflicto si la IP escrita está ocupada (.ip-conflict-banner)
-                        val stConflict = ipCheckState
-                        if (!isDhcp && stConflict != null && stConflict.first == true) {
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .clip(RoundedCornerShape(7.dp))
-                                    .background(palette.red.copy(alpha = 0.12f))
-                                    .border(1.dp, palette.red.copy(alpha = 0.5f), RoundedCornerShape(7.dp))
-                                    .padding(horizontal = 10.dp, vertical = 8.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(8.dp)
-                            ) {
-                                MgVectorIcon(icon = MgIconType.ALERT_TRIANGLE, tint = palette.red, size = 14.dp)
-                                Text(stConflict.second, color = palette.red, fontSize = 10.5.sp, modifier = Modifier.weight(1f))
-                            }
-                        }
-
-                        ProInputField(netHost, { netHost = it }, "Antminer", palette, tr("NOMBRE DEL EQUIPO"))
-
-                        // Contenedor estable para IP Fija vs DHCP (altura consistente sin saltos bruscos, sin DNS rápido ni botón Verificar IP)
-                        Box(modifier = Modifier.fillMaxWidth().defaultMinSize(minHeight = 136.dp)) {
-                            if (!isDhcp) {
-                                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.Bottom) {
-                                        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                                            Row(
-                                                modifier = Modifier.fillMaxWidth(),
-                                                horizontalArrangement = Arrangement.SpaceBetween,
-                                                verticalAlignment = Alignment.CenterVertically
-                                            ) {
-                                                Text(tr("DIRECCIÓN IPV4"), color = palette.textMuted, fontSize = 10.sp, fontWeight = FontWeight.Bold, maxLines = 1)
-                                                val badgeCheck = ipCheckState
-                                                if (checkingIp) {
-                                                    Text(
-                                                        text = "•••",
-                                                        color = palette.cyan,
-                                                        fontSize = 9.sp,
-                                                        fontWeight = FontWeight.Bold,
-                                                        modifier = Modifier
-                                                            .clip(RoundedCornerShape(4.dp))
-                                                            .background(palette.cyan.copy(alpha = 0.14f))
-                                                            .border(1.dp, palette.cyan.copy(alpha = 0.4f), RoundedCornerShape(4.dp))
-                                                            .padding(horizontal = 5.dp, vertical = 1.dp)
-                                                    )
-                                                } else if (badgeCheck != null) {
-                                                    val isOcc = badgeCheck.first == true
-                                                    val bCol = if (isOcc) palette.red else palette.green
-                                                    Text(
-                                                        text = if (isOcc) tr("✗ EN USO") else tr("✓ IP LIBRE"),
-                                                        color = bCol,
-                                                        fontSize = 9.sp,
-                                                        fontWeight = FontWeight.Bold,
-                                                        modifier = Modifier
-                                                            .clip(RoundedCornerShape(4.dp))
-                                                            .background(bCol.copy(alpha = 0.14f))
-                                                            .border(1.dp, bCol.copy(alpha = 0.4f), RoundedCornerShape(4.dp))
-                                                            .padding(horizontal = 5.dp, vertical = 1.dp)
-                                                    )
-                                                }
-                                            }
-                                            ProInputField(
-                                                value = netIp,
-                                                onValueChange = {
-                                                    netIp = it
-                                                    ipCheckState = null
-                                                },
-                                                placeholder = trf("Ej: %1\$s", initialMiner.ip),
-                                                palette = palette,
-                                                label = null
-                                            )
-                                        }
-                                        ProInputField(netMask, { netMask = it }, "255.255.255.0", palette, tr("MÁSCARA DE SUBRED"), modifier = Modifier.weight(1f))
-                                    }
-                                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                        ProInputField(netGw, { netGw = it }, "192.168.0.1", palette, tr("PUERTA DE ENLACE (ROUTER)"), modifier = Modifier.weight(1f))
-                                        ProInputField(netDns, { netDns = it }, "8.8.8.8", palette, tr("SERVIDOR DNS"), modifier = Modifier.weight(1f))
-                                    }
+                RedLanConfigCardContent(
+                    palette = palette,
+                    ipOriginal = initialMiner.ip,
+                    netHost = netHost,
+                    onNetHost = { netHost = it },
+                    isDhcp = isDhcp,
+                    onToggleProto = { dhcpOpt ->
+                        if (dhcpOpt != isDhcp) {
+                            if (dhcpOpt) {
+                                if (netIp.isNotBlank() || netMask.isNotBlank() || netGw.isNotBlank() || netDns.isNotBlank()) {
+                                    lastStaticNetBackup = listOf(netIp, netMask, netGw, netDns)
                                 }
                             } else {
-                                Column(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .defaultMinSize(minHeight = 136.dp)
-                                        .clip(RoundedCornerShape(8.dp))
-                                        .background(palette.wellDeep)
-                                        .border(1.dp, palette.purple.copy(alpha = 0.35f), RoundedCornerShape(8.dp))
-                                        .padding(11.dp),
-                                    verticalArrangement = Arrangement.spacedBy(8.dp)
-                                ) {
-                                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                                        MgVectorIcon(icon = MgIconType.REFRESH_SYNC, tint = palette.purple, size = 14.dp)
-                                        Text(
-                                            text = tr("Asignación automática por Router (DHCP)"),
-                                            color = palette.purple,
-                                            fontSize = 11.5.sp,
-                                            fontWeight = FontWeight.Bold
-                                        )
-                                    }
-                                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                                        Box(
-                                            modifier = Modifier
-                                                .weight(1f)
-                                                .clip(RoundedCornerShape(6.dp))
-                                                .background(palette.well)
-                                                .border(1.dp, palette.borderSubtle, RoundedCornerShape(6.dp))
-                                                .padding(horizontal = 8.dp, vertical = 5.dp)
-                                        ) {
-                                            AutoSizeSingleLineText(tr("IP / Máscara: Automática"), color = palette.textSec, maxFontSize = 10.sp, minFontSize = 7.5.sp, modifier = Modifier.fillMaxWidth())
-                                        }
-                                        Box(
-                                            modifier = Modifier
-                                                .weight(1f)
-                                                .clip(RoundedCornerShape(6.dp))
-                                                .background(palette.well)
-                                                .border(1.dp, palette.borderSubtle, RoundedCornerShape(6.dp))
-                                                .padding(horizontal = 8.dp, vertical = 5.dp)
-                                        ) {
-                                            AutoSizeSingleLineText(tr("Puerta de enlace / DNS: Por router"), color = palette.textSec, maxFontSize = 10.sp, minFontSize = 7.5.sp, modifier = Modifier.fillMaxWidth())
-                                        }
-                                    }
-                                    Text(
-                                        text = tr("El router asignará la dirección al iniciar el ASIC. Si quieres evitar cambios de IP tras cortes de luz, usa IP Fija."),
-                                        color = palette.textMuted,
-                                        fontSize = 10.5.sp,
-                                        lineHeight = 14.sp
-                                    )
+                                val bkp = lastStaticNetBackup
+                                if (bkp != null && bkp.any { it.isNotBlank() }) {
+                                    netIp = bkp[0]; netMask = bkp[1]; netGw = bkp[2]; netDns = bkp[3]
+                                } else {
+                                    netIp = ""; netMask = ""; netGw = ""; netDns = ""
+                                    ipCheckState = null
+                                }
+                            }
+                            isDhcp = dhcpOpt
+                            netFooterNote = if (dhcpOpt) {
+                                mTr("DHCP seleccionado. Presiona \"Aplicar Modo DHCP\" para guardar.") to palette.purple
+                            } else {
+                                mTr("IP Fija seleccionada. Presiona \"Aplicar IP Fija\" para guardar.") to palette.cyan
+                            }
+                        }
+                    },
+                    netIp = netIp,
+                    onNetIp = {
+                        netIp = it
+                        ipCheckState = null
+                    },
+                    netMask = netMask,
+                    onNetMask = { netMask = it },
+                    netGw = netGw,
+                    onNetGw = { netGw = it },
+                    netDns = netDns,
+                    onNetDns = { netDns = it },
+                    initProto = initNetSnap.getOrElse(0) { "2" },
+                    netDirty = netDirty,
+                    sendingCmd = sendingCmd,
+                    checkingIp = checkingIp,
+                    ipCheckState = ipCheckState,
+                    netFooterNote = netFooterNote,
+                    onAutoConfigIp = {
+                        isDhcp = false
+                        val prefix = initialMiner.ip.substringBeforeLast('.', "192.168.0")
+                        val gwDetected = detail?.gateway?.takeIf { it.startsWith("$prefix.") } ?: "$prefix.1"
+                        if (netIp.isBlank()) netIp = initialMiner.ip
+                        netMask = "255.255.255.0"
+                        netGw = gwDetected
+                        netDns = "8.8.8.8"
+                        scope.launch {
+                            checkingIp = true
+                            val r = AppApiClient.verifyIpOccupied(apiKey, netIp.trim(), initialMiner.ip, agIdActual, fidActual, netGw.trim())
+                            checkingIp = false
+                            if (r.ok && r.data != null) {
+                                ipCheckState = r.data
+                                netFooterNote = if (r.data.first == true) {
+                                    r.data.second to palette.red
+                                } else {
+                                    mTrf("Router %1\$s detectado. ¡Presiona Guardar Red!", netGw) to palette.green
                                 }
                             }
                         }
-                    }
-
-                    Box(modifier = Modifier.fillMaxWidth().height(1.dp).background(palette.borderSubtle))
-
-                    // Footer móvil idéntico a _red_info.html (@media <= 768px): 2 botones 50%/50% + mensaje escudo abajo
-                    Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 12.dp, vertical = 10.dp),
-                        verticalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            // Botón izquierdo: Auto-Configurar IP Fija (estilo verde glow)
-                            Row(
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .height(38.dp)
-                                    .clip(RoundedCornerShape(7.dp))
-                                    .background(palette.green.copy(alpha = 0.14f))
-                                    .border(1.dp, palette.green.copy(alpha = 0.55f), RoundedCornerShape(7.dp))
-                                    .clickable(enabled = !sendingCmd) {
-                                        isDhcp = false
-                                        val prefix = initialMiner.ip.substringBeforeLast('.', "192.168.0")
-                                        val gwDetected = detail?.gateway?.takeIf { it.startsWith("$prefix.") } ?: "$prefix.1"
-                                        if (netIp.isBlank()) netIp = initialMiner.ip
-                                        netMask = "255.255.255.0"
-                                        netGw = gwDetected
-                                        netDns = "8.8.8.8"
-                                        scope.launch {
-                                            checkingIp = true
-                                            val r = AppApiClient.verifyIpOccupied(apiKey, netIp.trim(), initialMiner.ip, agIdActual, fidActual, netGw.trim())
-                                            checkingIp = false
-                                            if (r.ok && r.data != null) {
-                                                ipCheckState = r.data
-                                                netFooterNote = if (r.data.first == true) {
-                                                    r.data.second to palette.red
-                                                } else {
-                                                    mTrf("Router %1\$s detectado. ¡Presiona Guardar Red!", netGw) to palette.green
-                                                }
-                                            }
-                                        }
-                                    }
-                                    .padding(horizontal = 6.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.Center
-                            ) {
-                                MgVectorIcon(icon = MgIconType.ZAP, tint = palette.green, size = 13.dp)
-                                Spacer(modifier = Modifier.width(4.dp))
-                                AutoSizeSingleLineText(
-                                    text = tr("Auto-Configurar IP Fija"),
-                                    color = palette.green,
-                                    maxFontSize = 10.5.sp,
-                                    minFontSize = 7.5.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    modifier = Modifier.weight(1f, fill = false)
-                                )
-                            }
-
-                            // Botón derecho: Guardar Red / Aplicar Modo DHCP / Aplicar IP Fija (igual a _red_info.html)
-                            Row(
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .height(38.dp)
-                                    .clip(RoundedCornerShape(7.dp))
-                                    .background(if (netDirty) palette.blue else palette.blue.copy(alpha = 0.18f))
-                                    .border(1.dp, if (netDirty) palette.cyan else palette.blue.copy(alpha = 0.6f), RoundedCornerShape(7.dp))
-                                    .clickable(enabled = !sendingCmd) {
-                                        if (!isDhcp) {
-                                            if (!isValidIpv4Addr(netIp) || !isValidIpv4Addr(netMask) || !isValidIpv4Addr(netGw)) {
-                                                onShowToast(mTr("Completa IPv4, Máscara y Puerta de enlace válidos (o usa Auto-Configurar IP Fija)"))
-                                                return@clickable
-                                            }
-                                        }
-                                        initNetSnap = listOf(if (isDhcp) "1" else "2", netHost, netIp, netMask, netGw, netDns)
-                                        netFooterNote = if (isDhcp) {
-                                            mTr("Enviando orden DHCP al minero...") to palette.cyan
-                                        } else {
-                                            mTr("Configuración IP Fija enviada al minero.") to palette.green
-                                        }
-                                        executeCommand(
-                                            "set_network",
-                                            mapOf(
-                                                "hostname" to netHost.trim().ifEmpty { "Antminer" },
-                                                "proto" to (if (isDhcp) "1" else "2"),
-                                                "nip" to (if (isDhcp) "" else netIp.trim()),
-                                                "mask" to (if (isDhcp) "" else netMask.trim().ifEmpty { "255.255.255.0" }),
-                                                "gw" to (if (isDhcp) "" else netGw.trim()),
-                                                "dns" to (if (isDhcp) "" else netDns.trim().ifEmpty { "8.8.8.8" })
-                                            )
-                                        )
-                                    }
-                                    .padding(horizontal = 6.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.Center
-                            ) {
-                                MgVectorIcon(
-                                    icon = if (netDirty && isDhcp) MgIconType.ZAP else MgIconType.SAVE,
-                                    tint = if (netDirty) Color.White else palette.cyan,
-                                    size = 13.dp
-                                )
-                                Spacer(modifier = Modifier.width(5.dp))
-                                AutoSizeSingleLineText(
-                                    text = redPrimaryBtnLabel,
-                                    color = if (netDirty) Color.White else palette.cyan,
-                                    maxFontSize = 11.sp,
-                                    minFontSize = 7.5.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    modifier = Modifier.weight(1f, fill = false)
-                                )
+                    },
+                    onSaveNet = {
+                        if (!isDhcp) {
+                            if (!isValidIpv4Addr(netIp) || !isValidIpv4Addr(netMask) || !isValidIpv4Addr(netGw)) {
+                                onShowToast(mTr("Completa IPv4, Máscara y Puerta de enlace válidos (o usa Auto-Configurar IP Fija)"))
+                                return@RedLanConfigCardContent
                             }
                         }
-
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(5.dp)
-                        ) {
-                            val fn = netFooterNote
-                            val footerDisplayMsg = when {
-                                !netDirty -> fn?.first ?: tr("Evita duplicar IPs en la misma subred")
-                                isDhcp -> tr("DHCP seleccionado. Presiona \"Aplicar Modo DHCP\" para guardar.")
-                                else -> fn?.first ?: trf("IP Fija seleccionada. Presiona \"%1\$s\" para guardar.", redPrimaryBtnLabel)
-                            }
-                            val footerDisplayCol = when {
-                                !netDirty -> fn?.second ?: palette.textMuted
-                                isDhcp -> palette.purple
-                                else -> fn?.second ?: palette.cyan
-                            }
-                            val footerDisplayIcon = when {
-                                !netDirty -> if (fn?.second == palette.green) MgIconType.ZAP else MgIconType.SHIELD_CHECK
-                                isDhcp -> MgIconType.REFRESH_SYNC
-                                else -> MgIconType.LOCK
-                            }
-                            MgVectorIcon(icon = footerDisplayIcon, tint = footerDisplayCol, size = 12.dp)
-                            Text(
-                                text = footerDisplayMsg,
-                                color = footerDisplayCol,
-                                fontSize = 10.5.sp,
-                                maxLines = 2,
-                                lineHeight = 14.sp
+                        initNetSnap = listOf(if (isDhcp) "1" else "2", netHost, netIp, netMask, netGw, netDns)
+                        netFooterNote = if (isDhcp) {
+                            mTr("Enviando orden DHCP al minero...") to palette.cyan
+                        } else {
+                            mTr("Configuración IP Fija enviada al minero.") to palette.green
+                        }
+                        executeCommand(
+                            "set_network",
+                            mapOf(
+                                "hostname" to netHost.trim().ifEmpty { "Antminer" },
+                                "proto" to (if (isDhcp) "1" else "2"),
+                                "nip" to (if (isDhcp) "" else netIp.trim()),
+                                "mask" to (if (isDhcp) "" else netMask.trim().ifEmpty { "255.255.255.0" }),
+                                "gw" to (if (isDhcp) "" else netGw.trim()),
+                                "dns" to (if (isDhcp) "" else netDns.trim().ifEmpty { "8.8.8.8" })
                             )
-                        }
-                    }
-                }
+                        )
+                    },
+                    onShowTooltip = { activeTooltip = it }
+                )
             }
 
             // 7. WATCHDOG INDIVIDUAL (.wd-card-pro)
@@ -3158,6 +2816,7 @@ fun MinerDetailNativeScreen(
                         }
                     }
                 }
+            }
             }
         }
         }
@@ -3457,7 +3116,7 @@ private fun soportaMatrizChips(marca: String, modelo: String, chips: Int): Boole
     return compatibles.any { it in norm }
 }
 
-private fun isValidIpv4Addr(ip: String): Boolean {
+internal fun isValidIpv4Addr(ip: String): Boolean {
     val parts = ip.trim().split('.')
     if (parts.size != 4) return false
     return parts.all { part ->
@@ -3884,6 +3543,571 @@ private fun MobilePoolCompactField(
                         } else Modifier
                     )
             )
+        }
+    }
+}
+
+@Composable
+fun RedLanSingleController(
+    context: Context,
+    palette: MgPalette,
+    apiKey: String,
+    ownerKey: String,
+    initialMiner: MineroItem,
+    onUnauthorized: () -> Unit,
+    onShowToast: (String) -> Unit
+) {
+    val scope = rememberCoroutineScope()
+    val cacheScope = "${initialMiner.agentId}_${initialMiner.farmId}"
+    var detail by remember(initialMiner.agentId, initialMiner.ip) {
+        mutableStateOf(AppCacheStore.loadMinerDetail(context, ownerKey, initialMiner.ip, "24h", cacheScope))
+    }
+    var refreshTick by remember { mutableIntStateOf(0) }
+    var sendingCmd by remember { mutableStateOf(false) }
+    var ipCheckState by remember { mutableStateOf<Pair<Boolean?, String>?>(null) }
+    var checkingIp by remember { mutableStateOf(false) }
+    var netSynced by remember(initialMiner.ip) { mutableStateOf(false) }
+    val initIsDhcp = remember(initialMiner.ip) { initialMiner.netProto.equals("DHCP", ignoreCase = true) }
+    var isDhcp by remember(initialMiner.ip) { mutableStateOf(initIsDhcp) }
+    var netHost by remember(initialMiner.ip) { mutableStateOf(initialMiner.hostname.takeIf { it != "-" } ?: "Antminer") }
+    var netIp by remember(initialMiner.ip) { mutableStateOf(if (initIsDhcp) "" else initialMiner.ip) }
+    var netMask by remember(initialMiner.ip) { mutableStateOf(if (initIsDhcp) "" else initialMiner.netmask.ifEmpty { "255.255.255.0" }) }
+    var netGw by remember(initialMiner.ip) { mutableStateOf(if (initIsDhcp) "" else initialMiner.gateway.ifEmpty { "192.168.0.1" }) }
+    var netDns by remember(initialMiner.ip) { mutableStateOf(if (initIsDhcp) "" else initialMiner.dns.ifEmpty { "8.8.8.8" }) }
+    var lastStaticNetBackup by remember(initialMiner.ip) {
+        mutableStateOf(
+            if (initIsDhcp) null
+            else listOf(initialMiner.ip, initialMiner.netmask.ifEmpty { "255.255.255.0" }, initialMiner.gateway.ifEmpty { "192.168.0.1" }, initialMiner.dns.ifEmpty { "8.8.8.8" })
+        )
+    }
+    var initNetSnap by remember(initialMiner.ip) {
+        mutableStateOf(listOf(if (initIsDhcp) "1" else "2", netHost, netIp, netMask, netGw, netDns))
+    }
+    val netDirty = remember(isDhcp, netHost, netIp, netMask, netGw, netDns, initNetSnap) {
+        val initProto = initNetSnap.getOrElse(0) { "2" }
+        val curProto = if (isDhcp) "1" else "2"
+        if (curProto != initProto) true
+        else if (isDhcp) netHost.trim() != initNetSnap.getOrElse(1) { "" }.trim()
+        else listOf(curProto, netHost.trim(), netIp.trim(), netMask.trim(), netGw.trim(), netDns.trim()) != initNetSnap.map { it.trim() }
+    }
+    var netFooterNote by remember(initialMiner.ip) { mutableStateOf<Pair<String, Color>?>(null) }
+    var activeTooltip by remember { mutableStateOf<InfoTipData?>(null) }
+
+    activeTooltip?.let { tip ->
+        SmartInfoTooltipDialog(tip = tip, palette = palette) { activeTooltip = null }
+    }
+
+    LaunchedEffect(initialMiner.agentId, initialMiner.ip, refreshTick) {
+        val res = AppApiClient.fetchMinerDetail(apiKey, initialMiner.ip, "24h", initialMiner.farmId, initialMiner.agentId)
+        if (res.unauthorized) { onUnauthorized(); return@LaunchedEffect }
+        if (res.ok && res.data != null) {
+            detail = res.data
+            res.rawJson?.let { AppCacheStore.saveMinerDetail(context, ownerKey, initialMiner.ip, "24h", it, cacheScope) }
+        }
+    }
+    LaunchedEffect(detail?.ts) {
+        val d = detail ?: return@LaunchedEffect
+        if (!netSynced) {
+            val dhcpSrv = d.netProto.equals("DHCP", ignoreCase = true)
+            isDhcp = dhcpSrv
+            netHost = d.hostname.takeIf { it != "-" } ?: "Antminer"
+            if (dhcpSrv) {
+                netIp = ""; netMask = ""; netGw = ""; netDns = ""; lastStaticNetBackup = null
+            } else {
+                netIp = d.ip.ifEmpty { initialMiner.ip }
+                netMask = d.netmask.ifEmpty { "255.255.255.0" }
+                netGw = d.gateway.ifEmpty { "192.168.0.1" }
+                netDns = d.dns.ifEmpty { "8.8.8.8" }
+                lastStaticNetBackup = listOf(netIp, netMask, netGw, netDns)
+            }
+            initNetSnap = listOf(if (dhcpSrv) "1" else "2", netHost, netIp, netMask, netGw, netDns)
+            netSynced = true
+        }
+    }
+    LaunchedEffect(isDhcp, netIp, netGw, netSynced) {
+        if (isDhcp) { ipCheckState = null; checkingIp = false; return@LaunchedEffect }
+        val ipClean = netIp.trim()
+        if (!isValidIpv4Addr(ipClean)) { ipCheckState = null; checkingIp = false; return@LaunchedEffect }
+        if (ipClean == initialMiner.ip) { ipCheckState = false to mTr("IP Libre"); checkingIp = false; return@LaunchedEffect }
+        delay(450L)
+        checkingIp = true
+        val agId = detail?.agentId?.ifEmpty { initialMiner.agentId } ?: initialMiner.agentId
+        val fId = detail?.farmId?.ifEmpty { initialMiner.farmId } ?: initialMiner.farmId
+        val r = AppApiClient.verifyIpOccupied(apiKey, ipClean, initialMiner.ip, agId, fId, netGw.trim())
+        checkingIp = false
+        if (r.ok && r.data != null) ipCheckState = r.data
+    }
+
+    val agIdActual = detail?.agentId?.ifEmpty { initialMiner.agentId } ?: initialMiner.agentId
+    val fidActual = detail?.farmId?.ifEmpty { initialMiner.farmId } ?: initialMiner.farmId
+    RedLanConfigCardContent(
+        palette = palette,
+        ipOriginal = initialMiner.ip,
+        netHost = netHost,
+        onNetHost = { netHost = it },
+        isDhcp = isDhcp,
+        onToggleProto = { dhcpOpt ->
+            if (dhcpOpt != isDhcp) {
+                if (dhcpOpt) {
+                    if (netIp.isNotBlank() || netMask.isNotBlank() || netGw.isNotBlank() || netDns.isNotBlank()) {
+                        lastStaticNetBackup = listOf(netIp, netMask, netGw, netDns)
+                    }
+                } else {
+                    val bkp = lastStaticNetBackup
+                    if (bkp != null && bkp.any { it.isNotBlank() }) {
+                        netIp = bkp[0]; netMask = bkp[1]; netGw = bkp[2]; netDns = bkp[3]
+                    } else {
+                        netIp = ""; netMask = ""; netGw = ""; netDns = ""
+                        ipCheckState = null
+                    }
+                }
+                isDhcp = dhcpOpt
+                netFooterNote = if (dhcpOpt) mTr("DHCP seleccionado. Presiona \"Aplicar Modo DHCP\" para guardar.") to palette.purple
+                else mTr("IP Fija seleccionada. Presiona \"Aplicar IP Fija\" para guardar.") to palette.cyan
+            }
+        },
+        netIp = netIp,
+        onNetIp = { netIp = it; ipCheckState = null },
+        netMask = netMask,
+        onNetMask = { netMask = it },
+        netGw = netGw,
+        onNetGw = { netGw = it },
+        netDns = netDns,
+        onNetDns = { netDns = it },
+        initProto = initNetSnap.getOrElse(0) { "2" },
+        netDirty = netDirty,
+        sendingCmd = sendingCmd,
+        checkingIp = checkingIp,
+        ipCheckState = ipCheckState,
+        netFooterNote = netFooterNote,
+        onAutoConfigIp = {
+            isDhcp = false
+            val prefix = initialMiner.ip.substringBeforeLast('.', "192.168.0")
+            val gwDetected = detail?.gateway?.takeIf { it.startsWith("$prefix.") } ?: "$prefix.1"
+            if (netIp.isBlank()) netIp = initialMiner.ip
+            netMask = "255.255.255.0"; netGw = gwDetected; netDns = "8.8.8.8"
+            scope.launch {
+                checkingIp = true
+                val r = AppApiClient.verifyIpOccupied(apiKey, netIp.trim(), initialMiner.ip, agIdActual, fidActual, netGw.trim())
+                checkingIp = false
+                if (r.ok && r.data != null) {
+                    ipCheckState = r.data
+                    netFooterNote = if (r.data.first == true) r.data.second to palette.red
+                    else mTrf("Router %1\$s detectado. ¡Presiona Guardar Red!", netGw) to palette.green
+                }
+            }
+        },
+        onSaveNet = {
+            if (!isDhcp && (!isValidIpv4Addr(netIp) || !isValidIpv4Addr(netMask) || !isValidIpv4Addr(netGw))) {
+                onShowToast(mTr("Completa IPv4, Máscara y Puerta de enlace válidos (o usa Auto-Configurar IP Fija)"))
+                return@RedLanConfigCardContent
+            }
+            initNetSnap = listOf(if (isDhcp) "1" else "2", netHost, netIp, netMask, netGw, netDns)
+            netFooterNote = if (isDhcp) mTr("Enviando orden DHCP al minero...") to palette.cyan
+            else mTr("Configuración IP Fija enviada al minero.") to palette.green
+            sendingCmd = true
+            scope.launch {
+                val res = AppApiClient.sendMinerCommand(
+                    apiKey, initialMiner.ip, "set_network", agIdActual,
+                    mapOf(
+                        "hostname" to netHost.trim().ifEmpty { "Antminer" },
+                        "proto" to (if (isDhcp) "1" else "2"),
+                        "nip" to (if (isDhcp) "" else netIp.trim()),
+                        "mask" to (if (isDhcp) "" else netMask.trim().ifEmpty { "255.255.255.0" }),
+                        "gw" to (if (isDhcp) "" else netGw.trim()),
+                        "dns" to (if (isDhcp) "" else netDns.trim().ifEmpty { "8.8.8.8" })
+                    )
+                )
+                sendingCmd = false
+                if (res.unauthorized) { onUnauthorized(); return@launch }
+                onShowToast(if (res.ok) (res.data ?: mTr("Orden enviada")) else (res.errorMsg ?: mTr("Error")))
+                if (res.ok) refreshTick++
+            }
+        },
+        onShowTooltip = { activeTooltip = it }
+    )
+}
+
+@Composable
+internal fun RedLanConfigCardContent(
+    palette: MgPalette,
+    ipOriginal: String,
+    netHost: String,
+    onNetHost: (String) -> Unit,
+    isDhcp: Boolean,
+    onToggleProto: (Boolean) -> Unit,
+    netIp: String,
+    onNetIp: (String) -> Unit,
+    netMask: String,
+    onNetMask: (String) -> Unit,
+    netGw: String,
+    onNetGw: (String) -> Unit,
+    netDns: String,
+    onNetDns: (String) -> Unit,
+    initProto: String,
+    netDirty: Boolean,
+    sendingCmd: Boolean,
+    checkingIp: Boolean,
+    ipCheckState: Pair<Boolean?, String>?,
+    netFooterNote: Pair<String, Color>?,
+    onAutoConfigIp: () -> Unit,
+    onSaveNet: () -> Unit,
+    onShowTooltip: (InfoTipData) -> Unit
+) {
+    val redPrimaryBtnLabel = when {
+        !netDirty -> tr("Guardar Red")
+        isDhcp -> tr("Aplicar Modo DHCP")
+        initProto == "1" -> tr("Aplicar IP Fija")
+        else -> tr("Aplicar Cambios de Red")
+    }
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 12.dp)
+            .clip(RoundedCornerShape(10.dp))
+            .background(palette.card)
+            .border(1.dp, palette.border, RoundedCornerShape(10.dp))
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .background(palette.well.copy(alpha = 0.7f))
+                .padding(horizontal = 12.dp, vertical = 10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween
+        ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(7.dp),
+                modifier = Modifier.weight(1f)
+            ) {
+                MgVectorIcon(icon = MgIconType.LAN_GLOBE, tint = palette.cyan, size = 17.dp)
+                AutoSizeSingleLineText(
+                    text = tr("Configuración de Red LAN"),
+                    color = palette.textMain,
+                    maxFontSize = 13.8.sp,
+                    minFontSize = 9.5.sp,
+                    fontWeight = FontWeight.Bold,
+                    modifier = Modifier.weight(1f)
+                )
+            }
+            Box(
+                modifier = Modifier.clickable {
+                    onShowTooltip(
+                        InfoTipData(
+                            titulo = mTr("🌐 Protocolo de Asignación IP"),
+                            desc = mTr("En granjas profesionales se recomienda IP Fija (Estática) para que el minero nunca cambie de dirección tras un corte de luz."),
+                            rango = mTr("Estática = IP fija permanente | DHCP = Asignada por router")
+                        )
+                    )
+                }
+            ) {
+                StatusPillBadge(
+                    text = if (isDhcp) tr("Modo DHCP") else tr("Modo IP Fija"),
+                    color = if (isDhcp) palette.purple else palette.cyan,
+                    showDot = true
+                )
+            }
+        }
+
+        Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
+            Text(
+                text = tr("PROTOCOLO IP (TOCA PARA CAMBIAR)"),
+                color = palette.textMuted,
+                fontSize = 10.sp,
+                fontWeight = FontWeight.Bold,
+                modifier = Modifier.clickable {
+                    onShowTooltip(
+                        InfoTipData(
+                            titulo = mTr("🔀 IP Fija (Estática) vs Automática (DHCP)"),
+                            desc = mTr("Toca IP Fija para conservar siempre la misma dirección o Automática (DHCP) para que tu router la asigne."),
+                            rango = mTr("Recomendado para minería: IP Fija (Estática)")
+                        )
+                    )
+                }
+            )
+
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(8.dp))
+                    .background(palette.wellDeep)
+                    .border(1.dp, palette.borderSubtle, RoundedCornerShape(8.dp))
+                    .padding(4.dp),
+                horizontalArrangement = Arrangement.spacedBy(5.dp)
+            ) {
+                listOf(
+                    Triple(false, tr("IP Fija (Estática)"), MgIconType.LOCK),
+                    Triple(true, tr("Automática (DHCP)"), MgIconType.REFRESH_SYNC)
+                ).forEach { (dhcpOpt, lblOpt, icoOpt) ->
+                    val activeOpt = (isDhcp == dhcpOpt)
+                    val optCol = if (dhcpOpt) palette.purple else palette.cyan
+                    Row(
+                        modifier = Modifier
+                            .weight(1f)
+                            .clip(RoundedCornerShape(6.dp))
+                            .background(if (activeOpt) optCol.copy(alpha = 0.20f) else Color.Transparent)
+                            .border(1.dp, if (activeOpt) optCol.copy(alpha = 0.65f) else Color.Transparent, RoundedCornerShape(6.dp))
+                            .clickable { onToggleProto(dhcpOpt) }
+                            .padding(horizontal = 6.dp, vertical = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.Center
+                    ) {
+                        MgVectorIcon(icon = icoOpt, tint = if (activeOpt) optCol else palette.textMuted, size = 13.dp)
+                        Spacer(modifier = Modifier.width(5.dp))
+                        AutoSizeSingleLineText(
+                            text = lblOpt,
+                            color = if (activeOpt) optCol else palette.textMuted,
+                            maxFontSize = 11.sp,
+                            minFontSize = 7.8.sp,
+                            fontWeight = FontWeight.Bold,
+                            modifier = Modifier.weight(1f, fill = false)
+                        )
+                    }
+                }
+            }
+
+            Row(
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 2.dp),
+                verticalAlignment = Alignment.Top,
+                horizontalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                MgVectorIcon(
+                    icon = if (isDhcp) MgIconType.REFRESH_SYNC else MgIconType.LOCK,
+                    tint = if (isDhcp) palette.purple else palette.cyan,
+                    size = 13.dp
+                )
+                Text(
+                    text = if (isDhcp) {
+                        tr("Modo Automático (DHCP): El router asignará IP, máscara y DNS automáticamente. Presiona \"Guardar Red\" abajo para aplicar.")
+                    } else {
+                        tr("Recomendado: El minero conservará siempre esta misma IP fija permanente aunque se corte la luz o se reinicie el router.")
+                    },
+                    color = palette.textMuted,
+                    fontSize = 10.5.sp,
+                    lineHeight = 14.sp
+                )
+            }
+
+            if (!isDhcp && ipCheckState != null && ipCheckState.first == true) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(7.dp))
+                        .background(palette.red.copy(alpha = 0.12f))
+                        .border(1.dp, palette.red.copy(alpha = 0.5f), RoundedCornerShape(7.dp))
+                        .padding(horizontal = 10.dp, vertical = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    MgVectorIcon(icon = MgIconType.ALERT_TRIANGLE, tint = palette.red, size = 14.dp)
+                    Text(ipCheckState.second, color = palette.red, fontSize = 10.5.sp, modifier = Modifier.weight(1f))
+                }
+            }
+
+            ProInputField(netHost, onNetHost, "Antminer", palette, tr("NOMBRE DEL EQUIPO"))
+
+            Box(modifier = Modifier.fillMaxWidth().defaultMinSize(minHeight = 136.dp)) {
+                if (!isDhcp) {
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.Bottom) {
+                            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Text(tr("DIRECCIÓN IPV4"), color = palette.textMuted, fontSize = 10.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+                                    if (checkingIp) {
+                                        Text(
+                                            text = "•••",
+                                            color = palette.cyan,
+                                            fontSize = 9.sp,
+                                            fontWeight = FontWeight.Bold,
+                                            modifier = Modifier
+                                                .clip(RoundedCornerShape(4.dp))
+                                                .background(palette.cyan.copy(alpha = 0.14f))
+                                                .border(1.dp, palette.cyan.copy(alpha = 0.4f), RoundedCornerShape(4.dp))
+                                                .padding(horizontal = 5.dp, vertical = 1.dp)
+                                        )
+                                    } else if (ipCheckState != null) {
+                                        val isOcc = ipCheckState.first == true
+                                        val bCol = if (isOcc) palette.red else palette.green
+                                        Text(
+                                            text = if (isOcc) tr("✗ EN USO") else tr("✓ IP LIBRE"),
+                                            color = bCol,
+                                            fontSize = 9.sp,
+                                            fontWeight = FontWeight.Bold,
+                                            modifier = Modifier
+                                                .clip(RoundedCornerShape(4.dp))
+                                                .background(bCol.copy(alpha = 0.14f))
+                                                .border(1.dp, bCol.copy(alpha = 0.4f), RoundedCornerShape(4.dp))
+                                                .padding(horizontal = 5.dp, vertical = 1.dp)
+                                        )
+                                    }
+                                }
+                                ProInputField(
+                                    value = netIp,
+                                    onValueChange = onNetIp,
+                                    placeholder = trf("Ej: %1\$s", ipOriginal),
+                                    palette = palette,
+                                    label = null
+                                )
+                            }
+                            ProInputField(netMask, onNetMask, "255.255.255.0", palette, tr("MÁSCARA DE SUBRED"), modifier = Modifier.weight(1f))
+                        }
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            ProInputField(netGw, onNetGw, "192.168.0.1", palette, tr("PUERTA DE ENLACE (ROUTER)"), modifier = Modifier.weight(1f))
+                            ProInputField(netDns, onNetDns, "8.8.8.8", palette, tr("SERVIDOR DNS"), modifier = Modifier.weight(1f))
+                        }
+                    }
+                } else {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .defaultMinSize(minHeight = 136.dp)
+                            .clip(RoundedCornerShape(8.dp))
+                            .background(palette.wellDeep)
+                            .border(1.dp, palette.purple.copy(alpha = 0.35f), RoundedCornerShape(8.dp))
+                            .padding(11.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            MgVectorIcon(icon = MgIconType.REFRESH_SYNC, tint = palette.purple, size = 14.dp)
+                            Text(
+                                text = tr("Asignación automática por Router (DHCP)"),
+                                color = palette.purple,
+                                fontSize = 11.5.sp,
+                                fontWeight = FontWeight.Bold
+                            )
+                        }
+                        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            Box(
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .clip(RoundedCornerShape(6.dp))
+                                    .background(palette.well)
+                                    .border(1.dp, palette.borderSubtle, RoundedCornerShape(6.dp))
+                                    .padding(horizontal = 8.dp, vertical = 5.dp)
+                            ) {
+                                AutoSizeSingleLineText(tr("IP / Máscara: Automática"), color = palette.textSec, maxFontSize = 10.sp, minFontSize = 7.5.sp, modifier = Modifier.fillMaxWidth())
+                            }
+                            Box(
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .clip(RoundedCornerShape(6.dp))
+                                    .background(palette.well)
+                                    .border(1.dp, palette.borderSubtle, RoundedCornerShape(6.dp))
+                                    .padding(horizontal = 8.dp, vertical = 5.dp)
+                            ) {
+                                AutoSizeSingleLineText(tr("Puerta de enlace / DNS: Por router"), color = palette.textSec, maxFontSize = 10.sp, minFontSize = 7.5.sp, modifier = Modifier.fillMaxWidth())
+                            }
+                        }
+                        Text(
+                            text = tr("El router asignará la dirección al iniciar el ASIC. Si quieres evitar cambios de IP tras cortes de luz, usa IP Fija."),
+                            color = palette.textMuted,
+                            fontSize = 10.5.sp,
+                            lineHeight = 14.sp
+                        )
+                    }
+                }
+            }
+        }
+
+        Box(modifier = Modifier.fillMaxWidth().height(1.dp).background(palette.borderSubtle))
+
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 12.dp, vertical = 10.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Row(
+                    modifier = Modifier
+                        .weight(1f)
+                        .height(38.dp)
+                        .clip(RoundedCornerShape(7.dp))
+                        .background(palette.green.copy(alpha = 0.14f))
+                        .border(1.dp, palette.green.copy(alpha = 0.55f), RoundedCornerShape(7.dp))
+                        .clickable(enabled = !sendingCmd) { onAutoConfigIp() }
+                        .padding(horizontal = 6.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.Center
+                ) {
+                    MgVectorIcon(icon = MgIconType.ZAP, tint = palette.green, size = 13.dp)
+                    Spacer(modifier = Modifier.width(4.dp))
+                    AutoSizeSingleLineText(
+                        text = tr("Auto-Configurar IP Fija"),
+                        color = palette.green,
+                        maxFontSize = 10.5.sp,
+                        minFontSize = 7.5.sp,
+                        fontWeight = FontWeight.Bold,
+                        modifier = Modifier.weight(1f, fill = false)
+                    )
+                }
+
+                Row(
+                    modifier = Modifier
+                        .weight(1f)
+                        .height(38.dp)
+                        .clip(RoundedCornerShape(7.dp))
+                        .background(if (netDirty) palette.blue else palette.blue.copy(alpha = 0.18f))
+                        .border(1.dp, if (netDirty) palette.cyan else palette.blue.copy(alpha = 0.6f), RoundedCornerShape(7.dp))
+                        .clickable(enabled = !sendingCmd) { onSaveNet() }
+                        .padding(horizontal = 6.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.Center
+                ) {
+                    MgVectorIcon(
+                        icon = if (netDirty && isDhcp) MgIconType.ZAP else MgIconType.SAVE,
+                        tint = if (netDirty) Color.White else palette.cyan,
+                        size = 13.dp
+                    )
+                    Spacer(modifier = Modifier.width(5.dp))
+                    AutoSizeSingleLineText(
+                        text = redPrimaryBtnLabel,
+                        color = if (netDirty) Color.White else palette.cyan,
+                        maxFontSize = 11.sp,
+                        minFontSize = 7.5.sp,
+                        fontWeight = FontWeight.Bold,
+                        modifier = Modifier.weight(1f, fill = false)
+                    )
+                }
+            }
+
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(5.dp)
+            ) {
+                val footerDisplayMsg = when {
+                    !netDirty -> netFooterNote?.first ?: tr("Evita duplicar IPs en la misma subred")
+                    isDhcp -> tr("DHCP seleccionado. Presiona \"Aplicar Modo DHCP\" para guardar.")
+                    else -> netFooterNote?.first ?: trf("IP Fija seleccionada. Presiona \"%1\$s\" para guardar.", redPrimaryBtnLabel)
+                }
+                val footerDisplayCol = when {
+                    !netDirty -> netFooterNote?.second ?: palette.textMuted
+                    isDhcp -> palette.purple
+                    else -> netFooterNote?.second ?: palette.cyan
+                }
+                val footerDisplayIcon = when {
+                    !netDirty -> if (netFooterNote?.second == palette.green) MgIconType.ZAP else MgIconType.SHIELD_CHECK
+                    isDhcp -> MgIconType.REFRESH_SYNC
+                    else -> MgIconType.LOCK
+                }
+                MgVectorIcon(icon = footerDisplayIcon, tint = footerDisplayCol, size = 12.dp)
+                Text(
+                    text = footerDisplayMsg,
+                    color = footerDisplayCol,
+                    fontSize = 10.5.sp,
+                    maxLines = 2,
+                    lineHeight = 14.sp
+                )
+            }
         }
     }
 }
