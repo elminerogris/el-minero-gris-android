@@ -873,6 +873,98 @@ fun ProKpiCard(
 }
 
 @Composable
+fun CompactResumenKpiCard(
+    modifier: Modifier = Modifier,
+    icon: MgIconType,
+    iconTint: Color,
+    titleCandidates: List<String>,
+    value: String,
+    sub: String,
+    valueColor: Color,
+    palette: MgPalette,
+    progressFraction: Float? = null,
+    progressColor: Color? = null,
+    onClick: (() -> Unit)? = null
+) {
+    Column(
+        modifier = modifier
+            .fillMaxHeight()
+            .clip(RoundedCornerShape(12.dp))
+            .background(palette.card)
+            .border(1.dp, palette.border, RoundedCornerShape(12.dp))
+            .then(if (onClick != null) Modifier.clickable { onClick() } else Modifier)
+            .padding(horizontal = 9.dp, vertical = 9.dp),
+        verticalArrangement = Arrangement.spacedBy(5.dp)
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween
+        ) {
+            AdaptiveCandidateText(
+                candidates = titleCandidates,
+                color = palette.textMuted,
+                maxFontSize = 9.5.sp,
+                minFontSize = 7.0.sp,
+                fontWeight = FontWeight.Bold,
+                modifier = Modifier.weight(1f).padding(end = 4.dp)
+            )
+            Box(
+                modifier = Modifier
+                    .size(20.dp)
+                    .clip(RoundedCornerShape(5.dp))
+                    .background(iconTint.copy(alpha = 0.14f)),
+                contentAlignment = Alignment.Center
+            ) {
+                MgVectorIcon(icon = icon, tint = iconTint, size = 12.dp)
+            }
+        }
+        AutoSizeSingleLineText(
+            text = value,
+            color = valueColor,
+            maxFontSize = 16.sp,
+            minFontSize = 10.5.sp,
+            fontWeight = FontWeight.ExtraBold,
+            fontFamily = FontFamily.Monospace,
+            style = TextStyle(fontFeatureSettings = "tnum")
+        )
+        Spacer(modifier = Modifier.weight(1f, fill = true))
+        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            if (sub.isNotEmpty()) {
+                AutoSizeSingleLineText(
+                    text = sub,
+                    color = palette.textSec,
+                    maxFontSize = 10.sp,
+                    minFontSize = 7.2.sp
+                )
+            }
+            if (progressFraction != null) {
+                val animF by animateFloatAsState(
+                    targetValue = progressFraction.coerceIn(0f, 1f),
+                    animationSpec = tween(durationMillis = 420, easing = FastOutSlowInEasing),
+                    label = "compactKpiProgress"
+                )
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(3.dp)
+                        .clip(RoundedCornerShape(999.dp))
+                        .background(palette.wellDeep)
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth(animF)
+                            .fillMaxHeight()
+                            .clip(RoundedCornerShape(999.dp))
+                            .background(progressColor ?: valueColor)
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
 fun SectionCard(
     palette: MgPalette,
     modifier: Modifier = Modifier,

@@ -30,7 +30,7 @@ object AppI18nData {
     }
 
     private fun buildEn(): Map<String, String> {
-        val m = HashMap<String, String>(1439)
+        val m = HashMap<String, String>(1443)
         fillEn_0(m)
         fillEn_1(m)
         fillEn_2(m)
@@ -264,8 +264,10 @@ object AppI18nData {
         m["Aún no creaste enlaces públicos de solo lectura."] = "You haven't created any public read-only links yet."
         m["Aún no hay granjas activas detectadas"] = "No active farms detected yet"
         m["Aún no tienes granjas registradas"] = "You have no registered farms yet"
+        m["BTC"] = "BTC"
         m["BTC \$%1\$s · Dif %2\$sT"] = "BTC \$%1\$s · Diff %2\$sT"
         m["BTC / DÍA"] = "BTC / DAY"
+        m["BTC / RED"] = "BTC / NET"
         m["Base"] = "Base"
         m["Base 3"] = "Base 3"
         m["Blindaje 24/7 (Anti-cortes)"] = "24/7 Shield (Anti-kill)"
@@ -486,10 +488,11 @@ object AppI18nData {
         m["EN REPOSO"] = "SLEEPING"
         m["EQUILIBRIO"] = "BREAKEVEN"
         m["EQUILIBRIO LUZ"] = "BREAK-EVEN"
-        m["EQUIPO A (IZQUIERDA)"] = "UNIT A (LEFT)"
-        m["EQUIPO B (DERECHA)"] = "UNIT B (RIGHT)"
     }
     private fun fillEn_1(m: HashMap<String, String>) {
+        m["EQUIPO A (IZQUIERDA)"] = "UNIT A (LEFT)"
+        m["EQUIPO B (DERECHA)"] = "UNIT B (RIGHT)"
+        m["EQUIPOS"] = "UNITS"
         m["EQUIPOS ASIC"] = "ASIC UNITS"
         m["EQUIPOS ASIC (%1\$d)"] = "ASIC UNITS (%1\$d)"
         m["ERR. 24H"] = "24H ERR."
@@ -860,6 +863,7 @@ object AppI18nData {
         m["Mín PCB"] = "Min PCB"
         m["Mín. 6 caracteres"] = "Min. 6 characters"
         m["Mínimo 6 caracteres"] = "Minimum 6 characters"
+        m["NETO / DÍA"] = "NET / DAY"
         m["NIVEL ACTUAL"] = "CURRENT TIER"
         m["NIVEL BASE"] = "BASE TIER"
         m["NIVELES Y CAPACIDAD DE FLOTA"] = "TIERS & FLEET CAPACITY"
@@ -936,12 +940,12 @@ object AppI18nData {
         m["POOL 3 (RESPALDO)"] = "POOL 3 (FAILOVER)"
         m["POTENCIA"] = "POWER"
         m["PRECIO BTC / RED"] = "BTC PRICE / NETWORK"
+    }
+    private fun fillEn_2(m: HashMap<String, String>) {
         m["PROM 30M"] = "AVG 30M"
         m["PROMEDIO 30M"] = "AVERAGE 30M"
         m["PROTECCIÓN TÉRMICA & VENTILADORES"] = "THERMAL & FAN PROTECTION"
         m["PROTOCOLO IP (TOCA PARA CAMBIAR)"] = "IP PROTOCOL (TAP TO SWITCH)"
-    }
-    private fun fillEn_2(m: HashMap<String, String>) {
         m["PROYECCIÓN DE INGRESOS Y COSTOS"] = "REVENUE & COST PROJECTION"
         m["PUERTA DE ENLACE (ROUTER)"] = "GATEWAY (ROUTER)"
         m["PUESTA EN MARCHA"] = "GETTING STARTED"
@@ -1388,12 +1392,12 @@ object AppI18nData {
         m["▶   Activar Monitoreo 24/7"] = "▶   Enable 24/7 Monitoring"
         m["◀ Desliza · %1\$sx"] = "◀ Pan · %1\$sx"
         m["◂ Inicio del periodo"] = "◂ Start of range"
+    }
+    private fun fillEn_3(m: HashMap<String, String>) {
         m["○ Acceso remoto: Conectando..."] = "○ Remote access: Connecting..."
         m["○ Acceso remoto: En pausa"] = "○ Remote access: Paused"
         m["○ Desactivado — Usando clima aproximado por ciudad"] = "○ Disabled — Using approximate city weather"
         m["○ Excluido (Apagado)"] = "○ Excluded (Off)"
-    }
-    private fun fillEn_3(m: HashMap<String, String>) {
         m["●  AGENTE ACTIVO 24/7"] = "●  24/7 AGENT ACTIVE"
         m["●  AGENTE EN PAUSA"] = "●  AGENT PAUSED"
         m["●  PASO 1: VINCULA TU CUENTA"] = "●  STEP 1: LINK YOUR ACCOUNT"
@@ -1454,7 +1458,7 @@ object AppI18nData {
     }
 
     private fun buildZh(): Map<String, String> {
-        val m = HashMap<String, String>(1439)
+        val m = HashMap<String, String>(1443)
         fillZh_0(m)
         fillZh_1(m)
         fillZh_2(m)
@@ -1688,8 +1692,10 @@ object AppI18nData {
         m["Aún no creaste enlaces públicos de solo lectura."] = "你还没有创建公开只读链接。"
         m["Aún no hay granjas activas detectadas"] = "尚未检测到在线矿场"
         m["Aún no tienes granjas registradas"] = "您尚未注册矿场"
+        m["BTC"] = "BTC"
         m["BTC \$%1\$s · Dif %2\$sT"] = "BTC \$%1\$s · 难度 %2\$sT"
         m["BTC / DÍA"] = "每日产币 (BTC)"
+        m["BTC / RED"] = "BTC / 全网"
         m["Base"] = "基础"
         m["Base 3"] = "基础 3"
         m["Blindaje 24/7 (Anti-cortes)"] = "24/7 后台防杀保护"
@@ -1910,10 +1916,11 @@ object AppI18nData {
         m["EN REPOSO"] = "休眠中"
         m["EQUILIBRIO"] = "盈亏平衡"
         m["EQUILIBRIO LUZ"] = "回本电价"
-        m["EQUIPO A (IZQUIERDA)"] = "设备 A（左侧）"
-        m["EQUIPO B (DERECHA)"] = "设备 B（右侧）"
     }
     private fun fillZh_1(m: HashMap<String, String>) {
+        m["EQUIPO A (IZQUIERDA)"] = "设备 A（左侧）"
+        m["EQUIPO B (DERECHA)"] = "设备 B（右侧）"
+        m["EQUIPOS"] = "矿机数"
         m["EQUIPOS ASIC"] = "ASIC 矿机"
         m["EQUIPOS ASIC (%1\$d)"] = "ASIC 矿机 (%1\$d)"
         m["ERR. 24H"] = "24小时错误"
@@ -2284,6 +2291,7 @@ object AppI18nData {
         m["Mín PCB"] = "最低 PCB"
         m["Mín. 6 caracteres"] = "至少 6 个字符"
         m["Mínimo 6 caracteres"] = "最少 6 个字符"
+        m["NETO / DÍA"] = "日净利"
         m["NIVEL ACTUAL"] = "当前等级"
         m["NIVEL BASE"] = "基础套餐"
         m["NIVELES Y CAPACIDAD DE FLOTA"] = "套餐等级与矿机容量"
@@ -2360,12 +2368,12 @@ object AppI18nData {
         m["POOL 3 (RESPALDO)"] = "矿池 3（备用矿池）"
         m["POTENCIA"] = "实时算力"
         m["PRECIO BTC / RED"] = "BTC 币价 / 全网状态"
+    }
+    private fun fillZh_2(m: HashMap<String, String>) {
         m["PROM 30M"] = "30分钟均值"
         m["PROMEDIO 30M"] = "30分钟均值"
         m["PROTECCIÓN TÉRMICA & VENTILADORES"] = "过温与风扇保护"
         m["PROTOCOLO IP (TOCA PARA CAMBIAR)"] = "IP 获取方式（点击切换）"
-    }
-    private fun fillZh_2(m: HashMap<String, String>) {
         m["PROYECCIÓN DE INGRESOS Y COSTOS"] = "收益与成本预测"
         m["PUERTA DE ENLACE (ROUTER)"] = "默认网关 (路由器)"
         m["PUESTA EN MARCHA"] = "快速启用指南"
@@ -2812,12 +2820,12 @@ object AppI18nData {
         m["▶   Activar Monitoreo 24/7"] = "▶   开启 24/7 监控"
         m["◀ Desliza · %1\$sx"] = "◀ 滑动浏览 · %1\$sx"
         m["◂ Inicio del periodo"] = "◂ 时段起点"
+    }
+    private fun fillZh_3(m: HashMap<String, String>) {
         m["○ Acceso remoto: Conectando..."] = "○ 远程访问：正在连接..."
         m["○ Acceso remoto: En pausa"] = "○ 远程访问：已暂停"
         m["○ Desactivado — Usando clima aproximado por ciudad"] = "○ 未开启 — 使用所在城市的大致天气"
         m["○ Excluido (Apagado)"] = "○ 已排除 (关闭)"
-    }
-    private fun fillZh_3(m: HashMap<String, String>) {
         m["●  AGENTE ACTIVO 24/7"] = "●  24/7 代理运行中"
         m["●  AGENTE EN PAUSA"] = "●  代理已暂停"
         m["●  PASO 1: VINCULA TU CUENTA"] = "●  第 1 步：绑定你的账户"
@@ -2878,7 +2886,7 @@ object AppI18nData {
     }
 
     private fun buildRu(): Map<String, String> {
-        val m = HashMap<String, String>(1439)
+        val m = HashMap<String, String>(1443)
         fillRu_0(m)
         fillRu_1(m)
         fillRu_2(m)
@@ -3112,8 +3120,10 @@ object AppI18nData {
         m["Aún no creaste enlaces públicos de solo lectura."] = "Вы ещё не создали публичные ссылки только для чтения."
         m["Aún no hay granjas activas detectadas"] = "Активных ферм пока не обнаружено"
         m["Aún no tienes granjas registradas"] = "У вас пока нет ферм"
+        m["BTC"] = "BTC"
         m["BTC \$%1\$s · Dif %2\$sT"] = "BTC \$%1\$s · Сложн. %2\$sT"
         m["BTC / DÍA"] = "BTC / ДЕНЬ"
+        m["BTC / RED"] = "BTC / СЕТЬ"
         m["Base"] = "Базовый"
         m["Base 3"] = "Базовый 3"
         m["Blindaje 24/7 (Anti-cortes)"] = "Защита работы 24/7 (без отключений)"
@@ -3334,10 +3344,11 @@ object AppI18nData {
         m["EN REPOSO"] = "СПЯЩИЙ"
         m["EQUILIBRIO"] = "БЕЗУБЫТОЧНОСТЬ"
         m["EQUILIBRIO LUZ"] = "ТОЧКА ОКУП."
-        m["EQUIPO A (IZQUIERDA)"] = "ЮНИТ A (СЛЕВА)"
-        m["EQUIPO B (DERECHA)"] = "ЮНИТ B (СПРАВА)"
     }
     private fun fillRu_1(m: HashMap<String, String>) {
+        m["EQUIPO A (IZQUIERDA)"] = "ЮНИТ A (СЛЕВА)"
+        m["EQUIPO B (DERECHA)"] = "ЮНИТ B (СПРАВА)"
+        m["EQUIPOS"] = "ЮНИТЫ"
         m["EQUIPOS ASIC"] = "УСТРОЙСТВА ASIC"
         m["EQUIPOS ASIC (%1\$d)"] = "УСТРОЙСТВА ASIC (%1\$d)"
         m["ERR. 24H"] = "ОШИБ. 24Ч"
@@ -3708,6 +3719,7 @@ object AppI18nData {
         m["Mín PCB"] = "Мин PCB"
         m["Mín. 6 caracteres"] = "Мин. 6 символов"
         m["Mínimo 6 caracteres"] = "Минимум 6 символов"
+        m["NETO / DÍA"] = "ЧИСТ. / ДЕНЬ"
         m["NIVEL ACTUAL"] = "ТЕКУЩИЙ УРОВЕНЬ"
         m["NIVEL BASE"] = "БАЗОВЫЙ УРОВЕНЬ"
         m["NIVELES Y CAPACIDAD DE FLOTA"] = "УРОВНИ И ЛИМИТЫ ПАРКА"
@@ -3784,12 +3796,12 @@ object AppI18nData {
         m["POOL 3 (RESPALDO)"] = "ПУЛ 3 (РЕЗЕРВНЫЙ)"
         m["POTENCIA"] = "МОЩНОСТЬ"
         m["PRECIO BTC / RED"] = "КУРС BTC / СЕТЬ"
+    }
+    private fun fillRu_2(m: HashMap<String, String>) {
         m["PROM 30M"] = "СРЕД. 30М"
         m["PROMEDIO 30M"] = "СРЕДНЕЕ 30М"
         m["PROTECCIÓN TÉRMICA & VENTILADORES"] = "ТЕРМОЗАЩИТА И ВЕНТИЛЯТОРЫ"
         m["PROTOCOLO IP (TOCA PARA CAMBIAR)"] = "IP-ПРОТОКОЛ (НАЖМИТЕ ДЛЯ СМЕНЫ)"
-    }
-    private fun fillRu_2(m: HashMap<String, String>) {
         m["PROYECCIÓN DE INGRESOS Y COSTOS"] = "ПРОГНОЗ ДОХОДА И РАСХОДОВ"
         m["PUERTA DE ENLACE (ROUTER)"] = "ШЛЮЗ (РОУТЕР)"
         m["PUESTA EN MARCHA"] = "ЗАПУСК В РАБОТУ"
@@ -4236,12 +4248,12 @@ object AppI18nData {
         m["▶   Activar Monitoreo 24/7"] = "▶   Включить мониторинг 24/7"
         m["◀ Desliza · %1\$sx"] = "◀ Сдвиг · %1\$sx"
         m["◂ Inicio del periodo"] = "◂ Начало периода"
+    }
+    private fun fillRu_3(m: HashMap<String, String>) {
         m["○ Acceso remoto: Conectando..."] = "○ Удалённый доступ: Подключение..."
         m["○ Acceso remoto: En pausa"] = "○ Удалённый доступ: На паузе"
         m["○ Desactivado — Usando clima aproximado por ciudad"] = "○ Отключено — Примерная погода по городу"
         m["○ Excluido (Apagado)"] = "○ Исключено (Выкл)"
-    }
-    private fun fillRu_3(m: HashMap<String, String>) {
         m["●  AGENTE ACTIVO 24/7"] = "●  АГЕНТ АКТИВЕН 24/7"
         m["●  AGENTE EN PAUSA"] = "●  АГЕНТ НА ПАУЗЕ"
         m["●  PASO 1: VINCULA TU CUENTA"] = "●  ШАГ 1: ПРИВЯЖИТЕ АККАУНТ"
@@ -4302,7 +4314,7 @@ object AppI18nData {
     }
 
     private fun buildKk(): Map<String, String> {
-        val m = HashMap<String, String>(1439)
+        val m = HashMap<String, String>(1443)
         fillKk_0(m)
         fillKk_1(m)
         fillKk_2(m)
@@ -4536,8 +4548,10 @@ object AppI18nData {
         m["Aún no creaste enlaces públicos de solo lectura."] = "Тек оқуға арналған жалпы сілтемелерді әлі жасаған жоқсыз."
         m["Aún no hay granjas activas detectadas"] = "Белсенді фермалар әлі анықталған жоқ"
         m["Aún no tienes granjas registradas"] = "Тіркелген фермаларыңыз жоқ"
+        m["BTC"] = "BTC"
         m["BTC \$%1\$s · Dif %2\$sT"] = "BTC \$%1\$s · Қиындық %2\$sT"
         m["BTC / DÍA"] = "BTC / КҮН"
+        m["BTC / RED"] = "BTC / ЖЕЛІ"
         m["Base"] = "Базалық"
         m["Base 3"] = "Базалық 3"
         m["Blindaje 24/7 (Anti-cortes)"] = "24/7 қорғау (Үзілістерге қарсы)"
@@ -4758,10 +4772,11 @@ object AppI18nData {
         m["EN REPOSO"] = "ҰЙҚЫДА"
         m["EQUILIBRIO"] = "ӨТЕЛУ ШЕГІ"
         m["EQUILIBRIO LUZ"] = "ТЕПЕ-ТЕҢДІК"
-        m["EQUIPO A (IZQUIERDA)"] = "ЖАБДЫҚ A (СОЛ)"
-        m["EQUIPO B (DERECHA)"] = "ЖАБДЫҚ B (ОҢ)"
     }
     private fun fillKk_1(m: HashMap<String, String>) {
+        m["EQUIPO A (IZQUIERDA)"] = "ЖАБДЫҚ A (СОЛ)"
+        m["EQUIPO B (DERECHA)"] = "ЖАБДЫҚ B (ОҢ)"
+        m["EQUIPOS"] = "ҚҰРЫЛҒЫ"
         m["EQUIPOS ASIC"] = "ASIC ҚҰРЫЛҒЫЛАРЫ"
         m["EQUIPOS ASIC (%1\$d)"] = "ASIC ҚҰРЫЛҒЫЛАРЫ (%1\$d)"
         m["ERR. 24H"] = "ҚАТЕ 24С"
@@ -5132,6 +5147,7 @@ object AppI18nData {
         m["Mín PCB"] = "Мин PCB"
         m["Mín. 6 caracteres"] = "Кемінде 6 таңба"
         m["Mínimo 6 caracteres"] = "Кемінде 6 таңба"
+        m["NETO / DÍA"] = "ТАЗА / КҮН"
         m["NIVEL ACTUAL"] = "АҒЫМДАҒЫ ДЕҢГЕЙ"
         m["NIVEL BASE"] = "БАЗАЛЫҚ ДЕҢГЕЙ"
         m["NIVELES Y CAPACIDAD DE FLOTA"] = "ДЕҢГЕЙЛЕР ЖӘНЕ ПАРК СЫЙЫМДЫЛЫҒЫ"
@@ -5208,12 +5224,12 @@ object AppI18nData {
         m["POOL 3 (RESPALDO)"] = "ПУЛ 3 (ҚОСАЛҚЫ)"
         m["POTENCIA"] = "ҚУАТ"
         m["PRECIO BTC / RED"] = "BTC БАҒАСЫ / ЖЕЛІ"
+    }
+    private fun fillKk_2(m: HashMap<String, String>) {
         m["PROM 30M"] = "ОРТ. 30М"
         m["PROMEDIO 30M"] = "30 МИН ОРТАША"
         m["PROTECCIÓN TÉRMICA & VENTILADORES"] = "ҚЫЗУДАН ҚОРҒАУ ЖӘНЕ ЖЕЛДЕТКІШТЕР"
         m["PROTOCOLO IP (TOCA PARA CAMBIAR)"] = "IP ХАТТАМАСЫ (ӨЗГЕРТУ ҮШІН ТҮРТІҢІЗ)"
-    }
-    private fun fillKk_2(m: HashMap<String, String>) {
         m["PROYECCIÓN DE INGRESOS Y COSTOS"] = "ТАБЫС ПЕН ШЫҒЫН БОЛЖАМЫ"
         m["PUERTA DE ENLACE (ROUTER)"] = "ШЛЮЗ (РОУТЕР)"
         m["PUESTA EN MARCHA"] = "ІСКЕ ҚОСУ"
@@ -5660,12 +5676,12 @@ object AppI18nData {
         m["▶   Activar Monitoreo 24/7"] = "▶   24/7 бақылауды қосу"
         m["◀ Desliza · %1\$sx"] = "◀ Сырғытыңыз · %1\$sx"
         m["◂ Inicio del periodo"] = "◂ Кезеңнің басы"
+    }
+    private fun fillKk_3(m: HashMap<String, String>) {
         m["○ Acceso remoto: Conectando..."] = "○ Қашықтан қолжетімділік: Қосылуда..."
         m["○ Acceso remoto: En pausa"] = "○ Қашықтан қолжетімділік: Кідіртілген"
         m["○ Desactivado — Usando clima aproximado por ciudad"] = "○ Өшірулі — Қала бойынша жуық ауа райы қолданылуда"
         m["○ Excluido (Apagado)"] = "○ Шеттетілген (Өш)"
-    }
-    private fun fillKk_3(m: HashMap<String, String>) {
         m["●  AGENTE ACTIVO 24/7"] = "●  24/7 АГЕНТ БЕЛСЕНДІ"
         m["●  AGENTE EN PAUSA"] = "●  АГЕНТ КІДІРТІЛГЕН"
         m["●  PASO 1: VINCULA TU CUENTA"] = "●  1-ҚАДАМ: АККАУНТЫҢЫЗДЫ БАЙЛАНЫСТЫРЫҢЫЗ"
@@ -5726,7 +5742,7 @@ object AppI18nData {
     }
 
     private fun buildAm(): Map<String, String> {
-        val m = HashMap<String, String>(1439)
+        val m = HashMap<String, String>(1443)
         fillAm_0(m)
         fillAm_1(m)
         fillAm_2(m)
@@ -5960,8 +5976,10 @@ object AppI18nData {
         m["Aún no creaste enlaces públicos de solo lectura."] = "ገና ምንም ለንባብ ብቻ የሆኑ ይፋዊ አገናኞች አልፈጠሩም።"
         m["Aún no hay granjas activas detectadas"] = "እስካሁን ምንም ንቁ ፋርሞች አልተገኙም"
         m["Aún no tienes granjas registradas"] = "ገና የተመዘገቡ እርሻዎች የሉዎትም"
+        m["BTC"] = "BTC"
         m["BTC \$%1\$s · Dif %2\$sT"] = "BTC \$%1\$s · ክብደት %2\$sT"
         m["BTC / DÍA"] = "BTC / ቀን"
+        m["BTC / RED"] = "BTC / አውታር"
         m["Base"] = "መሠረታዊ"
         m["Base 3"] = "መሠረታዊ 3"
         m["Blindaje 24/7 (Anti-cortes)"] = "24/7 ጥበቃ (ጸረ-መዘጋት)"
@@ -6182,10 +6200,11 @@ object AppI18nData {
         m["EN REPOSO"] = "በእረፍት ላይ"
         m["EQUILIBRIO"] = "ወጪ መሸፈኛ"
         m["EQUILIBRIO LUZ"] = "ሚዛን ታሪፍ"
-        m["EQUIPO A (IZQUIERDA)"] = "መሳሪያ A (ግራ)"
-        m["EQUIPO B (DERECHA)"] = "መሳሪያ B (ቀኝ)"
     }
     private fun fillAm_1(m: HashMap<String, String>) {
+        m["EQUIPO A (IZQUIERDA)"] = "መሳሪያ A (ግራ)"
+        m["EQUIPO B (DERECHA)"] = "መሳሪያ B (ቀኝ)"
+        m["EQUIPOS"] = "መሳሪያዎች"
         m["EQUIPOS ASIC"] = "ASIC መሣሪያዎች"
         m["EQUIPOS ASIC (%1\$d)"] = "ASIC መሣሪያዎች (%1\$d)"
         m["ERR. 24H"] = "24ሰ ስህተት"
@@ -6556,6 +6575,7 @@ object AppI18nData {
         m["Mín PCB"] = "ዝቅ. PCB"
         m["Mín. 6 caracteres"] = "ቢያንስ 6 ቁምፊዎች"
         m["Mínimo 6 caracteres"] = "ቢያንስ 6 ቁምፊዎች"
+        m["NETO / DÍA"] = "ንጹህ / ቀን"
         m["NIVEL ACTUAL"] = "የአሁኑ ደረጃ"
         m["NIVEL BASE"] = "መሠረታዊ ደረጃ"
         m["NIVELES Y CAPACIDAD DE FLOTA"] = "ደረጃዎች እና የፍሊት አቅም"
@@ -6632,12 +6652,12 @@ object AppI18nData {
         m["POOL 3 (RESPALDO)"] = "ፑል 3 (ተጠባባቂ)"
         m["POTENCIA"] = "ኃይል"
         m["PRECIO BTC / RED"] = "የBTC ዋጋ / ኔትወርክ"
+    }
+    private fun fillAm_2(m: HashMap<String, String>) {
         m["PROM 30M"] = "አማ. 30ደ"
         m["PROMEDIO 30M"] = "የ30ደ አማካይ"
         m["PROTECCIÓN TÉRMICA & VENTILADORES"] = "የሙቀት እና ማራገቢያ ጥበቃ"
         m["PROTOCOLO IP (TOCA PARA CAMBIAR)"] = "IP ፕሮቶኮል (ለመቀየር ይንኩ)"
-    }
-    private fun fillAm_2(m: HashMap<String, String>) {
         m["PROYECCIÓN DE INGRESOS Y COSTOS"] = "የገቢ እና የወጪ ትንበያ"
         m["PUERTA DE ENLACE (ROUTER)"] = "ጌትዌይ (ራውተር)"
         m["PUESTA EN MARCHA"] = "ጅማሬ"
@@ -7084,12 +7104,12 @@ object AppI18nData {
         m["▶   Activar Monitoreo 24/7"] = "▶   24/7 ክትትልን አንቃ"
         m["◀ Desliza · %1\$sx"] = "◀ አንሸራትት · %1\$sx"
         m["◂ Inicio del periodo"] = "◂ የጊዜው መጀመሪያ"
+    }
+    private fun fillAm_3(m: HashMap<String, String>) {
         m["○ Acceso remoto: Conectando..."] = "○ የርቀት መዳረሻ: በመገናኘት ላይ..."
         m["○ Acceso remoto: En pausa"] = "○ የርቀት መዳረሻ: ቆሟል"
         m["○ Desactivado — Usando clima aproximado por ciudad"] = "○ ጠፍቷል — በከተማ ግምታዊ የአየር ሁኔታን በመጠቀም ላይ"
         m["○ Excluido (Apagado)"] = "○ ተገልሏል (ጠፍቷል)"
-    }
-    private fun fillAm_3(m: HashMap<String, String>) {
         m["●  AGENTE ACTIVO 24/7"] = "●  24/7 ወኪል ንቁ ነው"
         m["●  AGENTE EN PAUSA"] = "●  ወኪል ቆሟል"
         m["●  PASO 1: VINCULA TU CUENTA"] = "●  ደረጃ 1: መለያዎን ያገናኙ"
@@ -7150,7 +7170,7 @@ object AppI18nData {
     }
 
     private fun buildAr(): Map<String, String> {
-        val m = HashMap<String, String>(1439)
+        val m = HashMap<String, String>(1443)
         fillAr_0(m)
         fillAr_1(m)
         fillAr_2(m)
@@ -7384,8 +7404,10 @@ object AppI18nData {
         m["Aún no creaste enlaces públicos de solo lectura."] = "لم تنشئ روابط عامة للقراءة فقط بعد."
         m["Aún no hay granjas activas detectadas"] = "لم يتم اكتشاف مزارع نشطة بعد"
         m["Aún no tienes granjas registradas"] = "ليس لديك مزارع مسجلة بعد"
+        m["BTC"] = "BTC"
         m["BTC \$%1\$s · Dif %2\$sT"] = "BTC \$%1\$s · الصعوبة %2\$sT"
         m["BTC / DÍA"] = "BTC / يوم"
+        m["BTC / RED"] = "BTC / الشبكة"
         m["Base"] = "أساسي"
         m["Base 3"] = "أساسي 3"
         m["Blindaje 24/7 (Anti-cortes)"] = "حماية 24/7 (ضد الانقطاع)"
@@ -7606,10 +7628,11 @@ object AppI18nData {
         m["EN REPOSO"] = "في وضع السكون"
         m["EQUILIBRIO"] = "التعادل"
         m["EQUILIBRIO LUZ"] = "نقطة التعادل"
-        m["EQUIPO A (IZQUIERDA)"] = "الجهاز A (يسار)"
-        m["EQUIPO B (DERECHA)"] = "الجهاز B (يمين)"
     }
     private fun fillAr_1(m: HashMap<String, String>) {
+        m["EQUIPO A (IZQUIERDA)"] = "الجهاز A (يسار)"
+        m["EQUIPO B (DERECHA)"] = "الجهاز B (يمين)"
+        m["EQUIPOS"] = "الأجهزة"
         m["EQUIPOS ASIC"] = "أجهزة ASIC"
         m["EQUIPOS ASIC (%1\$d)"] = "أجهزة ASIC (%1\$d)"
         m["ERR. 24H"] = "أخطاء 24س"
@@ -7980,6 +8003,7 @@ object AppI18nData {
         m["Mín PCB"] = "أدنى PCB"
         m["Mín. 6 caracteres"] = "6 أحرف على الأقل"
         m["Mínimo 6 caracteres"] = "6 أحرف على الأقل"
+        m["NETO / DÍA"] = "صافي / يوم"
         m["NIVEL ACTUAL"] = "المستوى الحالي"
         m["NIVEL BASE"] = "المستوى الأساسي"
         m["NIVELES Y CAPACIDAD DE FLOTA"] = "المستويات وسعة الأسطول"
@@ -8056,12 +8080,12 @@ object AppI18nData {
         m["POOL 3 (RESPALDO)"] = "المجمع 3 (الاحتياطي)"
         m["POTENCIA"] = "القدرة"
         m["PRECIO BTC / RED"] = "سعر BTC / الشبكة"
+    }
+    private fun fillAr_2(m: HashMap<String, String>) {
         m["PROM 30M"] = "متوسط 30د"
         m["PROMEDIO 30M"] = "المتوسط 30د"
         m["PROTECCIÓN TÉRMICA & VENTILADORES"] = "الحماية الحرارية والمراوح"
         m["PROTOCOLO IP (TOCA PARA CAMBIAR)"] = "بروتوكول IP (المس للتغيير)"
-    }
-    private fun fillAr_2(m: HashMap<String, String>) {
         m["PROYECCIÓN DE INGRESOS Y COSTOS"] = "توقعات العائد والتكلفة"
         m["PUERTA DE ENLACE (ROUTER)"] = "البوابة (الراوتر)"
         m["PUESTA EN MARCHA"] = "بدء التشغيل"
@@ -8508,12 +8532,12 @@ object AppI18nData {
         m["▶   Activar Monitoreo 24/7"] = "▶   تفعيل المراقبة 24/7"
         m["◀ Desliza · %1\$sx"] = "◀ اسحب · %1\$sx"
         m["◂ Inicio del periodo"] = "◂ بداية الفترة"
+    }
+    private fun fillAr_3(m: HashMap<String, String>) {
         m["○ Acceso remoto: Conectando..."] = "○ الوصول عن بُعد: جارٍ الاتصال..."
         m["○ Acceso remoto: En pausa"] = "○ الوصول عن بُعد: متوقف مؤقتاً"
         m["○ Desactivado — Usando clima aproximado por ciudad"] = "○ معطل — استخدام الطقس التقريبي حسب المدينة"
         m["○ Excluido (Apagado)"] = "○ مستبعد (متوقف)"
-    }
-    private fun fillAr_3(m: HashMap<String, String>) {
         m["●  AGENTE ACTIVO 24/7"] = "●  الوكيل نشط 24/7"
         m["●  AGENTE EN PAUSA"] = "●  الوكيل متوقف مؤقتاً"
         m["●  PASO 1: VINCULA TU CUENTA"] = "●  الخطوة 1: اربط حسابك"
@@ -8574,7 +8598,7 @@ object AppI18nData {
     }
 
     private fun buildPt(): Map<String, String> {
-        val m = HashMap<String, String>(1439)
+        val m = HashMap<String, String>(1443)
         fillPt_0(m)
         fillPt_1(m)
         fillPt_2(m)
@@ -8808,8 +8832,10 @@ object AppI18nData {
         m["Aún no creaste enlaces públicos de solo lectura."] = "Você ainda não criou links públicos somente leitura."
         m["Aún no hay granjas activas detectadas"] = "Ainda não há fazendas ativas detectadas"
         m["Aún no tienes granjas registradas"] = "Ainda não há fazendas cadastradas"
+        m["BTC"] = "BTC"
         m["BTC \$%1\$s · Dif %2\$sT"] = "BTC \$%1\$s · Dif %2\$sT"
         m["BTC / DÍA"] = "BTC / DIA"
+        m["BTC / RED"] = "BTC / REDE"
         m["Base"] = "Base"
         m["Base 3"] = "Base 3"
         m["Blindaje 24/7 (Anti-cortes)"] = "Blindagem 24/7 (Anti-cortes)"
@@ -9030,10 +9056,11 @@ object AppI18nData {
         m["EN REPOSO"] = "SUSPENSO"
         m["EQUILIBRIO"] = "EQUILÍBRIO"
         m["EQUILIBRIO LUZ"] = "EQUILÍBRIO"
-        m["EQUIPO A (IZQUIERDA)"] = "EQUIPE A (ESQ.)"
-        m["EQUIPO B (DERECHA)"] = "EQUIPE B (DIR.)"
     }
     private fun fillPt_1(m: HashMap<String, String>) {
+        m["EQUIPO A (IZQUIERDA)"] = "EQUIPE A (ESQ.)"
+        m["EQUIPO B (DERECHA)"] = "EQUIPE B (DIR.)"
+        m["EQUIPOS"] = "UNIDADES"
         m["EQUIPOS ASIC"] = "EQUIPAMENTOS ASIC"
         m["EQUIPOS ASIC (%1\$d)"] = "EQUIPAMENTOS ASIC (%1\$d)"
         m["ERR. 24H"] = "ERR. 24H"
@@ -9404,6 +9431,7 @@ object AppI18nData {
         m["Mín PCB"] = "Mín PCB"
         m["Mín. 6 caracteres"] = "Mín. 6 caracteres"
         m["Mínimo 6 caracteres"] = "Mínimo 6 caracteres"
+        m["NETO / DÍA"] = "LÍQ. / DIA"
         m["NIVEL ACTUAL"] = "NÍVEL ATUAL"
         m["NIVEL BASE"] = "NÍVEL BASE"
         m["NIVELES Y CAPACIDAD DE FLOTA"] = "NÍVEIS E CAPACIDADE DA FROTA"
@@ -9480,12 +9508,12 @@ object AppI18nData {
         m["POOL 3 (RESPALDO)"] = "POOL 3 (BACKUP)"
         m["POTENCIA"] = "POTÊNCIA"
         m["PRECIO BTC / RED"] = "PREÇO BTC / REDE"
+    }
+    private fun fillPt_2(m: HashMap<String, String>) {
         m["PROM 30M"] = "MÉDIA 30M"
         m["PROMEDIO 30M"] = "MÉDIA 30M"
         m["PROTECCIÓN TÉRMICA & VENTILADORES"] = "PROTEÇÃO TÉRMICA & VENTILADORES"
         m["PROTOCOLO IP (TOCA PARA CAMBIAR)"] = "PROTOCOLO IP (TOQUE PARA ALTERAR)"
-    }
-    private fun fillPt_2(m: HashMap<String, String>) {
         m["PROYECCIÓN DE INGRESOS Y COSTOS"] = "PROJEÇÃO DE RECEITA E CUSTOS"
         m["PUERTA DE ENLACE (ROUTER)"] = "GATEWAY (ROTEADOR)"
         m["PUESTA EN MARCHA"] = "CONFIGURAÇÃO INICIAL"
@@ -9932,12 +9960,12 @@ object AppI18nData {
         m["▶   Activar Monitoreo 24/7"] = "▶   Ativar Monitoramento 24/7"
         m["◀ Desliza · %1\$sx"] = "◀ Deslize · %1\$sx"
         m["◂ Inicio del periodo"] = "◂ Início do período"
+    }
+    private fun fillPt_3(m: HashMap<String, String>) {
         m["○ Acceso remoto: Conectando..."] = "○ Acesso remoto: Conectando..."
         m["○ Acceso remoto: En pausa"] = "○ Acesso remoto: Em pausa"
         m["○ Desactivado — Usando clima aproximado por ciudad"] = "○ Desativado — Usando clima aproximado por cidade"
         m["○ Excluido (Apagado)"] = "○ Excluído (Desl.)"
-    }
-    private fun fillPt_3(m: HashMap<String, String>) {
         m["●  AGENTE ACTIVO 24/7"] = "●  AGENTE ATIVO 24/7"
         m["●  AGENTE EN PAUSA"] = "●  AGENTE EM PAUSA"
         m["●  PASO 1: VINCULA TU CUENTA"] = "●  ETAPA 1: VINCULE SUA CONTA"
@@ -9998,7 +10026,7 @@ object AppI18nData {
     }
 
     private fun buildFr(): Map<String, String> {
-        val m = HashMap<String, String>(1439)
+        val m = HashMap<String, String>(1443)
         fillFr_0(m)
         fillFr_1(m)
         fillFr_2(m)
@@ -10232,8 +10260,10 @@ object AppI18nData {
         m["Aún no creaste enlaces públicos de solo lectura."] = "Vous n'avez pas encore créé de liens publics en lecture seule."
         m["Aún no hay granjas activas detectadas"] = "Aucune ferme active détectée pour le moment"
         m["Aún no tienes granjas registradas"] = "Aucune ferme enregistrée"
+        m["BTC"] = "BTC"
         m["BTC \$%1\$s · Dif %2\$sT"] = "BTC \$%1\$s · Dif %2\$sT"
         m["BTC / DÍA"] = "BTC / JOUR"
+        m["BTC / RED"] = "BTC / RÉSEAU"
         m["Base"] = "Base"
         m["Base 3"] = "Base 3"
         m["Blindaje 24/7 (Anti-cortes)"] = "Protection 24/7 (Anti-coupures)"
@@ -10454,10 +10484,11 @@ object AppI18nData {
         m["EN REPOSO"] = "EN VEILLE"
         m["EQUILIBRIO"] = "ÉQUILIBRE"
         m["EQUILIBRIO LUZ"] = "SEUIL ÉLEC."
-        m["EQUIPO A (IZQUIERDA)"] = "UNITÉ A (GAUCHE)"
-        m["EQUIPO B (DERECHA)"] = "UNITÉ B (DROITE)"
     }
     private fun fillFr_1(m: HashMap<String, String>) {
+        m["EQUIPO A (IZQUIERDA)"] = "UNITÉ A (GAUCHE)"
+        m["EQUIPO B (DERECHA)"] = "UNITÉ B (DROITE)"
+        m["EQUIPOS"] = "UNITÉS"
         m["EQUIPOS ASIC"] = "APPAREILS ASIC"
         m["EQUIPOS ASIC (%1\$d)"] = "APPAREILS ASIC (%1\$d)"
         m["ERR. 24H"] = "ERR. 24H"
@@ -10828,6 +10859,7 @@ object AppI18nData {
         m["Mín PCB"] = "Min PCB"
         m["Mín. 6 caracteres"] = "Min. 6 caractères"
         m["Mínimo 6 caracteres"] = "Minimum 6 caractères"
+        m["NETO / DÍA"] = "NET / JOUR"
         m["NIVEL ACTUAL"] = "NIVEAU ACTUEL"
         m["NIVEL BASE"] = "NIVEAU DE BASE"
         m["NIVELES Y CAPACIDAD DE FLOTA"] = "NIVEAUX ET CAPACITÉ DE FLOTTE"
@@ -10904,12 +10936,12 @@ object AppI18nData {
         m["POOL 3 (RESPALDO)"] = "POOL 3 (SECOURS)"
         m["POTENCIA"] = "PUISSANCE"
         m["PRECIO BTC / RED"] = "PRIX BTC / RÉSEAU"
+    }
+    private fun fillFr_2(m: HashMap<String, String>) {
         m["PROM 30M"] = "MOY 30M"
         m["PROMEDIO 30M"] = "MOYENNE 30M"
         m["PROTECCIÓN TÉRMICA & VENTILADORES"] = "PROTECTION THERMIQUE & VENTILATEURS"
         m["PROTOCOLO IP (TOCA PARA CAMBIAR)"] = "PROTOCOLE IP (TOUCHER POUR CHANGER)"
-    }
-    private fun fillFr_2(m: HashMap<String, String>) {
         m["PROYECCIÓN DE INGRESOS Y COSTOS"] = "PROJECTION REVENUS ET COÛTS"
         m["PUERTA DE ENLACE (ROUTER)"] = "PASSERELLE (ROUTEUR)"
         m["PUESTA EN MARCHA"] = "MISE EN SERVICE"
@@ -11356,12 +11388,12 @@ object AppI18nData {
         m["▶   Activar Monitoreo 24/7"] = "▶   Activer la Surveillance 24/7"
         m["◀ Desliza · %1\$sx"] = "◀ Glisser · %1\$sx"
         m["◂ Inicio del periodo"] = "◂ Début de période"
+    }
+    private fun fillFr_3(m: HashMap<String, String>) {
         m["○ Acceso remoto: Conectando..."] = "○ Accès distant : Connexion..."
         m["○ Acceso remoto: En pausa"] = "○ Accès distant : En pause"
         m["○ Desactivado — Usando clima aproximado por ciudad"] = "○ Désactivé — Météo approximative par ville"
         m["○ Excluido (Apagado)"] = "○ Exclu (Éteint)"
-    }
-    private fun fillFr_3(m: HashMap<String, String>) {
         m["●  AGENTE ACTIVO 24/7"] = "●  AGENT ACTIF 24/7"
         m["●  AGENTE EN PAUSA"] = "●  AGENT EN PAUSE"
         m["●  PASO 1: VINCULA TU CUENTA"] = "●  ÉTAPE 1 : LIEZ VOTRE COMPTE"
@@ -11422,7 +11454,7 @@ object AppI18nData {
     }
 
     private fun buildDe(): Map<String, String> {
-        val m = HashMap<String, String>(1439)
+        val m = HashMap<String, String>(1443)
         fillDe_0(m)
         fillDe_1(m)
         fillDe_2(m)
@@ -11656,8 +11688,10 @@ object AppI18nData {
         m["Aún no creaste enlaces públicos de solo lectura."] = "Du hast noch keine öffentlichen schreibgeschützten Links erstellt."
         m["Aún no hay granjas activas detectadas"] = "Noch keine aktiven Farmen erkannt"
         m["Aún no tienes granjas registradas"] = "Noch keine Farmen registriert"
+        m["BTC"] = "BTC"
         m["BTC \$%1\$s · Dif %2\$sT"] = "BTC \$%1\$s · Diff %2\$sT"
         m["BTC / DÍA"] = "BTC / TAG"
+        m["BTC / RED"] = "BTC / NETZ"
         m["Base"] = "Basis"
         m["Base 3"] = "Basis 3"
         m["Blindaje 24/7 (Anti-cortes)"] = "24/7-Schutz (Ausfallsicher)"
@@ -11878,10 +11912,11 @@ object AppI18nData {
         m["EN REPOSO"] = "RUHEMODUS"
         m["EQUILIBRIO"] = "BREAK-EVEN"
         m["EQUILIBRIO LUZ"] = "BREAK-EVEN"
-        m["EQUIPO A (IZQUIERDA)"] = "GERÄT A (LINKS)"
-        m["EQUIPO B (DERECHA)"] = "GERÄT B (RECHTS)"
     }
     private fun fillDe_1(m: HashMap<String, String>) {
+        m["EQUIPO A (IZQUIERDA)"] = "GERÄT A (LINKS)"
+        m["EQUIPO B (DERECHA)"] = "GERÄT B (RECHTS)"
+        m["EQUIPOS"] = "GERÄTE"
         m["EQUIPOS ASIC"] = "ASIC-GERÄTE"
         m["EQUIPOS ASIC (%1\$d)"] = "ASIC-GERÄTE (%1\$d)"
         m["ERR. 24H"] = "FEHL. 24H"
@@ -12252,6 +12287,7 @@ object AppI18nData {
         m["Mín PCB"] = "Min. PCB"
         m["Mín. 6 caracteres"] = "Mind. 6 Zeichen"
         m["Mínimo 6 caracteres"] = "Mindestens 6 Zeichen"
+        m["NETO / DÍA"] = "NETTO / TAG"
         m["NIVEL ACTUAL"] = "AKTUELLE STUFE"
         m["NIVEL BASE"] = "BASIS-STUFE"
         m["NIVELES Y CAPACIDAD DE FLOTA"] = "STUFEN & FLOTTENKAPAZITÄT"
@@ -12328,12 +12364,12 @@ object AppI18nData {
         m["POOL 3 (RESPALDO)"] = "POOL 3 (BACKUP)"
         m["POTENCIA"] = "LEISTUNG"
         m["PRECIO BTC / RED"] = "BTC-PREIS / NETZWERK"
+    }
+    private fun fillDe_2(m: HashMap<String, String>) {
         m["PROM 30M"] = "Ø 30M"
         m["PROMEDIO 30M"] = "30M-DURCHSCHNITT"
         m["PROTECCIÓN TÉRMICA & VENTILADORES"] = "ÜBERHITZUNGSSCHUTZ & LÜFTER"
         m["PROTOCOLO IP (TOCA PARA CAMBIAR)"] = "IP-PROTOKOLL (ZUM ÄNDERN TIPPEN)"
-    }
-    private fun fillDe_2(m: HashMap<String, String>) {
         m["PROYECCIÓN DE INGRESOS Y COSTOS"] = "ERTRAGS- & KOSTENPROGNOSE"
         m["PUERTA DE ENLACE (ROUTER)"] = "GATEWAY (ROUTER)"
         m["PUESTA EN MARCHA"] = "INBETRIEBNAHME"
@@ -12780,12 +12816,12 @@ object AppI18nData {
         m["▶   Activar Monitoreo 24/7"] = "▶   24/7-Überwachung aktivieren"
         m["◀ Desliza · %1\$sx"] = "◀ Wischen · %1\$sx"
         m["◂ Inicio del periodo"] = "◂ Zeitraumbeginn"
+    }
+    private fun fillDe_3(m: HashMap<String, String>) {
         m["○ Acceso remoto: Conectando..."] = "○ Fernzugriff: Verbinde..."
         m["○ Acceso remoto: En pausa"] = "○ Fernzugriff: Pausiert"
         m["○ Desactivado — Usando clima aproximado por ciudad"] = "○ Deaktiviert — Nutzt ungefähres Stadtwetter"
         m["○ Excluido (Apagado)"] = "○ Ausgeschl. (Aus)"
-    }
-    private fun fillDe_3(m: HashMap<String, String>) {
         m["●  AGENTE ACTIVO 24/7"] = "●  24/7-AGENT AKTIV"
         m["●  AGENTE EN PAUSA"] = "●  AGENT PAUSIERT"
         m["●  PASO 1: VINCULA TU CUENTA"] = "●  SCHRITT 1: KONTO VERKNÜPFEN"
@@ -12846,7 +12882,7 @@ object AppI18nData {
     }
 
     private fun buildId(): Map<String, String> {
-        val m = HashMap<String, String>(1439)
+        val m = HashMap<String, String>(1443)
         fillId_0(m)
         fillId_1(m)
         fillId_2(m)
@@ -13080,8 +13116,10 @@ object AppI18nData {
         m["Aún no creaste enlaces públicos de solo lectura."] = "Anda belum membuat tautan publik hanya-baca."
         m["Aún no hay granjas activas detectadas"] = "Belum ada farm aktif yang terdeteksi"
         m["Aún no tienes granjas registradas"] = "Belum ada farm terdaftar"
+        m["BTC"] = "BTC"
         m["BTC \$%1\$s · Dif %2\$sT"] = "BTC \$%1\$s · Diff %2\$sT"
         m["BTC / DÍA"] = "BTC / HARI"
+        m["BTC / RED"] = "BTC / JARINGAN"
         m["Base"] = "Dasar"
         m["Base 3"] = "Dasar 3"
         m["Blindaje 24/7 (Anti-cortes)"] = "Proteksi 24/7 (Anti-putus)"
@@ -13302,10 +13340,11 @@ object AppI18nData {
         m["EN REPOSO"] = "MODE SLEEP"
         m["EQUILIBRIO"] = "IMPAS"
         m["EQUILIBRIO LUZ"] = "IMPAS LISTRIK"
-        m["EQUIPO A (IZQUIERDA)"] = "UNIT A (KIRI)"
-        m["EQUIPO B (DERECHA)"] = "UNIT B (KANAN)"
     }
     private fun fillId_1(m: HashMap<String, String>) {
+        m["EQUIPO A (IZQUIERDA)"] = "UNIT A (KIRI)"
+        m["EQUIPO B (DERECHA)"] = "UNIT B (KANAN)"
+        m["EQUIPOS"] = "UNIT"
         m["EQUIPOS ASIC"] = "UNIT ASIC"
         m["EQUIPOS ASIC (%1\$d)"] = "UNIT ASIC (%1\$d)"
         m["ERR. 24H"] = "ERR. 24J"
@@ -13676,6 +13715,7 @@ object AppI18nData {
         m["Mín PCB"] = "Min PCB"
         m["Mín. 6 caracteres"] = "Min. 6 karakter"
         m["Mínimo 6 caracteres"] = "Minimal 6 karakter"
+        m["NETO / DÍA"] = "BERSIH / HR"
         m["NIVEL ACTUAL"] = "TINGKAT SAAT INI"
         m["NIVEL BASE"] = "TINGKAT DASAR"
         m["NIVELES Y CAPACIDAD DE FLOTA"] = "TINGKAT & KAPASITAS ARMADA"
@@ -13752,12 +13792,12 @@ object AppI18nData {
         m["POOL 3 (RESPALDO)"] = "POOL 3 (CADANGAN)"
         m["POTENCIA"] = "DAYA"
         m["PRECIO BTC / RED"] = "HARGA BTC / JARINGAN"
+    }
+    private fun fillId_2(m: HashMap<String, String>) {
         m["PROM 30M"] = "RATA 30M"
         m["PROMEDIO 30M"] = "RATA-RATA 30M"
         m["PROTECCIÓN TÉRMICA & VENTILADORES"] = "PROTEKSI SUHU & KIPAS"
         m["PROTOCOLO IP (TOCA PARA CAMBIAR)"] = "PROTOKOL IP (KETUK UNTUK UBAH)"
-    }
-    private fun fillId_2(m: HashMap<String, String>) {
         m["PROYECCIÓN DE INGRESOS Y COSTOS"] = "PROYEKSI PENDAPATAN & BIAYA"
         m["PUERTA DE ENLACE (ROUTER)"] = "GATEWAY (ROUTER)"
         m["PUESTA EN MARCHA"] = "MULAI CEPAT"
@@ -14204,12 +14244,12 @@ object AppI18nData {
         m["▶   Activar Monitoreo 24/7"] = "▶   Aktifkan Pemantauan 24/7"
         m["◀ Desliza · %1\$sx"] = "◀ Geser · %1\$sx"
         m["◂ Inicio del periodo"] = "◂ Awal periode"
+    }
+    private fun fillId_3(m: HashMap<String, String>) {
         m["○ Acceso remoto: Conectando..."] = "○ Akses jarak jauh: Menghubungkan..."
         m["○ Acceso remoto: En pausa"] = "○ Akses jarak jauh: Dijeda"
         m["○ Desactivado — Usando clima aproximado por ciudad"] = "○ Nonaktif — Menggunakan perkiraan cuaca kota"
         m["○ Excluido (Apagado)"] = "○ Dikecualikan (Mati)"
-    }
-    private fun fillId_3(m: HashMap<String, String>) {
         m["●  AGENTE ACTIVO 24/7"] = "●  AGEN AKTIF 24/7"
         m["●  AGENTE EN PAUSA"] = "●  AGEN DIJEDA"
         m["●  PASO 1: VINCULA TU CUENTA"] = "●  LANGKAH 1: TAUTKAN AKUN ANDA"
@@ -14270,7 +14310,7 @@ object AppI18nData {
     }
 
     private fun buildMs(): Map<String, String> {
-        val m = HashMap<String, String>(1439)
+        val m = HashMap<String, String>(1443)
         fillMs_0(m)
         fillMs_1(m)
         fillMs_2(m)
@@ -14504,8 +14544,10 @@ object AppI18nData {
         m["Aún no creaste enlaces públicos de solo lectura."] = "Anda belum mencipta pautan awam baca sahaja."
         m["Aún no hay granjas activas detectadas"] = "Tiada ladang aktif dikesan lagi"
         m["Aún no tienes granjas registradas"] = "Tiada ladang didaftarkan lagi"
+        m["BTC"] = "BTC"
         m["BTC \$%1\$s · Dif %2\$sT"] = "BTC \$%1\$s · Diff %2\$sT"
         m["BTC / DÍA"] = "BTC / HARI"
+        m["BTC / RED"] = "BTC / RANGKAIAN"
         m["Base"] = "Asas"
         m["Base 3"] = "Asas 3"
         m["Blindaje 24/7 (Anti-cortes)"] = "Perisai 24/7 (Anti-putus)"
@@ -14726,10 +14768,11 @@ object AppI18nData {
         m["EN REPOSO"] = "MOD TIDUR"
         m["EQUILIBRIO"] = "PULANG MODAL"
         m["EQUILIBRIO LUZ"] = "PULANG MODAL"
-        m["EQUIPO A (IZQUIERDA)"] = "UNIT A (KIRI)"
-        m["EQUIPO B (DERECHA)"] = "UNIT B (KANAN)"
     }
     private fun fillMs_1(m: HashMap<String, String>) {
+        m["EQUIPO A (IZQUIERDA)"] = "UNIT A (KIRI)"
+        m["EQUIPO B (DERECHA)"] = "UNIT B (KANAN)"
+        m["EQUIPOS"] = "UNIT"
         m["EQUIPOS ASIC"] = "PERANTI ASIC"
         m["EQUIPOS ASIC (%1\$d)"] = "PERANTI ASIC (%1\$d)"
         m["ERR. 24H"] = "RALAT 24J"
@@ -15100,6 +15143,7 @@ object AppI18nData {
         m["Mín PCB"] = "Min PCB"
         m["Mín. 6 caracteres"] = "Min. 6 aksara"
         m["Mínimo 6 caracteres"] = "Minimum 6 aksara"
+        m["NETO / DÍA"] = "BERSIH / HARI"
         m["NIVEL ACTUAL"] = "TAHAP SEMASA"
         m["NIVEL BASE"] = "TAHAP ASAS"
         m["NIVELES Y CAPACIDAD DE FLOTA"] = "TAHAP & KAPASITI ARMADA"
@@ -15176,12 +15220,12 @@ object AppI18nData {
         m["POOL 3 (RESPALDO)"] = "POOL 3 (SANDARAN)"
         m["POTENCIA"] = "KUASA"
         m["PRECIO BTC / RED"] = "HARGA BTC / RANGKAIAN"
+    }
+    private fun fillMs_2(m: HashMap<String, String>) {
         m["PROM 30M"] = "PURATA 30M"
         m["PROMEDIO 30M"] = "PURATA 30M"
         m["PROTECCIÓN TÉRMICA & VENTILADORES"] = "PERLINDUNGAN TERMA & KIPAS"
         m["PROTOCOLO IP (TOCA PARA CAMBIAR)"] = "PROTOKOL IP (KETIK UNTUK TUKAR)"
-    }
-    private fun fillMs_2(m: HashMap<String, String>) {
         m["PROYECCIÓN DE INGRESOS Y COSTOS"] = "UNJURAN HASIL & KOS"
         m["PUERTA DE ENLACE (ROUTER)"] = "GET LALUAN (ROUTER)"
         m["PUESTA EN MARCHA"] = "PERMULAAN"
@@ -15628,12 +15672,12 @@ object AppI18nData {
         m["▶   Activar Monitoreo 24/7"] = "▶   Aktifkan Pemantauan 24/7"
         m["◀ Desliza · %1\$sx"] = "◀ Leret · %1\$sx"
         m["◂ Inicio del periodo"] = "◂ Permulaan tempoh"
+    }
+    private fun fillMs_3(m: HashMap<String, String>) {
         m["○ Acceso remoto: Conectando..."] = "○ Akses jauh: Menyambung..."
         m["○ Acceso remoto: En pausa"] = "○ Akses jauh: Dijeda"
         m["○ Desactivado — Usando clima aproximado por ciudad"] = "○ Dinyahaktifkan — Guna anggaran cuaca mengikut bandar"
         m["○ Excluido (Apagado)"] = "○ Dikecualikan (Padam)"
-    }
-    private fun fillMs_3(m: HashMap<String, String>) {
         m["●  AGENTE ACTIVO 24/7"] = "●  EJEN AKTIF 24/7"
         m["●  AGENTE EN PAUSA"] = "●  EJEN DIJEDA"
         m["●  PASO 1: VINCULA TU CUENTA"] = "●  LANGKAH 1: PAUTKAN AKAUN ANDA"
@@ -15694,7 +15738,7 @@ object AppI18nData {
     }
 
     private fun buildTr(): Map<String, String> {
-        val m = HashMap<String, String>(1439)
+        val m = HashMap<String, String>(1443)
         fillTr_0(m)
         fillTr_1(m)
         fillTr_2(m)
@@ -15928,8 +15972,10 @@ object AppI18nData {
         m["Aún no creaste enlaces públicos de solo lectura."] = "Henüz herkese açık salt okunur bağlantı oluşturmadın."
         m["Aún no hay granjas activas detectadas"] = "Henüz aktif çiftlik algılanmadı"
         m["Aún no tienes granjas registradas"] = "Henüz kayıtlı çiftlik yok"
+        m["BTC"] = "BTC"
         m["BTC \$%1\$s · Dif %2\$sT"] = "BTC \$%1\$s · Zorluk %2\$sT"
         m["BTC / DÍA"] = "BTC / GÜN"
+        m["BTC / RED"] = "BTC / AĞ"
         m["Base"] = "Temel"
         m["Base 3"] = "Temel 3"
         m["Blindaje 24/7 (Anti-cortes)"] = "7/24 Koruma (Kesintisiz)"
@@ -16150,10 +16196,11 @@ object AppI18nData {
         m["EN REPOSO"] = "UYKUDA"
         m["EQUILIBRIO"] = "BAŞABAŞ"
         m["EQUILIBRIO LUZ"] = "BAŞABAŞ"
-        m["EQUIPO A (IZQUIERDA)"] = "CİHAZ A (SOL)"
-        m["EQUIPO B (DERECHA)"] = "CİHAZ B (SAĞ)"
     }
     private fun fillTr_1(m: HashMap<String, String>) {
+        m["EQUIPO A (IZQUIERDA)"] = "CİHAZ A (SOL)"
+        m["EQUIPO B (DERECHA)"] = "CİHAZ B (SAĞ)"
+        m["EQUIPOS"] = "CİHAZLAR"
         m["EQUIPOS ASIC"] = "ASIC CİHAZLARI"
         m["EQUIPOS ASIC (%1\$d)"] = "ASIC CİHAZLARI (%1\$d)"
         m["ERR. 24H"] = "24S HATA"
@@ -16524,6 +16571,7 @@ object AppI18nData {
         m["Mín PCB"] = "Min PCB"
         m["Mín. 6 caracteres"] = "En az 6 karakter"
         m["Mínimo 6 caracteres"] = "En az 6 karakter"
+        m["NETO / DÍA"] = "NET / GÜN"
         m["NIVEL ACTUAL"] = "MEVCUT SEVİYE"
         m["NIVEL BASE"] = "TEMEL SEVİYE"
         m["NIVELES Y CAPACIDAD DE FLOTA"] = "SEVİYELER VE FİLO KAPASİTESİ"
@@ -16600,12 +16648,12 @@ object AppI18nData {
         m["POOL 3 (RESPALDO)"] = "HAVUZ 3 (YEDEK)"
         m["POTENCIA"] = "GÜÇ"
         m["PRECIO BTC / RED"] = "BTC FİYATI / AĞ"
+    }
+    private fun fillTr_2(m: HashMap<String, String>) {
         m["PROM 30M"] = "30D ORT"
         m["PROMEDIO 30M"] = "30 DK ORTALAMA"
         m["PROTECCIÓN TÉRMICA & VENTILADORES"] = "TERMAL KORUMA VE FANLAR"
         m["PROTOCOLO IP (TOCA PARA CAMBIAR)"] = "IP PROTOKOLÜ (DEĞİŞTİRMEK İÇİN DOKUN)"
-    }
-    private fun fillTr_2(m: HashMap<String, String>) {
         m["PROYECCIÓN DE INGRESOS Y COSTOS"] = "GELİR VE MALİYET TAHMİNİ"
         m["PUERTA DE ENLACE (ROUTER)"] = "AĞ GEÇİDİ (ROUTER)"
         m["PUESTA EN MARCHA"] = "BAŞLANGIÇ REHBERİ"
@@ -17052,12 +17100,12 @@ object AppI18nData {
         m["▶   Activar Monitoreo 24/7"] = "▶   7/24 İzlemeyi Etkinleştir"
         m["◀ Desliza · %1\$sx"] = "◀ Kaydır · %1\$sx"
         m["◂ Inicio del periodo"] = "◂ Dönem başlangıcı"
+    }
+    private fun fillTr_3(m: HashMap<String, String>) {
         m["○ Acceso remoto: Conectando..."] = "○ Uzaktan erişim: Bağlanıyor..."
         m["○ Acceso remoto: En pausa"] = "○ Uzaktan erişim: Duraklatıldı"
         m["○ Desactivado — Usando clima aproximado por ciudad"] = "○ Devre dışı — Şehir bazlı yaklaşık hava durumu kullanılıyor"
         m["○ Excluido (Apagado)"] = "○ Hariç (Kapalı)"
-    }
-    private fun fillTr_3(m: HashMap<String, String>) {
         m["●  AGENTE ACTIVO 24/7"] = "●  7/24 AJAN AKTİF"
         m["●  AGENTE EN PAUSA"] = "●  AJAN DURAKLATILDI"
         m["●  PASO 1: VINCULA TU CUENTA"] = "●  ADIM 1: HESABINI BAĞLA"
@@ -17118,7 +17166,7 @@ object AppI18nData {
     }
 
     private fun buildVi(): Map<String, String> {
-        val m = HashMap<String, String>(1439)
+        val m = HashMap<String, String>(1443)
         fillVi_0(m)
         fillVi_1(m)
         fillVi_2(m)
@@ -17352,8 +17400,10 @@ object AppI18nData {
         m["Aún no creaste enlaces públicos de solo lectura."] = "Bạn chưa tạo liên kết chỉ xem công khai nào."
         m["Aún no hay granjas activas detectadas"] = "Chưa phát hiện trang trại nào đang hoạt động"
         m["Aún no tienes granjas registradas"] = "Bạn chưa có trang trại nào"
+        m["BTC"] = "BTC"
         m["BTC \$%1\$s · Dif %2\$sT"] = "BTC \$%1\$s · Độ khó %2\$sT"
         m["BTC / DÍA"] = "BTC / NGÀY"
+        m["BTC / RED"] = "BTC / MẠNG"
         m["Base"] = "Cơ bản"
         m["Base 3"] = "Cơ bản 3"
         m["Blindaje 24/7 (Anti-cortes)"] = "Bảo vệ 24/7 (Chống ngắt)"
@@ -17574,10 +17624,11 @@ object AppI18nData {
         m["EN REPOSO"] = "ĐANG NGỦ"
         m["EQUILIBRIO"] = "HÒA VỐN"
         m["EQUILIBRIO LUZ"] = "ĐIỂM HÒA VỐN"
-        m["EQUIPO A (IZQUIERDA)"] = "MÁY A (TRÁI)"
-        m["EQUIPO B (DERECHA)"] = "MÁY B (PHẢI)"
     }
     private fun fillVi_1(m: HashMap<String, String>) {
+        m["EQUIPO A (IZQUIERDA)"] = "MÁY A (TRÁI)"
+        m["EQUIPO B (DERECHA)"] = "MÁY B (PHẢI)"
+        m["EQUIPOS"] = "THIẾT BỊ"
         m["EQUIPOS ASIC"] = "THIẾT BỊ ASIC"
         m["EQUIPOS ASIC (%1\$d)"] = "THIẾT BỊ ASIC (%1\$d)"
         m["ERR. 24H"] = "LỖI 24H"
@@ -17948,6 +17999,7 @@ object AppI18nData {
         m["Mín PCB"] = "Min PCB"
         m["Mín. 6 caracteres"] = "Tối thiểu 6 ký tự"
         m["Mínimo 6 caracteres"] = "Tối thiểu 6 ký tự"
+        m["NETO / DÍA"] = "RÒNG / NGÀY"
         m["NIVEL ACTUAL"] = "GÓI HIỆN TẠI"
         m["NIVEL BASE"] = "GÓI CƠ BẢN"
         m["NIVELES Y CAPACIDAD DE FLOTA"] = "CẤP GÓI & SỨC CHỨA ĐỘI MÁY"
@@ -18024,12 +18076,12 @@ object AppI18nData {
         m["POOL 3 (RESPALDO)"] = "POOL 3 (DỰ PHÒNG)"
         m["POTENCIA"] = "CÔNG SUẤT"
         m["PRECIO BTC / RED"] = "GIÁ BTC / MẠNG"
+    }
+    private fun fillVi_2(m: HashMap<String, String>) {
         m["PROM 30M"] = "TB 30P"
         m["PROMEDIO 30M"] = "TRUNG BÌNH 30P"
         m["PROTECCIÓN TÉRMICA & VENTILADORES"] = "BẢO VỆ NHIỆT & QUẠT"
         m["PROTOCOLO IP (TOCA PARA CAMBIAR)"] = "GIAO THỨC IP (CHẠM ĐỂ ĐỔI)"
-    }
-    private fun fillVi_2(m: HashMap<String, String>) {
         m["PROYECCIÓN DE INGRESOS Y COSTOS"] = "DỰ BÁO DOANH THU & CHI PHÍ"
         m["PUERTA DE ENLACE (ROUTER)"] = "CỔNG MẠNG (ROUTER)"
         m["PUESTA EN MARCHA"] = "KHỞI CHẠY BAN ĐẦU"
@@ -18476,12 +18528,12 @@ object AppI18nData {
         m["▶   Activar Monitoreo 24/7"] = "▶   Bật Giám sát 24/7"
         m["◀ Desliza · %1\$sx"] = "◀ Vuốt · %1\$sx"
         m["◂ Inicio del periodo"] = "◂ Đầu kỳ"
+    }
+    private fun fillVi_3(m: HashMap<String, String>) {
         m["○ Acceso remoto: Conectando..."] = "○ Truy cập từ xa: Đang kết nối..."
         m["○ Acceso remoto: En pausa"] = "○ Truy cập từ xa: Đang tạm dừng"
         m["○ Desactivado — Usando clima aproximado por ciudad"] = "○ Đã tắt — Đang dùng thời tiết ước tính theo thành phố"
         m["○ Excluido (Apagado)"] = "○ Đã loại trừ (Tắt)"
-    }
-    private fun fillVi_3(m: HashMap<String, String>) {
         m["●  AGENTE ACTIVO 24/7"] = "●  AGENT HOẠT ĐỘNG 24/7"
         m["●  AGENTE EN PAUSA"] = "●  AGENT ĐANG TẠM DỪNG"
         m["●  PASO 1: VINCULA TU CUENTA"] = "●  BƯỚC 1: LIÊN KẾT TÀI KHOẢN"
@@ -18542,7 +18594,7 @@ object AppI18nData {
     }
 
     private fun buildHi(): Map<String, String> {
-        val m = HashMap<String, String>(1439)
+        val m = HashMap<String, String>(1443)
         fillHi_0(m)
         fillHi_1(m)
         fillHi_2(m)
@@ -18776,8 +18828,10 @@ object AppI18nData {
         m["Aún no creaste enlaces públicos de solo lectura."] = "आपने अभी तक कोई पब्लिक रीड-ओनली लिंक नहीं बनाया है।"
         m["Aún no hay granjas activas detectadas"] = "अभी तक कोई सक्रिय फ़ार्म नहीं मिला"
         m["Aún no tienes granjas registradas"] = "अभी कोई फ़ार्म पंजीकृत नहीं है"
+        m["BTC"] = "BTC"
         m["BTC \$%1\$s · Dif %2\$sT"] = "BTC \$%1\$s · कठिनाई %2\$sT"
         m["BTC / DÍA"] = "BTC / दिन"
+        m["BTC / RED"] = "BTC / नेटवर्क"
         m["Base"] = "बेस"
         m["Base 3"] = "बेस 3"
         m["Blindaje 24/7 (Anti-cortes)"] = "24/7 सुरक्षा (बैकग्राउंड कट-रोधी)"
@@ -18998,10 +19052,11 @@ object AppI18nData {
         m["EN REPOSO"] = "स्लीप मोड"
         m["EQUILIBRIO"] = "ब्रेक-ईवन"
         m["EQUILIBRIO LUZ"] = "ब्रेक-ईवन दर"
-        m["EQUIPO A (IZQUIERDA)"] = "यूनिट A (बाएँ)"
-        m["EQUIPO B (DERECHA)"] = "यूनिट B (दाएँ)"
     }
     private fun fillHi_1(m: HashMap<String, String>) {
+        m["EQUIPO A (IZQUIERDA)"] = "यूनिट A (बाएँ)"
+        m["EQUIPO B (DERECHA)"] = "यूनिट B (दाएँ)"
+        m["EQUIPOS"] = "मशीनें"
         m["EQUIPOS ASIC"] = "ASIC डिवाइस"
         m["EQUIPOS ASIC (%1\$d)"] = "ASIC डिवाइस (%1\$d)"
         m["ERR. 24H"] = "24H त्रुटि"
@@ -19372,6 +19427,7 @@ object AppI18nData {
         m["Mín PCB"] = "न्यून. PCB"
         m["Mín. 6 caracteres"] = "न्यूनतम 6 अक्षर"
         m["Mínimo 6 caracteres"] = "न्यूनतम 6 अक्षर"
+        m["NETO / DÍA"] = "शुद्ध / दिन"
         m["NIVEL ACTUAL"] = "वर्तमान स्तर"
         m["NIVEL BASE"] = "बेस टियर"
         m["NIVELES Y CAPACIDAD DE FLOTA"] = "स्तर और फ़्लीट क्षमता"
@@ -19448,12 +19504,12 @@ object AppI18nData {
         m["POOL 3 (RESPALDO)"] = "पूल 3 (बैकअप)"
         m["POTENCIA"] = "पावर"
         m["PRECIO BTC / RED"] = "BTC मूल्य / नेटवर्क"
+    }
+    private fun fillHi_2(m: HashMap<String, String>) {
         m["PROM 30M"] = "30M औसत"
         m["PROMEDIO 30M"] = "30M औसत"
         m["PROTECCIÓN TÉRMICA & VENTILADORES"] = "थर्मल सुरक्षा व फ़ैन"
         m["PROTOCOLO IP (TOCA PARA CAMBIAR)"] = "IP प्रोटोकॉल (बदलने के लिए टैप करें)"
-    }
-    private fun fillHi_2(m: HashMap<String, String>) {
         m["PROYECCIÓN DE INGRESOS Y COSTOS"] = "आय और लागत अनुमान"
         m["PUERTA DE ENLACE (ROUTER)"] = "गेटवे (राउटर)"
         m["PUESTA EN MARCHA"] = "त्वरित सेटअप"
@@ -19900,12 +19956,12 @@ object AppI18nData {
         m["▶   Activar Monitoreo 24/7"] = "▶   24/7 मॉनिटरिंग चालू करें"
         m["◀ Desliza · %1\$sx"] = "◀ स्वाइप करें · %1\$sx"
         m["◂ Inicio del periodo"] = "◂ अवधि की शुरुआत"
+    }
+    private fun fillHi_3(m: HashMap<String, String>) {
         m["○ Acceso remoto: Conectando..."] = "○ रिमोट एक्सेस: कनेक्ट हो रहा है..."
         m["○ Acceso remoto: En pausa"] = "○ रिमोट एक्सेस: पॉज़"
         m["○ Desactivado — Usando clima aproximado por ciudad"] = "○ बंद — शहर के अनुसार अनुमानित मौसम उपयोग हो रहा है"
         m["○ Excluido (Apagado)"] = "○ बाहर रखा गया (बंद)"
-    }
-    private fun fillHi_3(m: HashMap<String, String>) {
         m["●  AGENTE ACTIVO 24/7"] = "●  24/7 एजेंट सक्रिय"
         m["●  AGENTE EN PAUSA"] = "●  एजेंट पॉज़ है"
         m["●  PASO 1: VINCULA TU CUENTA"] = "●  चरण 1: अपना खाता लिंक करें"
@@ -19966,7 +20022,7 @@ object AppI18nData {
     }
 
     private fun buildJa(): Map<String, String> {
-        val m = HashMap<String, String>(1439)
+        val m = HashMap<String, String>(1443)
         fillJa_0(m)
         fillJa_1(m)
         fillJa_2(m)
@@ -20200,8 +20256,10 @@ object AppI18nData {
         m["Aún no creaste enlaces públicos de solo lectura."] = "閲覧専用の公開リンクはまだ作成されていません。"
         m["Aún no hay granjas activas detectadas"] = "稼働中のファームはまだ検出されていません"
         m["Aún no tienes granjas registradas"] = "まだ登録されたファームがありません"
+        m["BTC"] = "BTC"
         m["BTC \$%1\$s · Dif %2\$sT"] = "BTC \$%1\$s · 難易度 %2\$sT"
         m["BTC / DÍA"] = "BTC / 日"
+        m["BTC / RED"] = "BTC / ネットワーク"
         m["Base"] = "ベーシック"
         m["Base 3"] = "ベーシック 3"
         m["Blindaje 24/7 (Anti-cortes)"] = "24時間動作保護 (切断防止)"
@@ -20422,10 +20480,11 @@ object AppI18nData {
         m["EN REPOSO"] = "スリープ中"
         m["EQUILIBRIO"] = "損益分岐点"
         m["EQUILIBRIO LUZ"] = "損益分岐電価"
-        m["EQUIPO A (IZQUIERDA)"] = "機種 A（左）"
-        m["EQUIPO B (DERECHA)"] = "機種 B（右）"
     }
     private fun fillJa_1(m: HashMap<String, String>) {
+        m["EQUIPO A (IZQUIERDA)"] = "機種 A（左）"
+        m["EQUIPO B (DERECHA)"] = "機種 B（右）"
+        m["EQUIPOS"] = "稼働台数"
         m["EQUIPOS ASIC"] = "ASICマイナー"
         m["EQUIPOS ASIC (%1\$d)"] = "ASICマイナー (%1\$d)"
         m["ERR. 24H"] = "24時間エラー"
@@ -20796,6 +20855,7 @@ object AppI18nData {
         m["Mín PCB"] = "最小PCB温度"
         m["Mín. 6 caracteres"] = "6文字以上"
         m["Mínimo 6 caracteres"] = "最低6文字"
+        m["NETO / DÍA"] = "純利 / 日"
         m["NIVEL ACTUAL"] = "現在のプラン"
         m["NIVEL BASE"] = "ベーシックプラン"
         m["NIVELES Y CAPACIDAD DE FLOTA"] = "プランとフリート上限"
@@ -20872,12 +20932,12 @@ object AppI18nData {
         m["POOL 3 (RESPALDO)"] = "プール 3 (バックアップ)"
         m["POTENCIA"] = "電力"
         m["PRECIO BTC / RED"] = "BTC価格 / ネットワーク"
+    }
+    private fun fillJa_2(m: HashMap<String, String>) {
         m["PROM 30M"] = "30分平均"
         m["PROMEDIO 30M"] = "30分平均"
         m["PROTECCIÓN TÉRMICA & VENTILADORES"] = "過熱保護とファン制御"
         m["PROTOCOLO IP (TOCA PARA CAMBIAR)"] = "IPプロトコル (タップして変更)"
-    }
-    private fun fillJa_2(m: HashMap<String, String>) {
         m["PROYECCIÓN DE INGRESOS Y COSTOS"] = "収益・コスト予測"
         m["PUERTA DE ENLACE (ROUTER)"] = "ゲートウェイ (ルーター)"
         m["PUESTA EN MARCHA"] = "初期セットアップ"
@@ -21324,12 +21384,12 @@ object AppI18nData {
         m["▶   Activar Monitoreo 24/7"] = "▶   24時間監視を有効化"
         m["◀ Desliza · %1\$sx"] = "◀ スワイプ · %1\$sx"
         m["◂ Inicio del periodo"] = "◂ 期間の開始"
+    }
+    private fun fillJa_3(m: HashMap<String, String>) {
         m["○ Acceso remoto: Conectando..."] = "○ リモートアクセス: 接続中..."
         m["○ Acceso remoto: En pausa"] = "○ リモートアクセス: 一時停止中"
         m["○ Desactivado — Usando clima aproximado por ciudad"] = "○ 無効 — 都市名によるおおよその気象を使用中"
         m["○ Excluido (Apagado)"] = "○ 除外 (無効)"
-    }
-    private fun fillJa_3(m: HashMap<String, String>) {
         m["●  AGENTE ACTIVO 24/7"] = "●  24時間エージェント稼働中"
         m["●  AGENTE EN PAUSA"] = "●  エージェント一時停止中"
         m["●  PASO 1: VINCULA TU CUENTA"] = "●  ステップ1: アカウントを連携"

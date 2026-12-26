@@ -159,18 +159,8 @@ fun CalculadoraNiceHashScreen(
     var unitQty by remember { mutableIntStateOf(1) }
     var hrPerUnitTxt by remember { mutableStateOf(String.format(Locale.US, "%.1f", fleetHr)) }
     var wattsPerUnitTxt by remember { mutableStateOf(String.format(Locale.US, "%.0f", fleetWatts)) }
-    var kwhTxt by remember(dash.usuario.tarifaKwh) {
-        mutableStateOf(
-            String.format(Locale.US, "%.4f", if (dash.usuario.tarifaKwh > 0) dash.usuario.tarifaKwh else 0.05)
-                .trimEnd('0').trimEnd('.').ifEmpty { "0.05" }
-        )
-    }
-    var poolFeeTxt by remember(dash.usuario.comisionPool) {
-        mutableStateOf(
-            String.format(Locale.US, "%.2f", if (dash.usuario.comisionPool > 0) dash.usuario.comisionPool else 2.0)
-                .trimEnd('0').trimEnd('.').ifEmpty { "2" }
-        )
-    }
+    var kwhTxt by remember { mutableStateOf("0") }
+    var poolFeeTxt by remember { mutableStateOf("0") }
     var hardwareCostTxt by remember { mutableStateOf("") }
     var btcScenarioFactor by remember { mutableDoubleStateOf(1.0) }
     var savingCfg by remember { mutableStateOf(false) }
@@ -178,12 +168,7 @@ fun CalculadoraNiceHashScreen(
     // Comparador A vs B
     var compPresetA by remember { mutableStateOf("s21pro") }
     var compPresetB by remember { mutableStateOf("s19kpro") }
-    var compKwhTxt by remember(dash.usuario.tarifaKwh) {
-        mutableStateOf(
-            String.format(Locale.US, "%.4f", if (dash.usuario.tarifaKwh > 0) dash.usuario.tarifaKwh else 0.05)
-                .trimEnd('0').trimEnd('.').ifEmpty { "0.05" }
-        )
-    }
+    var compKwhTxt by remember { mutableStateOf("0") }
 
     val liveBtcPrice = if (btc.precioBtc > 1000.0) btc.precioBtc else 85000.0
     val simBtcPrice = liveBtcPrice * btcScenarioFactor
@@ -379,8 +364,8 @@ fun CalculadoraNiceHashScreen(
                 SectionCard(palette) {
                     Text(tr("2. ELECTRICIDAD Y ESCENARIO BTC"), color = palette.gold, fontSize = 10.5.sp, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Monospace)
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        ProInputField(kwhTxt, { kwhTxt = it }, "0.05", palette, tr("Tarifa USD / kWh"), keyboardType = KeyboardType.Decimal, modifier = Modifier.weight(1f))
-                        ProInputField(poolFeeTxt, { poolFeeTxt = it }, "2.0", palette, tr("Comisión Pool (%)"), keyboardType = KeyboardType.Decimal, modifier = Modifier.weight(1f))
+                        ProInputField(kwhTxt, { kwhTxt = it }, "0", palette, tr("Tarifa USD / kWh"), keyboardType = KeyboardType.Decimal, modifier = Modifier.weight(1f))
+                        ProInputField(poolFeeTxt, { poolFeeTxt = it }, "0", palette, tr("Comisión Pool (%)"), keyboardType = KeyboardType.Decimal, modifier = Modifier.weight(1f))
                     }
                     Row(modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         listOf("0.03", "0.05", "0.07", "0.10", "0.12").forEach { rateOpt ->
@@ -537,7 +522,7 @@ fun CalculadoraNiceHashScreen(
                 }
 
                 SectionCard(palette) {
-                    ProInputField(compKwhTxt, { compKwhTxt = it }, "0.05", palette, tr("Tarifa compartida (USD / kWh)"), keyboardType = KeyboardType.Decimal)
+                    ProInputField(compKwhTxt, { compKwhTxt = it }, "0", palette, tr("Tarifa compartida (USD / kWh)"), keyboardType = KeyboardType.Decimal)
                     Text(tr("EQUIPO A (IZQUIERDA)"), color = palette.cyan, fontSize = 10.sp, fontWeight = FontWeight.Bold)
                     Row(modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         presets.filter { it.id != "custom" }.forEach { pr ->

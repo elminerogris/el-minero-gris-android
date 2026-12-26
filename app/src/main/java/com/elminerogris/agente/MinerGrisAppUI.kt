@@ -255,8 +255,7 @@ fun MinerGrisAppRoot(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .background(p.topBar)
-                    .border(1.dp, p.border)
+                    .background(p.bg)
                     .padding(horizontal = 12.dp, vertical = 9.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween
@@ -1154,26 +1153,6 @@ private fun ResumenNativeScreen(
     }
     val alertas = remember(allAlertas) { allAlertas.take(5) }
 
-    var calcExpanded by remember { mutableStateOf(false) }
-    var calcHrTxt by remember { mutableStateOf(String.format(Locale.US, "%.1f", r.hashrateTh)) }
-    var calcWattsTxt by remember { mutableStateOf(String.format(Locale.US, "%.0f", r.consumoKw * 1000.0)) }
-    var calcKwhTxt by remember {
-        mutableStateOf(String.format(Locale.US, "%.4f", dash.usuario.tarifaKwh).trimEnd('0').trimEnd('.').ifEmpty { "0" })
-    }
-    var calcPoolTxt by remember {
-        mutableStateOf(String.format(Locale.US, "%.2f", dash.usuario.comisionPool).trimEnd('0').trimEnd('.').ifEmpty { "0" })
-    }
-    LaunchedEffect(r.hashrateTh, r.consumoKw, dash.usuario.tarifaKwh, dash.usuario.comisionPool, calcExpanded) {
-        if (!calcExpanded) {
-            calcHrTxt = String.format(Locale.US, "%.1f", r.hashrateTh)
-            calcWattsTxt = String.format(Locale.US, "%.0f", r.consumoKw * 1000.0)
-            calcKwhTxt = String.format(Locale.US, "%.4f", dash.usuario.tarifaKwh).trimEnd('0').trimEnd('.').ifEmpty { "0" }
-            calcPoolTxt = String.format(Locale.US, "%.2f", dash.usuario.comisionPool).trimEnd('0').trimEnd('.').ifEmpty { "0" }
-        }
-    }
-    var savingTarifa by remember { mutableStateOf(false) }
-    val scope = rememberCoroutineScope()
-
     val resumenListState = rememberLazyListState()
 
     MgPullToRefreshBox(
@@ -1188,17 +1167,6 @@ private fun ResumenNativeScreen(
             contentPadding = PaddingValues(14.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-        item(key = "res_header") {
-            PageHeaderBanner(
-                icon = MgIconType.DASHBOARD,
-                title = tr("Resumen de Flota"),
-                subtitle = if (dash.granjas.isNotEmpty()) trf("%1\$d sede(s) · Telemetría en vivo", dash.granjas.size) else tr("Panel de Control ASIC"),
-                badgeText = "${r.online}/${r.total} ${tr("Activos")}",
-                badgeColor = if (r.offline > 0) palette.amber else palette.green,
-                palette = palette
-            )
-        }
-
         item(key = "res_quick_grid") {
             ViaBtcQuickGridCard(
                 items = listOf(
@@ -1245,14 +1213,16 @@ private fun ResumenNativeScreen(
             }
         }
 
-        item(key = "res_kpis_1") {
-            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                ProKpiCard(
+        item(key = "res_kpis_row1") {
+            Row(
+                modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Max),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                CompactResumenKpiCard(
                     modifier = Modifier.weight(1f),
                     icon = MgIconType.CHIP,
                     iconTint = palette.blue,
-                    title = tr("HASHRATE TOTAL"),
-                    titleCandidates = listOf(tr("HASHRATE TOTAL"), tr("HASH TOTAL")),
+                    titleCandidates = listOf(tr("HASHRATE"), tr("HASH TOTAL")),
                     value = if (r.hashrateTh > 0) "${String.format(Locale.US, "%.1f", r.hashrateTh)} TH/s"
                     else if (r.ksolTotal > 0) "${String.format(Locale.US, "%.1f", r.ksolTotal)} kSol/s"
                     else "0.0 TH/s",
@@ -1261,12 +1231,11 @@ private fun ResumenNativeScreen(
                     palette = palette,
                     onClick = onGoToMineros
                 )
-                ProKpiCard(
+                CompactResumenKpiCard(
                     modifier = Modifier.weight(1f),
                     icon = MgIconType.MINERS,
                     iconTint = if (r.offline > 0) palette.amber else palette.green,
-                    title = tr("ESTADO DE FLOTA"),
-                    titleCandidates = listOf(tr("ESTADO DE FLOTA"), tr("FLOTA")),
+                    titleCandidates = listOf(tr("FLOTA"), tr("EQUIPOS")),
                     value = "${r.online} / ${r.total}",
                     sub = if (r.offline > 0) trf("%1\$d sin conexión", r.offline) else tr("100% operativa"),
                     valueColor = if (r.offline > 0) palette.amber else palette.green,
@@ -1275,32 +1244,15 @@ private fun ResumenNativeScreen(
                     progressColor = if (r.offline > 0) palette.amber else palette.green,
                     onClick = onGoToMineros
                 )
-            }
-        }
-
-        item(key = "res_kpis_2") {
-            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                ProKpiCard(
-                    modifier = Modifier.weight(1f),
-                    icon = MgIconType.ZAP,
-                    iconTint = palette.cyan,
-                    title = tr("CONSUMO / EFIC."),
-                    titleCandidates = listOf(tr("CONSUMO / EFIC."), tr("CONSUMO")),
-                    value = "${r.consumoKw} kW",
-                    sub = if (r.efiMedia > 0) trf("Media: %1\$s J/TH", r.efiMedia.toString()) else tr("Potencia activa"),
-                    valueColor = palette.cyan,
-                    palette = palette
-                )
                 val hottestMiner = dash.mineros.filter { it.online }.maxByOrNull { it.tempMax }
                 val hottestIsHydro = hottestMiner?.let { isHydroMinerModel(it.modelo, it.algoritmo) } == true
                 val tempCol = thermalTempColor(r.tempMax, hottestIsHydro, palette, online = dash.resumen.online > 0)
                 val tempLbl = thermalStatusLabel(r.tempMax, hottestIsHydro)
-                ProKpiCard(
+                CompactResumenKpiCard(
                     modifier = Modifier.weight(1f),
                     icon = MgIconType.THERMO,
                     iconTint = tempCol,
-                    title = tr("TEMPERATURA MÁX"),
-                    titleCandidates = listOf(tr("TEMPERATURA MÁX"), tr("TEMP. MÁXIMA"), tr("TEMP. MÁX")),
+                    titleCandidates = listOf(tr("TEMP. MÁX"), tr("TEMP")),
                     value = "${r.tempMax}°C",
                     sub = tempLbl,
                     valueColor = tempCol,
@@ -1311,123 +1263,44 @@ private fun ResumenNativeScreen(
             }
         }
 
-        item(key = "res_kpis_3") {
-            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        item(key = "res_kpis_row2") {
+            Row(
+                modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Max),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                CompactResumenKpiCard(
+                    modifier = Modifier.weight(1f),
+                    icon = MgIconType.ZAP,
+                    iconTint = palette.cyan,
+                    titleCandidates = listOf(tr("CONSUMO")),
+                    value = "${r.consumoKw} kW",
+                    sub = if (r.efiMedia > 0) "${r.efiMedia} J/TH" else tr("Potencia activa"),
+                    valueColor = palette.cyan,
+                    palette = palette
+                )
                 val btcStr = if (btc.precioBtc > 1000) "$${String.format(Locale.US, "%,.0f", btc.precioBtc)}" else "..."
-                ProKpiCard(
+                CompactResumenKpiCard(
                     modifier = Modifier.weight(1f),
                     icon = MgIconType.BITCOIN,
                     iconTint = palette.gold,
-                    title = tr("PRECIO BTC / RED"),
+                    titleCandidates = listOf(tr("BTC / RED"), tr("BTC")),
                     value = btcStr,
-                    sub = "${tr("Dif")} ${btc.dificultadT}T · ${btc.redEhs} EH/s",
+                    sub = "${btc.dificultadT}T · ${btc.redEhs}E",
                     valueColor = palette.gold,
                     palette = palette
                 )
-                ProKpiCard(
+                CompactResumenKpiCard(
                     modifier = Modifier.weight(1f),
                     icon = MgIconType.CALC,
-                    iconTint = palette.green,
-                    title = tr("GANANCIA NETA / DÍA"),
+                    iconTint = if (r.gananciaDiaUsd < 0) palette.red else palette.green,
+                    titleCandidates = listOf(tr("NETO / DÍA"), tr("GANANCIA")),
                     value = if (r.gananciaDiaUsd < 0) "-$${String.format(Locale.US, "%.2f", abs(r.gananciaDiaUsd))}"
                     else "$${String.format(Locale.US, "%.2f", r.gananciaDiaUsd)}",
                     sub = "${tr("Mes est.:")} $${String.format(Locale.US, "%.0f", r.gananciaMesUsd)}",
                     valueColor = if (r.gananciaDiaUsd < 0) palette.red else palette.green,
                     palette = palette,
-                    onClick = { calcExpanded = !calcExpanded }
+                    onClick = { onOpenSubRoute(ResumenSubRoute.CALCULADORA) }
                 )
-            }
-        }
-
-        // Calculadora de Rentabilidad BTC (estilo resumen.html móvil)
-        item(key = "res_calc") {
-            val hrCalc = calcHrTxt.replace(',', '.').toDoubleOrNull()?.coerceAtLeast(0.0) ?: 0.0
-            val wattsCalc = calcWattsTxt.replace(',', '.').toDoubleOrNull()?.coerceAtLeast(0.0) ?: 0.0
-            val kwhCalc = calcKwhTxt.replace(',', '.').toDoubleOrNull()?.coerceAtLeast(0.0) ?: 0.0
-            val poolCalc = calcPoolTxt.replace(',', '.').toDoubleOrNull()?.coerceIn(0.0, 100.0) ?: 0.0
-
-            val dif = if (btc.dificultadT > 0) btc.dificultadT else 134.82
-            val btcDia = ((hrCalc * btc.recompensa * 86400.0) / (dif * 4294967296.0)) * (1.0 - poolCalc / 100.0)
-            val ingDia = btcDia * btc.precioBtc
-            val elecDia = (wattsCalc / 1000.0) * 24.0 * kwhCalc
-            val ganDia = ingDia - elecDia
-            val eqKwh = if (wattsCalc > 0) ingDia / ((wattsCalc / 1000.0) * 24.0) else 0.0
-            val costeBtc = if (btcDia > 0) elecDia / btcDia else 0.0
-
-            SectionCard(palette = palette) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clickable { calcExpanded = !calcExpanded },
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Box(
-                            modifier = Modifier
-                                .size(26.dp)
-                                .clip(RoundedCornerShape(7.dp))
-                                .background(palette.gold.copy(alpha = 0.14f)),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            MgVectorIcon(icon = MgIconType.CALC, tint = palette.gold, size = 15.dp)
-                        }
-                        Column {
-                            Text(tr("Calculadora Rentabilidad BTC"), color = palette.textMain, fontSize = 13.5.sp, fontWeight = FontWeight.Bold)
-                            Text(
-                                text = trf("%1\$s BTC/día · Neto \$%2\$s/día", String.format(Locale.US, "%.6f", btcDia), String.format(Locale.US, "%.2f", ganDia)),
-                                color = palette.textMuted,
-                                fontSize = 11.sp,
-                                fontFamily = FontFamily.Monospace
-                            )
-                        }
-                    }
-                    Text(
-                        text = if (calcExpanded) tr("Ocultar") else tr("Simular"),
-                        color = palette.cyan,
-                        fontSize = 12.sp,
-                        fontWeight = FontWeight.Bold
-                    )
-                }
-
-                if (calcExpanded) {
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        ProInputField(calcHrTxt, { calcHrTxt = it }, "100", palette, tr("Hashrate (TH/s)"), keyboardType = KeyboardType.Decimal, modifier = Modifier.weight(1f))
-                        ProInputField(calcWattsTxt, { calcWattsTxt = it }, "3000", palette, tr("Consumo (W)"), keyboardType = KeyboardType.Number, modifier = Modifier.weight(1f))
-                    }
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        ProInputField(calcKwhTxt, { calcKwhTxt = it }, "0.06", palette, tr("USD / kWh"), keyboardType = KeyboardType.Decimal, modifier = Modifier.weight(1f))
-                        ProInputField(calcPoolTxt, { calcPoolTxt = it }, "1.0", palette, tr("Comisión Pool (%)"), keyboardType = KeyboardType.Decimal, modifier = Modifier.weight(1f))
-                    }
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        MiniCalcBox(tr("BTC / DÍA"), String.format(Locale.US, "%.6f", btcDia), palette.gold, palette, Modifier.weight(1f))
-                        MiniCalcBox(tr("INGRESOS"), "$${String.format(Locale.US, "%.2f", ingDia)}", palette.textMain, palette, Modifier.weight(1f))
-                        MiniCalcBox(tr("LUZ / DÍA"), "-$${String.format(Locale.US, "%.2f", elecDia)}", palette.red, palette, Modifier.weight(1f))
-                    }
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        MiniCalcBox(tr("GANANCIA MES"), "$${String.format(Locale.US, "%.0f", ganDia * 30.0)}", if (ganDia >= 0) palette.green else palette.red, palette, Modifier.weight(1f))
-                        MiniCalcBox(tr("EQUILIBRIO"), "$${String.format(Locale.US, "%.4f", eqKwh)}/kWh", palette.cyan, palette, Modifier.weight(1f))
-                        MiniCalcBox(tr("COSTE / BTC"), "$${String.format(Locale.US, "%,.0f", costeBtc)}", palette.textMain, palette, Modifier.weight(1f))
-                    }
-                    Button(
-                        onClick = {
-                            if (savingTarifa) return@Button
-                            scope.launch {
-                                savingTarifa = true
-                                val res = AppApiClient.saveTarifaAndSettings(apiKey, tarifaKwh = kwhCalc, comisionPool = poolCalc)
-                                savingTarifa = false
-                                onShowToast(if (res.ok) mTr("Tarifa y comisión guardadas") else mTr(res.errorMsg ?: "Error"))
-                                if (res.ok) onRefresh()
-                            }
-                        },
-                        enabled = !savingTarifa,
-                        modifier = Modifier.fillMaxWidth().height(38.dp),
-                        shape = RoundedCornerShape(9.dp),
-                        colors = ButtonDefaults.buttonColors(containerColor = palette.blue)
-                    ) {
-                        Text(if (savingTarifa) tr("Guardando...") else tr("Guardar Tarifa y Comisión en Cuenta"), color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.Bold)
-                    }
-                }
             }
         }
 
@@ -1547,21 +1420,6 @@ private fun ResumenNativeScreen(
             }
         }
         }
-    }
-}
-
-@Composable
-private fun MiniCalcBox(label: String, valStr: String, col: Color, palette: MgPalette, modifier: Modifier) {
-    Column(
-        modifier = modifier
-            .clip(RoundedCornerShape(8.dp))
-            .background(palette.well)
-            .border(1.dp, palette.borderSubtle, RoundedCornerShape(8.dp))
-            .padding(8.dp),
-        horizontalAlignment = Alignment.CenterHorizontally
-    ) {
-        Text(valStr, color = col, fontSize = 11.5.sp, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Monospace, maxLines = 1)
-        Text(label, color = palette.textMuted, fontSize = 9.sp, fontWeight = FontWeight.Bold, maxLines = 1)
     }
 }
 
