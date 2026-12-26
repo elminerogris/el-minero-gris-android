@@ -233,6 +233,7 @@ fun MinerDetailNativeScreen(
 
     // Consola de Diagnóstico
     var activeLogTab by remember { mutableStateOf<String?>(null) }
+    var manualPullRefresh by remember { mutableStateOf(false) }
     var logContent by remember { mutableStateOf("") }
     var logFilter by remember { mutableStateOf("") }
     var loadingLog by remember { mutableStateOf(false) }
@@ -254,6 +255,7 @@ fun MinerDetailNativeScreen(
             agentId = initialMiner.agentId
         )
         loading = false
+        manualPullRefresh = false
         if (res.unauthorized) {
             onUnauthorized()
             return@LaunchedEffect
@@ -556,8 +558,11 @@ fun MinerDetailNativeScreen(
     }
     Scaffold(containerColor = palette.bg) { innerPadding ->
         MgPullToRefreshBox(
-            refreshing = loading,
-            onRefresh = { refreshTick++ },
+            refreshing = manualPullRefresh,
+            onRefresh = {
+                manualPullRefresh = true
+                refreshTick++
+            },
             palette = palette,
             modifier = Modifier
                 .fillMaxSize()

@@ -2126,7 +2126,7 @@ fun MgPullToRefreshBox(
     Box(modifier = modifier.nestedScroll(connection)) {
         content()
 
-        val showPill = refreshing || animPull > 8f
+        val showPill = refreshing || pullPx > 8f
         if (showPill) {
             val ready = pullPx >= thresholdPx
             val yOff = if (refreshing && animPull <= 0f) 10 else ((animPull * 0.55f).roundToInt().coerceIn(6, 52))

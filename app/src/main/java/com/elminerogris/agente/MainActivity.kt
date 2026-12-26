@@ -851,7 +851,8 @@ class MainActivity : AppCompatActivity() {
                     val uri = request?.url ?: return false
                     val host = uri.host?.lowercase() ?: ""
                     val path = uri.path?.lowercase() ?: ""
-                    if (BuildConfig.ES_GOOGLE_PLAY && (
+                    val isProxyHost = host.startsWith("r-") && host.endsWith(".elminerogris.com")
+                    if (BuildConfig.ES_GOOGLE_PLAY && !isProxyHost && !path.startsWith("/proxy/") && (
                             path == "" || path == "/" ||
                             path.startsWith("/plan") || path.startsWith("/pago") ||
                             path.startsWith("/api/pagos") || path.startsWith("/descargar_apk") ||
@@ -2125,7 +2126,12 @@ class MainActivity : AppCompatActivity() {
             }
         }
         val cleanPath = if (ruta.startsWith("/")) ruta else "/$ruta"
-        webView.loadUrl("https://elminerogris.com$cleanPath")
+        val apiKey = getSharedPreferences("emg_prefs", Context.MODE_PRIVATE).getString("api_key", "").orEmpty()
+        if (apiKey.isNotEmpty()) {
+            webView.loadUrl("https://elminerogris.com$cleanPath", mapOf("X-API-Key" to apiKey))
+        } else {
+            webView.loadUrl("https://elminerogris.com$cleanPath")
+        }
     }
 
     private fun cerrarWebOverlay() {
