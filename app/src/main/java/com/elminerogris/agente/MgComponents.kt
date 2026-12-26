@@ -1160,10 +1160,12 @@ fun ProInputField(
     palette: MgPalette,
     label: String? = null,
     isPassword: Boolean = false,
+    isError: Boolean = false,
     keyboardType: KeyboardType = KeyboardType.Text,
     imeAction: ImeAction = ImeAction.Next,
     onDone: (() -> Unit)? = null,
     modifier: Modifier = Modifier,
+    leadingContent: (@Composable () -> Unit)? = null,
     trailingContent: (@Composable () -> Unit)? = null
 ) {
     Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -1175,10 +1177,14 @@ fun ProInputField(
                 .fillMaxWidth()
                 .clip(RoundedCornerShape(10.dp))
                 .background(palette.well)
-                .border(1.dp, palette.border, RoundedCornerShape(10.dp))
+                .border(1.dp, if (isError) palette.red.copy(alpha = 0.7f) else palette.border, RoundedCornerShape(10.dp))
                 .padding(horizontal = 12.dp, vertical = 10.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
+            if (leadingContent != null) {
+                leadingContent()
+                Spacer(modifier = Modifier.width(8.dp))
+            }
             Box(modifier = Modifier.weight(1f)) {
                 if (value.isEmpty()) {
                     Text(placeholder, color = palette.textMuted, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)

@@ -51,6 +51,7 @@ fun AlertasWatchdogNativeScreen(
     apiKey: String,
     initialAlertas: List<AlertaEventoItem>,
     onUnauthorized: () -> Unit,
+    onRequireAuth: ((String) -> Unit)? = null,
     onShowToast: (String) -> Unit
 ) {
     var subTab by remember { mutableIntStateOf(0) } // 0=Eventos, 1=Watchdog & Prot, 2=Telegram & Pico
@@ -61,8 +62,17 @@ fun AlertasWatchdogNativeScreen(
     var alertas by remember(initialAlertas) { mutableStateOf(initialAlertas) }
     var tempLimTxt by remember { mutableStateOf("85") }
     val scope = rememberCoroutineScope()
+    val isGuest = apiKey.isEmpty()
 
     fun load() {
+        if (isGuest) {
+            val demoRes = DemoFleetData.demoAlertasResponse(DemoFleetData.dashboard())
+            config = demoRes.config
+            tempLimTxt = demoRes.config.protTempVal.toString()
+            alertas = initialAlertas.ifEmpty { demoRes.alertas }
+            loading = false
+            return
+        }
         scope.launch {
             loading = true
             val res = AppApiClient.fetchAlertas(apiKey)
@@ -79,9 +89,13 @@ fun AlertasWatchdogNativeScreen(
         }
     }
 
-    LaunchedEffect(apiKey) { load() }
+    LaunchedEffect(apiKey, isGuest) { load() }
 
     fun saveAll() {
+        if (isGuest && onRequireAuth != null) {
+            onRequireAuth(mTr("Inicia sesión o crea tu cuenta gratis para guardar reglas de Watchdog y alertas Telegram."))
+            return
+        }
         if (saving) return
         scope.launch {
             saving = true
@@ -349,6 +363,10 @@ fun AlertasWatchdogNativeScreen(
                     )
                     OutlinedButton(
                         onClick = {
+                            if (isGuest && onRequireAuth != null) {
+                                onRequireAuth(mTr("Inicia sesión o crea tu cuenta gratis para enviar mensajes de prueba a tu bot de Telegram."))
+                                return@OutlinedButton
+                            }
                             if (testingTg) return@OutlinedButton
                             scope.launch {
                                 testingTg = true
@@ -1350,6 +1368,7 @@ fun FarmPoolsWebModal(
     onDismiss: () -> Unit,
     onSaved: () -> Unit,
     onUnauthorized: () -> Unit,
+    onRequireAuth: ((String) -> Unit)? = null,
     onShowToast: (String) -> Unit
 ) {
     Dialog(
@@ -1372,6 +1391,7 @@ fun FarmPoolsWebModal(
                 onBack = onDismiss,
                 onSaved = onSaved,
                 onUnauthorized = onUnauthorized,
+                onRequireAuth = onRequireAuth,
                 onShowToast = onShowToast
             )
         }
@@ -1389,6 +1409,7 @@ fun FarmPoolsEditorScreen(
     onBack: () -> Unit,
     onSaved: () -> Unit,
     onUnauthorized: () -> Unit,
+    onRequireAuth: ((String) -> Unit)? = null,
     onShowToast: (String) -> Unit
 ) {
     var selectedFarmId by remember(initialFarm.farmId) { mutableStateOf(initialFarm.farmId) }
@@ -1480,6 +1501,10 @@ fun FarmPoolsEditorScreen(
     }
 
     fun execSavePools() {
+        if (apiKey.isEmpty() && onRequireAuth != null) {
+            onRequireAuth(mTr("Inicia sesión o crea tu cuenta gratis para aplicar Pools en bloque a tus ASICs."))
+            return
+        }
         if (saving) return
         if (onlineMiners.isEmpty()) {
             onShowToast(mTr("Todos los ASICs de esta granja están desconectados. No se pueden guardar Pools sin conexión."))
@@ -2221,6 +2246,7 @@ fun PlanesSuscripcionScreenContent(
     fullScreen: Boolean = true,
     onBack: () -> Unit,
     onPlanUpdated: () -> Unit,
+    onRequireAuth: ((String) -> Unit)? = null,
     onShowToast: (String) -> Unit
 ) {
     val scope = rememberCoroutineScope()
@@ -2678,6 +2704,10 @@ fun PlanesSuscripcionScreenContent(
                     if (!isPlayStore && selectedTier > 0) {
                         Button(
                             onClick = {
+                                if (apiKey.isEmpty() && onRequireAuth != null) {
+                                    onRequireAuth(mTr("Inicia sesión o crea tu cuenta gratis para activar planes de flota."))
+                                    return@Button
+                                }
                                 scope.launch {
                                     busyPlan = true
                                     val res = AppApiClient.activarPlan(apiKey, tierPlanKey, tierAsics, cicloMeses)
@@ -2820,6 +2850,10 @@ fun PlanesSuscripcionScreenContent(
                             )
                             Button(
                                 onClick = {
+                                    if (apiKey.isEmpty() && onRequireAuth != null) {
+                                        onRequireAuth(mTr("Inicia sesión o crea tu cuenta gratis para canjear cupones promocionales."))
+                                        return@Button
+                                    }
                                     if (busyCupon || cuponTxt.isBlank()) return@Button
                                     scope.launch {
                                         busyCupon = true
@@ -2869,6 +2903,10 @@ fun PlanesSuscripcionScreenContent(
                             }
                             Button(
                                 onClick = {
+                                    if (apiKey.isEmpty() && onRequireAuth != null) {
+                                        onRequireAuth(mTr("Inicia sesión o crea tu cuenta gratis para recargar saldo USDT en tu cuenta."))
+                                        return@Button
+                                    }
                                     if (creatingUsdt) return@Button
                                     scope.launch {
                                         creatingUsdt = true

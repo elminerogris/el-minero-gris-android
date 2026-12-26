@@ -30,7 +30,8 @@ object AppApiClient {
         val data: T? = null,
         val rawJson: String? = null,
         val errorMsg: String? = null,
-        val unauthorized: Boolean = false
+        val unauthorized: Boolean = false,
+        val requires2fa: Boolean = false
     )
 
     private suspend fun postJson(
@@ -51,11 +52,14 @@ object AppApiClient {
                     return@withContext ApiResult(ok = false, unauthorized = true, errorMsg = mTr("Sesión expirada"))
                 }
                 val obj = try { JSONObject(body) } catch (_: Exception) { null }
+                val need2fa = obj?.optBoolean("requires_2fa", false) == true
                 if (resp.isSuccessful && obj != null && obj.optBoolean("ok", false)) {
                     ApiResult(ok = true, data = obj, rawJson = body)
                 } else {
                     ApiResult(
                         ok = false,
+                        data = obj,
+                        requires2fa = need2fa,
                         errorMsg = obj?.optString("msg").orEmpty().ifEmpty { mTrf("Error (%1\$d)", resp.code) }
                     )
                 }
@@ -95,11 +99,42 @@ object AppApiClient {
         }
     }
 
-    suspend fun login(username: String, password: String): ApiResult<JSONObject> {
+    suspend fun login(username: String, password: String, codigo2fa: String = ""): ApiResult<JSONObject> {
         val payload = JSONObject()
             .put("username", username.trim())
             .put("password", password)
+            .put("support_2fa", true)
+        if (codigo2fa.isNotBlank()) {
+            payload.put("codigo_2fa", codigo2fa.trim())
+        }
         return postJson("/api/agente/login", null, payload)
+    }
+
+    suspend fun fetchPublicBtcNetwork(): ApiResult<RedBtcInfo> = withContext(Dispatchers.IO) {
+        try {
+            val req = Request.Builder()
+                .url("$BASE_URL/api/app/red_publica")
+                .get()
+                .build()
+            client.newCall(req).execute().use { resp ->
+                val body = resp.body?.string().orEmpty()
+                val obj = try { JSONObject(body) } catch (_: Exception) { null }
+                val redObj = obj?.optJSONObject("red")
+                if (resp.isSuccessful && redObj != null) {
+                    val info = RedBtcInfo(
+                        precioBtc = redObj.optDouble("precio", 0.0),
+                        dificultadT = redObj.optDouble("dificultad_t", 0.0),
+                        recompensa = redObj.optDouble("recompensa", 3.125),
+                        redEhs = redObj.optDouble("red_ehs", 0.0)
+                    )
+                    ApiResult(ok = true, data = info)
+                } else {
+                    ApiResult(ok = false)
+                }
+            }
+        } catch (_: Exception) {
+            ApiResult(ok = false)
+        }
     }
 
     suspend fun fetchDashboard(apiKey: String): ApiResult<AppDashboardData> {

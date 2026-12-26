@@ -63,6 +63,7 @@ fun PoolsFullScreen(
     onSaved: () -> Unit,
     onGoToGranjas: () -> Unit,
     onUnauthorized: () -> Unit,
+    onRequireAuth: ((String) -> Unit)? = null,
     onShowToast: (String) -> Unit
 ) {
     val farmsList = dash.granjas
@@ -113,6 +114,7 @@ fun PoolsFullScreen(
             onBack = onBack,
             onSaved = onSaved,
             onUnauthorized = onUnauthorized,
+            onRequireAuth = onRequireAuth,
             onShowToast = onShowToast
         )
     }
@@ -134,6 +136,7 @@ fun CalculadoraNiceHashScreen(
     dash: AppDashboardData,
     onBack: () -> Unit,
     onSavedSettings: () -> Unit,
+    onRequireAuth: ((String) -> Unit)? = null,
     onShowToast: (String) -> Unit
 ) {
     val scope = rememberCoroutineScope()
@@ -464,6 +467,10 @@ fun CalculadoraNiceHashScreen(
 
                     Button(
                         onClick = {
+                            if (apiKey.isEmpty() && onRequireAuth != null) {
+                                onRequireAuth(mTr("Inicia sesión o crea tu cuenta gratis para guardar tu tarifa eléctrica por defecto."))
+                                return@Button
+                            }
                             if (savingCfg) return@Button
                             scope.launch {
                                 savingCfg = true
@@ -575,6 +582,7 @@ fun CalculadoraNiceHashScreen(
 fun AgenteFullScreen(
     palette: MgPalette,
     agentSnapshot: AgentLocalSnapshot,
+    isGuest: Boolean = false,
     onBack: () -> Unit,
     onToggleAgenteService: (Boolean) -> Unit,
     onToggleGps: (Boolean) -> Unit,
@@ -585,7 +593,8 @@ fun AgenteFullScreen(
     onRunDiagnostics: () -> Unit,
     onOpenAgentLog: () -> Unit,
     onOpenWifiSettings: () -> Unit,
-    onOpenScanner: () -> Unit
+    onOpenScanner: () -> Unit,
+    onRequireAuth: ((String) -> Unit)? = null
 ) {
     Column(modifier = Modifier.fillMaxSize().background(palette.bg)) {
         ModuleTopBar(
@@ -703,7 +712,10 @@ fun AgenteFullScreen(
                     subtitle = tr("Registra temperatura exterior exacta en los gráficos"),
                     checked = agentSnapshot.gpsEnabled,
                     palette = palette
-                ) { onToggleGps(it) }
+                ) {
+                    if (isGuest) onRequireAuth?.invoke(mTr("Inicia sesión para vincular el Agente 24/7 y su clima GPS."))
+                    else onToggleGps(it)
+                }
 
                 Column(
                     modifier = Modifier
@@ -775,7 +787,13 @@ fun AgenteFullScreen(
                 }
 
                 Button(
-                    onClick = { onToggleAgenteService(!agentSnapshot.running) },
+                    onClick = {
+                        if (isGuest) {
+                            onRequireAuth?.invoke(mTr("Inicia sesión o crea tu cuenta gratis para activar tu Agente Local 24/7."))
+                        } else {
+                            onToggleAgenteService(!agentSnapshot.running)
+                        }
+                    },
                     modifier = Modifier.fillMaxWidth().height(42.dp),
                     shape = RoundedCornerShape(9.dp),
                     colors = ButtonDefaults.buttonColors(
@@ -799,7 +817,10 @@ fun AgenteFullScreen(
 
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     OutlinedButton(
-                        onClick = onRunDiagnostics,
+                        onClick = {
+                            if (isGuest) onRequireAuth?.invoke(mTr("Inicia sesión para probar la conexión del Agente con tu cuenta."))
+                            else onRunDiagnostics()
+                        },
                         modifier = Modifier.weight(1f).height(38.dp),
                         shape = RoundedCornerShape(9.dp),
                         contentPadding = PaddingValues(horizontal = 8.dp)
@@ -807,7 +828,10 @@ fun AgenteFullScreen(
                         AutoSizeSingleLineText(tr("Probar Conexión"), color = palette.cyan, maxFontSize = 11.5.sp, minFontSize = 8.5.sp, fontWeight = FontWeight.Bold)
                     }
                     OutlinedButton(
-                        onClick = onOpenAgentLog,
+                        onClick = {
+                            if (isGuest) onRequireAuth?.invoke(mTr("Inicia sesión para inspeccionar el registro del Agente Local."))
+                            else onOpenAgentLog()
+                        },
                         modifier = Modifier.weight(1f).height(38.dp),
                         shape = RoundedCornerShape(9.dp),
                         contentPadding = PaddingValues(horizontal = 8.dp)
@@ -842,6 +866,7 @@ fun RedLanFullScreen(
     onSaved: () -> Unit,
     onOpenScanner: () -> Unit,
     onUnauthorized: () -> Unit,
+    onRequireAuth: ((String) -> Unit)? = null,
     onShowToast: (String) -> Unit
 ) {
     val scope = rememberCoroutineScope()
@@ -934,6 +959,10 @@ fun RedLanFullScreen(
     val hasInvalidIps = !bulkIsDhcp && checkedMiners.any { m -> !isValidIpv4Addr(rowTargetIps[minerKey(m)].orEmpty()) }
 
     fun execBulkRedLan() {
+        if (apiKey.isEmpty() && onRequireAuth != null) {
+            onRequireAuth(mTr("Inicia sesión o crea tu cuenta gratis para configurar la red LAN de tus ASICs."))
+            return
+        }
         if (savingBulk) return
         if (checkedMiners.isEmpty()) {
             onShowToast(mTr("Selecciona al menos un ASIC en línea para aplicar la configuración de red."))
@@ -1477,6 +1506,7 @@ fun RedLanFullScreen(
                         ownerKey = ownerKey,
                         initialMiner = curMiner,
                         onUnauthorized = onUnauthorized,
+                        onRequireAuth = onRequireAuth,
                         onShowToast = onShowToast
                     )
                 }
@@ -1495,6 +1525,7 @@ fun PlanesFullScreen(
     granjasUsadas: Int,
     onBack: () -> Unit,
     onPlanUpdated: () -> Unit,
+    onRequireAuth: ((String) -> Unit)? = null,
     onShowToast: (String) -> Unit
 ) {
     Surface(modifier = Modifier.fillMaxSize(), color = palette.bg) {
@@ -1507,6 +1538,7 @@ fun PlanesFullScreen(
             fullScreen = true,
             onBack = onBack,
             onPlanUpdated = onPlanUpdated,
+            onRequireAuth = onRequireAuth,
             onShowToast = onShowToast
         )
     }

@@ -57,10 +57,12 @@ fun GranjasNativeScreen(
     onOpenWebPage: (String) -> Unit,
     onRefresh: () -> Unit,
     onUnauthorized: () -> Unit,
+    onRequireAuth: ((String) -> Unit)? = null,
     onShowToast: (String) -> Unit
 ) {
     val ctx = LocalContext.current
     val scope = rememberCoroutineScope()
+    val isGuest = apiKey.isEmpty()
     var renamingFarm by remember { mutableStateOf<GranjaItem?>(null) }
     var gpsFarm by remember { mutableStateOf<Pair<GranjaItem, List<MineroItem>>?>(null) }
     var deletingFarm by remember { mutableStateOf<GranjaItem?>(null) }
@@ -164,6 +166,7 @@ fun GranjasNativeScreen(
                 onRefresh()
             },
             onUnauthorized = onUnauthorized,
+            onRequireAuth = onRequireAuth,
             onShowToast = onShowToast
         )
     }
@@ -345,12 +348,25 @@ fun GranjasNativeScreen(
                     palette = palette,
                     g = g,
                     farmMiners = farmMiners,
-                    onRenameFarm = { renamingFarm = g },
-                    onEditGps = { gpsFarm = g to farmMiners },
-                    onDeleteFarm = { deletingFarm = g },
+                    onRenameFarm = {
+                        if (isGuest && onRequireAuth != null) onRequireAuth(mTr("Inicia sesión para renombrar o administrar tus granjas."))
+                        else renamingFarm = g
+                    },
+                    onEditGps = {
+                        if (isGuest && onRequireAuth != null) onRequireAuth(mTr("Inicia sesión para configurar la ubicación GPS de tu granja."))
+                        else gpsFarm = g to farmMiners
+                    },
+                    onDeleteFarm = {
+                        if (isGuest && onRequireAuth != null) onRequireAuth(mTr("Inicia sesión para administrar o eliminar granjas."))
+                        else deletingFarm = g
+                    },
                     onOpenMiner = onOpenMiner,
                     onOpenAgenteLocal = onOpenAgenteLocal,
                     onOpenRouter = {
+                        if (isGuest && onRequireAuth != null) {
+                            onRequireAuth(mTr("Inicia sesión y vincula tu Agente Local para abrir el router de tu granja."))
+                            return@FarmWebCard
+                        }
                         val agTarget = g.agentId.ifEmpty { g.agentes.firstOrNull()?.agentId.orEmpty() }
                         if (g.gateway.isNotEmpty() && agTarget.isNotEmpty()) {
                             onOpenWebPage("/proxy/${g.gateway}/?scheme=http&agent_id=$agTarget&farm_id=${g.farmId}&is_router=1")
@@ -363,6 +379,10 @@ fun GranjasNativeScreen(
                         else poolsFarm = g to farmMiners
                     },
                     onBulkCmd = { cmd ->
+                        if (isGuest && onRequireAuth != null) {
+                            onRequireAuth(mTr("Inicia sesión o crea tu cuenta gratis para enviar comandos a los ASICs."))
+                            return@FarmWebCard
+                        }
                         when {
                             farmMiners.isEmpty() -> onShowToast(mTr("No hay equipos en esta granja"))
                             onlineIps.isEmpty() -> onShowToast(mTr("Todos los ASICs de esta granja están desconectados. Enciéndelos o revisa su red Ethernet."))
@@ -370,6 +390,10 @@ fun GranjasNativeScreen(
                         }
                     },
                     onToggleSleep = { activateSleep ->
+                        if (isGuest && onRequireAuth != null) {
+                            onRequireAuth(mTr("Inicia sesión o crea tu cuenta gratis para cambiar el modo reposo."))
+                            return@FarmWebCard
+                        }
                         when {
                             farmMiners.isEmpty() -> onShowToast(mTr("No hay equipos en esta granja"))
                             onlineIps.isEmpty() -> onShowToast(mTr("Todos los ASICs de esta granja están desconectados. No se puede cambiar el modo reposo."))

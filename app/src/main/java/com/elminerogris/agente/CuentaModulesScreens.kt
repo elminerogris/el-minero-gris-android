@@ -728,6 +728,7 @@ fun HostingFullScreen(
     apiKey: String,
     dashMiners: List<MineroItem>,
     onBack: () -> Unit,
+    onRequireAuth: ((String) -> Unit)? = null,
     onShowToast: (String) -> Unit
 ) {
     Surface(modifier = Modifier.fillMaxSize(), color = palette.bg) {
@@ -736,6 +737,7 @@ fun HostingFullScreen(
             apiKey = apiKey,
             dashMiners = dashMiners,
             onBack = onBack,
+            onRequireAuth = onRequireAuth,
             onShowToast = onShowToast
         )
     }
@@ -748,6 +750,7 @@ fun RacksFullScreen(
     dashMiners: List<MineroItem>,
     onBack: () -> Unit,
     onOpenMinerByIp: (String) -> Unit,
+    onRequireAuth: ((String) -> Unit)? = null,
     onShowToast: (String) -> Unit
 ) {
     Surface(modifier = Modifier.fillMaxSize(), color = palette.bg) {
@@ -757,6 +760,7 @@ fun RacksFullScreen(
             dashMiners = dashMiners,
             onBack = onBack,
             onOpenMinerByIp = onOpenMinerByIp,
+            onRequireAuth = onRequireAuth,
             onShowToast = onShowToast
         )
     }
@@ -769,11 +773,13 @@ private fun HostingLinksModuleScreen(
     apiKey: String,
     dashMiners: List<MineroItem> = emptyList(),
     onBack: () -> Unit,
+    onRequireAuth: ((String) -> Unit)? = null,
     onShowToast: (String) -> Unit
 ) {
     val ctx = LocalContext.current
     val clipboard = LocalClipboardManager.current
     val scope = rememberCoroutineScope()
+    val isGuest = apiKey.isEmpty()
     var subTab by remember { mutableIntStateOf(0) } // 0=Enlaces públicos, 1=Clientes login
     var loading by remember { mutableStateOf(true) }
     var dataJson by remember { mutableStateOf<JSONObject?>(null) }
@@ -801,6 +807,11 @@ private fun HostingLinksModuleScreen(
     var showPickClientMiners by remember { mutableStateOf(false) }
 
     LaunchedEffect(apiKey, nonce) {
+        if (isGuest) {
+            dataJson = DemoFleetData.demoHostingJson(dashMiners)
+            loading = false
+            return@LaunchedEffect
+        }
         loading = true
         val res = AppApiClient.fetchHosting(apiKey)
         loading = false
@@ -1016,6 +1027,10 @@ private fun HostingLinksModuleScreen(
                             )
                             Button(
                                 onClick = {
+                                    if (isGuest) {
+                                        onRequireAuth?.invoke(mTr("Inicia sesión o crea tu cuenta para generar enlaces de hosting reales."))
+                                        return@Button
+                                    }
                                     if (linkIps.isEmpty()) {
                                         onShowToast(mTr("Selecciona al menos un ASIC"))
                                         return@Button
@@ -1087,6 +1102,10 @@ private fun HostingLinksModuleScreen(
                                     contentPadding = PaddingValues(horizontal = 6.dp)
                                 ) { Text(tr("Enviar Invitación"), color = palette.green, fontSize = 11.sp, fontWeight = FontWeight.Bold, maxLines = 1) }
                                 IconButton(onClick = {
+                                    if (isGuest) {
+                                        onRequireAuth?.invoke(mTr("Inicia sesión para revocar enlaces de hosting."))
+                                        return@IconButton
+                                    }
                                     scope.launch {
                                         val res = AppApiClient.postHostingAction(apiKey, JSONObject().put("accion", "eliminar_enlace").put("enlace_id", e.optInt("id")))
                                         onShowToast(if (res.ok) mTr("Enlace revocado") else (res.errorMsg ?: mTr("Error")))
@@ -1141,6 +1160,10 @@ private fun HostingLinksModuleScreen(
                             ProSwitchRow(tr("Permitir cambiar Pools"), checked = permPools, palette = palette) { permPools = it; clientPresetIdx = -1 }
                             Button(
                                 onClick = {
+                                    if (isGuest) {
+                                        onRequireAuth?.invoke(mTr("Inicia sesión para crear cuentas de clientes de hosting."))
+                                        return@Button
+                                    }
                                     if (cliUser.length < 3 || cliPass.length < 6 || cliIps.isEmpty()) {
                                         onShowToast(mTr("Completa usuario (>=3), clave (>=6) y selecciona ASICs"))
                                         return@Button
@@ -1197,6 +1220,10 @@ private fun HostingLinksModuleScreen(
                             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                 OutlinedButton(
                                     onClick = {
+                                        if (isGuest) {
+                                            onRequireAuth?.invoke(mTr("Inicia sesión para administrar cuentas de clientes."))
+                                            return@OutlinedButton
+                                        }
                                         scope.launch {
                                             val res = AppApiClient.postHostingAction(apiKey, JSONObject().put("accion", "toggle_cuenta").put("cuenta_id", cid))
                                             onShowToast(if (res.ok) (res.data?.optString("msg") ?: mTr("Actualizada")) else (res.errorMsg ?: mTr("Error")))
@@ -1217,6 +1244,10 @@ private fun HostingLinksModuleScreen(
                                     contentPadding = PaddingValues(horizontal = 4.dp)
                                 ) { Text(tr("Copiar acceso"), color = palette.cyan, fontSize = 11.sp, fontWeight = FontWeight.Bold) }
                                 IconButton(onClick = {
+                                    if (isGuest) {
+                                        onRequireAuth?.invoke(mTr("Inicia sesión para eliminar cuentas de clientes."))
+                                        return@IconButton
+                                    }
                                     scope.launch {
                                         val res = AppApiClient.postHostingAction(apiKey, JSONObject().put("accion", "eliminar_cuenta").put("cuenta_id", cid))
                                         onShowToast(if (res.ok) mTr("Cliente eliminado") else (res.errorMsg ?: mTr("Error")))
@@ -1240,9 +1271,11 @@ private fun RacksModuleScreen(
     dashMiners: List<MineroItem> = emptyList(),
     onBack: () -> Unit,
     onOpenMinerByIp: (String) -> Unit,
+    onRequireAuth: ((String) -> Unit)? = null,
     onShowToast: (String) -> Unit
 ) {
     val scope = rememberCoroutineScope()
+    val isGuest = apiKey.isEmpty()
     var loading by remember { mutableStateOf(true) }
     var autoFilling by remember { mutableStateOf(false) }
     var dataJson by remember { mutableStateOf<JSONObject?>(null) }
@@ -1256,6 +1289,11 @@ private fun RacksModuleScreen(
     var assignFilter by remember { mutableStateOf("") }
 
     LaunchedEffect(apiKey, nonce) {
+        if (isGuest) {
+            dataJson = DemoFleetData.demoRacksJson(dashMiners)
+            loading = false
+            return@LaunchedEffect
+        }
         loading = true
         val res = AppApiClient.fetchRacks(apiKey)
         loading = false
@@ -1339,6 +1377,10 @@ private fun RacksModuleScreen(
                         if (onEx) {
                             OutlinedButton(
                                 onClick = {
+                                    if (isGuest) {
+                                        onRequireAuth?.invoke(mTr("Inicia sesión para hacer parpadear el LED de tus equipos."))
+                                        return@OutlinedButton
+                                    }
                                     scope.launch {
                                         val res = AppApiClient.sendMinerCommand(apiKey, ipEx, "blink_on", agIdEx)
                                         onShowToast(if (res.ok) mTr("LED parpadeando para ubicar el equipo") else (res.errorMsg ?: mTr("Error")))
@@ -1363,6 +1405,10 @@ private fun RacksModuleScreen(
                         ) { Text(tr("Abrir Telemetría del ASIC"), color = Color.White, fontWeight = FontWeight.Bold, fontSize = 12.sp) }
                         OutlinedButton(
                             onClick = {
+                                if (isGuest) {
+                                    onRequireAuth?.invoke(mTr("Inicia sesión para modificar la distribución de tus racks."))
+                                    return@OutlinedButton
+                                }
                                 scope.launch {
                                     val res = AppApiClient.postRacksAction(
                                         apiKey,
@@ -1392,6 +1438,10 @@ private fun RacksModuleScreen(
                                             .background(palette.well)
                                             .border(1.dp, palette.borderSubtle, RoundedCornerShape(7.dp))
                                             .clickable {
+                                                if (isGuest) {
+                                                    onRequireAuth?.invoke(mTr("Inicia sesión para asignar tus ASICs a posiciones físicas."))
+                                                    return@clickable
+                                                }
                                                 scope.launch {
                                                     val res = AppApiClient.postRacksAction(
                                                         apiKey,
@@ -1473,6 +1523,10 @@ private fun RacksModuleScreen(
                         }
                         Button(
                             onClick = {
+                                if (isGuest) {
+                                    onRequireAuth?.invoke(mTr("Inicia sesión o crea tu cuenta gratis para crear racks reales."))
+                                    return@Button
+                                }
                                 if (newRackName.isBlank()) {
                                     onShowToast(mTr("Ingresa un nombre para el rack"))
                                     return@Button
@@ -1545,6 +1599,10 @@ private fun RacksModuleScreen(
                         if (unassignedMiners.isNotEmpty() && cellMap.size < curFilas * curCols) {
                             Button(
                                 onClick = {
+                                    if (isGuest) {
+                                        onRequireAuth?.invoke(mTr("Inicia sesión para guardar ubicaciones automáticas de racks."))
+                                        return@Button
+                                    }
                                     if (autoFilling) return@Button
                                     val emptySlots = buildList {
                                         for (f in 1..curFilas) for (c in 1..curCols) if (cellMap[f to c] == null) add(f to c)
@@ -1588,6 +1646,10 @@ private fun RacksModuleScreen(
                         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                             Text(trf("%1\$s (%2\$d/%3\$d ocupados)", curRackName, cellMap.size, curFilas * curCols), color = palette.textMain, fontSize = 13.sp, fontWeight = FontWeight.ExtraBold)
                             Text(tr("Eliminar"), color = palette.red, fontSize = 11.sp, fontWeight = FontWeight.Bold, modifier = Modifier.clickable {
+                                if (isGuest) {
+                                    onRequireAuth?.invoke(mTr("Inicia sesión para eliminar racks."))
+                                    return@clickable
+                                }
                                 scope.launch {
                                     val res = AppApiClient.postRacksAction(apiKey, JSONObject().put("accion", "eliminar").put("nombre", curRackName))
                                     onShowToast(if (res.ok) mTr("Rack eliminado") else (res.errorMsg ?: mTr("Error")))

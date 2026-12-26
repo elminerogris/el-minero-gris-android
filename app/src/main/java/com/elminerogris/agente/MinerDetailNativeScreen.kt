@@ -109,10 +109,12 @@ fun MinerDetailNativeScreen(
     onBack: () -> Unit,
     onOpenWebPage: (String) -> Unit,
     onUnauthorized: () -> Unit,
+    onRequireAuth: ((String) -> Unit)? = null,
     onShowToast: (String) -> Unit
 ) {
     val clipboard = LocalClipboardManager.current
     val scope = rememberCoroutineScope()
+    val isGuest = apiKey.isEmpty()
 
     val cacheScope = "${initialMiner.agentId}_${initialMiner.farmId}"
     var rango by remember { mutableStateOf("24h") }
@@ -240,7 +242,13 @@ fun MinerDetailNativeScreen(
 
     val fetchRango = if (rango == "7d" || rango == "30d") rango else "24h"
 
-    LaunchedEffect(initialMiner.agentId, initialMiner.ip, fetchRango, refreshTick) {
+    LaunchedEffect(initialMiner.agentId, initialMiner.ip, fetchRango, refreshTick, isGuest) {
+        if (isGuest) {
+            detail = DemoFleetData.detailFor(initialMiner, fetchRango)
+            loading = false
+            manualPullRefresh = false
+            return@LaunchedEffect
+        }
         if (detail == null || detail?.rango != fetchRango) {
             AppCacheStore.loadMinerDetail(context, ownerKey, initialMiner.ip, fetchRango, cacheScope)?.let { cached ->
                 detail = cached
@@ -266,7 +274,8 @@ fun MinerDetailNativeScreen(
         }
     }
 
-    LaunchedEffect(initialMiner.agentId, initialMiner.ip, fetchRango) {
+    LaunchedEffect(initialMiner.agentId, initialMiner.ip, fetchRango, isGuest) {
+        if (isGuest) return@LaunchedEffect
         while (isActive) {
             delay(25_000L)
             val res = AppApiClient.fetchMinerDetail(
@@ -366,6 +375,10 @@ fun MinerDetailNativeScreen(
     }
 
     fun executeCommand(cmd: String, extra: Map<String, String> = emptyMap()) {
+        if (isGuest && onRequireAuth != null) {
+            onRequireAuth(mTr("Inicia sesión o crea tu cuenta gratis para controlar tus ASICs."))
+            return
+        }
         if (sendingCmd) return
         if (!(detail?.online ?: initialMiner.online)) {
             onShowToast(mTr("Este ASIC está desconectado. Enciéndelo o revisa su cable Ethernet para aplicar cambios."))
@@ -386,6 +399,10 @@ fun MinerDetailNativeScreen(
     }
 
     fun saveProtection(nextCorteOn: Boolean, nextWdOn: Boolean, liberar: Boolean = false) {
+        if (isGuest && onRequireAuth != null) {
+            onRequireAuth(mTr("Inicia sesión para guardar reglas de Watchdog y protección térmica."))
+            return
+        }
         val hydroCur = isHydroMinerModel(detail?.modelo ?: initialMiner.modelo, detail?.algoritmo ?: initialMiner.algoritmo, detail?.fans ?: initialMiner.fans)
         val defaultCut = if (hydroCur) 70 else 85
         val tLim = corteTempTxt.toIntOrNull()?.coerceIn(60, 105) ?: defaultCut
@@ -411,6 +428,10 @@ fun MinerDetailNativeScreen(
     }
 
     fun requestDiagLog(tabCmd: String) {
+        if (isGuest && onRequireAuth != null) {
+            onRequireAuth(mTr("Inicia sesión y conecta tu Agente para leer registros del kernel en tiempo real."))
+            return
+        }
         if (!(detail?.online ?: initialMiner.online)) {
             onShowToast(mTr("Este ASIC está desconectado. No es posible consultar registros en vivo sin conexión."))
             return
@@ -707,10 +728,14 @@ fun MinerDetailNativeScreen(
                                             showNameLimitNotice = false
                                             editingName = false
                                             if (clean.isNotEmpty()) {
-                                                scope.launch {
-                                                    val res = AppApiClient.renameMiner(apiKey, initialMiner.ip, clean, initialMiner.agentId, initialMiner.farmId)
-                                                    onShowToast(if (res.ok) (res.data ?: mTr("Renombrado")) else (res.errorMsg ?: mTr("Error")))
-                                                    if (res.ok) refreshTick++
+                                                if (isGuest && onRequireAuth != null) {
+                                                    onRequireAuth(mTr("Inicia sesión o crea tu cuenta gratis para renombrar tus equipos."))
+                                                } else {
+                                                    scope.launch {
+                                                        val res = AppApiClient.renameMiner(apiKey, initialMiner.ip, clean, initialMiner.agentId, initialMiner.farmId)
+                                                        onShowToast(if (res.ok) (res.data ?: mTr("Renombrado")) else (res.errorMsg ?: mTr("Error")))
+                                                        if (res.ok) refreshTick++
+                                                    }
                                                 }
                                             }
                                         }
@@ -1263,7 +1288,9 @@ fun MinerDetailNativeScreen(
                                 .background(palette.blue.copy(alpha = 0.16f))
                                 .border(1.dp, palette.blue.copy(alpha = 0.55f), RoundedCornerShape(999.dp))
                                 .clickable {
-                                    if (!online) {
+                                    if (isGuest && onRequireAuth != null) {
+                                        onRequireAuth(mTr("Inicia sesión y vincula tu Agente Local para abrir la interfaz web del ASIC."))
+                                    } else if (!online) {
                                         onShowToast(mTr("Este ASIC está desconectado. Enciéndelo o conecta su cable Ethernet para abrir su Web Local."))
                                     } else {
                                         onOpenWebPage("/proxy/${initialMiner.ip}/?scheme=http&agent_id=$agIdActual&farm_id=$fidActual")
@@ -1670,6 +1697,7 @@ fun MinerDetailNativeScreen(
                         refreshTick++
                     },
                     onShowToast = onShowToast,
+                    onRequireAuth = onRequireAuth,
                     onRangeSelected = { nuevo -> rango = nuevo }
                 )
             }
@@ -2661,6 +2689,10 @@ fun MinerDetailNativeScreen(
                     netFooterNote = netFooterNote,
                     isMinerOnline = online,
                     onAutoConfigIp = {
+                        if (isGuest && onRequireAuth != null) {
+                            onRequireAuth(mTr("Inicia sesión para configurar IPs LAN en tu granja."))
+                            return@RedLanConfigCardContent
+                        }
                         if (!online) {
                             onShowToast(mTr("Este ASIC está desconectado. Conéctalo a la red antes de auto-configurar la IP."))
                             return@RedLanConfigCardContent
@@ -2687,6 +2719,10 @@ fun MinerDetailNativeScreen(
                         }
                     },
                     onSaveNet = {
+                        if (isGuest && onRequireAuth != null) {
+                            onRequireAuth(mTr("Inicia sesión para guardar cambios de red en tus equipos."))
+                            return@RedLanConfigCardContent
+                        }
                         if (!online) {
                             onShowToast(mTr("Este ASIC está desconectado. Conéctalo a la red antes de modificar IP o DHCP."))
                             return@RedLanConfigCardContent
@@ -3632,12 +3668,17 @@ fun RedLanSingleController(
     ownerKey: String,
     initialMiner: MineroItem,
     onUnauthorized: () -> Unit,
+    onRequireAuth: ((String) -> Unit)? = null,
     onShowToast: (String) -> Unit
 ) {
     val scope = rememberCoroutineScope()
     val cacheScope = "${initialMiner.agentId}_${initialMiner.farmId}"
-    var detail by remember(initialMiner.agentId, initialMiner.ip) {
-        mutableStateOf(AppCacheStore.loadMinerDetail(context, ownerKey, initialMiner.ip, "24h", cacheScope))
+    val isGuest = apiKey.isEmpty()
+    var detail by remember(initialMiner.agentId, initialMiner.ip, isGuest) {
+        mutableStateOf(
+            if (isGuest) DemoFleetData.detailFor(initialMiner, "24h")
+            else AppCacheStore.loadMinerDetail(context, ownerKey, initialMiner.ip, "24h", cacheScope)
+        )
     }
     var refreshTick by remember { mutableIntStateOf(0) }
     var sendingCmd by remember { mutableStateOf(false) }
@@ -3674,7 +3715,11 @@ fun RedLanSingleController(
         SmartInfoTooltipDialog(tip = tip, palette = palette) { activeTooltip = null }
     }
 
-    LaunchedEffect(initialMiner.agentId, initialMiner.ip, refreshTick) {
+    LaunchedEffect(initialMiner.agentId, initialMiner.ip, refreshTick, isGuest) {
+        if (isGuest) {
+            detail = DemoFleetData.detailFor(initialMiner, "24h")
+            return@LaunchedEffect
+        }
         val res = AppApiClient.fetchMinerDetail(apiKey, initialMiner.ip, "24h", initialMiner.farmId, initialMiner.agentId)
         if (res.unauthorized) { onUnauthorized(); return@LaunchedEffect }
         if (res.ok && res.data != null) {
@@ -3701,8 +3746,8 @@ fun RedLanSingleController(
             netSynced = true
         }
     }
-    LaunchedEffect(isDhcp, netIp, netGw, netSynced) {
-        if (isDhcp) { ipCheckState = null; checkingIp = false; return@LaunchedEffect }
+    LaunchedEffect(isDhcp, netIp, netGw, netSynced, isGuest) {
+        if (isGuest || isDhcp) { ipCheckState = null; checkingIp = false; return@LaunchedEffect }
         val ipClean = netIp.trim()
         if (!isValidIpv4Addr(ipClean)) { ipCheckState = null; checkingIp = false; return@LaunchedEffect }
         if (ipClean == initialMiner.ip) { ipCheckState = false to mTr("IP Libre"); checkingIp = false; return@LaunchedEffect }
@@ -3760,6 +3805,10 @@ fun RedLanSingleController(
         netFooterNote = netFooterNote,
         isMinerOnline = isCurOnline,
         onAutoConfigIp = {
+            if (isGuest && onRequireAuth != null) {
+                onRequireAuth(mTr("Inicia sesión para configurar IPs LAN en tu granja."))
+                return@RedLanConfigCardContent
+            }
             if (!isCurOnline) {
                 onShowToast(mTr("Este ASIC está desconectado. Conéctalo a la red antes de auto-configurar la IP."))
                 return@RedLanConfigCardContent
@@ -3781,6 +3830,10 @@ fun RedLanSingleController(
             }
         },
         onSaveNet = {
+            if (isGuest && onRequireAuth != null) {
+                onRequireAuth(mTr("Inicia sesión para guardar cambios de red en tus equipos."))
+                return@RedLanConfigCardContent
+            }
             if (!isCurOnline) {
                 onShowToast(mTr("Este ASIC está desconectado. Conéctalo a la red antes de modificar IP o DHCP."))
                 return@RedLanConfigCardContent

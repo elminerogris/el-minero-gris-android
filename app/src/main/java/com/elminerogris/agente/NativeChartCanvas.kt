@@ -344,6 +344,7 @@ fun NativeChartCanvas(
     lastActivityTs: Long = 0L,
     onGpsSaved: (lat: Double, lon: Double, city: String) -> Unit = { _, _, _ -> },
     onShowToast: (String) -> Unit = {},
+    onRequireAuth: ((String) -> Unit)? = null,
     onRangeSelected: (String) -> Unit
 ) {
     val ctx = LocalContext.current
@@ -788,7 +789,13 @@ fun NativeChartCanvas(
                     .clip(RoundedCornerShape(999.dp))
                     .background(wellBg)
                     .border(1.dp, borderCol, RoundedCornerShape(999.dp))
-                    .clickable { showGpsDialog = true }
+                    .clickable {
+                        if (apiKey.isEmpty() && onRequireAuth != null) {
+                            onRequireAuth(mTr("Inicia sesión o crea tu cuenta gratis para guardar la ubicación GPS de tu granja."))
+                        } else {
+                            showGpsDialog = true
+                        }
+                    }
                     .padding(start = 9.dp, end = 4.dp, top = 3.dp, bottom = 3.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(5.dp)
