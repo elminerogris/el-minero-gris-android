@@ -627,7 +627,7 @@ fun MinerGrisAppRoot(
                 ),
                 modifier = Modifier.fillMaxSize()
             ) {
-                Box(modifier = Modifier.fillMaxSize().background(p.bg)) {
+                Surface(modifier = Modifier.fillMaxSize(), color = p.bg) {
                     val dashNow = dashboard ?: AppDashboardData()
                     when (lastResumenSub) {
                         ResumenSubRoute.GRAFICO -> {

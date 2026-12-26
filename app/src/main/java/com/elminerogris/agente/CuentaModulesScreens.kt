@@ -1539,8 +1539,6 @@ private fun RacksModuleScreen(
                                 shape = RoundedCornerShape(9.dp),
                                 colors = ButtonDefaults.buttonColors(containerColor = palette.cyan.copy(alpha = 0.18f))
                             ) {
-                                MgVectorIcon(MgIconType.ZAP, tint = palette.cyan, size = 14.dp)
-                                Spacer(modifier = Modifier.width(6.dp))
                                 Text(
                                     if (autoFilling) tr("Ubicando en celdas...") else trf("⚡ Auto-Ubicar %1\$d Libres por IP", minOf(unassignedMiners.size, (curFilas * curCols) - cellMap.size)),
                                     color = palette.cyan,
