@@ -238,8 +238,9 @@ fun AlertasWatchdogNativeScreen(
                                     fontWeight = FontWeight.Bold,
                                     fontFamily = FontFamily.Monospace
                                 )
+                                val fechaCort = al.fecha.trim().let { if (it.length > 12) it.takeLast(8) else it }
                                 Text(
-                                    text = al.fecha.takeLast(8),
+                                    text = fechaCort,
                                     color = palette.textMuted,
                                     fontSize = 10.5.sp,
                                     fontFamily = FontFamily.Monospace
@@ -1649,7 +1650,7 @@ fun FarmPoolsEditorScreen(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .background(Color(0xF20F172A))
+                .background(palette.card)
                 .padding(horizontal = 12.dp, vertical = 11.dp),
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
@@ -2510,14 +2511,20 @@ fun PlanesSuscripcionScreenContent(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .background(
-                    Brush.horizontalGradient(
-                        listOf(
-                            palette.topBar,
-                            goldAccent.copy(alpha = 0.14f),
-                            palette.topBar
+                .then(
+                    if (fullScreen) {
+                        Modifier.background(palette.card)
+                    } else {
+                        Modifier.background(
+                            Brush.horizontalGradient(
+                                listOf(
+                                    palette.card,
+                                    goldAccent.copy(alpha = 0.14f),
+                                    palette.card
+                                )
+                            )
                         )
-                    )
+                    }
                 )
                 .padding(horizontal = 12.dp, vertical = 11.dp),
             horizontalArrangement = Arrangement.SpaceBetween,
@@ -2532,7 +2539,6 @@ fun PlanesSuscripcionScreenContent(
                     Box(
                         modifier = Modifier
                             .size(34.dp)
-                            .clip(RoundedCornerShape(9.dp))
                             .clip(RoundedCornerShape(8.dp))
                             .background(palette.well)
                             .border(1.dp, palette.cyan.copy(alpha = 0.45f), RoundedCornerShape(8.dp))
@@ -2600,7 +2606,7 @@ fun PlanesSuscripcionScreenContent(
                 MgCloseIconButton(palette = palette, onClick = onBack, size = 34.dp)
             }
         }
-            Box(modifier = Modifier.fillMaxWidth().height(1.dp).background(palette.borderSubtle))
+            Box(modifier = Modifier.fillMaxWidth().height(1.dp).background(palette.border))
 
             Column(
                 modifier = Modifier
@@ -2987,7 +2993,7 @@ fun PlanesSuscripcionScreenContent(
                             )
                         }
                     }
-                    Box(modifier = Modifier.fillMaxWidth().height(1.dp).background(palette.borderSubtle))
+                    Box(modifier = Modifier.fillMaxWidth().height(1.dp).background(palette.border))
 
                     val matrixRows = listOf(
                         listOf(tr("Equipos ASIC"), "3", "10", "20", "30+"),

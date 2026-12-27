@@ -587,105 +587,78 @@ fun MinerDetailNativeScreen(
             }
         }
     }
-    Scaffold(containerColor = palette.bg) { innerPadding ->
-        MgPullToRefreshBox(
-            refreshing = manualPullRefresh,
-            onRefresh = {
-                manualPullRefresh = true
-                refreshTick++
-            },
-            palette = palette,
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(innerPadding)
-                .background(palette.bg)
-        ) {
-            LazyColumn(
-                state = detailListState,
-                modifier = Modifier.fillMaxSize(),
-                contentPadding = PaddingValues(vertical = 12.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp)
+    val hasSwitcherRow = (orderedSiblings.size > 1 && curSibIdx >= 0 && onSelectSiblingMiner != null)
+    Scaffold(
+        containerColor = palette.bg,
+        topBar = {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .background(palette.card)
             ) {
-            // 1. CABECERA DEL DISPOSITIVO (.top-miner-header)
-            item(key = "md_header") {
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 12.dp)
-                        .clip(RoundedCornerShape(10.dp))
-                        .background(palette.card)
-                        .border(1.dp, palette.border, RoundedCornerShape(10.dp))
-                        .padding(12.dp),
-                    verticalArrangement = Arrangement.spacedBy(9.dp)
-                ) {
-                    // FILA 1 (SIEMPRE ARRIBA): ← a la izquierda + Selector de Flota / Switcher (o Nombre si es único)
-                    if (orderedSiblings.size > 1 && curSibIdx >= 0 && onSelectSiblingMiner != null) {
-                        val switcherDensity = LocalDensity.current
-                        val rootView = LocalView.current
-                        var row1WidthPx by remember { mutableIntStateOf(0) }
-                        var row1HeightPx by remember { mutableIntStateOf(0) }
-                        var row1BottomInRootPx by remember { mutableIntStateOf(0) }
-                        var switcherFilter by remember(initialMiner.ip) { mutableStateOf("") }
+                if (hasSwitcherRow) {
+                    val switcherDensity = LocalDensity.current
+                    val rootView = LocalView.current
+                    var row1WidthPx by remember { mutableIntStateOf(0) }
+                    var row1HeightPx by remember { mutableIntStateOf(0) }
+                    var row1BottomInRootPx by remember { mutableIntStateOf(0) }
+                    var switcherFilter by remember(initialMiner.ip) { mutableStateOf("") }
 
-                        Box(modifier = Modifier.fillMaxWidth()) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 12.dp, vertical = 11.dp)
+                    ) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .onGloballyPositioned { coords ->
+                                    row1WidthPx = coords.size.width
+                                    row1HeightPx = coords.size.height
+                                    row1BottomInRootPx = (coords.positionInRoot().y + coords.size.height).roundToInt()
+                                },
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .size(34.dp)
+                                    .clip(RoundedCornerShape(8.dp))
+                                    .background(palette.well)
+                                    .border(1.dp, palette.cyan.copy(alpha = 0.45f), RoundedCornerShape(8.dp))
+                                    .clickable { onBack() },
+                                contentAlignment = Alignment.Center
+                            ) {
+                                MgVectorIcon(icon = MgIconType.BACK, tint = palette.cyan, size = 16.dp)
+                            }
+
+                            val onlineSibCnt = remember(orderedSiblings) { orderedSiblings.count { it.online } }
+                            val offlineSibCnt = orderedSiblings.size - onlineSibCnt
+                            val switcherLabel = if (!hasMultipleFarmsInSwitcher && initialMiner.granjaNombre.isNotEmpty()) {
+                                initialMiner.granjaNombre
+                            } else if (offlineSibCnt > 0) {
+                                trf("Todos (%1\$d Act. · %2\$d Apag.)", onlineSibCnt, offlineSibCnt)
+                            } else {
+                                tr("Todos los ASICs")
+                            }
                             Row(
                                 modifier = Modifier
-                                    .fillMaxWidth()
-                                    .onGloballyPositioned { coords ->
-                                        row1WidthPx = coords.size.width
-                                        row1HeightPx = coords.size.height
-                                        row1BottomInRootPx = (coords.positionInRoot().y + coords.size.height).roundToInt()
-                                    },
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                    .weight(1f)
+                                    .height(34.dp),
+                                horizontalArrangement = Arrangement.spacedBy(5.dp),
+                                verticalAlignment = Alignment.CenterVertically
                             ) {
-                                Box(
-                                    modifier = Modifier
-                                        .size(34.dp)
-                                        .clip(RoundedCornerShape(8.dp))
-                                        .background(palette.well)
-                                        .border(1.dp, palette.cyan.copy(alpha = 0.45f), RoundedCornerShape(8.dp))
-                                        .clickable { onBack() },
-                                    contentAlignment = Alignment.Center
-                                ) {
-                                    MgVectorIcon(icon = MgIconType.BACK, tint = palette.cyan, size = 16.dp)
-                                }
-
-                                val onlineSibCnt = remember(orderedSiblings) { orderedSiblings.count { it.online } }
-                                val offlineSibCnt = orderedSiblings.size - onlineSibCnt
-                                val switcherLabel = if (!hasMultipleFarmsInSwitcher && initialMiner.granjaNombre.isNotEmpty()) {
-                                    initialMiner.granjaNombre
-                                } else if (offlineSibCnt > 0) {
-                                    trf("Todos (%1\$d Act. · %2\$d Apag.)", onlineSibCnt, offlineSibCnt)
-                                } else {
-                                    tr("Todos los ASICs")
-                                }
                                 Row(
                                     modifier = Modifier
                                         .weight(1f)
-                                        .height(34.dp)
+                                        .fillMaxHeight()
                                         .clip(RoundedCornerShape(8.dp))
-                                        .background(palette.well)
-                                        .border(1.dp, palette.borderSubtle, RoundedCornerShape(8.dp))
-                                        .padding(horizontal = 5.dp),
-                                    horizontalArrangement = Arrangement.spacedBy(5.dp),
-                                    verticalAlignment = Alignment.CenterVertically
+                                        .background(if (showAllAsicsStrip) palette.blue.copy(alpha = 0.18f) else palette.well)
+                                        .clickable { showAllAsicsStrip = !showAllAsicsStrip }
+                                        .padding(horizontal = 8.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(5.dp)
                                 ) {
-                                    Row(
-                                        modifier = Modifier
-                                            .weight(1f)
-                                            .clip(RoundedCornerShape(6.dp))
-                                            .background(if (showAllAsicsStrip) palette.blue.copy(alpha = 0.16f) else palette.card.copy(alpha = 0.65f))
-                                            .border(
-                                                1.dp,
-                                                if (showAllAsicsStrip) palette.cyan.copy(alpha = 0.65f) else palette.borderSubtle,
-                                                RoundedCornerShape(6.dp)
-                                            )
-                                            .clickable { showAllAsicsStrip = !showAllAsicsStrip }
-                                            .padding(horizontal = 7.dp, vertical = 4.dp),
-                                        verticalAlignment = Alignment.CenterVertically,
-                                        horizontalArrangement = Arrangement.spacedBy(5.dp)
-                                    ) {
                                         Box(
                                             modifier = Modifier
                                                 .size(6.dp)
@@ -720,13 +693,13 @@ fun MinerDetailNativeScreen(
                                     ProportionalAutoRow(spacing = 4.dp, fillWidth = false) {
                                         Row(
                                             modifier = Modifier
-                                                .clip(RoundedCornerShape(6.dp))
-                                                .background(if (prevSibling != null) palette.card else Color.Transparent)
-                                                .border(1.dp, if (prevSibling != null) palette.border else palette.borderSubtle, RoundedCornerShape(6.dp))
+                                                .fillMaxHeight()
+                                                .clip(RoundedCornerShape(8.dp))
+                                                .background(if (prevSibling != null) palette.well else palette.well.copy(alpha = 0.45f))
                                                 .clickable(enabled = prevSibling != null) {
-                                                    prevSibling?.let(onSelectSiblingMiner)
+                                                    prevSibling?.let { onSelectSiblingMiner?.invoke(it) }
                                                 }
-                                                .padding(horizontal = 7.dp, vertical = 4.dp),
+                                                .padding(horizontal = 8.dp),
                                             verticalAlignment = Alignment.CenterVertically,
                                             horizontalArrangement = Arrangement.spacedBy(2.dp)
                                         ) {
@@ -741,13 +714,13 @@ fun MinerDetailNativeScreen(
                                         }
                                         Row(
                                             modifier = Modifier
-                                                .clip(RoundedCornerShape(6.dp))
-                                                .background(if (nextSibling != null) palette.card else Color.Transparent)
-                                                .border(1.dp, if (nextSibling != null) palette.border else palette.borderSubtle, RoundedCornerShape(6.dp))
+                                                .fillMaxHeight()
+                                                .clip(RoundedCornerShape(8.dp))
+                                                .background(if (nextSibling != null) palette.well else palette.well.copy(alpha = 0.45f))
                                                 .clickable(enabled = nextSibling != null) {
-                                                    nextSibling?.let(onSelectSiblingMiner)
+                                                    nextSibling?.let { onSelectSiblingMiner?.invoke(it) }
                                                 }
-                                                .padding(horizontal = 7.dp, vertical = 4.dp),
+                                                .padding(horizontal = 8.dp),
                                             verticalAlignment = Alignment.CenterVertically,
                                             horizontalArrangement = Arrangement.spacedBy(2.dp)
                                         ) {
@@ -1031,7 +1004,7 @@ fun MinerDetailNativeScreen(
                                                                     .clickable {
                                                                         showAllAsicsStrip = false
                                                                         switcherFilter = ""
-                                                                        if (!isCurrent) onSelectSiblingMiner(sib)
+                                                                        if (!isCurrent) onSelectSiblingMiner?.invoke(sib)
                                                                     }
                                                                     .padding(horizontal = 8.dp, vertical = 4.5.dp),
                                                                 verticalAlignment = Alignment.CenterVertically,
@@ -1078,16 +1051,14 @@ fun MinerDetailNativeScreen(
                                 }
                             }
                         }
-                    }
-
-                    // FILA 2: (← si es minero único) + Nombre [✏️ grande] + [Modelo] + [● EN LÍNEA] auto-ajustado al contenido
-                    val hasSwitcherRow = (orderedSiblings.size > 1 && curSibIdx >= 0 && onSelectSiblingMiner != null)
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(6.dp)
-                    ) {
-                        if (!hasSwitcherRow) {
+                    } else {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 12.dp, vertical = 11.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
                             Box(
                                 modifier = Modifier
                                     .size(34.dp)
@@ -1099,7 +1070,60 @@ fun MinerDetailNativeScreen(
                             ) {
                                 MgVectorIcon(icon = MgIconType.BACK, tint = palette.cyan, size = 16.dp)
                             }
+                            AutoSizeSingleLineText(
+                                text = nom.ifEmpty { initialMiner.ip },
+                                color = palette.textMain,
+                                maxFontSize = 14.5.sp,
+                                minFontSize = 11.sp,
+                                fontWeight = FontWeight.Bold,
+                                modifier = Modifier.weight(1f)
+                            )
+                            StatusPillBadge(
+                                text = badgeStatusTxt,
+                                color = badgeStatusCol
+                            )
                         }
+                    }
+                    Box(modifier = Modifier.fillMaxWidth().height(1.dp).background(palette.borderSubtle))
+                }
+            }
+        ) { innerPadding ->
+            MgPullToRefreshBox(
+                refreshing = manualPullRefresh,
+                onRefresh = {
+                    manualPullRefresh = true
+                    refreshTick++
+                },
+                palette = palette,
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(innerPadding)
+                    .background(palette.bg)
+            ) {
+                LazyColumn(
+                    state = detailListState,
+                    modifier = Modifier.fillMaxSize(),
+                    contentPadding = PaddingValues(top = 10.dp, bottom = 12.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                // 1. CABECERA DEL DISPOSITIVO (.top-miner-header)
+                item(key = "md_header") {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 12.dp)
+                            .clip(RoundedCornerShape(10.dp))
+                            .background(palette.card)
+                            .border(1.dp, palette.border, RoundedCornerShape(10.dp))
+                            .padding(12.dp),
+                        verticalArrangement = Arrangement.spacedBy(9.dp)
+                    ) {
+                        // FILA 2: Nombre [✏️ grande] + [Modelo] + [● EN LÍNEA] auto-ajustado al contenido
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
 
                         if (editingName) {
                             val nameMeasurer = rememberTextMeasurer()

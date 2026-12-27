@@ -2634,10 +2634,7 @@ fun ViaBtcQuickGridCard(
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(14.dp))
-            .background(palette.card)
-            .border(1.dp, palette.border, RoundedCornerShape(14.dp))
-            .padding(horizontal = 6.dp, vertical = 10.dp),
+            .padding(horizontal = 2.dp, vertical = 2.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         rows.forEach { rowItems ->

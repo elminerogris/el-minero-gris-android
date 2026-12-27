@@ -321,11 +321,11 @@ fun MinerGrisAppRoot(
         containerColor = p.bg,
         topBar = {
             if (!(isGuest && selectedTab == AppTab.CUENTA)) {
-            Column(modifier = Modifier.fillMaxWidth()) {
+            Column(modifier = Modifier.fillMaxWidth().background(p.card)) {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .background(p.bg)
+                    .background(p.card)
                     .padding(horizontal = 12.dp, vertical = 9.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween
@@ -498,6 +498,12 @@ fun MinerGrisAppRoot(
                     }
                 }
             }
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(1.dp)
+                    .background(p.border)
+            )
             }
             }
         },
@@ -1117,36 +1123,45 @@ private fun ResumenNativeScreen(
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
         item(key = "res_quick_grid") {
-            ViaBtcQuickGridCard(
-                items = listOf(
-                    QuickGridShortcutItem("chart", tr("Gráfico"), MgIconType.LINE_CHART) {
-                        onOpenSubRoute(ResumenSubRoute.GRAFICO)
-                    },
-                    QuickGridShortcutItem("pools", tr("Pools"), MgIconType.POOLS_DB) {
-                        onOpenSubRoute(ResumenSubRoute.POOLS)
-                    },
-                    QuickGridShortcutItem("calc", tr("Calculadora de Ganancias"), MgIconType.CALC) {
-                        onOpenSubRoute(ResumenSubRoute.CALCULADORA)
-                    },
-                    QuickGridShortcutItem("agent", tr("Agente"), MgIconType.AGENT) {
-                        onOpenSubRoute(ResumenSubRoute.AGENTE)
-                    },
-                    QuickGridShortcutItem("lan", tr("Configuración Red LAN"), MgIconType.LAN_GLOBE) {
-                        onOpenSubRoute(ResumenSubRoute.RED_LAN)
-                    },
-                    QuickGridShortcutItem("hosting", tr("Enlaces de Hosting"), MgIconType.EXTERNAL) {
-                        onOpenSubRoute(ResumenSubRoute.HOSTING)
-                    },
-                    QuickGridShortcutItem("racks", tr("Racks y Posiciones"), MgIconType.SERVER_RACKS) {
-                        onOpenSubRoute(ResumenSubRoute.RACKS)
-                    },
-                    QuickGridShortcutItem("plans", tr("Planes"), MgIconType.SHIELD_CHECK) {
-                        onOpenSubRoute(ResumenSubRoute.PLANES)
-                    }
-                ),
-                palette = palette,
-                isLightTheme = isLightTheme
-            )
+            Column(modifier = Modifier.fillMaxWidth()) {
+                ViaBtcQuickGridCard(
+                    items = listOf(
+                        QuickGridShortcutItem("chart", tr("Gráfico"), MgIconType.LINE_CHART) {
+                            onOpenSubRoute(ResumenSubRoute.GRAFICO)
+                        },
+                        QuickGridShortcutItem("pools", tr("Pools"), MgIconType.POOLS_DB) {
+                            onOpenSubRoute(ResumenSubRoute.POOLS)
+                        },
+                        QuickGridShortcutItem("calc", tr("Calculadora de Ganancias"), MgIconType.CALC) {
+                            onOpenSubRoute(ResumenSubRoute.CALCULADORA)
+                        },
+                        QuickGridShortcutItem("agent", tr("Agente"), MgIconType.AGENT) {
+                            onOpenSubRoute(ResumenSubRoute.AGENTE)
+                        },
+                        QuickGridShortcutItem("lan", tr("Configuración Red LAN"), MgIconType.LAN_GLOBE) {
+                            onOpenSubRoute(ResumenSubRoute.RED_LAN)
+                        },
+                        QuickGridShortcutItem("hosting", tr("Enlaces de Hosting"), MgIconType.EXTERNAL) {
+                            onOpenSubRoute(ResumenSubRoute.HOSTING)
+                        },
+                        QuickGridShortcutItem("racks", tr("Racks y Posiciones"), MgIconType.SERVER_RACKS) {
+                            onOpenSubRoute(ResumenSubRoute.RACKS)
+                        },
+                        QuickGridShortcutItem("plans", tr("Planes"), MgIconType.SHIELD_CHECK) {
+                            onOpenSubRoute(ResumenSubRoute.PLANES)
+                        }
+                    ),
+                    palette = palette,
+                    isLightTheme = isLightTheme
+                )
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(top = 8.dp)
+                        .height(1.dp)
+                        .background(palette.border)
+                )
+            }
         }
 
         if (r.total == 0) {

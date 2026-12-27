@@ -466,6 +466,7 @@ object DemoFleetData {
                 .put("online", m.online)
                 .put("temp", m.tempMax)
                 .put("hr", m.hashrate)
+                .put("hashrate", m.hashrate)
                 .put("agent_id", m.agentId)
             if (idx < 6) {
                 obj.put("rack_nombre", "Rack Demo A1")

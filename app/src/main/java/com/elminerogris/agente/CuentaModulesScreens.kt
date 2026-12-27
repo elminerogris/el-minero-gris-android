@@ -87,10 +87,10 @@ internal fun ModuleTopBar(
     onBack: () -> Unit,
     onRefresh: (() -> Unit)? = null
 ) {
+    Column(modifier = Modifier.fillMaxWidth().background(palette.card)) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .background(palette.topBar)
             .padding(horizontal = 12.dp, vertical = 11.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp)
@@ -139,6 +139,7 @@ internal fun ModuleTopBar(
         }
     }
     Box(modifier = Modifier.fillMaxWidth().height(1.dp).background(palette.borderSubtle))
+    }
 }
 
 @Composable
@@ -1712,8 +1713,13 @@ private fun RacksModuleScreen(
                                                     Text(tr("+ Libre"), color = palette.cyan, fontSize = 9.sp, fontWeight = FontWeight.Bold)
                                                 } else {
                                                     Text(mCell.optString("nombre"), color = palette.textMain, fontSize = 10.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                                    val cellHr = mCell.optDouble("hashrate").takeIf { !it.isNaN() }
+                                                        ?: mCell.optDouble("hr").takeIf { !it.isNaN() }
+                                                        ?: mCell.optDouble("th").takeIf { !it.isNaN() }
+                                                        ?: 0.0
+                                                    val hrTxt = if (cellHr >= 10.0) String.format(Locale.US, "%.1f", cellHr).removeSuffix(".0") else String.format(Locale.US, "%.1f", cellHr)
                                                     Text(
-                                                        if (mCell.optBoolean("online")) "${mCell.optDouble("hashrate")}T · ${mCell.optInt("temp")}°" else MgI18n.trShortOff(LocalAppLang.current),
+                                                        if (mCell.optBoolean("online")) "${hrTxt}T · ${mCell.optInt("temp")}°" else MgI18n.trShortOff(LocalAppLang.current),
                                                         color = cellCol,
                                                         fontSize = 9.2.sp,
                                                         fontFamily = FontFamily.Monospace,

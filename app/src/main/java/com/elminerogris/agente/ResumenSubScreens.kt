@@ -143,7 +143,6 @@ fun CalculadoraNiceHashScreen(
     onRequireAuth: ((String) -> Unit)? = null,
     onShowToast: (String) -> Unit
 ) {
-    val scope = rememberCoroutineScope()
     val r = dash.resumen
     val btc = dash.red
     val fleetHr = if (r.hashrateTh > 0.0) r.hashrateTh else 188.0
@@ -163,25 +162,7 @@ fun CalculadoraNiceHashScreen(
     }
 
     var calcTab by remember { mutableIntStateOf(0) } // 0=Calculadora Pro, 1=Comparar A vs B
-    var selectedPresetId by remember { mutableStateOf("fleet") }
-    var unitQty by remember { mutableIntStateOf(1) }
-    var hrPerUnitTxt by remember { mutableStateOf(String.format(Locale.US, "%.1f", fleetHr)) }
-    var wattsPerUnitTxt by remember { mutableStateOf(String.format(Locale.US, "%.0f", fleetWatts)) }
-    var kwhTxt by remember { mutableStateOf("0") }
-    var poolFeeTxt by remember { mutableStateOf("0") }
-    var initKwhSnap by remember { mutableStateOf("0") }
-    var initPoolFeeSnap by remember { mutableStateOf("0") }
-    var hardwareCostTxt by remember { mutableStateOf("") }
-    var btcScenarioFactor by remember { mutableDoubleStateOf(1.0) }
-    var savingCfg by remember { mutableStateOf(false) }
-
-    // Comparador A vs B
-    var compPresetA by remember { mutableStateOf("s21pro") }
-    var compPresetB by remember { mutableStateOf("s19kpro") }
-    var compKwhTxt by remember { mutableStateOf("0") }
-
     val liveBtcPrice = if (btc.precioBtc > 1000.0) btc.precioBtc else 85000.0
-    val simBtcPrice = liveBtcPrice * btcScenarioFactor
     val dif = if (btc.dificultadT > 0.0) btc.dificultadT else 134.82
     val reward = if (btc.recompensa > 0.0) btc.recompensa else 3.125
 
@@ -195,7 +176,6 @@ fun CalculadoraNiceHashScreen(
             onBack = onBack
         )
 
-        // Sub-tabs estilo NiceHash (Calculadora | Comparar A vs B)
         Row(
             modifier = Modifier
                 .fillMaxWidth()
@@ -230,367 +210,461 @@ fun CalculadoraNiceHashScreen(
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             if (calcTab == 0) {
-                val hrUnit = hrPerUnitTxt.replace(',', '.').toDoubleOrNull()?.coerceAtLeast(0.0) ?: 0.0
-                val wattsUnit = wattsPerUnitTxt.replace(',', '.').toDoubleOrNull()?.coerceAtLeast(0.0) ?: 0.0
-                val hrTotal = hrUnit * unitQty
-                val wattsTotal = wattsUnit * unitQty
-                val kwhCost = kwhTxt.replace(',', '.').toDoubleOrNull()?.coerceAtLeast(0.0) ?: 0.0
-                val poolFeePct = poolFeeTxt.replace(',', '.').toDoubleOrNull()?.coerceIn(0.0, 99.0) ?: 0.0
-                val hwCostUsd = hardwareCostTxt.replace(',', '.').toDoubleOrNull()?.coerceAtLeast(0.0) ?: 0.0
+                CalculadoraProTabContent(
+                    palette = palette,
+                    apiKey = apiKey,
+                    presets = presets,
+                    fleetHr = fleetHr,
+                    fleetWatts = fleetWatts,
+                    liveBtcPrice = liveBtcPrice,
+                    dif = dif,
+                    reward = reward,
+                    onSavedSettings = onSavedSettings,
+                    onRequireAuth = onRequireAuth,
+                    onShowToast = onShowToast
+                )
+            } else {
+                ComparadorAsicTabContent(
+                    palette = palette,
+                    presets = presets,
+                    liveBtcPrice = liveBtcPrice,
+                    dif = dif,
+                    reward = reward
+                )
+            }
+        }
+    }
+}
 
-                val btcDia = ((hrTotal * reward * 86400.0) / (dif * 4294967296.0)) * (1.0 - poolFeePct / 100.0)
-                val ingDia = btcDia * simBtcPrice
-                val elecDia = (wattsTotal / 1000.0) * 24.0 * kwhCost
-                val netDia = ingDia - elecDia
-                val netSem = netDia * 7.0
-                val netMes = netDia * 30.0
-                val netAnio = netDia * 365.0
-                val efiJTh = if (hrTotal > 0.0) wattsTotal / hrTotal else 0.0
-                val eqKwh = if (wattsTotal > 0.0) ingDia / ((wattsTotal / 1000.0) * 24.0) else 0.0
-                val coste1Btc = if (btcDia > 0.0) elecDia / btcDia else 0.0
-                val marginPct = if (ingDia > 0.0) ((netDia / ingDia) * 100.0).coerceIn(-999.0, 100.0) else 0.0
-                val profitable = netDia >= 0.0
+@Composable
+private fun CalculadoraProTabContent(
+    palette: MgPalette,
+    apiKey: String,
+    presets: List<AsicCalcPreset>,
+    fleetHr: Double,
+    fleetWatts: Double,
+    liveBtcPrice: Double,
+    dif: Double,
+    reward: Double,
+    onSavedSettings: () -> Unit,
+    onRequireAuth: ((String) -> Unit)?,
+    onShowToast: (String) -> Unit
+) {
+    val scope = rememberCoroutineScope()
+    var selectedPresetId by remember { mutableStateOf("fleet") }
+    var unitQty by remember { mutableIntStateOf(1) }
+    var hrPerUnitTxt by remember { mutableStateOf(String.format(Locale.US, "%.1f", fleetHr)) }
+    var wattsPerUnitTxt by remember { mutableStateOf(String.format(Locale.US, "%.0f", fleetWatts)) }
+    var kwhTxt by remember { mutableStateOf("0") }
+    var poolFeeTxt by remember { mutableStateOf("0") }
+    var initKwhSnap by remember { mutableStateOf("0") }
+    var initPoolFeeSnap by remember { mutableStateOf("0") }
+    var hardwareCostTxt by remember { mutableStateOf("") }
+    var btcScenarioFactor by remember { mutableDoubleStateOf(1.0) }
+    var savingCfg by remember { mutableStateOf(false) }
 
-                // Hero Verdict Card estilo NiceHash (Verde Ganancia / Rojo Pérdida)
-                val heroAccent = if (profitable) palette.green else palette.red
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clip(RoundedCornerShape(14.dp))
-                        .background(
-                            Brush.verticalGradient(
-                                listOf(heroAccent.copy(alpha = 0.16f), palette.card)
-                            )
-                        )
-                        .border(1.5.dp, heroAccent.copy(alpha = 0.55f), RoundedCornerShape(14.dp))
-                        .padding(14.dp),
-                    verticalArrangement = Arrangement.spacedBy(10.dp)
+    val simBtcPrice = liveBtcPrice * btcScenarioFactor
+    val hrUnit = hrPerUnitTxt.replace(',', '.').toDoubleOrNull()?.coerceAtLeast(0.0) ?: 0.0
+    val wattsUnit = wattsPerUnitTxt.replace(',', '.').toDoubleOrNull()?.coerceAtLeast(0.0) ?: 0.0
+    val hrTotal = hrUnit * unitQty
+    val wattsTotal = wattsUnit * unitQty
+    val kwhCost = kwhTxt.replace(',', '.').toDoubleOrNull()?.coerceAtLeast(0.0) ?: 0.0
+    val poolFeePct = poolFeeTxt.replace(',', '.').toDoubleOrNull()?.coerceIn(0.0, 99.0) ?: 0.0
+    val hwCostUsd = hardwareCostTxt.replace(',', '.').toDoubleOrNull()?.coerceAtLeast(0.0) ?: 0.0
+
+    val btcDia = ((hrTotal * reward * 86400.0) / (dif * 4294967296.0)) * (1.0 - poolFeePct / 100.0)
+    val ingDia = btcDia * simBtcPrice
+    val elecDia = (wattsTotal / 1000.0) * 24.0 * kwhCost
+    val netDia = ingDia - elecDia
+    val netMes = netDia * 30.0
+    val netAnio = netDia * 365.0
+    val efiJTh = if (hrTotal > 0.0) wattsTotal / hrTotal else 0.0
+    val eqKwh = if (wattsTotal > 0.0) ingDia / ((wattsTotal / 1000.0) * 24.0) else 0.0
+    val coste1Btc = if (btcDia > 0.0) elecDia / btcDia else 0.0
+    val marginPct = if (ingDia > 0.0) ((netDia / ingDia) * 100.0).coerceIn(-999.0, 100.0) else 0.0
+    val profitable = netDia >= 0.0
+    val heroAccent = if (profitable) palette.green else palette.red
+
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(14.dp))
+            .background(
+                Brush.verticalGradient(
+                    listOf(heroAccent.copy(alpha = 0.16f), palette.card)
+                )
+            )
+            .border(1.5.dp, heroAccent.copy(alpha = 0.55f), RoundedCornerShape(14.dp))
+            .padding(14.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp)
+    ) {
+        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+            Column {
+                Text(tr("GANANCIA NETA ESTIMADA / MES"), color = palette.textMuted, fontSize = 9.5.sp, fontWeight = FontWeight.Bold)
+                Text(
+                    text = (if (netMes < 0) "-$" else "$") + String.format(Locale.US, "%,.2f", abs(netMes)),
+                    color = heroAccent,
+                    fontSize = 26.sp,
+                    fontWeight = FontWeight.ExtraBold,
+                    style = TextStyle(fontFeatureSettings = "tnum")
+                )
+            }
+            Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                StatusPillBadge(
+                    text = if (profitable) tr("RENTABLE") else tr("EN PÉRDIDA"),
+                    color = heroAccent,
+                    showDot = true
+                )
+                Text(
+                    text = trf("Margen: %1\$s%%", String.format(Locale.US, "%.0f", marginPct)),
+                    color = palette.textSec,
+                    fontSize = 11.sp,
+                    style = TextStyle(fontFeatureSettings = "tnum"),
+                    fontWeight = FontWeight.Bold
+                )
+            }
+        }
+
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(9.dp))
+                .background(palette.well)
+                .padding(horizontal = 10.dp, vertical = 8.dp),
+            horizontalArrangement = Arrangement.SpaceBetween
+        ) {
+            Column {
+                Text(tr("EQUILIBRIO LUZ"), color = palette.textMuted, fontSize = 8.5.sp, fontWeight = FontWeight.Bold)
+                Text("$${String.format(Locale.US, "%.4f", eqKwh)}/kWh", color = palette.cyan, fontSize = 11.5.sp, fontWeight = FontWeight.ExtraBold, style = TextStyle(fontFeatureSettings = "tnum"))
+            }
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                Text(tr("EFICIENCIA"), color = palette.textMuted, fontSize = 8.5.sp, fontWeight = FontWeight.Bold)
+                Text("${String.format(Locale.US, "%.1f", efiJTh)} J/TH", color = palette.purple, fontSize = 11.5.sp, fontWeight = FontWeight.ExtraBold, style = TextStyle(fontFeatureSettings = "tnum"))
+            }
+            Column(horizontalAlignment = Alignment.End) {
+                Text(tr("COSTE 1 BTC"), color = palette.textMuted, fontSize = 8.5.sp, fontWeight = FontWeight.Bold)
+                Text("$${String.format(Locale.US, "%,.0f", coste1Btc)}", color = palette.gold, fontSize = 11.5.sp, fontWeight = FontWeight.ExtraBold, style = TextStyle(fontFeatureSettings = "tnum"))
+            }
+        }
+    }
+
+    SectionCard(palette) {
+        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+            Text(tr("1. HARDWARE Y POTENCIA"), color = palette.cyan, fontSize = 10.5.sp, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Monospace)
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                Text(tr("Cant.:"), color = palette.textMuted, fontSize = 11.sp)
+                Box(
+                    modifier = Modifier.size(26.dp).clip(RoundedCornerShape(6.dp)).background(palette.well).border(1.dp, palette.border, RoundedCornerShape(6.dp))
+                        .clickable { if (unitQty > 1) unitQty-- },
+                    contentAlignment = Alignment.Center
+                ) { Text("−", color = palette.textMain, fontWeight = FontWeight.Bold, fontSize = 14.sp) }
+                Text("${unitQty}×", color = palette.cyan, fontWeight = FontWeight.ExtraBold, fontFamily = FontFamily.Monospace, fontSize = 12.sp)
+                Box(
+                    modifier = Modifier.size(26.dp).clip(RoundedCornerShape(6.dp)).background(palette.well).border(1.dp, palette.border, RoundedCornerShape(6.dp))
+                        .clickable { if (unitQty < 500) unitQty++ },
+                    contentAlignment = Alignment.Center
+                ) { Text("+", color = palette.textMain, fontWeight = FontWeight.Bold, fontSize = 14.sp) }
+            }
+        }
+        Row(modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            presets.forEach { pr ->
+                val lblPr = if (pr.id == "fleet") tr("Mi Flota") else if (pr.id == "custom") tr("Manual") else pr.label
+                FilterPill(lblPr, selectedPresetId == pr.id, palette, if (pr.id == "fleet") palette.green else palette.cyan) {
+                    selectedPresetId = pr.id
+                    if (pr.id != "custom") {
+                        unitQty = 1
+                        hrPerUnitTxt = String.format(Locale.US, "%.1f", pr.hashrateTh)
+                        wattsPerUnitTxt = String.format(Locale.US, "%.0f", pr.watts)
+                    }
+                }
+            }
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            ProInputField(
+                value = hrPerUnitTxt,
+                onValueChange = { hrPerUnitTxt = it; selectedPresetId = "custom" },
+                placeholder = "200",
+                label = tr("Hashrate / equipo (TH/s)"),
+                keyboardType = KeyboardType.Decimal,
+                palette = palette,
+                modifier = Modifier.weight(1f)
+            )
+            ProInputField(
+                value = wattsPerUnitTxt,
+                onValueChange = { wattsPerUnitTxt = it; selectedPresetId = "custom" },
+                placeholder = "3500",
+                label = tr("Consumo / equipo (W)"),
+                keyboardType = KeyboardType.Number,
+                palette = palette,
+                modifier = Modifier.weight(1f)
+            )
+        }
+    }
+
+    SectionCard(palette) {
+        Text(tr("2. ELECTRICIDAD Y ESCENARIO BTC"), color = palette.gold, fontSize = 10.5.sp, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Monospace)
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            ProInputField(kwhTxt, { kwhTxt = it }, "0", palette, tr("Tarifa USD / kWh"), keyboardType = KeyboardType.Decimal, modifier = Modifier.weight(1f))
+            ProInputField(poolFeeTxt, { poolFeeTxt = it }, "0", palette, tr("Comisión Pool (%)"), keyboardType = KeyboardType.Decimal, modifier = Modifier.weight(1f))
+        }
+        Row(modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            listOf("0.03", "0.05", "0.07", "0.10", "0.12").forEach { rateOpt ->
+                FilterPill("$$rateOpt/kWh", kwhTxt == rateOpt, palette, palette.blue) { kwhTxt = rateOpt }
+            }
+        }
+        Text(tr("Simular Precio BTC:"), color = palette.textSec, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
+        Row(modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            listOf(
+                1.0 to trf("Actual (\$%1\$s)", String.format(Locale.US, "%,.0f", liveBtcPrice)),
+                0.75 to "-25%",
+                1.25 to "+25%",
+                (100000.0 / liveBtcPrice) to "$100k",
+                (150000.0 / liveBtcPrice) to "$150k"
+            ).forEach { (fac, lbl) ->
+                val isSel = abs(btcScenarioFactor - fac) < 0.005
+                FilterPill(lbl, isSel, palette, palette.gold) { btcScenarioFactor = fac }
+            }
+        }
+    }
+
+    CalculadoraProjectionAndRoiCards(
+        palette = palette,
+        btcDia = btcDia,
+        ingDia = ingDia,
+        elecDia = elecDia,
+        netDia = netDia,
+        netAnio = netAnio,
+        hwCostUsd = hwCostUsd,
+        hardwareCostTxt = hardwareCostTxt,
+        onHardwareCostChange = { hardwareCostTxt = it },
+        kwhTxt = kwhTxt,
+        initKwhSnap = initKwhSnap,
+        poolFeeTxt = poolFeeTxt,
+        initPoolFeeSnap = initPoolFeeSnap,
+        savingCfg = savingCfg,
+        onSaveCfg = {
+            if (apiKey.isEmpty() && onRequireAuth != null) {
+                onRequireAuth(mTr("Inicia sesión o crea tu cuenta gratis para guardar tu tarifa eléctrica por defecto."))
+                return@CalculadoraProjectionAndRoiCards
+            }
+            if (savingCfg) return@CalculadoraProjectionAndRoiCards
+            scope.launch {
+                savingCfg = true
+                val res = AppApiClient.saveTarifaAndSettings(apiKey, tarifaKwh = kwhCost, comisionPool = poolFeePct)
+                savingCfg = false
+                if (res.ok) {
+                    initKwhSnap = kwhTxt.trim()
+                    initPoolFeeSnap = poolFeeTxt.trim()
+                    onSavedSettings()
+                }
+                onShowToast(if (res.ok) (res.data ?: mTr("Tarifa guardada en Cuenta")) else (res.errorMsg ?: mTr("Error")))
+            }
+        }
+    )
+}
+
+@Composable
+private fun CalculadoraProjectionAndRoiCards(
+    palette: MgPalette,
+    btcDia: Double,
+    ingDia: Double,
+    elecDia: Double,
+    netDia: Double,
+    netAnio: Double,
+    hwCostUsd: Double,
+    hardwareCostTxt: String,
+    onHardwareCostChange: (String) -> Unit,
+    kwhTxt: String,
+    initKwhSnap: String,
+    poolFeeTxt: String,
+    initPoolFeeSnap: String,
+    savingCfg: Boolean,
+    onSaveCfg: () -> Unit
+) {
+    SectionCard(palette) {
+        Text(tr("PROYECCIÓN DE INGRESOS Y COSTOS"), color = palette.textMuted, fontSize = 10.sp, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Monospace)
+        Row(modifier = Modifier.fillMaxWidth().padding(vertical = 2.dp)) {
+            Text(tr("Período"), modifier = Modifier.weight(0.95f), color = palette.textMuted, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+            Text(tr("Bruto"), modifier = Modifier.weight(1.05f), color = palette.textMuted, fontSize = 10.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.End)
+            Text(tr("Luz"), modifier = Modifier.weight(0.95f), color = palette.textMuted, fontSize = 10.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.End)
+            Text(tr("Neto"), modifier = Modifier.weight(1.1f), color = palette.textMuted, fontSize = 10.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.End)
+        }
+        Box(modifier = Modifier.fillMaxWidth().height(1.dp).background(palette.borderSubtle))
+        listOf(
+            Triple(tr("Día"), 1, btcDia),
+            Triple(tr("Semana"), 7, btcDia * 7),
+            Triple(tr("Mes"), 30, btcDia * 30),
+            Triple(tr("Año"), 365, btcDia * 365)
+        ).forEach { (perLbl, mult, btcPeriod) ->
+            val gP = ingDia * mult
+            val eP = elecDia * mult
+            val nP = gP - eP
+            Row(modifier = Modifier.fillMaxWidth().padding(vertical = 5.dp), verticalAlignment = Alignment.CenterVertically) {
+                Column(modifier = Modifier.weight(0.95f)) {
+                    Text(perLbl, color = palette.textMain, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                    Text("${String.format(Locale.US, "%.5f", btcPeriod)} BTC", color = palette.gold, fontSize = 9.sp, fontFamily = FontFamily.Monospace)
+                }
+                Text("$${String.format(Locale.US, "%,.2f", gP)}", modifier = Modifier.weight(1.05f), color = palette.textSec, fontSize = 11.sp, fontFamily = FontFamily.Monospace, textAlign = TextAlign.End)
+                Text("-$${String.format(Locale.US, "%,.2f", eP)}", modifier = Modifier.weight(0.95f), color = palette.red, fontSize = 11.sp, fontFamily = FontFamily.Monospace, textAlign = TextAlign.End)
+                Text(
+                    text = (if (nP < 0) "-$" else "$") + String.format(Locale.US, "%,.2f", abs(nP)),
+                    modifier = Modifier.weight(1.1f),
+                    color = if (nP >= 0) palette.green else palette.red,
+                    fontSize = 11.5.sp,
+                    fontWeight = FontWeight.ExtraBold,
+                    fontFamily = FontFamily.Monospace,
+                    textAlign = TextAlign.End
+                )
+            }
+            Box(modifier = Modifier.fillMaxWidth().height(1.dp).background(palette.borderSubtle.copy(alpha = 0.5f)))
+        }
+    }
+
+    SectionCard(palette) {
+        Text(tr("RETORNO DE INVERSIÓN (ROI OPCIONAL)"), color = palette.purple, fontSize = 10.sp, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Monospace)
+        ProInputField(
+            value = hardwareCostTxt,
+            onValueChange = onHardwareCostChange,
+            placeholder = tr("Ej: 3500 (Costo total equipos USD)"),
+            label = tr("Inversión inicial en equipos ($ USD)"),
+            keyboardType = KeyboardType.Decimal,
+            palette = palette
+        )
+        if (hwCostUsd > 0.0) {
+            if (netDia > 0.0) {
+                val roiDays = (hwCostUsd / netDia).toInt()
+                val roiMonths = roiDays / 30.0
+                val annualPct = (netAnio / hwCostUsd) * 100.0
+                Row(
+                    modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(9.dp)).background(palette.well).padding(10.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween
                 ) {
-                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                        Column {
-                            Text(tr("GANANCIA NETA ESTIMADA / MES"), color = palette.textMuted, fontSize = 9.5.sp, fontWeight = FontWeight.Bold)
-                            Text(
-                                text = (if (netMes < 0) "-$" else "$") + String.format(Locale.US, "%,.2f", abs(netMes)),
-                                color = heroAccent,
-                                fontSize = 26.sp,
-                                fontWeight = FontWeight.ExtraBold,
-                                style = TextStyle(fontFeatureSettings = "tnum")
-                            )
-                        }
-                        Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                            StatusPillBadge(
-                                text = if (profitable) tr("RENTABLE") else tr("EN PÉRDIDA"),
-                                color = heroAccent,
-                                showDot = true
-                            )
-                            Text(
-                                text = trf("Margen: %1\$s%%", String.format(Locale.US, "%.0f", marginPct)),
-                                color = palette.textSec,
-                                fontSize = 11.sp,
-                                style = TextStyle(fontFeatureSettings = "tnum"),
-                                fontWeight = FontWeight.Bold
-                            )
-                        }
+                    Column {
+                        Text(tr("RECUPERACIÓN"), color = palette.textMuted, fontSize = 9.sp, fontWeight = FontWeight.Bold)
+                        Text(trf("%1\$d días (~%2\$s meses)", roiDays, String.format(Locale.US, "%.1f", roiMonths)), color = palette.green, fontSize = 13.sp, fontWeight = FontWeight.ExtraBold)
                     }
-
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clip(RoundedCornerShape(9.dp))
-                            .background(palette.well)
-                            .padding(horizontal = 10.dp, vertical = 8.dp),
-                        horizontalArrangement = Arrangement.SpaceBetween
-                    ) {
-                        Column {
-                            Text(tr("EQUILIBRIO LUZ"), color = palette.textMuted, fontSize = 8.5.sp, fontWeight = FontWeight.Bold)
-                            Text("$${String.format(Locale.US, "%.4f", eqKwh)}/kWh", color = palette.cyan, fontSize = 11.5.sp, fontWeight = FontWeight.ExtraBold, style = TextStyle(fontFeatureSettings = "tnum"))
-                        }
-                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                            Text(tr("EFICIENCIA"), color = palette.textMuted, fontSize = 8.5.sp, fontWeight = FontWeight.Bold)
-                            Text("${String.format(Locale.US, "%.1f", efiJTh)} J/TH", color = palette.purple, fontSize = 11.5.sp, fontWeight = FontWeight.ExtraBold, style = TextStyle(fontFeatureSettings = "tnum"))
-                        }
-                        Column(horizontalAlignment = Alignment.End) {
-                            Text(tr("COSTE 1 BTC"), color = palette.textMuted, fontSize = 8.5.sp, fontWeight = FontWeight.Bold)
-                            Text("$${String.format(Locale.US, "%,.0f", coste1Btc)}", color = palette.gold, fontSize = 11.5.sp, fontWeight = FontWeight.ExtraBold, style = TextStyle(fontFeatureSettings = "tnum"))
-                        }
-                    }
-                }
-
-                // Selector Hardware + Multiplicador de Unidades
-                SectionCard(palette) {
-                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                        Text(tr("1. HARDWARE Y POTENCIA"), color = palette.cyan, fontSize = 10.5.sp, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Monospace)
-                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                            Text(tr("Cant.:"), color = palette.textMuted, fontSize = 11.sp)
-                            Box(
-                                modifier = Modifier.size(26.dp).clip(RoundedCornerShape(6.dp)).background(palette.well).border(1.dp, palette.border, RoundedCornerShape(6.dp))
-                                    .clickable { if (unitQty > 1) unitQty-- },
-                                contentAlignment = Alignment.Center
-                            ) { Text("−", color = palette.textMain, fontWeight = FontWeight.Bold, fontSize = 14.sp) }
-                            Text("${unitQty}×", color = palette.cyan, fontWeight = FontWeight.ExtraBold, fontFamily = FontFamily.Monospace, fontSize = 12.sp)
-                            Box(
-                                modifier = Modifier.size(26.dp).clip(RoundedCornerShape(6.dp)).background(palette.well).border(1.dp, palette.border, RoundedCornerShape(6.dp))
-                                    .clickable { if (unitQty < 500) unitQty++ },
-                                contentAlignment = Alignment.Center
-                            ) { Text("+", color = palette.textMain, fontWeight = FontWeight.Bold, fontSize = 14.sp) }
-                        }
-                    }
-                    Row(modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        presets.forEach { pr ->
-                            val lblPr = if (pr.id == "fleet") tr("Mi Flota") else if (pr.id == "custom") tr("Manual") else pr.label
-                            FilterPill(lblPr, selectedPresetId == pr.id, palette, if (pr.id == "fleet") palette.green else palette.cyan) {
-                                selectedPresetId = pr.id
-                                if (pr.id != "custom") {
-                                    unitQty = 1
-                                    hrPerUnitTxt = String.format(Locale.US, "%.1f", pr.hashrateTh)
-                                    wattsPerUnitTxt = String.format(Locale.US, "%.0f", pr.watts)
-                                }
-                            }
-                        }
-                    }
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        ProInputField(
-                            value = hrPerUnitTxt,
-                            onValueChange = { hrPerUnitTxt = it; selectedPresetId = "custom" },
-                            placeholder = "200",
-                            label = tr("Hashrate / equipo (TH/s)"),
-                            keyboardType = KeyboardType.Decimal,
-                            palette = palette,
-                            modifier = Modifier.weight(1f)
-                        )
-                        ProInputField(
-                            value = wattsPerUnitTxt,
-                            onValueChange = { wattsPerUnitTxt = it; selectedPresetId = "custom" },
-                            placeholder = "3500",
-                            label = tr("Consumo / equipo (W)"),
-                            keyboardType = KeyboardType.Number,
-                            palette = palette,
-                            modifier = Modifier.weight(1f)
-                        )
-                    }
-                }
-
-                // Costo Eléctrico, Comisión y Escenarios BTC
-                SectionCard(palette) {
-                    Text(tr("2. ELECTRICIDAD Y ESCENARIO BTC"), color = palette.gold, fontSize = 10.5.sp, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Monospace)
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        ProInputField(kwhTxt, { kwhTxt = it }, "0", palette, tr("Tarifa USD / kWh"), keyboardType = KeyboardType.Decimal, modifier = Modifier.weight(1f))
-                        ProInputField(poolFeeTxt, { poolFeeTxt = it }, "0", palette, tr("Comisión Pool (%)"), keyboardType = KeyboardType.Decimal, modifier = Modifier.weight(1f))
-                    }
-                    Row(modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        listOf("0.03", "0.05", "0.07", "0.10", "0.12").forEach { rateOpt ->
-                            FilterPill("$$rateOpt/kWh", kwhTxt == rateOpt, palette, palette.blue) { kwhTxt = rateOpt }
-                        }
-                    }
-                    Text(tr("Simular Precio BTC:"), color = palette.textSec, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
-                    Row(modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        listOf(
-                            1.0 to trf("Actual (\$%1\$s)", String.format(Locale.US, "%,.0f", liveBtcPrice)),
-                            0.75 to "-25%",
-                            1.25 to "+25%",
-                            (100000.0 / liveBtcPrice) to "$100k",
-                            (150000.0 / liveBtcPrice) to "$150k"
-                        ).forEach { (fac, lbl) ->
-                            val isSel = abs(btcScenarioFactor - fac) < 0.005
-                            FilterPill(lbl, isSel, palette, palette.gold) { btcScenarioFactor = fac }
-                        }
-                    }
-                }
-
-                // Tabla de Proyección NiceHash (Día / Semana / Mes / Año)
-                SectionCard(palette) {
-                    Text(tr("PROYECCIÓN DE INGRESOS Y COSTOS"), color = palette.textMuted, fontSize = 10.sp, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Monospace)
-                    Row(modifier = Modifier.fillMaxWidth().padding(vertical = 2.dp)) {
-                        Text(tr("Período"), modifier = Modifier.weight(0.95f), color = palette.textMuted, fontSize = 10.sp, fontWeight = FontWeight.Bold)
-                        Text(tr("Bruto"), modifier = Modifier.weight(1.05f), color = palette.textMuted, fontSize = 10.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.End)
-                        Text(tr("Luz"), modifier = Modifier.weight(0.95f), color = palette.textMuted, fontSize = 10.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.End)
-                        Text(tr("Neto"), modifier = Modifier.weight(1.1f), color = palette.textMuted, fontSize = 10.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.End)
-                    }
-                    Box(modifier = Modifier.fillMaxWidth().height(1.dp).background(palette.borderSubtle))
-                    listOf(
-                        Triple(tr("Día"), 1, btcDia),
-                        Triple(tr("Semana"), 7, btcDia * 7),
-                        Triple(tr("Mes"), 30, btcDia * 30),
-                        Triple(tr("Año"), 365, btcDia * 365)
-                    ).forEach { (perLbl, mult, btcPeriod) ->
-                        val gP = ingDia * mult
-                        val eP = elecDia * mult
-                        val nP = gP - eP
-                        Row(modifier = Modifier.fillMaxWidth().padding(vertical = 5.dp), verticalAlignment = Alignment.CenterVertically) {
-                            Column(modifier = Modifier.weight(0.95f)) {
-                                Text(perLbl, color = palette.textMain, fontSize = 12.sp, fontWeight = FontWeight.Bold)
-                                Text("${String.format(Locale.US, "%.5f", btcPeriod)} BTC", color = palette.gold, fontSize = 9.sp, fontFamily = FontFamily.Monospace)
-                            }
-                            Text("$${String.format(Locale.US, "%,.2f", gP)}", modifier = Modifier.weight(1.05f), color = palette.textSec, fontSize = 11.sp, fontFamily = FontFamily.Monospace, textAlign = TextAlign.End)
-                            Text("-$${String.format(Locale.US, "%,.2f", eP)}", modifier = Modifier.weight(0.95f), color = palette.red, fontSize = 11.sp, fontFamily = FontFamily.Monospace, textAlign = TextAlign.End)
-                            Text(
-                                text = (if (nP < 0) "-$" else "$") + String.format(Locale.US, "%,.2f", abs(nP)),
-                                modifier = Modifier.weight(1.1f),
-                                color = if (nP >= 0) palette.green else palette.red,
-                                fontSize = 11.5.sp,
-                                fontWeight = FontWeight.ExtraBold,
-                                fontFamily = FontFamily.Monospace,
-                                textAlign = TextAlign.End
-                            )
-                        }
-                        Box(modifier = Modifier.fillMaxWidth().height(1.dp).background(palette.borderSubtle.copy(alpha = 0.5f)))
-                    }
-                }
-
-                // Estimador ROI Hardware opcional + Guardar Tarifa en Cuenta
-                SectionCard(palette) {
-                    Text(tr("RETORNO DE INVERSIÓN (ROI OPCIONAL)"), color = palette.purple, fontSize = 10.sp, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Monospace)
-                    ProInputField(
-                        value = hardwareCostTxt,
-                        onValueChange = { hardwareCostTxt = it },
-                        placeholder = tr("Ej: 3500 (Costo total equipos USD)"),
-                        label = tr("Inversión inicial en equipos ($ USD)"),
-                        keyboardType = KeyboardType.Decimal,
-                        palette = palette
-                    )
-                    if (hwCostUsd > 0.0) {
-                        if (netDia > 0.0) {
-                            val roiDays = (hwCostUsd / netDia).toInt()
-                            val roiMonths = roiDays / 30.0
-                            val annualPct = (netAnio / hwCostUsd) * 100.0
-                            Row(
-                                modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(9.dp)).background(palette.well).padding(10.dp),
-                                horizontalArrangement = Arrangement.SpaceBetween
-                            ) {
-                                Column {
-                                    Text(tr("RECUPERACIÓN"), color = palette.textMuted, fontSize = 9.sp, fontWeight = FontWeight.Bold)
-                                    Text(trf("%1\$d días (~%2\$s meses)", roiDays, String.format(Locale.US, "%.1f", roiMonths)), color = palette.green, fontSize = 13.sp, fontWeight = FontWeight.ExtraBold)
-                                }
-                                Column(horizontalAlignment = Alignment.End) {
-                                    Text(tr("ROI ANUAL"), color = palette.textMuted, fontSize = 9.sp, fontWeight = FontWeight.Bold)
-                                    Text("${String.format(Locale.US, "%.0f", annualPct)}%", color = palette.cyan, fontSize = 13.sp, fontWeight = FontWeight.ExtraBold, fontFamily = FontFamily.Monospace)
-                                }
-                            }
-                        } else {
-                            Text(tr("Con esta tarifa de electricidad y precio BTC actual el equipo no recupera inversión."), color = palette.red, fontSize = 11.5.sp)
-                        }
-                    }
-
-                    val calcCfgDirty = (kwhTxt.trim() != initKwhSnap.trim()) || (poolFeeTxt.trim() != initPoolFeeSnap.trim())
-                    Button(
-                        onClick = {
-                            if (apiKey.isEmpty() && onRequireAuth != null) {
-                                onRequireAuth(mTr("Inicia sesión o crea tu cuenta gratis para guardar tu tarifa eléctrica por defecto."))
-                                return@Button
-                            }
-                            if (savingCfg || !calcCfgDirty) return@Button
-                            scope.launch {
-                                savingCfg = true
-                                val res = AppApiClient.saveTarifaAndSettings(apiKey, tarifaKwh = kwhCost, comisionPool = poolFeePct)
-                                savingCfg = false
-                                if (res.ok) {
-                                    initKwhSnap = kwhTxt.trim()
-                                    initPoolFeeSnap = poolFeeTxt.trim()
-                                    onSavedSettings()
-                                }
-                                onShowToast(if (res.ok) (res.data ?: mTr("Tarifa guardada en Cuenta")) else (res.errorMsg ?: mTr("Error")))
-                            }
-                        },
-                        enabled = !savingCfg && calcCfgDirty,
-                        modifier = Modifier.fillMaxWidth().height(42.dp),
-                        shape = RoundedCornerShape(9.dp),
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = if (calcCfgDirty) palette.blue else palette.well,
-                            disabledContainerColor = palette.well
-                        )
-                    ) {
-                        Text(
-                            if (savingCfg) tr("Guardando...") else tr("Guardar Tarifa y Comisión en Mi Cuenta"),
-                            color = if (calcCfgDirty) Color.White else palette.textMuted,
-                            fontSize = 12.sp,
-                            fontWeight = FontWeight.Bold
-                        )
+                    Column(horizontalAlignment = Alignment.End) {
+                        Text(tr("ROI ANUAL"), color = palette.textMuted, fontSize = 9.sp, fontWeight = FontWeight.Bold)
+                        Text("${String.format(Locale.US, "%.0f", annualPct)}%", color = palette.cyan, fontSize = 13.sp, fontWeight = FontWeight.ExtraBold, fontFamily = FontFamily.Monospace)
                     }
                 }
             } else {
-                // TAB B: COMPARADOR NICEHASH A VS B
-                val devA = presets.firstOrNull { it.id == compPresetA } ?: presets[1]
-                val devB = presets.firstOrNull { it.id == compPresetB } ?: presets[5]
-                val cKwh = compKwhTxt.replace(',', '.').toDoubleOrNull()?.coerceAtLeast(0.0) ?: 0.0
-                val feeRatio = 0.98
+                Text(tr("Con esta tarifa de electricidad y precio BTC actual el equipo no recupera inversión."), color = palette.red, fontSize = 11.5.sp)
+            }
+        }
 
-                fun evalDev(pDev: AsicCalcPreset): List<Double> {
-                    val bDay = ((pDev.hashrateTh * reward * 86400.0) / (dif * 4294967296.0)) * feeRatio
-                    val gDay = bDay * simBtcPrice
-                    val eDay = (pDev.watts / 1000.0) * 24.0 * cKwh
-                    val nDay = gDay - eDay
-                    val efi = if (pDev.hashrateTh > 0) pDev.watts / pDev.hashrateTh else 0.0
-                    return listOf(gDay, eDay, nDay, nDay * 30.0, efi)
-                }
+        val calcCfgDirty = (kwhTxt.trim() != initKwhSnap.trim()) || (poolFeeTxt.trim() != initPoolFeeSnap.trim())
+        Button(
+            onClick = { if (calcCfgDirty) onSaveCfg() },
+            enabled = !savingCfg && calcCfgDirty,
+            modifier = Modifier.fillMaxWidth().height(42.dp),
+            shape = RoundedCornerShape(9.dp),
+            colors = ButtonDefaults.buttonColors(
+                containerColor = if (calcCfgDirty) palette.blue else palette.well,
+                disabledContainerColor = palette.well
+            )
+        ) {
+            Text(
+                if (savingCfg) tr("Guardando...") else tr("Guardar Tarifa y Comisión en Mi Cuenta"),
+                color = if (calcCfgDirty) Color.White else palette.textMuted,
+                fontSize = 12.sp,
+                fontWeight = FontWeight.Bold
+            )
+        }
+    }
+}
 
-                val resA = evalDev(devA)
-                val resB = evalDev(devB)
-                val diffMes = abs(resA[3] - resB[3])
-                val winnerIsA = resA[3] >= resB[3]
-                val winnerName = if (winnerIsA) devA.shortName else devB.shortName
+@Composable
+private fun ComparadorAsicTabContent(
+    palette: MgPalette,
+    presets: List<AsicCalcPreset>,
+    liveBtcPrice: Double,
+    dif: Double,
+    reward: Double
+) {
+    var compPresetA by remember { mutableStateOf("s21pro") }
+    var compPresetB by remember { mutableStateOf("s19kpro") }
+    var compKwhTxt by remember { mutableStateOf("0") }
 
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clip(RoundedCornerShape(13.dp))
-                        .background(palette.gold.copy(alpha = 0.14f))
-                        .border(1.5.dp, palette.gold.copy(alpha = 0.5f), RoundedCornerShape(13.dp))
-                        .padding(12.dp),
-                    verticalArrangement = Arrangement.spacedBy(4.dp)
-                ) {
-                    Text(tr("RESULTADO COMPARATIVO"), color = palette.gold, fontSize = 10.sp, fontWeight = FontWeight.ExtraBold, fontFamily = FontFamily.Monospace)
-                    Text(
-                        trf("🏆 %1\$s gana +\$%2\$s / mes más neto", winnerName, String.format(Locale.US, "%.2f", diffMes)),
-                        color = palette.textMain,
-                        fontSize = 15.sp,
-                        fontWeight = FontWeight.ExtraBold
-                    )
-                    Text(trf("Calculado con tarifa eléctrica de \$%1\$s/kWh y BTC \$%2\$s", String.format(Locale.US, "%.3f", cKwh), String.format(Locale.US, "%,.0f", simBtcPrice)), color = palette.textSec, fontSize = 11.sp)
-                }
+    val devA = presets.firstOrNull { it.id == compPresetA } ?: presets[1]
+    val devB = presets.firstOrNull { it.id == compPresetB } ?: presets[5]
+    val cKwh = compKwhTxt.replace(',', '.').toDoubleOrNull()?.coerceAtLeast(0.0) ?: 0.0
+    val feeRatio = 0.98
 
-                SectionCard(palette) {
-                    ProInputField(compKwhTxt, { compKwhTxt = it }, "0", palette, tr("Tarifa compartida (USD / kWh)"), keyboardType = KeyboardType.Decimal)
-                    Text(tr("EQUIPO A (IZQUIERDA)"), color = palette.cyan, fontSize = 10.sp, fontWeight = FontWeight.Bold)
-                    Row(modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        presets.filter { it.id != "custom" }.forEach { pr ->
-                            val lbl = if (pr.id == "fleet") tr("Mi Flota") else pr.label
-                            FilterPill(lbl, compPresetA == pr.id, palette, palette.cyan) { compPresetA = pr.id }
-                        }
-                    }
-                    Text(tr("EQUIPO B (DERECHA)"), color = palette.purple, fontSize = 10.sp, fontWeight = FontWeight.Bold)
-                    Row(modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        presets.filter { it.id != "custom" }.forEach { pr ->
-                            val lbl = if (pr.id == "fleet") tr("Mi Flota") else pr.label
-                            FilterPill(lbl, compPresetB == pr.id, palette, palette.purple) { compPresetB = pr.id }
-                        }
-                    }
-                }
+    fun evalDev(pDev: AsicCalcPreset): List<Double> {
+        val bDay = ((pDev.hashrateTh * reward * 86400.0) / (dif * 4294967296.0)) * feeRatio
+        val gDay = bDay * liveBtcPrice
+        val eDay = (pDev.watts / 1000.0) * 24.0 * cKwh
+        val nDay = gDay - eDay
+        val efi = if (pDev.hashrateTh > 0) pDev.watts / pDev.hashrateTh else 0.0
+        return listOf(gDay, eDay, nDay, nDay * 30.0, efi)
+    }
 
-                SectionCard(palette) {
-                    Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                        Text(tr("Métrica"), modifier = Modifier.weight(1.1f), color = palette.textMuted, fontSize = 10.5.sp, fontWeight = FontWeight.Bold)
-                        Text(devA.shortName, modifier = Modifier.weight(1f), color = palette.cyan, fontSize = 11.sp, fontWeight = FontWeight.ExtraBold, textAlign = TextAlign.End, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        Text(devB.shortName, modifier = Modifier.weight(1f), color = palette.purple, fontSize = 11.sp, fontWeight = FontWeight.ExtraBold, textAlign = TextAlign.End, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    }
-                    Box(modifier = Modifier.fillMaxWidth().height(1.dp).background(palette.borderSubtle))
-                    val rowsCmp = listOf(
-                        Triple(tr("Hashrate"), "${String.format(Locale.US, "%.0f", devA.hashrateTh)} TH/s", "${String.format(Locale.US, "%.0f", devB.hashrateTh)} TH/s"),
-                        Triple(tr("Consumo"), "${devA.watts.toInt()} W", "${devB.watts.toInt()} W"),
-                        Triple(tr("Eficiencia"), "${String.format(Locale.US, "%.1f", resA[4])} J/TH", "${String.format(Locale.US, "%.1f", resB[4])} J/TH"),
-                        Triple(tr("Bruto / día"), "$${String.format(Locale.US, "%.2f", resA[0])}", "$${String.format(Locale.US, "%.2f", resB[0])}"),
-                        Triple(tr("Luz / día"), "-$${String.format(Locale.US, "%.2f", resA[1])}", "-$${String.format(Locale.US, "%.2f", resB[1])}"),
-                        Triple(tr("Neto / día"), "$${String.format(Locale.US, "%.2f", resA[2])}", "$${String.format(Locale.US, "%.2f", resB[2])}"),
-                        Triple(tr("Neto / mes"), "$${String.format(Locale.US, "%,.2f", resA[3])}", "$${String.format(Locale.US, "%,.2f", resB[3])}")
-                    )
-                    rowsCmp.forEachIndexed { iR, (mLbl, vA, vB) ->
-                        val isBoldRow = iR >= rowsCmp.size - 2
-                        Row(modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                            Text(mLbl, modifier = Modifier.weight(1.1f), color = palette.textSec, fontSize = 11.5.sp, fontWeight = if (isBoldRow) FontWeight.Bold else FontWeight.Medium)
-                            Text(vA, modifier = Modifier.weight(1f), color = if (isBoldRow && winnerIsA) palette.green else palette.textMain, fontSize = 11.5.sp, fontWeight = if (isBoldRow) FontWeight.ExtraBold else FontWeight.SemiBold, fontFamily = FontFamily.Monospace, textAlign = TextAlign.End)
-                            Text(vB, modifier = Modifier.weight(1f), color = if (isBoldRow && !winnerIsA) palette.green else palette.textMain, fontSize = 11.5.sp, fontWeight = if (isBoldRow) FontWeight.ExtraBold else FontWeight.SemiBold, fontFamily = FontFamily.Monospace, textAlign = TextAlign.End)
-                        }
-                    }
-                }
+    val resA = evalDev(devA)
+    val resB = evalDev(devB)
+    val diffMes = abs(resA[3] - resB[3])
+    val winnerIsA = resA[3] >= resB[3]
+    val winnerName = if (winnerIsA) devA.shortName else devB.shortName
+
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(13.dp))
+            .background(palette.gold.copy(alpha = 0.14f))
+            .border(1.5.dp, palette.gold.copy(alpha = 0.5f), RoundedCornerShape(13.dp))
+            .padding(12.dp),
+        verticalArrangement = Arrangement.spacedBy(4.dp)
+    ) {
+        Text(tr("RESULTADO COMPARATIVO"), color = palette.gold, fontSize = 10.sp, fontWeight = FontWeight.ExtraBold, fontFamily = FontFamily.Monospace)
+        Text(
+            trf("🏆 %1\$s gana +\$%2\$s / mes más neto", winnerName, String.format(Locale.US, "%.2f", diffMes)),
+            color = palette.textMain,
+            fontSize = 15.sp,
+            fontWeight = FontWeight.ExtraBold
+        )
+        Text(trf("Calculado con tarifa eléctrica de \$%1\$s/kWh y BTC \$%2\$s", String.format(Locale.US, "%.3f", cKwh), String.format(Locale.US, "%,.0f", liveBtcPrice)), color = palette.textSec, fontSize = 11.sp)
+    }
+
+    SectionCard(palette) {
+        ProInputField(compKwhTxt, { compKwhTxt = it }, "0", palette, tr("Tarifa compartida (USD / kWh)"), keyboardType = KeyboardType.Decimal)
+        Text(tr("EQUIPO A (IZQUIERDA)"), color = palette.cyan, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+        Row(modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            presets.filter { it.id != "custom" }.forEach { pr ->
+                val lbl = if (pr.id == "fleet") tr("Mi Flota") else pr.label
+                FilterPill(lbl, compPresetA == pr.id, palette, palette.cyan) { compPresetA = pr.id }
+            }
+        }
+        Text(tr("EQUIPO B (DERECHA)"), color = palette.purple, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+        Row(modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            presets.filter { it.id != "custom" }.forEach { pr ->
+                val lbl = if (pr.id == "fleet") tr("Mi Flota") else pr.label
+                FilterPill(lbl, compPresetB == pr.id, palette, palette.purple) { compPresetB = pr.id }
+            }
+        }
+    }
+
+    SectionCard(palette) {
+        Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Text(tr("Métrica"), modifier = Modifier.weight(1.1f), color = palette.textMuted, fontSize = 10.5.sp, fontWeight = FontWeight.Bold)
+            Text(devA.shortName, modifier = Modifier.weight(1f), color = palette.cyan, fontSize = 11.sp, fontWeight = FontWeight.ExtraBold, textAlign = TextAlign.End, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(devB.shortName, modifier = Modifier.weight(1f), color = palette.purple, fontSize = 11.sp, fontWeight = FontWeight.ExtraBold, textAlign = TextAlign.End, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
+        Box(modifier = Modifier.fillMaxWidth().height(1.dp).background(palette.borderSubtle))
+        val rowsCmp = listOf(
+            Triple(tr("Hashrate"), "${String.format(Locale.US, "%.0f", devA.hashrateTh)} TH/s", "${String.format(Locale.US, "%.0f", devB.hashrateTh)} TH/s"),
+            Triple(tr("Consumo"), "${devA.watts.toInt()} W", "${devB.watts.toInt()} W"),
+            Triple(tr("Eficiencia"), "${String.format(Locale.US, "%.1f", resA[4])} J/TH", "${String.format(Locale.US, "%.1f", resB[4])} J/TH"),
+            Triple(tr("Bruto / día"), "$${String.format(Locale.US, "%.2f", resA[0])}", "$${String.format(Locale.US, "%.2f", resB[0])}"),
+            Triple(tr("Luz / día"), "-$${String.format(Locale.US, "%.2f", resA[1])}", "-$${String.format(Locale.US, "%.2f", resB[1])}"),
+            Triple(tr("Neto / día"), "$${String.format(Locale.US, "%.2f", resA[2])}", "$${String.format(Locale.US, "%.2f", resB[2])}"),
+            Triple(tr("Neto / mes"), "$${String.format(Locale.US, "%,.2f", resA[3])}", "$${String.format(Locale.US, "%,.2f", resB[3])}")
+        )
+        rowsCmp.forEachIndexed { iR, (mLbl, vA, vB) ->
+            val isBoldRow = iR >= rowsCmp.size - 2
+            Row(modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text(mLbl, modifier = Modifier.weight(1.1f), color = palette.textSec, fontSize = 11.5.sp, fontWeight = if (isBoldRow) FontWeight.Bold else FontWeight.Medium)
+                Text(vA, modifier = Modifier.weight(1f), color = if (isBoldRow && winnerIsA) palette.green else palette.textMain, fontSize = 11.5.sp, fontWeight = if (isBoldRow) FontWeight.ExtraBold else FontWeight.SemiBold, fontFamily = FontFamily.Monospace, textAlign = TextAlign.End)
+                Text(vB, modifier = Modifier.weight(1f), color = if (isBoldRow && !winnerIsA) palette.green else palette.textMain, fontSize = 11.5.sp, fontWeight = if (isBoldRow) FontWeight.ExtraBold else FontWeight.SemiBold, fontFamily = FontFamily.Monospace, textAlign = TextAlign.End)
             }
         }
     }

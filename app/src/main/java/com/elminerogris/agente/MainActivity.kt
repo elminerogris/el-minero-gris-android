@@ -107,6 +107,7 @@ class MainActivity : AppCompatActivity() {
 
     // Contenedores temáticos
     private lateinit var mainLayout: LinearLayout
+    private lateinit var statusBarSpacer: View
     private lateinit var topNavAgente: LinearLayout
     private lateinit var btnVolverPanel: Button
     private lateinit var txtTopTitulo: TextView
@@ -1235,17 +1236,37 @@ class MainActivity : AppCompatActivity() {
             addView(splash)
         }
 
+        statusBarSpacer = View(this).apply {
+            setBackgroundColor(Color.parseColor("#0E131E"))
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                0
+            )
+        }
+
         mainLayout = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setBackgroundColor(Color.parseColor("#0D0F17"))
-            addView(contentFrame)
+            setBackgroundColor(Color.parseColor("#06080F"))
+            addView(statusBarSpacer)
+            addView(
+                contentFrame,
+                LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT,
+                    0,
+                    1f
+                )
+            )
         }
 
         setContentView(mainLayout)
         ViewCompat.setOnApplyWindowInsetsListener(mainLayout) { v, insets ->
             val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout())
             val ime = insets.getInsets(WindowInsetsCompat.Type.ime())
-            v.setPadding(bars.left, bars.top, bars.right, maxOf(bars.bottom, ime.bottom))
+            statusBarSpacer.layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                bars.top
+            )
+            v.setPadding(bars.left, 0, bars.right, maxOf(bars.bottom, ime.bottom))
             insets
         }
         refrescarEstadoCompose()
@@ -1610,8 +1631,9 @@ class MainActivity : AppCompatActivity() {
             }
         }
 
-        val bgBody = if (esTemaClaro) "#F1F5F9" else "#0D0F17"
-        val bgTop = if (esTemaClaro) "#FFFFFF" else "#12141F"
+        val bgBody = if (esTemaClaro) "#F1F5F9" else "#06080F"
+        val bgHeaderBar = if (esTemaClaro) "#FFFFFF" else "#0E131E"
+        val bgTop = if (esTemaClaro) "#FFFFFF" else "#0E131E"
         val bgCard = if (esTemaClaro) "#FFFFFF" else "#161926"
         val bgWell = if (esTemaClaro) "#F8FAFC" else "#0A0C12"
         val border = if (esTemaClaro) "#CBD5E1" else "#25283A"
@@ -1623,8 +1645,9 @@ class MainActivity : AppCompatActivity() {
         val greenAccent = if (esTemaClaro) "#059669" else "#34D399"
 
         try {
-            window.statusBarColor = Color.parseColor(bgBody)
+            window.statusBarColor = Color.parseColor(bgHeaderBar)
             window.navigationBarColor = Color.parseColor(bgBody)
+            statusBarSpacer.setBackgroundColor(Color.parseColor(bgHeaderBar))
             WindowInsetsControllerCompat(window, window.decorView).apply {
                 isAppearanceLightStatusBars = esTemaClaro
                 isAppearanceLightNavigationBars = esTemaClaro
