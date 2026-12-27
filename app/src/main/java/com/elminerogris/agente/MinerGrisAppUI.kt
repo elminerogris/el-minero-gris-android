@@ -371,7 +371,10 @@ fun MinerGrisAppRoot(
                 else if (bottomBarHeightPx > 0) with(density) { bottomBarHeightPx.toDp() } else (navBottomDp + 74.dp)
 
                 val backdropController = remember { FrostedBackdropController() }
-                val blurRadiusPx = remember(density) { with(density) { 24.dp.toPx().coerceIn(28f, 72f) } }
+                val blurRadiusPx = remember(density) { with(density) { 12.5.dp.toPx().coerceIn(18f, 44f) } }
+                val alertBadgeCount = remember(dashboard?.mineros) {
+                    dashboard?.mineros?.count { minerHasActiveAlert(it) } ?: 0
+                }
                 val pulseScope = rememberCoroutineScope()
 
                 LaunchedEffect(
@@ -684,6 +687,7 @@ fun MinerGrisAppRoot(
                             palette = p,
                             isLightTheme = isLightTheme,
                             selectedTab = selectedTab,
+                            alertBadgeCount = alertBadgeCount,
                             backdrop = backdropController,
                             onSelectTab = onSelectTab,
                             modifier = Modifier.onSizeChanged { bottomBarHeightPx = it.height }
@@ -1035,6 +1039,40 @@ private class FrostedBackdropController {
 }
 
 @Composable
+private fun GlassCircleActionButton(
+    icon: MgIconType,
+    isLightTheme: Boolean,
+    palette: MgPalette,
+    tint: Color = palette.textMain,
+    highlightBorder: Color? = null,
+    onClick: () -> Unit
+) {
+    val fillBrush = if (isLightTheme) {
+        Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.72f), Color(0xFFEAF2FE).copy(alpha = 0.50f)))
+    } else {
+        Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.13f), Color.White.copy(alpha = 0.05f)))
+    }
+    val rimBrush = if (highlightBorder != null) {
+        Brush.verticalGradient(listOf(highlightBorder, highlightBorder.copy(alpha = 0.6f)))
+    } else if (isLightTheme) {
+        Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.96f), palette.blue.copy(alpha = 0.22f)))
+    } else {
+        Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.28f), palette.cyan.copy(alpha = 0.18f)))
+    }
+    Box(
+        modifier = Modifier
+            .size(34.dp)
+            .clip(CircleShape)
+            .background(fillBrush)
+            .border(1.dp, rimBrush, CircleShape)
+            .clickable { onClick() },
+        contentAlignment = Alignment.Center
+    ) {
+        MgVectorIcon(icon = icon, tint = tint, size = 16.5.dp)
+    }
+}
+
+@Composable
 private fun MinerGrisContextualTopBar(
     palette: MgPalette,
     isLightTheme: Boolean,
@@ -1063,19 +1101,18 @@ private fun MinerGrisContextualTopBar(
     val r = dashboard?.resumen ?: ResumenFlota()
     val hasBlur = backdrop.supportsRealtimeBlur
     var topOriginInRoot by remember { mutableStateOf(Offset.Zero) }
+    val subtitleColor = palette.textMain.copy(alpha = if (isLightTheme) 0.66f else 0.72f)
     val headerBrush = if (isLightTheme) {
         Brush.verticalGradient(
-            listOf(
-                Color.White.copy(alpha = if (hasBlur) 0.64f else 0.93f),
-                Color(0xFFF3F8FF).copy(alpha = if (hasBlur) 0.46f else 0.84f)
-            )
+            0.0f to Color(0xFFF6FAFF).copy(alpha = if (hasBlur) 0.64f else 0.94f),
+            0.55f to Color.White.copy(alpha = if (hasBlur) 0.38f else 0.88f),
+            1.0f to Color.White.copy(alpha = if (hasBlur) 0.14f else 0.80f)
         )
     } else {
         Brush.verticalGradient(
-            listOf(
-                Color(0xFF131E30).copy(alpha = if (hasBlur) 0.56f else 0.91f),
-                Color(0xFF0C1524).copy(alpha = if (hasBlur) 0.42f else 0.80f)
-            )
+            0.0f to Color(0xFF0A111D).copy(alpha = if (hasBlur) 0.56f else 0.92f),
+            0.55f to Color(0xFF0F1929).copy(alpha = if (hasBlur) 0.32f else 0.84f),
+            1.0f to Color(0xFF0C1422).copy(alpha = if (hasBlur) 0.12f else 0.76f)
         )
     }
 
@@ -1138,10 +1175,11 @@ private fun MinerGrisContextualTopBar(
                                     val planCol = if (isGuest) palette.cyan else if (dashboard?.usuario?.esPro == true) palette.green else palette.cyan
                                     Box(
                                         modifier = Modifier
-                                            .clip(RoundedCornerShape(6.dp))
-                                            .background(planCol.copy(alpha = 0.14f))
+                                            .clip(CircleShape)
+                                            .background(planCol.copy(alpha = 0.16f))
+                                            .border(0.8.dp, planCol.copy(alpha = 0.35f), CircleShape)
                                             .clickable { onOpenPlanes() }
-                                            .padding(horizontal = 5.dp, vertical = 1.dp)
+                                            .padding(horizontal = 6.dp, vertical = 1.dp)
                                     ) {
                                         Text(planLabel, color = planCol, fontSize = 9.5.sp, fontWeight = FontWeight.Bold)
                                     }
@@ -1154,7 +1192,7 @@ private fun MinerGrisContextualTopBar(
                                 }
                                 Text(
                                     text = subLabel,
-                                    color = palette.textMuted,
+                                    color = subtitleColor,
                                     fontSize = 10.5.sp,
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis
@@ -1163,36 +1201,36 @@ private fun MinerGrisContextualTopBar(
                         }
                         Row(horizontalArrangement = Arrangement.spacedBy(7.dp), verticalAlignment = Alignment.CenterVertically) {
                             if (dashboard != null) {
-                                VectorActionPill(icon = MgIconType.SEARCH, palette = palette, tint = palette.cyan) {
+                                GlassCircleActionButton(icon = MgIconType.SEARCH, isLightTheme = isLightTheme, palette = palette, tint = palette.cyan) {
                                     onSearchResumen()
                                 }
                             }
                             if (isGuest) {
                                 Row(
                                     modifier = Modifier
-                                        .clip(RoundedCornerShape(999.dp))
-                                        .background(palette.blue.copy(alpha = 0.18f))
-                                        .border(1.dp, palette.cyan.copy(alpha = 0.6f), RoundedCornerShape(999.dp))
+                                        .clip(CircleShape)
+                                        .background(palette.blue.copy(alpha = if (isLightTheme) 0.15f else 0.24f))
+                                        .border(1.dp, palette.cyan.copy(alpha = 0.58f), CircleShape)
                                         .clickable { onOpenAuthGate() }
-                                        .padding(horizontal = 10.dp, vertical = 5.dp),
+                                        .padding(horizontal = 10.dp, vertical = 5.5.dp),
                                     verticalAlignment = Alignment.CenterVertically,
                                     horizontalArrangement = Arrangement.spacedBy(5.dp)
                                 ) {
                                     Box(modifier = Modifier.size(6.dp).clip(CircleShape).background(palette.cyan))
-                                    Text(text = tr("Entrar"), color = palette.cyan, fontSize = 10.5.sp, fontWeight = FontWeight.ExtraBold)
+                                    Text(text = tr("Entrar"), color = if (isLightTheme) palette.blue else palette.cyan, fontSize = 10.5.sp, fontWeight = FontWeight.ExtraBold)
                                 }
                             } else {
                                 Row(
                                     modifier = Modifier
-                                        .clip(RoundedCornerShape(999.dp))
-                                        .background((if (agentSnapshot.running) palette.green else palette.amber).copy(alpha = 0.14f))
+                                        .clip(CircleShape)
+                                        .background((if (agentSnapshot.running) palette.green else palette.amber).copy(alpha = 0.16f))
                                         .border(
                                             1.dp,
                                             (if (agentSnapshot.running) palette.green else palette.amber).copy(alpha = 0.45f),
-                                            RoundedCornerShape(999.dp)
+                                            CircleShape
                                         )
                                         .clickable { onOpenAgente() }
-                                        .padding(horizontal = 9.dp, vertical = 5.dp),
+                                        .padding(horizontal = 9.dp, vertical = 5.5.dp),
                                     verticalAlignment = Alignment.CenterVertically,
                                     horizontalArrangement = Arrangement.spacedBy(5.dp)
                                 ) {
@@ -1205,7 +1243,7 @@ private fun MinerGrisContextualTopBar(
                                     )
                                 }
                             }
-                            VectorActionPill(icon = MgIconType.REFRESH, palette = palette, tint = if (loadingDash) palette.cyan else palette.textMain) {
+                            GlassCircleActionButton(icon = MgIconType.REFRESH, isLightTheme = isLightTheme, palette = palette, tint = if (loadingDash) palette.cyan else palette.textMain) {
                                 onRefresh()
                             }
                         }
@@ -1223,9 +1261,9 @@ private fun MinerGrisContextualTopBar(
                             Box(
                                 modifier = Modifier
                                     .size(30.dp)
-                                    .clip(RoundedCornerShape(8.dp))
-                                    .background(palette.blue.copy(alpha = 0.16f))
-                                    .border(1.dp, palette.cyan.copy(alpha = 0.35f), RoundedCornerShape(8.dp)),
+                                    .clip(CircleShape)
+                                    .background(palette.blue.copy(alpha = 0.18f))
+                                    .border(1.dp, palette.cyan.copy(alpha = 0.38f), CircleShape),
                                 contentAlignment = Alignment.Center
                             ) {
                                 MgVectorIcon(icon = MgIconType.MINERS, tint = palette.cyan, size = 16.dp)
@@ -1241,7 +1279,7 @@ private fun MinerGrisContextualTopBar(
                                 )
                                 Text(
                                     text = "${r.minando}/${r.total} ${tr("en línea")} · $hrSub",
-                                    color = palette.textMuted,
+                                    color = subtitleColor,
                                     fontSize = 10.5.sp,
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis
@@ -1249,16 +1287,17 @@ private fun MinerGrisContextualTopBar(
                             }
                         }
                         Row(horizontalArrangement = Arrangement.spacedBy(7.dp), verticalAlignment = Alignment.CenterVertically) {
-                            VectorActionPill(
+                            GlassCircleActionButton(
                                 icon = MgIconType.SEARCH,
+                                isLightTheme = isLightTheme,
                                 palette = palette,
                                 tint = if (minerosSearchActive) palette.green else palette.cyan,
-                                highlightBorder = if (minerosSearchActive) palette.green.copy(alpha = 0.7f) else null
+                                highlightBorder = if (minerosSearchActive) palette.green.copy(alpha = 0.72f) else null
                             ) { onToggleMinerosSearch() }
-                            VectorActionPill(icon = MgIconType.RADAR, palette = palette, tint = palette.cyan) {
+                            GlassCircleActionButton(icon = MgIconType.RADAR, isLightTheme = isLightTheme, palette = palette, tint = palette.cyan) {
                                 onOpenScanner()
                             }
-                            VectorActionPill(icon = MgIconType.REFRESH, palette = palette, tint = if (loadingDash) palette.cyan else palette.textMain) {
+                            GlassCircleActionButton(icon = MgIconType.REFRESH, isLightTheme = isLightTheme, palette = palette, tint = if (loadingDash) palette.cyan else palette.textMain) {
                                 onRefresh()
                             }
                         }
@@ -1274,9 +1313,9 @@ private fun MinerGrisContextualTopBar(
                             Box(
                                 modifier = Modifier
                                     .size(30.dp)
-                                    .clip(RoundedCornerShape(8.dp))
-                                    .background(palette.blue.copy(alpha = 0.16f))
-                                    .border(1.dp, palette.cyan.copy(alpha = 0.35f), RoundedCornerShape(8.dp)),
+                                    .clip(CircleShape)
+                                    .background(palette.blue.copy(alpha = 0.18f))
+                                    .border(1.dp, palette.cyan.copy(alpha = 0.38f), CircleShape),
                                 contentAlignment = Alignment.Center
                             ) {
                                 MgVectorIcon(icon = MgIconType.SERVER_RACKS, tint = palette.cyan, size = 16.dp)
@@ -1292,7 +1331,7 @@ private fun MinerGrisContextualTopBar(
                                 )
                                 Text(
                                     text = "$farmsCount ${tr("Granjas")} · ${String.format(Locale.US, "%.2f", r.consumoKw)} kW",
-                                    color = palette.textMuted,
+                                    color = subtitleColor,
                                     fontSize = 10.5.sp,
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis
@@ -1300,14 +1339,27 @@ private fun MinerGrisContextualTopBar(
                             }
                         }
                         Row(horizontalArrangement = Arrangement.spacedBy(7.dp), verticalAlignment = Alignment.CenterVertically) {
-                            GradientActionButton(
-                                icon = MgIconType.RADAR,
-                                label = tr("Escanear"),
-                                palette = palette,
-                                accent = palette.cyan,
-                                onClick = onOpenScanner
-                            )
-                            VectorActionPill(icon = MgIconType.REFRESH, palette = palette, tint = if (loadingDash) palette.cyan else palette.textMain) {
+                            Row(
+                                modifier = Modifier
+                                    .clip(CircleShape)
+                                    .background(
+                                        Brush.linearGradient(
+                                            listOf(
+                                                palette.cyan.copy(alpha = if (isLightTheme) 0.18f else 0.24f),
+                                                palette.blue.copy(alpha = if (isLightTheme) 0.12f else 0.18f)
+                                            )
+                                        )
+                                    )
+                                    .border(1.dp, palette.cyan.copy(alpha = 0.52f), CircleShape)
+                                    .clickable { onOpenScanner() }
+                                    .padding(horizontal = 10.dp, vertical = 6.5.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(5.dp)
+                            ) {
+                                MgVectorIcon(icon = MgIconType.RADAR, tint = palette.cyan, size = 14.dp)
+                                Text(tr("Escanear"), color = palette.textMain, fontSize = 11.2.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+                            }
+                            GlassCircleActionButton(icon = MgIconType.REFRESH, isLightTheme = isLightTheme, palette = palette, tint = if (loadingDash) palette.cyan else palette.textMain) {
                                 onRefresh()
                             }
                         }
@@ -1323,9 +1375,9 @@ private fun MinerGrisContextualTopBar(
                             Box(
                                 modifier = Modifier
                                     .size(30.dp)
-                                    .clip(RoundedCornerShape(8.dp))
-                                    .background(badgeCol.copy(alpha = 0.15f))
-                                    .border(1.dp, badgeCol.copy(alpha = 0.35f), RoundedCornerShape(8.dp)),
+                                    .clip(CircleShape)
+                                    .background(badgeCol.copy(alpha = 0.16f))
+                                    .border(1.dp, badgeCol.copy(alpha = 0.38f), CircleShape),
                                 contentAlignment = Alignment.Center
                             ) {
                                 MgVectorIcon(icon = MgIconType.SHIELD, tint = badgeCol, size = 16.dp)
@@ -1341,7 +1393,7 @@ private fun MinerGrisContextualTopBar(
                                 )
                                 Text(
                                     text = tr("Watchdog 24/7, térmica y Telegram"),
-                                    color = palette.textMuted,
+                                    color = subtitleColor,
                                     fontSize = 10.5.sp,
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis
@@ -1351,10 +1403,10 @@ private fun MinerGrisContextualTopBar(
                         Row(horizontalArrangement = Arrangement.spacedBy(7.dp), verticalAlignment = Alignment.CenterVertically) {
                             Row(
                                 modifier = Modifier
-                                    .clip(RoundedCornerShape(999.dp))
-                                    .background(badgeCol.copy(alpha = 0.14f))
-                                    .border(1.dp, badgeCol.copy(alpha = 0.45f), RoundedCornerShape(999.dp))
-                                    .padding(horizontal = 9.dp, vertical = 5.dp),
+                                    .clip(CircleShape)
+                                    .background(badgeCol.copy(alpha = 0.16f))
+                                    .border(1.dp, badgeCol.copy(alpha = 0.45f), CircleShape)
+                                    .padding(horizontal = 9.dp, vertical = 5.5.dp),
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.spacedBy(5.dp)
                             ) {
@@ -1366,7 +1418,7 @@ private fun MinerGrisContextualTopBar(
                                     fontWeight = FontWeight.Bold
                                 )
                             }
-                            VectorActionPill(icon = MgIconType.REFRESH, palette = palette, tint = if (loadingDash) palette.cyan else palette.textMain) {
+                            GlassCircleActionButton(icon = MgIconType.REFRESH, isLightTheme = isLightTheme, palette = palette, tint = if (loadingDash) palette.cyan else palette.textMain) {
                                 onRefresh()
                             }
                         }
@@ -1385,9 +1437,9 @@ private fun MinerGrisContextualTopBar(
                             Box(
                                 modifier = Modifier
                                     .size(30.dp)
-                                    .clip(RoundedCornerShape(8.dp))
-                                    .background(palette.blue.copy(alpha = 0.16f))
-                                    .border(1.dp, palette.cyan.copy(alpha = 0.35f), RoundedCornerShape(8.dp)),
+                                    .clip(CircleShape)
+                                    .background(palette.blue.copy(alpha = 0.18f))
+                                    .border(1.dp, palette.cyan.copy(alpha = 0.38f), CircleShape),
                                 contentAlignment = Alignment.Center
                             ) {
                                 MgVectorIcon(icon = MgIconType.USER, tint = palette.cyan, size = 16.dp)
@@ -1403,7 +1455,7 @@ private fun MinerGrisContextualTopBar(
                                 )
                                 Text(
                                     text = trf("Plan %1\$s · %2\$d/%3\$s equipos", planTitulo, r.total, capLimitStr),
-                                    color = palette.textMuted,
+                                    color = subtitleColor,
                                     fontSize = 10.5.sp,
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis
@@ -1413,23 +1465,24 @@ private fun MinerGrisContextualTopBar(
                         Row(horizontalArrangement = Arrangement.spacedBy(7.dp), verticalAlignment = Alignment.CenterVertically) {
                             Row(
                                 modifier = Modifier
-                                    .clip(RoundedCornerShape(999.dp))
-                                    .background(planCol.copy(alpha = 0.15f))
-                                    .border(1.dp, planCol.copy(alpha = 0.48f), RoundedCornerShape(999.dp))
+                                    .clip(CircleShape)
+                                    .background(planCol.copy(alpha = 0.16f))
+                                    .border(1.dp, planCol.copy(alpha = 0.48f), CircleShape)
                                     .clickable { onOpenPlanes() }
-                                    .padding(horizontal = 9.dp, vertical = 5.dp),
+                                    .padding(horizontal = 9.dp, vertical = 5.5.dp),
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.spacedBy(4.dp)
                             ) {
                                 MgVectorIcon(icon = MgIconType.SHIELD_CHECK, tint = planCol, size = 12.dp)
                                 Text(text = planTitulo, color = planCol, fontSize = 10.5.sp, fontWeight = FontWeight.Bold)
                             }
-                            VectorActionPill(
+                            GlassCircleActionButton(
                                 icon = if (isLightTheme) MgIconType.SUN else MgIconType.MOON,
+                                isLightTheme = isLightTheme,
                                 palette = palette,
                                 tint = palette.gold
                             ) { onCycleTheme() }
-                            VectorActionPill(icon = MgIconType.REFRESH, palette = palette, tint = if (loadingDash) palette.cyan else palette.textMain) {
+                            GlassCircleActionButton(icon = MgIconType.REFRESH, isLightTheme = isLightTheme, palette = palette, tint = if (loadingDash) palette.cyan else palette.textMain) {
                                 onRefresh()
                             }
                         }
@@ -1473,16 +1526,17 @@ private fun MinerGrisContextualTopBar(
             }
         }
 
+        // Borde sutil tipo vidrio WhatsApp sin línea oscura rígida que corte el scroll
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(0.9.dp)
+                .height(0.55.dp)
                 .background(
                     Brush.horizontalGradient(
                         listOf(
-                            palette.border.copy(alpha = 0.40f),
-                            if (isLightTheme) Color.White.copy(alpha = 0.92f) else palette.cyan.copy(alpha = 0.36f),
-                            palette.border.copy(alpha = 0.40f)
+                            Color.Transparent,
+                            if (isLightTheme) Color.White.copy(alpha = 0.65f) else Color.White.copy(alpha = 0.15f),
+                            Color.Transparent
                         )
                     )
                 )
@@ -1495,6 +1549,7 @@ private fun WhatsAppSlidingBottomBar(
     palette: MgPalette,
     isLightTheme: Boolean,
     selectedTab: AppTab,
+    alertBadgeCount: Int = 0,
     backdrop: FrostedBackdropController,
     onSelectTab: (AppTab) -> Unit,
     modifier: Modifier = Modifier
@@ -1530,18 +1585,19 @@ private fun WhatsAppSlidingBottomBar(
 
     val hasBlur = backdrop.supportsRealtimeBlur
     var pillOriginInRoot by remember { mutableStateOf(Offset.Zero) }
+    // Nivel de transparencia cristalina estilo WhatsApp Liquid Glass (~28-40% Dark, ~32-46% Light)
     val glassSurfaceBrush = if (isLightTheme) {
         Brush.verticalGradient(
             listOf(
-                Color.White.copy(alpha = if (hasBlur) 0.50f else 0.90f),
-                Color(0xFFEDF4FE).copy(alpha = if (hasBlur) 0.62f else 0.95f)
+                Color.White.copy(alpha = if (hasBlur) 0.32f else 0.88f),
+                Color(0xFFEAF2FC).copy(alpha = if (hasBlur) 0.46f else 0.94f)
             )
         )
     } else {
         Brush.verticalGradient(
             listOf(
-                Color(0xFF1A283F).copy(alpha = if (hasBlur) 0.44f else 0.89f),
-                Color(0xFF0C1524).copy(alpha = if (hasBlur) 0.58f else 0.94f)
+                Color(0xFF1A283F).copy(alpha = if (hasBlur) 0.28f else 0.86f),
+                Color(0xFF0C1524).copy(alpha = if (hasBlur) 0.40f else 0.92f)
             )
         )
     }
@@ -1549,14 +1605,14 @@ private fun WhatsAppSlidingBottomBar(
         Brush.verticalGradient(
             listOf(
                 Color.White.copy(alpha = 0.96f),
-                palette.blue.copy(alpha = 0.28f)
+                Color.White.copy(alpha = 0.52f)
             )
         )
     } else {
         Brush.verticalGradient(
             listOf(
-                Color.White.copy(alpha = 0.34f),
-                palette.cyan.copy(alpha = 0.24f)
+                Color.White.copy(alpha = 0.38f),
+                palette.cyan.copy(alpha = 0.22f)
             )
         )
     }
@@ -1565,17 +1621,17 @@ private fun WhatsAppSlidingBottomBar(
         modifier = modifier
             .fillMaxWidth()
             .navigationBarsPadding()
-            .padding(horizontal = 12.dp)
-            .padding(bottom = 8.dp)
+            .padding(horizontal = 16.dp)
+            .padding(bottom = 10.dp)
     ) {
         Box(
             modifier = Modifier
                 .fillMaxWidth()
                 .shadow(
-                    elevation = if (isLightTheme) 12.dp else 18.dp,
+                    elevation = if (isLightTheme) 12.dp else 16.dp,
                     shape = CircleShape,
-                    ambientColor = Color.Black.copy(alpha = 0.28f),
-                    spotColor = palette.blue.copy(alpha = if (isLightTheme) 0.16f else 0.34f)
+                    ambientColor = Color.Black.copy(alpha = 0.24f),
+                    spotColor = palette.blue.copy(alpha = if (isLightTheme) 0.14f else 0.28f)
                 )
                 .clip(CircleShape)
                 .onGloballyPositioned { coords ->
@@ -1585,19 +1641,19 @@ private fun WhatsAppSlidingBottomBar(
                     backdrop.drawBlurredBehind(drawContext.canvas.nativeCanvas, pillOriginInRoot)
                 }
                 .background(glassSurfaceBrush)
-                .border(width = 1.15.dp, brush = glassRimBrush, shape = CircleShape)
+                .border(width = 1.05.dp, brush = glassRimBrush, shape = CircleShape)
                 .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) {}
         ) {
             // Reflejo especular superior tipo vidrio curvo
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(22.dp)
+                    .height(20.dp)
                     .align(Alignment.TopCenter)
                     .background(
                         Brush.verticalGradient(
                             listOf(
-                                Color.White.copy(alpha = if (isLightTheme) 0.42f else 0.12f),
+                                Color.White.copy(alpha = if (isLightTheme) 0.46f else 0.14f),
                                 Color.Transparent
                             )
                         )
@@ -1607,7 +1663,7 @@ private fun WhatsAppSlidingBottomBar(
             BoxWithConstraints(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(64.dp)
+                    .height(60.dp)
                     .padding(horizontal = 6.dp, vertical = 4.dp)
                     .pointerInput(tabs.size) {
                         var currentX = 0f
@@ -1629,10 +1685,13 @@ private fun WhatsAppSlidingBottomBar(
                                 val chosen = kotlin.math.round(dragFloatIdx ?: activeIdx.toFloat())
                                     .toInt()
                                     .coerceIn(0, tabs.size - 1)
+                                val sameTab = chosen == activeIdx
                                 dragFloatIdx = null
                                 onSelectTab(tabs[chosen])
-                                scope.launch {
-                                    lensBloom.animateTo(0f, spring(dampingRatio = 0.56f, stiffness = 220f))
+                                if (sameTab) {
+                                    scope.launch {
+                                        lensBloom.animateTo(0f, spring(dampingRatio = 0.56f, stiffness = 220f))
+                                    }
                                 }
                             },
                             onDragCancel = {
@@ -1658,32 +1717,34 @@ private fun WhatsAppSlidingBottomBar(
                 val scaleXAnim = 1f + bloom * 0.22f
                 val scaleYAnim = 1f + bloom * 0.25f
 
-                // Indicador tipo WhatsApp Liquid Glass: círculo/cápsula que se desliza y se agranda notoriamente
+                // Indicador activo estilo WhatsApp Liquid Glass: gota cristalina que se agranda y desliza
                 Box(
                     modifier = Modifier
                         .offset(x = pillOffsetX)
                         .width(dynamicPillW)
-                        .height(44.dp)
+                        .height(42.dp)
                         .scale(scaleX = scaleXAnim, scaleY = scaleYAnim)
                         .clip(CircleShape)
                         .background(
                             Brush.verticalGradient(
                                 listOf(
+                                    if (isLightTheme) {
+                                        Color.White.copy(alpha = (0.64f + bloom * 0.22f).coerceAtMost(0.92f))
+                                    } else {
+                                        Color.White.copy(alpha = (0.14f + bloom * 0.16f).coerceAtMost(0.36f))
+                                    },
                                     palette.cyan.copy(
-                                        alpha = if (isLightTheme) (0.20f + bloom * 0.22f) else (0.22f + bloom * 0.24f)
-                                    ),
-                                    palette.blue.copy(
-                                        alpha = if (isLightTheme) (0.12f + bloom * 0.16f) else (0.16f + bloom * 0.18f)
+                                        alpha = if (isLightTheme) (0.14f + bloom * 0.16f) else (0.16f + bloom * 0.18f)
                                     )
                                 )
                             )
                         )
                         .border(
-                            width = (1.dp + (bloom * 0.8f).dp),
+                            width = (1.dp + (bloom * 0.7f).dp),
                             brush = Brush.verticalGradient(
                                 listOf(
-                                    Color.White.copy(alpha = if (isLightTheme) 0.90f else (0.38f + bloom * 0.34f)),
-                                    palette.cyan.copy(alpha = if (isLightTheme) (0.45f + bloom * 0.35f) else (0.48f + bloom * 0.36f))
+                                    Color.White.copy(alpha = if (isLightTheme) 0.96f else (0.42f + bloom * 0.34f)),
+                                    palette.cyan.copy(alpha = if (isLightTheme) (0.38f + bloom * 0.32f) else (0.44f + bloom * 0.34f))
                                 )
                             ),
                             shape = CircleShape
@@ -1695,20 +1756,21 @@ private fun WhatsAppSlidingBottomBar(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     val nearestHoverIdx = dragFloatIdx?.let { kotlin.math.round(it).toInt() }
+                    val inactiveTint = palette.textMain.copy(alpha = if (isLightTheme) 0.68f else 0.72f)
                     tabs.forEachIndexed { idx, tab ->
                         val active = (nearestHoverIdx ?: activeIdx) == idx
                         val iconCol by animateColorAsState(
-                            targetValue = if (active) palette.cyan else palette.textMuted,
+                            targetValue = if (active) (if (isLightTheme) palette.blue else palette.cyan) else inactiveTint,
                             animationSpec = tween(180),
                             label = "tabIconCol"
                         )
                         val labelCol by animateColorAsState(
-                            targetValue = if (active) palette.textMain else palette.textMuted,
+                            targetValue = if (active) palette.textMain else inactiveTint,
                             animationSpec = tween(180),
                             label = "tabLblCol"
                         )
                         val iconScale by animateFloatAsState(
-                            targetValue = if (active) (1.10f + bloom * 0.14f) else 1.0f,
+                            targetValue = if (active) (1.08f + bloom * 0.14f) else 1.0f,
                             animationSpec = spring(dampingRatio = 0.54f, stiffness = 420f),
                             label = "tabIconScale"
                         )
@@ -1725,12 +1787,36 @@ private fun WhatsAppSlidingBottomBar(
                             horizontalAlignment = Alignment.CenterHorizontally,
                             verticalArrangement = Arrangement.Center
                         ) {
-                            MgVectorIcon(
-                                icon = tab.iconType,
-                                tint = iconCol,
-                                size = 18.dp,
-                                modifier = Modifier.scale(iconScale)
-                            )
+                            Box(contentAlignment = Alignment.TopEnd) {
+                                MgVectorIcon(
+                                    icon = tab.iconType,
+                                    tint = iconCol,
+                                    size = 18.dp,
+                                    modifier = Modifier
+                                        .padding(horizontal = 6.dp)
+                                        .scale(iconScale)
+                                )
+                                if (tab == AppTab.ALERTAS && alertBadgeCount > 0) {
+                                    val badgeLabel = if (alertBadgeCount > 99) "99+" else alertBadgeCount.toString()
+                                    Box(
+                                        modifier = Modifier
+                                            .offset(x = 2.dp, y = (-3).dp)
+                                            .clip(CircleShape)
+                                            .background(Color(0xFFEF4444))
+                                            .border(0.8.dp, Color.White.copy(alpha = 0.72f), CircleShape)
+                                            .padding(horizontal = if (badgeLabel.length > 1) 4.dp else 4.5.dp, vertical = 0.5.dp),
+                                        contentAlignment = Alignment.Center
+                                    ) {
+                                        Text(
+                                            text = badgeLabel,
+                                            color = Color.White,
+                                            fontSize = 8.sp,
+                                            fontWeight = FontWeight.ExtraBold,
+                                            lineHeight = 9.sp
+                                        )
+                                    }
+                                }
+                            }
                             Spacer(modifier = Modifier.height(2.dp))
                             AutoSizeSingleLineText(
                                 text = tr(tab.label),
