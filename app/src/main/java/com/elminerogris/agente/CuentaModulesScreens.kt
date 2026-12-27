@@ -32,6 +32,7 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
@@ -90,10 +91,9 @@ internal fun ModuleTopBar(
         modifier = Modifier
             .fillMaxWidth()
             .background(palette.topBar)
-            .border(1.dp, palette.borderSubtle)
-            .padding(horizontal = 12.dp, vertical = 10.dp),
+            .padding(horizontal = 12.dp, vertical = 11.dp),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(10.dp)
+        horizontalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         Box(
             modifier = Modifier
@@ -108,22 +108,37 @@ internal fun ModuleTopBar(
         }
         Box(
             modifier = Modifier
-                .size(32.dp)
+                .size(30.dp)
                 .clip(RoundedCornerShape(8.dp))
                 .background(accent.copy(alpha = 0.14f))
                 .border(1.dp, accent.copy(alpha = 0.35f), RoundedCornerShape(8.dp)),
             contentAlignment = Alignment.Center
         ) {
-            MgVectorIcon(icon = icon, tint = accent, size = 16.dp)
+            MgVectorIcon(icon = icon, tint = accent, size = 15.dp)
         }
         Column(modifier = Modifier.weight(1f)) {
-            AutoSizeSingleLineText(title, palette.textMain, maxFontSize = 15.sp, minFontSize = 11.5.sp, fontWeight = FontWeight.ExtraBold)
-            AutoSizeSingleLineText(subtitle, palette.textMuted, maxFontSize = 10.5.sp, minFontSize = 8.5.sp)
+            AutoSizeSingleLineText(title, palette.textMain, maxFontSize = 14.5.sp, minFontSize = 11.sp, fontWeight = FontWeight.Bold)
+            if (subtitle.isNotEmpty()) {
+                AutoSizeSingleLineText(subtitle, palette.textMuted, maxFontSize = 10.sp, minFontSize = 8.2.sp)
+            }
         }
         if (onRefresh != null) {
-            VectorActionPill(icon = MgIconType.REFRESH, palette = palette, tint = palette.cyan) { onRefresh() }
+            Box(
+                modifier = Modifier
+                    .height(34.dp)
+                    .widthIn(min = 34.dp)
+                    .clip(RoundedCornerShape(8.dp))
+                    .background(palette.well)
+                    .border(1.dp, palette.border, RoundedCornerShape(8.dp))
+                    .clickable { onRefresh() }
+                    .padding(horizontal = 9.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                MgVectorIcon(icon = MgIconType.REFRESH, tint = palette.cyan, size = 15.dp)
+            }
         }
     }
+    Box(modifier = Modifier.fillMaxWidth().height(1.dp).background(palette.borderSubtle))
 }
 
 @Composable
@@ -159,9 +174,9 @@ private fun MultiAsicPickerDialog(
                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                     Column(modifier = Modifier.weight(1f)) {
                         Text(title, color = palette.textMain, fontSize = 14.5.sp, fontWeight = FontWeight.ExtraBold)
-                        Text(trf("%1\$d equipo(s) seleccionados", selected.size), color = palette.cyan, fontSize = 11.sp, fontFamily = FontFamily.Monospace)
+                        Text(trf("%1\$d equipo(s) seleccionados", selected.size), color = palette.cyan, fontSize = 11.sp, style = TextStyle(fontFeatureSettings = "tnum"))
                     }
-                    Text("✕", color = palette.textMuted, fontSize = 16.sp, modifier = Modifier.clickable { onDismiss() }.padding(6.dp))
+                    MgCloseIconButton(palette = palette, onClick = onDismiss, size = 32.dp)
                 }
                 ProInputField(value = q, onValueChange = { q = it }, placeholder = tr("Buscar ASIC por nombre, IP o modelo..."), palette = palette)
                 Row(modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {

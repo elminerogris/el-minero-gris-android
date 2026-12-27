@@ -788,9 +788,11 @@ class AgentService : Service() {
         val routerMac = telemetriaDev.optString("router_mac", "").ifEmpty { obtenerBssidWifi(gwWifi, subnet) }
         val appVer = obtenerVersionApp()
 
+        val prefijoGranja = mTr("Granja").trim().ifEmpty { "Granja" }
         val payload = JSONObject()
             .put("api_key", apiKey)
             .put("agent_id", agentId)
+            .put("prefijo_granja", prefijoGranja)
             .put("mineros", arrMineros)
             .put("device", telemetriaDev)
             .put("phone", telemetriaDev)

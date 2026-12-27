@@ -66,6 +66,7 @@ import androidx.compose.ui.input.pointer.positionChanged
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextDecoration
@@ -401,25 +402,9 @@ fun NativeChartCanvas(
     var selectedTouchY by remember { mutableStateOf<Float?>(null) }
     var savingPhoto by remember { mutableStateOf(false) }
 
-    val rangePoints = remember(puntos, rangoSeleccionado) {
-        if (puntos.isEmpty()) {
-            emptyList()
-        } else {
-            val maxTs = puntos.maxOf { it.ts }
-            val spanSec = when (rangoSeleccionado) {
-                "6h" -> 6L * 3600L
-                "24h" -> 24L * 3600L
-                "7d" -> 7L * 86400L
-                else -> 30L * 86400L
-            }
-            val minTs = maxTs - spanSec
-            puntos.filter { it.ts >= minTs }.sortedBy { it.ts }
-        }
+    val nowWallAnchor = remember(rangoSeleccionado, reloadKey, puntos.size, isMinerOnline) {
+        System.currentTimeMillis() / 1000L
     }
-
-    val hasTMinData = remember(rangePoints) { rangePoints.any { (it.tempMin ?: 0) > 10 } }
-    val hasAmbData = remember(rangePoints) { rangePoints.any { (it.amb ?: -99) > 0 } }
-
     val rangoDurSec = remember(rangoSeleccionado) {
         when (rangoSeleccionado) {
             "1h" -> 3600L
@@ -429,11 +414,21 @@ fun NativeChartCanvas(
             else -> 30L * 86400L
         }
     }
+    val rangePoints = remember(puntos, rangoSeleccionado, rangoDurSec, nowWallAnchor) {
+        if (puntos.isEmpty()) {
+            emptyList()
+        } else {
+            val anchorMax = max(nowWallAnchor, puntos.maxOf { it.ts })
+            val cutoffTs = anchorMax - rangoDurSec
+            puntos.filter { it.ts >= cutoffTs }.sortedBy { it.ts }
+        }
+    }
+
+    val hasTMinData = remember(rangePoints) { rangePoints.any { (it.tempMin ?: 0) > 10 } }
+    val hasAmbData = remember(rangePoints) { rangePoints.any { (it.amb ?: -99) > 0 } }
+
     val lastKnownActivityTs = remember(rangePoints, lastActivityTs) {
         max(lastActivityTs, rangePoints.lastOrNull()?.ts ?: 0L)
-    }
-    val nowWallAnchor = remember(rangoSeleccionado, reloadKey, rangePoints.size, isMinerOnline) {
-        System.currentTimeMillis() / 1000L
     }
     val isDisconnectedLong = remember(isMinerOnline, lastKnownActivityTs, nowWallAnchor) {
         !isMinerOnline || (lastKnownActivityTs > 0L && (nowWallAnchor - lastKnownActivityTs) > 300L)
@@ -456,28 +451,17 @@ fun NativeChartCanvas(
             return pts.subList(startIdx, endIdx + 1)
         }
         val bridgeMax = max(1800L, (rangoDurSec / 12L))
-        if (isDisconnectedLong) {
-            val fullMax = max(nowWallAnchor, lastKnownActivityTs)
-            val fullMin = fullMax - rangoDurSec
-            val fullSpan = (fullMax - fullMin).toDouble().coerceAtLeast(60.0)
-            val windowSpan = (fullSpan / zoomFactor.coerceIn(1f, 8f)).coerceAtLeast(180.0)
-            val maxStart = (fullMax - windowSpan).coerceAtLeast(fullMin.toDouble())
-            val startD = fullMin + ((maxStart - fullMin) * panFraction.coerceIn(0f, 1f))
-            val startTs = startD.toLong()
-            val endTs = (startD + windowSpan).toLong().coerceAtLeast(startTs + 60L)
-            val sliced = sliceWindowWithNeighbors(rangePoints, startTs, endTs, bridgeMax)
-            Triple(startTs, endTs, sliced)
-        } else if (rangePoints.size < 2) {
-            Triple(0L, 0L, rangePoints)
+        val fullMax = max(nowWallAnchor, lastKnownActivityTs)
+        val fullMin = fullMax - rangoDurSec
+        val fullSpan = (fullMax - fullMin).toDouble().coerceAtLeast(60.0)
+        val windowSpan = (fullSpan / zoomFactor.coerceIn(1f, 8f)).coerceAtLeast(180.0)
+        val maxStart = (fullMax - windowSpan).coerceAtLeast(fullMin.toDouble())
+        val startD = fullMin + ((maxStart - fullMin) * panFraction.coerceIn(0f, 1f))
+        val startTs = startD.toLong()
+        val endTs = (startD + windowSpan).toLong().coerceAtLeast(startTs + 60L)
+        if (!isDisconnectedLong && rangePoints.isEmpty()) {
+            Triple(startTs, endTs, emptyList())
         } else {
-            val fullMin = rangePoints.first().ts
-            val fullMax = max(fullMin + 60L, rangePoints.last().ts)
-            val fullSpan = (fullMax - fullMin).toDouble()
-            val windowSpan = (fullSpan / zoomFactor.coerceIn(1f, 8f)).coerceAtLeast(180.0)
-            val maxStart = (fullMax - windowSpan).coerceAtLeast(fullMin.toDouble())
-            val startD = fullMin + ((maxStart - fullMin) * panFraction.coerceIn(0f, 1f))
-            val startTs = startD.toLong()
-            val endTs = (startD + windowSpan).toLong().coerceAtLeast(startTs + 60L)
             val sliced = if (zoomFactor <= 1.02f) rangePoints else sliceWindowWithNeighbors(rangePoints, startTs, endTs, bridgeMax)
             Triple(startTs, endTs, sliced)
         }
@@ -595,11 +579,8 @@ fun NativeChartCanvas(
         else -> 196.dp
     }
 
-    val minTs = if (!isDisconnectedLong && zoomFactor <= 1.05f) (visiblePoints.firstOrNull()?.ts ?: viewStartTs) else viewStartTs
-    val maxTs = max(
-        minTs + 60L,
-        if (!isDisconnectedLong && zoomFactor <= 1.05f) (visiblePoints.lastOrNull()?.ts ?: viewEndTs) else viewEndTs
-    )
+    val minTs = viewStartTs
+    val maxTs = max(minTs + 60L, viewEndTs)
     val spanTs = (maxTs - minTs).toFloat().coerceAtLeast(1f)
     val hrAllVals = visiblePoints.map { it.hr }
     val maxHrRaw = hrAllVals.maxOrNull()?.coerceAtLeast(1.0) ?: 10.0
@@ -814,7 +795,7 @@ fun NativeChartCanvas(
                     color = climaColor,
                     fontSize = 10.8.sp,
                     fontWeight = FontWeight.Bold,
-                    fontFamily = FontFamily.Monospace
+                    style = TextStyle(fontFeatureSettings = "tnum")
                 )
                 if (curS != null) {
                     Text(
@@ -822,7 +803,7 @@ fun NativeChartCanvas(
                         color = sensColor,
                         fontSize = 10.5.sp,
                         fontWeight = FontWeight.SemiBold,
-                        fontFamily = FontFamily.Monospace
+                        style = TextStyle(fontFeatureSettings = "tnum")
                     )
                 }
                 Row(
@@ -1203,7 +1184,7 @@ fun NativeChartCanvas(
                             color = climaColor,
                             fontSize = 9.8.sp,
                             fontWeight = FontWeight.Bold,
-                            fontFamily = FontFamily.Monospace
+                            style = TextStyle(fontFeatureSettings = "tnum")
                         )
                     }
 
@@ -1228,7 +1209,7 @@ fun NativeChartCanvas(
                                 color = if (active) Color.White else textMuted,
                                 fontSize = 10.5.sp,
                                 fontWeight = if (active) FontWeight.Bold else FontWeight.SemiBold,
-                                fontFamily = FontFamily.Monospace
+                                style = TextStyle(fontFeatureSettings = "tnum")
                             )
                         }
                     }
@@ -2198,7 +2179,7 @@ fun NativeChartCanvas(
                         color = climaColor,
                         fontSize = 9.sp,
                         fontWeight = FontWeight.Bold,
-                        fontFamily = FontFamily.Monospace,
+                        style = TextStyle(fontFeatureSettings = "tnum"),
                         modifier = Modifier
                             .align(Alignment.BottomStart)
                             .padding(bottom = 26.dp, start = 10.dp)
@@ -2214,7 +2195,6 @@ fun NativeChartCanvas(
                         color = greenColor,
                         fontSize = 9.5.sp,
                         fontWeight = FontWeight.Bold,
-                        fontFamily = FontFamily.Monospace,
                         modifier = Modifier
                             .align(Alignment.BottomEnd)
                             .padding(bottom = 26.dp, end = 10.dp)
@@ -2237,7 +2217,6 @@ fun NativeChartCanvas(
                             color = climaColor,
                             fontSize = 8.5.sp,
                             fontWeight = FontWeight.Bold,
-                            fontFamily = FontFamily.Monospace,
                             modifier = Modifier
                                 .align(Alignment.TopStart)
                                 .padding(top = 6.dp, start = 34.dp)
@@ -2261,7 +2240,7 @@ fun NativeChartCanvas(
                             color = badgeCol,
                             fontSize = 8.5.sp,
                             fontWeight = FontWeight.Bold,
-                            fontFamily = FontFamily.Monospace,
+                            style = TextStyle(fontFeatureSettings = "tnum"),
                             modifier = Modifier
                                 .align(Alignment.TopEnd)
                                 .padding(top = 6.dp, end = 34.dp)
@@ -2517,6 +2496,8 @@ fun FarmLocationModalDialog(
     val scope = rememberCoroutineScope()
     val safeLat = if (abs(initialLat) > 0.001) initialLat else -17.7833
     val safeLon = if (abs(initialLon) > 0.001) initialLon else -63.1821
+    val hasInitialCoords = abs(initialLat) > 0.001 && abs(initialLon) > 0.001
+    val initCityClean = initialCity.ifEmpty { "Santa Cruz de la Sierra" }
     var searchTxt by remember { mutableStateOf(initialCity) }
     var searching by remember { mutableStateOf(false) }
     var saving by remember { mutableStateOf(false) }
@@ -2624,12 +2605,7 @@ fun FarmLocationModalDialog(
                     MgVectorIcon(icon = MgIconType.LOCATION, tint = palette.cyan, size = 16.dp)
                     Text(tr("Mapa GPS de la Granja"), color = palette.textMain, fontSize = 15.sp, fontWeight = FontWeight.Bold)
                 }
-                Text(
-                    text = "✕",
-                    color = palette.textMuted,
-                    fontSize = 16.sp,
-                    modifier = Modifier.clickable { onDismiss() }.padding(4.dp)
-                )
+                MgCloseIconButton(palette = palette, onClick = onDismiss)
             }
 
             Row(
@@ -2848,6 +2824,11 @@ fun FarmLocationModalDialog(
                 )
             }
 
+            val gpsDirty = !hasInitialCoords ||
+                abs(selectedLat - safeLat) > 0.0001 ||
+                abs(selectedLon - safeLon) > 0.0001 ||
+                selectedCity.trim() != initCityClean.trim()
+
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedButton(
                     onClick = onDismiss,
@@ -2858,7 +2839,7 @@ fun FarmLocationModalDialog(
                 }
                 Button(
                     onClick = {
-                        if (saving) return@Button
+                        if (saving || !gpsDirty) return@Button
                         if (apiKey.isEmpty()) {
                             onSaved(selectedLat, selectedLon, selectedCity, mTr("Ubicación actualizada"))
                             return@Button
@@ -2884,17 +2865,21 @@ fun FarmLocationModalDialog(
                             }
                         }
                     },
-                    enabled = !saving,
+                    enabled = !saving && gpsDirty,
                     modifier = Modifier.weight(1.35f).height(40.dp),
                     shape = RoundedCornerShape(8.dp),
-                    colors = ButtonDefaults.buttonColors(containerColor = palette.blue),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = if (gpsDirty) palette.blue else palette.well,
+                        disabledContainerColor = palette.well
+                    ),
                     contentPadding = PaddingValues(horizontal = 8.dp)
                 ) {
-                    MgVectorIcon(icon = MgIconType.LOCATION, tint = Color.White, size = 13.dp)
+                    val fgBtn = if (gpsDirty || saving) Color.White else palette.textMuted
+                    MgVectorIcon(icon = MgIconType.LOCATION, tint = fgBtn, size = 13.dp)
                     Spacer(modifier = Modifier.width(5.dp))
                     Text(
                         text = if (saving) tr("Guardando...") else tr("Guardar Ubicación"),
-                        color = Color.White,
+                        color = fgBtn,
                         fontSize = 11.5.sp,
                         fontWeight = FontWeight.Bold,
                         maxLines = 1
@@ -2960,7 +2945,7 @@ private fun ChartHudMetricRow(
                 color = if (dimmed) textColor.copy(alpha = 0.52f) else textColor,
                 fontSize = 9.2.sp,
                 fontWeight = FontWeight.Bold,
-                fontFamily = FontFamily.Monospace,
+                style = TextStyle(fontFeatureSettings = "tnum"),
                 maxLines = 1,
                 softWrap = false,
                 overflow = TextOverflow.Ellipsis

@@ -490,9 +490,11 @@ object AppApiClient {
         gateway: String,
         notas: String
     ): ApiResult<String> {
+        val prefijoGranja = mTr("Granja").trim().ifEmpty { "Granja" }
         val payload = JSONObject()
             .put("farm_id", farmId)
             .put("nombre", nombre)
+            .put("prefijo_granja", prefijoGranja)
             .put("ciudad", ciudad)
             .put("cap_kw", capKw)
             .put("tarifa_kwh", tarifaKwh)

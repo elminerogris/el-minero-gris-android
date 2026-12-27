@@ -59,8 +59,13 @@ fun AlertasWatchdogNativeScreen(
     var saving by remember { mutableStateOf(false) }
     var testingTg by remember { mutableStateOf(false) }
     var config by remember { mutableStateOf(AlertasConfigData()) }
+    var initConfig by remember { mutableStateOf(AlertasConfigData()) }
     var alertas by remember(initialAlertas) { mutableStateOf(initialAlertas) }
     var tempLimTxt by remember { mutableStateOf("85") }
+    var initTempLimTxt by remember { mutableStateOf("85") }
+    val alertasDirty = remember(config, initConfig, tempLimTxt, initTempLimTxt) {
+        (config != initConfig) || (tempLimTxt.trim() != initTempLimTxt.trim())
+    }
     val scope = rememberCoroutineScope()
     val isGuest = apiKey.isEmpty()
 
@@ -68,7 +73,10 @@ fun AlertasWatchdogNativeScreen(
         if (isGuest) {
             val demoRes = DemoFleetData.demoAlertasResponse(DemoFleetData.dashboard())
             config = demoRes.config
-            tempLimTxt = demoRes.config.protTempVal.toString()
+            initConfig = demoRes.config
+            val tStr = demoRes.config.protTempVal.toString()
+            tempLimTxt = tStr
+            initTempLimTxt = tStr
             alertas = initialAlertas.ifEmpty { demoRes.alertas }
             loading = false
             return
@@ -83,7 +91,10 @@ fun AlertasWatchdogNativeScreen(
             }
             if (res.ok && res.data != null) {
                 config = res.data.config
-                tempLimTxt = res.data.config.protTempVal.toString()
+                initConfig = res.data.config
+                val tStr = res.data.config.protTempVal.toString()
+                tempLimTxt = tStr
+                initTempLimTxt = tStr
                 alertas = res.data.alertas
             }
         }
@@ -96,11 +107,15 @@ fun AlertasWatchdogNativeScreen(
             onRequireAuth(mTr("Inicia sesión o crea tu cuenta gratis para guardar reglas de Watchdog y alertas Telegram."))
             return
         }
-        if (saving) return
+        if (saving || !alertasDirty) return
         scope.launch {
             saving = true
             val res = AppApiClient.saveAlertasConfig(apiKey, config)
             saving = false
+            if (res.ok) {
+                initConfig = config
+                initTempLimTxt = tempLimTxt
+            }
             onShowToast(if (res.ok) (res.data ?: mTr("Guardado")) else (res.errorMsg ?: mTr("Error")))
         }
     }
@@ -327,13 +342,16 @@ fun AlertasWatchdogNativeScreen(
             item(key = "al_save_wd_btn") {
                 Button(
                     onClick = { saveAll() },
-                    enabled = !saving,
+                    enabled = !saving && alertasDirty,
                     modifier = Modifier.fillMaxWidth().height(46.dp),
                     shape = RoundedCornerShape(10.dp),
-                    colors = ButtonDefaults.buttonColors(containerColor = palette.blue)
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = if (alertasDirty) palette.blue else palette.well,
+                        disabledContainerColor = palette.well
+                    )
                 ) {
                     if (saving) CircularProgressIndicator(color = Color.White, modifier = Modifier.size(18.dp), strokeWidth = 2.dp)
-                    else Text(tr("Guardar Reglas de Protección"), color = Color.White, fontWeight = FontWeight.Bold)
+                    else Text(tr("Guardar Reglas de Protección"), color = if (alertasDirty) Color.White else palette.textMuted, fontWeight = FontWeight.Bold)
                 }
             }
         } else {
@@ -432,13 +450,16 @@ fun AlertasWatchdogNativeScreen(
             item(key = "al_save_tg_btn") {
                 Button(
                     onClick = { saveAll() },
-                    enabled = !saving,
+                    enabled = !saving && alertasDirty,
                     modifier = Modifier.fillMaxWidth().height(46.dp),
                     shape = RoundedCornerShape(10.dp),
-                    colors = ButtonDefaults.buttonColors(containerColor = palette.blue)
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = if (alertasDirty) palette.blue else palette.well,
+                        disabledContainerColor = palette.well
+                    )
                 ) {
                     if (saving) CircularProgressIndicator(color = Color.White, modifier = Modifier.size(18.dp), strokeWidth = 2.dp)
-                    else Text(tr("Guardar Telegram y Horarios"), color = Color.White, fontWeight = FontWeight.Bold)
+                    else Text(tr("Guardar Telegram y Horarios"), color = if (alertasDirty) Color.White else palette.textMuted, fontWeight = FontWeight.Bold)
                 }
             }
         }
@@ -515,7 +536,7 @@ fun SmartScannerModal(
             res.data.descubiertos.forEach { d ->
                 val k = itemKey(d)
                 if (!customNombres.containsKey(k)) {
-                    val rawNom = d.nombre.trim()
+                    val rawNom = d.nombre.trim().replace(Regex("\\s*\\(\\.\\d+\\)$"), "").trim()
                     val resolvedNom = if (d.esAsic && !d.yaAgregado) {
                         val n = regexNum.matchEntire(rawNom)?.groupValues?.getOrNull(1)?.toIntOrNull()
                         if (n != null && n >= 1 && !usedNums.contains(n)) {
@@ -1398,6 +1419,8 @@ fun FarmPoolsWebModal(
     }
 }
 
+private const val POOLS_ALL_FARMS_ID = "__ALL__"
+
 @Composable
 fun FarmPoolsEditorScreen(
     palette: MgPalette,
@@ -1406,18 +1429,22 @@ fun FarmPoolsEditorScreen(
     initialFarm: GranjaItem,
     allMiners: List<MineroItem>,
     fullScreen: Boolean = true,
+    defaultAllFarms: Boolean = false,
     onBack: () -> Unit,
     onSaved: () -> Unit,
     onUnauthorized: () -> Unit,
     onRequireAuth: ((String) -> Unit)? = null,
     onShowToast: (String) -> Unit
 ) {
-    var selectedFarmId by remember(initialFarm.farmId) { mutableStateOf(initialFarm.farmId) }
+    var selectedFarmId by remember(initialFarm.farmId, defaultAllFarms) {
+        mutableStateOf(if (defaultAllFarms && farms.isNotEmpty()) POOLS_ALL_FARMS_ID else initialFarm.farmId)
+    }
+    val isAllFarms = (selectedFarmId == POOLS_ALL_FARMS_ID)
     val farm = remember(farms, selectedFarmId, initialFarm) {
         farms.firstOrNull { it.farmId == selectedFarmId } ?: initialFarm
     }
-    val farmMiners = remember(allMiners, farm.farmId, farm.agentId) {
-        if (farms.size <= 1 && allMiners.none { it.farmId.isNotEmpty() && it.farmId != farm.farmId }) {
+    val farmMiners = remember(allMiners, selectedFarmId, farm.farmId, farm.agentId, farms.size) {
+        if (selectedFarmId == POOLS_ALL_FARMS_ID || (farms.size <= 1 && allMiners.none { it.farmId.isNotEmpty() && it.farmId != farm.farmId })) {
             allMiners
         } else {
             allMiners.filter { m ->
@@ -1466,32 +1493,64 @@ fun FarmPoolsEditorScreen(
     }
 
     val sample = sortedMiners.firstOrNull()
-    var activePreset by remember(farm.farmId) { mutableStateOf("viabtc") }
-    var s1 by remember(farm.farmId) { mutableStateOf(sample?.pool1?.takeIf { it.isNotEmpty() && it != "-" } ?: presets[0].third[0]) }
-    var s2 by remember(farm.farmId) { mutableStateOf(sample?.pool2?.takeIf { it.isNotEmpty() && it != "-" } ?: presets[0].third[1]) }
-    var s3 by remember(farm.farmId) { mutableStateOf(sample?.pool3?.takeIf { it.isNotEmpty() && it != "-" } ?: presets[0].third[2]) }
-    var baseWorker by remember(farm.farmId) { mutableStateOf(sample?.worker1?.takeIf { it.isNotEmpty() && it != "-" } ?: "") }
-    var basePass by remember(farm.farmId) { mutableStateOf("123") }
-    var autoNum by remember(farm.farmId) { mutableStateOf(true) }
-    var openDrawerKey by remember(farm.farmId) { mutableStateOf<String?>(null) }
+    fun normUrlPool(u: String) = u.trim().replace(Regex("^stratum\\+tcp://", RegexOption.IGNORE_CASE), "").lowercase()
+    fun detectPoolPresetFromSample(u1: String, u2: String, u3: String): String {
+        val all = "$u1 $u2 $u3".lowercase()
+        return presets.firstOrNull { (k, _, urls) ->
+            all.contains(k) || urls.any { normUrlPool(it) == normUrlPool(u1) }
+        }?.first ?: "viabtc"
+    }
+    val initS1 = remember(selectedFarmId) { sample?.pool1?.takeIf { it.isNotEmpty() && it != "-" } ?: presets[0].third[0] }
+    val initS2 = remember(selectedFarmId) { sample?.pool2?.takeIf { it.isNotEmpty() && it != "-" } ?: presets[0].third[1] }
+    val initS3 = remember(selectedFarmId) { sample?.pool3?.takeIf { it.isNotEmpty() && it != "-" } ?: presets[0].third[2] }
+    val baselinePresetKey = remember(initS1, initS2, initS3) { detectPoolPresetFromSample(initS1, initS2, initS3) }
+
+    var activePreset by remember(selectedFarmId) { mutableStateOf(baselinePresetKey) }
+    var userEditedPoolTable by remember(selectedFarmId) { mutableStateOf(false) }
+    var s1 by remember(selectedFarmId) { mutableStateOf(initS1) }
+    var s2 by remember(selectedFarmId) { mutableStateOf(initS2) }
+    var s3 by remember(selectedFarmId) { mutableStateOf(initS3) }
+    var initUrlsSnap by remember(selectedFarmId) { mutableStateOf(listOf(initS1, initS2, initS3)) }
+    var baseWorker by remember(selectedFarmId) { mutableStateOf(sample?.worker1?.takeIf { it.isNotEmpty() && it != "-" } ?: "") }
+    var basePass by remember(selectedFarmId) { mutableStateOf("123") }
+    var autoNum by remember(selectedFarmId) { mutableStateOf(true) }
+    var openDrawerKey by remember(selectedFarmId) { mutableStateOf<String?>(null) }
     var saving by remember { mutableStateOf(false) }
     var showConfirmSave by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
     val onlineMiners = remember(sortedMiners) { sortedMiners.filter { it.online } }
     val offlineCount = (sortedMiners.size - onlineMiners.size).coerceAtLeast(0)
 
-    val rowWorkers = remember(sortedMiners) {
+    val initWorkersMap = remember(sortedMiners, selectedFarmId) {
+        sortedMiners.mapIndexed { idx, m ->
+            val curW = m.worker1.takeIf { it.isNotEmpty() && it != "-" } ?: calcularWorkerFila(baseWorker, idx, m.ip)
+            minerKey(m) to curW
+        }.toMap()
+    }
+    var baselineWorkers by remember(selectedFarmId, initWorkersMap) { mutableStateOf(initWorkersMap) }
+    var baselinePasses by remember(selectedFarmId, sortedMiners) {
+        mutableStateOf(sortedMiners.associate { minerKey(it) to "123" })
+    }
+
+    val rowWorkers = remember(sortedMiners, selectedFarmId) {
         mutableStateMapOf<String, String>().apply {
-            sortedMiners.forEachIndexed { idx, m ->
-                val curW = m.worker1.takeIf { it.isNotEmpty() && it != "-" } ?: calcularWorkerFila(baseWorker, idx, m.ip)
-                put(minerKey(m), curW)
-            }
+            initWorkersMap.forEach { (k, v) -> put(k, v) }
         }
     }
-    val rowPasses = remember(sortedMiners) {
+    val rowPasses = remember(sortedMiners, selectedFarmId) {
         mutableStateMapOf<String, String>().apply {
             sortedMiners.forEach { m -> put(minerKey(m), "123") }
         }
+    }
+
+    val farmPoolsDirty = remember(s1, s2, s3, initUrlsSnap, rowWorkers.toMap(), rowPasses.toMap(), baselineWorkers, baselinePasses, sortedMiners) {
+        val urlsChanged = listOf(normUrlPool(s1), normUrlPool(s2), normUrlPool(s3)) != initUrlsSnap.map { normUrlPool(it) }
+        val rowsChanged = sortedMiners.any { m ->
+            val mk = minerKey(m)
+            (rowWorkers[mk].orEmpty().trim() != baselineWorkers[mk].orEmpty().trim()) ||
+                (rowPasses[mk].orEmpty().trim() != baselinePasses[mk].orEmpty().trim())
+        }
+        urlsChanged || rowsChanged
     }
 
     fun applyAutoSeq(bw: String) {
@@ -1546,13 +1605,18 @@ fun FarmPoolsEditorScreen(
             }
             onShowToast(if (res.ok) (res.data ?: mTrf("Pools enviadas a %1\$d ASICs", orders.size)) else (res.errorMsg ?: mTr("Error enviando pools")))
             if (res.ok) {
+                initUrlsSnap = listOf(s1, s2, s3)
+                baselineWorkers = sortedMiners.associate { minerKey(it) to (rowWorkers[minerKey(it)] ?: "") }
+                baselinePasses = sortedMiners.associate { minerKey(it) to (rowPasses[minerKey(it)] ?: "123") }
+                userEditedPoolTable = false
                 onSaved()
             }
         }
     }
 
     if (showConfirmSave) {
-        val baseConfirmTxt = trf("¿Aplicar esta configuración a %1\$d ASIC(s) en línea de '%2\$s'?", onlineMiners.size, farm.nombre)
+        val targetFarmLabel = if (isAllFarms) tr("Todas las granjas") else farm.nombre
+        val baseConfirmTxt = trf("¿Aplicar esta configuración a %1\$d ASIC(s) en línea de '%2\$s'?", onlineMiners.size, targetFarmLabel)
         val confirmTxt = if (offlineCount > 0) {
             "$baseConfirmTxt\n\n⚠️ " + trf("%1\$d ASIC(s) sin conexión se omitirán automáticamente.", offlineCount)
         } else {
@@ -1613,14 +1677,19 @@ fun FarmPoolsEditorScreen(
                         .border(1.dp, Color(0x7310B981), RoundedCornerShape(8.dp)),
                     contentAlignment = Alignment.Center
                 ) {
-                    MgVectorIcon(MgIconType.SLIDERS, tint = Color(0xFF34D399), size = 15.dp)
+                    MgVectorIcon(MgIconType.POOLS_DB, tint = Color(0xFF34D399), size = 15.dp)
                 }
-                Text(tr("Configurar Pools"), color = Color(0xFFF8FAFC), fontSize = 14.5.sp, fontWeight = FontWeight.Bold)
+                AutoSizeSingleLineText(
+                    text = tr("Configurar Pools"),
+                    color = Color(0xFFF8FAFC),
+                    maxFontSize = 14.5.sp,
+                    minFontSize = 11.sp,
+                    fontWeight = FontWeight.Bold
+                )
                 Text(
-                    farm.nombre,
+                    if (isAllFarms) tr("Todas") else farm.nombre,
                     color = Color(0xFF38BDF8),
                     fontSize = 10.sp,
-                    fontFamily = FontFamily.Monospace,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier
@@ -1631,40 +1700,39 @@ fun FarmPoolsEditorScreen(
                 )
             }
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                val canApplyPools = !saving && onlineMiners.isNotEmpty() && farmPoolsDirty
                 Box(
                     modifier = Modifier
-                        .alpha(if (onlineMiners.isNotEmpty()) 1f else 0.52f)
-                        .clip(RoundedCornerShape(7.dp))
-                        .background(Color(0xFF10B981))
-                        .clickable(enabled = !saving) {
+                        .height(34.dp)
+                        .alpha(if (canApplyPools) 1f else 0.45f)
+                        .clip(RoundedCornerShape(9.dp))
+                        .background(if (canApplyPools) Color(0xFF10B981) else Color(0xFF1E293B))
+                        .border(1.dp, if (canApplyPools) Color(0xFF34D399) else Color(0x33FFFFFF), RoundedCornerShape(9.dp))
+                        .clickable(enabled = !saving && (farmPoolsDirty || onlineMiners.isEmpty())) {
                             if (onlineMiners.isEmpty()) {
                                 onShowToast(mTr("Todos los ASICs de esta granja están desconectados. Conecta al menos uno primero."))
-                            } else {
+                            } else if (farmPoolsDirty) {
                                 showConfirmSave = true
                             }
                         }
-                        .padding(horizontal = 10.dp, vertical = 6.dp)
+                        .padding(horizontal = 12.dp),
+                    contentAlignment = Alignment.Center
                 ) {
-                    Text(if (saving) "..." else tr("Aplicar"), color = Color(0xFF062814), fontSize = 11.5.sp, fontWeight = FontWeight.ExtraBold)
+                    Text(
+                        text = if (saving) "..." else tr("Aplicar"),
+                        color = if (canApplyPools) Color(0xFF062814) else Color(0xFF94A3B8),
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.ExtraBold
+                    )
                 }
                 if (!fullScreen) {
-                    Box(
-                        modifier = Modifier
-                            .size(30.dp)
-                            .clip(RoundedCornerShape(8.dp))
-                            .background(Color(0x10FFFFFF))
-                            .border(1.dp, Color(0x1FFFFFFF), RoundedCornerShape(8.dp))
-                            .clickable(onClick = onBack),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Text("✕", color = Color(0xFF94A3B8), fontSize = 13.sp, fontWeight = FontWeight.Bold)
-                    }
+                    MgCloseIconButton(palette = palette, onClick = onBack, size = 34.dp)
                 }
             }
         }
         Box(modifier = Modifier.fillMaxWidth().height(1.dp).background(Color(0x14FFFFFF)))
 
-        if (farms.size > 1) {
+        if (farms.size > 1 || defaultAllFarms) {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -1674,8 +1742,28 @@ fun FarmPoolsEditorScreen(
                 horizontalArrangement = Arrangement.spacedBy(7.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
+                val allAct = selectedFarmId == POOLS_ALL_FARMS_ID
+                val allOnCnt = allMiners.count { it.online }
+                Row(
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(999.dp))
+                        .background(if (allAct) Color(0xFF2563EB).copy(alpha = 0.25f) else Color(0xB31E293B))
+                        .border(1.dp, if (allAct) Color(0xFF38BDF8) else Color(0x1FFFFFFF), RoundedCornerShape(999.dp))
+                        .clickable { selectedFarmId = POOLS_ALL_FARMS_ID }
+                        .padding(horizontal = 10.dp, vertical = 5.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(5.dp)
+                ) {
+                    Box(modifier = Modifier.size(6.dp).clip(CircleShape).background(if (allOnCnt > 0) Color(0xFF10B981) else Color(0xFFEF4444)))
+                    Text(
+                        "${tr("Todos")} (${allMiners.size})",
+                        color = if (allAct) Color(0xFFF8FAFC) else Color(0xFF94A3B8),
+                        fontSize = 11.sp,
+                        fontWeight = if (allAct) FontWeight.ExtraBold else FontWeight.SemiBold
+                    )
+                }
                 farms.forEach { g ->
-                    val act = g.farmId == farm.farmId
+                    val act = !isAllFarms && g.farmId == farm.farmId
                     Row(
                         modifier = Modifier
                             .clip(RoundedCornerShape(999.dp))
@@ -1758,9 +1846,15 @@ fun FarmPoolsEditorScreen(
                                             .border(1.dp, if (isAct) Color(0xFF38BDF8) else Color(0x1AFFFFFF), RoundedCornerShape(7.dp))
                                             .clickable {
                                                 activePreset = key
-                                                s1 = urls[0]
-                                                s2 = urls[1]
-                                                s3 = urls[2]
+                                                if (key.equals(baselinePresetKey, ignoreCase = true) && !userEditedPoolTable) {
+                                                    s1 = initUrlsSnap.getOrElse(0) { urls[0] }
+                                                    s2 = initUrlsSnap.getOrElse(1) { urls[1] }
+                                                    s3 = initUrlsSnap.getOrElse(2) { urls[2] }
+                                                } else {
+                                                    s1 = urls[0]
+                                                    s2 = urls[1]
+                                                    s3 = urls[2]
+                                                }
                                             }
                                             .padding(vertical = 7.dp),
                                         contentAlignment = Alignment.Center
@@ -1777,9 +1871,9 @@ fun FarmPoolsEditorScreen(
                             }
 
                             listOf(
-                                Triple("Pool 1", s1) { v: String -> s1 = v },
-                                Triple("Pool 2", s2) { v: String -> s2 = v },
-                                Triple("Pool 3", s3) { v: String -> s3 = v }
+                                Triple("Pool 1", s1) { v: String -> s1 = v; userEditedPoolTable = true },
+                                Triple("Pool 2", s2) { v: String -> s2 = v; userEditedPoolTable = true },
+                                Triple("Pool 3", s3) { v: String -> s3 = v; userEditedPoolTable = true }
                             ).forEach { (tag, valStr, onChg) ->
                                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                                     Text(
@@ -1823,6 +1917,7 @@ fun FarmPoolsEditorScreen(
                                     value = baseWorker,
                                     onValueChange = {
                                         baseWorker = it
+                                        userEditedPoolTable = true
                                         if (autoNum) applyAutoSeq(it)
                                     },
                                     placeholder = tr("Ej: MiCuenta.001"),
@@ -1836,6 +1931,7 @@ fun FarmPoolsEditorScreen(
                                     value = basePass,
                                     onValueChange = { np ->
                                         basePass = np
+                                        userEditedPoolTable = true
                                         if (autoNum) {
                                             sortedMiners.forEach { m -> rowPasses[minerKey(m)] = np }
                                         }
@@ -1890,10 +1986,10 @@ fun FarmPoolsEditorScreen(
                                     .padding(horizontal = 8.dp, vertical = 7.dp),
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
-                                Text(tr("Ver"), color = Color(0xFF94A3B8), fontSize = 9.5.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center, modifier = Modifier.width(26.dp))
-                                Text(tr("ASIC / IP"), color = Color(0xFF94A3B8), fontSize = 9.5.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1.05f))
-                                Text(tr("Worker"), color = Color(0xFF94A3B8), fontSize = 9.5.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1.25f).padding(start = 4.dp))
-                                Text(tr("Clave"), color = Color(0xFF94A3B8), fontSize = 9.5.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(0.65f).padding(start = 4.dp))
+                                Text(tr("Ver"), color = Color(0xFF94A3B8), fontSize = 9.5.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center, modifier = Modifier.width(24.dp))
+                                Text(tr("ASIC / IP"), color = Color(0xFF94A3B8), fontSize = 9.5.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(0.95f))
+                                Text(tr("Worker"), color = Color(0xFF94A3B8), fontSize = 9.5.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1.75f).padding(start = 4.dp))
+                                Text(tr("Clave"), color = Color(0xFF94A3B8), fontSize = 9.5.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center, modifier = Modifier.width(50.dp).padding(start = 4.dp))
                             }
                             Box(modifier = Modifier.fillMaxWidth().height(1.dp).background(Color(0x14FFFFFF)))
 
@@ -1913,7 +2009,7 @@ fun FarmPoolsEditorScreen(
                                     ) {
                                         Box(
                                             modifier = Modifier
-                                                .width(26.dp)
+                                                .width(24.dp)
                                                 .height(26.dp)
                                                 .clip(RoundedCornerShape(5.dp))
                                                 .background(Color(0x1438BDF8))
@@ -1922,7 +2018,7 @@ fun FarmPoolsEditorScreen(
                                         ) {
                                             Text(if (isOpen) "▾" else "▸", color = Color(0xFF38BDF8), fontSize = 11.sp, fontWeight = FontWeight.Bold)
                                         }
-                                        Column(modifier = Modifier.weight(1.05f).padding(start = 4.dp)) {
+                                        Column(modifier = Modifier.weight(0.95f).padding(start = 4.dp)) {
                                             Text(m.nombre, color = Color(0xFFF8FAFC), fontSize = 11.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                                             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                                                 Text(m.ip, color = if (m.online) Color(0xFF38BDF8) else Color(0xFFF87171), fontSize = 9.5.sp, fontFamily = FontFamily.Monospace, maxLines = 1)
@@ -1943,17 +2039,17 @@ fun FarmPoolsEditorScreen(
                                         }
                                         ScanCompactField(
                                             value = wCur,
-                                            onValueChange = { rowWorkers[mk] = it },
+                                            onValueChange = { rowWorkers[mk] = it; userEditedPoolTable = true },
                                             placeholder = tr("worker"),
                                             palette = palette,
-                                            modifier = Modifier.weight(1.25f).padding(start = 4.dp)
+                                            modifier = Modifier.weight(1.75f).padding(start = 4.dp)
                                         )
                                         ScanCompactField(
                                             value = pCur,
-                                            onValueChange = { rowPasses[mk] = it },
+                                            onValueChange = { rowPasses[mk] = it; userEditedPoolTable = true },
                                             placeholder = "123",
                                             palette = palette,
-                                            modifier = Modifier.weight(0.65f).padding(start = 4.dp)
+                                            modifier = Modifier.width(50.dp).padding(start = 4.dp)
                                         )
                                     }
 
@@ -1998,54 +2094,8 @@ fun FarmPoolsEditorScreen(
                         }
                     }
                 }
-
-                // Footer (.cp-footer)
-                Box(modifier = Modifier.fillMaxWidth().height(1.dp).background(Color(0x14FFFFFF)))
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .background(Color(0xFF0F172A))
-                        .padding(horizontal = 14.dp, vertical = 10.dp),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text(
-                        text = if (offlineCount > 0) {
-                            "${trf("Se aplicará a %1\$d ASICs.", onlineMiners.size)} (${trf("%1\$d sin red", offlineCount)})"
-                        } else {
-                            trf("Se aplicará a %1\$d ASICs.", onlineMiners.size)
-                        },
-                        color = if (onlineMiners.isEmpty()) Color(0xFFFBBF24) else Color(0xFF94A3B8),
-                        fontSize = 11.sp
-                    )
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        TextButton(onClick = onBack) { Text(tr("Cancelar"), color = Color(0xFF94A3B8), fontSize = 12.sp) }
-                        Button(
-                            onClick = {
-                                if (onlineMiners.isEmpty()) {
-                                    onShowToast(mTr("Todos los ASICs de esta granja están desconectados. Conecta al menos uno primero."))
-                                } else {
-                                    showConfirmSave = true
-                                }
-                            },
-                            enabled = !saving && s1.trim().isNotEmpty(),
-                            shape = RoundedCornerShape(8.dp),
-                            colors = ButtonDefaults.buttonColors(
-                                containerColor = if (onlineMiners.isNotEmpty()) Color(0xFF10B981) else Color(0xFF334155)
-                            ),
-                            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp)
-                        ) {
-                            Text(
-                                if (saving) tr("Enviando...") else tr("Aplicar a la Granja"),
-                                color = Color(0xFF062814),
-                                fontSize = 12.sp,
-                                fontWeight = FontWeight.ExtraBold
-                            )
-                        }
-                    }
-                }
-            }
         }
+    }
 
 @Composable
 fun PoolsEditorModal(
@@ -2156,12 +2206,22 @@ fun NetworkConfigModal(
     onDismiss: () -> Unit,
     onSave: (Map<String, String>) -> Unit
 ) {
-    var proto by remember { mutableStateOf(if (netProtoInit.equals("DHCP", true)) "1" else "2") }
-    var host by remember { mutableStateOf(hostnameInit.ifEmpty { "Antminer" }) }
-    var nip by remember { mutableStateOf(ipActual) }
+    val initProto = remember(netProtoInit) { if (netProtoInit.equals("DHCP", true)) "1" else "2" }
+    val initHost = remember(hostnameInit) { hostnameInit.ifEmpty { "Antminer" } }
+    var proto by remember(initProto) { mutableStateOf(initProto) }
+    var host by remember(initHost) { mutableStateOf(initHost) }
+    var nip by remember(ipActual) { mutableStateOf(ipActual) }
     var mask by remember { mutableStateOf("255.255.255.0") }
-    var gw by remember { mutableStateOf(gatewayInit.ifEmpty { "192.168.0.1" }) }
+    var gw by remember(gatewayInit) { mutableStateOf(gatewayInit.ifEmpty { "192.168.0.1" }) }
     var dns by remember { mutableStateOf("8.8.8.8") }
+    val modalNetDirty = proto != initProto ||
+        host.trim() != initHost.trim() ||
+        (proto == "2" && (
+            nip.trim() != ipActual.trim() ||
+                mask.trim() != "255.255.255.0" ||
+                gw.trim() != gatewayInit.ifEmpty { "192.168.0.1" }.trim() ||
+                dns.trim() != "8.8.8.8"
+            ))
 
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -2186,7 +2246,9 @@ fun NetworkConfigModal(
             }
         },
         confirmButton = {
-            TextButton(onClick = {
+            TextButton(
+                enabled = modalNetDirty,
+                onClick = {
                 onSave(
                     mapOf(
                         "host" to host.trim().ifEmpty { "Antminer" },
@@ -2198,7 +2260,7 @@ fun NetworkConfigModal(
                     )
                 )
             }) {
-                Text(tr("Guardar Red"), color = palette.blue, fontWeight = FontWeight.Bold)
+                Text(tr("Guardar Red"), color = if (modalNetDirty) palette.blue else palette.textMuted, fontWeight = FontWeight.Bold)
             }
         },
         dismissButton = {
@@ -2307,14 +2369,14 @@ fun PlanesSuscripcionScreenContent(
                         )
                     )
                 )
-                .padding(horizontal = 14.dp, vertical = 12.dp),
+                .padding(horizontal = 12.dp, vertical = 11.dp),
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
             Row(
                 modifier = Modifier.weight(1f),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(10.dp)
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 if (fullScreen) {
                     Box(
@@ -2329,25 +2391,34 @@ fun PlanesSuscripcionScreenContent(
                         MgVectorIcon(icon = MgIconType.BACK, tint = palette.textMain, size = 16.dp)
                     }
                 }
+                Box(
+                    modifier = Modifier
+                        .size(30.dp)
+                        .clip(RoundedCornerShape(8.dp))
+                        .background(goldAccent.copy(alpha = 0.14f))
+                        .border(1.dp, goldAccent.copy(alpha = 0.35f), RoundedCornerShape(8.dp)),
+                    contentAlignment = Alignment.Center
+                ) {
+                    MgVectorIcon(icon = MgIconType.SHIELD_CHECK, tint = goldAccent, size = 15.dp)
+                }
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
                         text = if (isPlayStore) tr("NIVELES Y CAPACIDAD DE FLOTA") else tr("PLANES Y CAPACIDAD DE FLOTA"),
                         color = goldAccent,
                         fontSize = 10.sp,
-                        fontWeight = FontWeight.ExtraBold,
-                        fontFamily = FontFamily.Monospace
+                        fontWeight = FontWeight.ExtraBold
                     )
                     Text(
                         text = trf("Nivel actual: %1\$s", MgI18n.trPlanName(planActual, LocalAppLang.current)),
                         color = palette.textMain,
-                        fontSize = 15.5.sp,
+                        fontSize = 14.5.sp,
                         fontWeight = FontWeight.ExtraBold
                     )
                     if (!usuario.proHasta.isNullOrEmpty() && (usuario.proDias ?: 0) > 0) {
                         Text(
                             text = trf("%1\$d días activos · vence %2\$s", usuario.proDias, usuario.proHasta),
                             color = palette.green,
-                            fontSize = 11.sp,
+                            fontSize = 10.5.sp,
                             fontWeight = FontWeight.SemiBold
                         )
                     }
@@ -2363,24 +2434,19 @@ fun PlanesSuscripcionScreenContent(
                         .clickable { showRechargeBox = !showRechargeBox }
                         .padding(horizontal = 10.dp, vertical = 6.dp)
                 ) {
-                    Text(tr("SALDO USDT"), color = palette.textMuted, fontSize = 8.5.sp, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Monospace)
+                    Text(tr("SALDO USDT"), color = palette.textMuted, fontSize = 8.5.sp, fontWeight = FontWeight.Bold)
                     Text(
                         text = "$${String.format(Locale.US, "%.2f", usuario.saldoUsdt)}",
                         color = palette.green,
                         fontSize = 13.sp,
                         fontWeight = FontWeight.ExtraBold,
-                        fontFamily = FontFamily.Monospace
+                        style = TextStyle(fontFeatureSettings = "tnum")
                     )
                 }
             }
             if (!fullScreen) {
                 Spacer(modifier = Modifier.width(8.dp))
-                Text(
-                    text = "✕",
-                    color = palette.textMuted,
-                    fontSize = 17.sp,
-                    modifier = Modifier.clickable { onBack() }.padding(6.dp)
-                )
+                MgCloseIconButton(palette = palette, onClick = onBack, size = 34.dp)
             }
         }
             Box(modifier = Modifier.fillMaxWidth().height(1.dp).background(palette.borderSubtle))

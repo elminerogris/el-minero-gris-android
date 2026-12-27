@@ -357,6 +357,126 @@ private fun SingleLineAutoFitLayout(
 }
 
 @Composable
+fun MgCloseIconButton(
+    palette: MgPalette,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    size: Dp = 34.dp,
+    tint: Color = palette.textSec
+) {
+    Box(
+        modifier = modifier
+            .size(size)
+            .clip(RoundedCornerShape(9.dp))
+            .background(palette.well)
+            .border(1.dp, palette.border, RoundedCornerShape(9.dp))
+            .clickable { onClick() },
+        contentAlignment = Alignment.Center
+    ) {
+        Canvas(modifier = Modifier.size(13.dp)) {
+            val s = StrokeCap.Round
+            val sw = 2.1.dp.toPx()
+            drawLine(
+                color = tint,
+                start = Offset(1.5f, 1.5f),
+                end = Offset(this.size.width - 1.5f, this.size.height - 1.5f),
+                strokeWidth = sw,
+                cap = s
+            )
+            drawLine(
+                color = tint,
+                start = Offset(this.size.width - 1.5f, 1.5f),
+                end = Offset(1.5f, this.size.height - 1.5f),
+                strokeWidth = sw,
+                cap = s
+            )
+        }
+    }
+}
+
+@Composable
+fun ProportionalAutoRow(
+    modifier: Modifier = Modifier,
+    spacing: Dp = 5.dp,
+    verticalAlignment: Alignment.Vertical = Alignment.CenterVertically,
+    content: @Composable () -> Unit
+) {
+    Layout(
+        content = content,
+        modifier = modifier
+    ) { measurables, constraints ->
+        if (measurables.isEmpty()) {
+            return@Layout layout(constraints.minWidth, constraints.minHeight) {}
+        }
+        val n = measurables.size
+        val gapPx = spacing.roundToPx().coerceAtLeast(0)
+        val totalGapPx = gapPx * (n - 1).coerceAtLeast(0)
+        val availW = if (constraints.hasBoundedWidth) {
+            (constraints.maxWidth - totalGapPx).coerceAtLeast(0)
+        } else {
+            Int.MAX_VALUE
+        }
+        val maxChildH = if (constraints.hasBoundedHeight) constraints.maxHeight else Constraints.Infinity
+        val prefWidths = IntArray(n) { i ->
+            measurables[i].maxIntrinsicWidth(maxChildH).coerceAtLeast(1)
+        }
+        val sumPref = prefWidths.sum()
+        val allocated = IntArray(n)
+        if (availW == Int.MAX_VALUE) {
+            for (i in 0 until n) allocated[i] = prefWidths[i]
+        } else if (sumPref <= availW) {
+            val extra = availW - sumPref
+            var used = 0
+            for (i in 0 until n) {
+                if (i == n - 1) {
+                    allocated[i] = (availW - used).coerceAtLeast(1)
+                } else {
+                    val share = ((extra.toLong() * prefWidths[i]) / sumPref.coerceAtLeast(1)).toInt()
+                    allocated[i] = (prefWidths[i] + share).coerceAtLeast(1)
+                    used += allocated[i]
+                }
+            }
+        } else {
+            var used = 0
+            for (i in 0 until n) {
+                if (i == n - 1) {
+                    allocated[i] = (availW - used).coerceAtLeast(1)
+                } else {
+                    val share = ((availW.toLong() * prefWidths[i]) / sumPref.coerceAtLeast(1)).toInt()
+                    allocated[i] = share.coerceAtLeast(1)
+                    used += allocated[i]
+                }
+            }
+        }
+        val placeables = measurables.mapIndexed { idx, m ->
+            val w = allocated[idx].coerceAtLeast(1)
+            m.measure(
+                Constraints(
+                    minWidth = if (availW != Int.MAX_VALUE) w else 0,
+                    maxWidth = w,
+                    minHeight = constraints.minHeight,
+                    maxHeight = maxChildH
+                )
+            )
+        }
+        val rowHeight = placeables.maxOfOrNull { it.height }?.coerceIn(constraints.minHeight, maxChildH) ?: constraints.minHeight
+        val layoutWidth = if (availW != Int.MAX_VALUE) {
+            constraints.maxWidth
+        } else {
+            (allocated.sum() + totalGapPx).coerceAtLeast(constraints.minWidth)
+        }
+        layout(layoutWidth, rowHeight) {
+            var x = 0
+            placeables.forEach { p ->
+                val y = verticalAlignment.align(p.height, rowHeight)
+                p.placeRelative(x, y)
+                x += p.width + gapPx
+            }
+        }
+    }
+}
+
+@Composable
 fun AutoSizeSingleLineText(
     text: String,
     color: Color,
@@ -505,7 +625,6 @@ fun ThemedInlineAnnouncementBanner(
                             color = accent,
                             fontSize = 9.sp,
                             fontWeight = FontWeight.Bold,
-                            fontFamily = FontFamily.Monospace,
                             maxLines = 1,
                             modifier = Modifier
                                 .clip(RoundedCornerShape(4.dp))
@@ -768,7 +887,6 @@ fun StatusPillBadge(text: String, color: Color, showDot: Boolean = true) {
             color = color,
             fontSize = 9.8.sp,
             fontWeight = FontWeight.Bold,
-            fontFamily = FontFamily.Monospace,
             maxLines = 1,
             softWrap = false
         )
@@ -835,7 +953,6 @@ fun ProKpiCard(
                 maxFontSize = 17.5.sp,
                 minFontSize = 12.sp,
                 fontWeight = FontWeight.ExtraBold,
-                fontFamily = FontFamily.Monospace,
                 style = TextStyle(fontFeatureSettings = "tnum")
             )
             if (sub.isNotEmpty()) {
@@ -925,7 +1042,6 @@ fun CompactResumenKpiCard(
             maxFontSize = 16.sp,
             minFontSize = 10.5.sp,
             fontWeight = FontWeight.ExtraBold,
-            fontFamily = FontFamily.Monospace,
             style = TextStyle(fontFeatureSettings = "tnum")
         )
         Spacer(modifier = Modifier.weight(1f, fill = true))
@@ -1145,7 +1261,7 @@ fun InfoPairRow(label: String, value: String, palette: MgPalette, valueColor: Co
             color = valueColor,
             maxFontSize = 12.sp,
             minFontSize = 9.5.sp,
-            fontFamily = FontFamily.Monospace,
+            style = TextStyle(fontFeatureSettings = "tnum"),
             textAlign = TextAlign.End,
             modifier = Modifier.weight(1.05f)
         )
@@ -1687,7 +1803,7 @@ fun HairlineQuickActionRail(
                         color = palette.cyan.copy(alpha = 0.85f),
                         fontSize = 9.sp,
                         fontWeight = FontWeight.Bold,
-                        fontFamily = FontFamily.Monospace
+                        style = TextStyle(fontFeatureSettings = "tnum")
                     )
                     Box(
                         modifier = Modifier
@@ -1832,8 +1948,7 @@ fun FleetPowerTelemetryCard(
                     color = palette.cyan,
                     fontSize = 10.sp,
                     fontWeight = FontWeight.Bold,
-                    fontFamily = FontFamily.Monospace,
-                    letterSpacing = 0.6.sp
+                    letterSpacing = 0.5.sp
                 )
                 Text(
                     text = tr("Salud térmica y carga por ASIC"),
@@ -1994,14 +2109,14 @@ fun FleetPowerTelemetryCard(
                             color = palette.cyan,
                             fontSize = 10.5.sp,
                             fontWeight = FontWeight.Bold,
-                            fontFamily = FontFamily.Monospace
+                            style = TextStyle(fontFeatureSettings = "tnum")
                         )
                         Text(
                             text = "${m.tempMax}°C",
                             color = tempCol,
                             fontSize = 10.5.sp,
                             fontWeight = FontWeight.Bold,
-                            fontFamily = FontFamily.Monospace
+                            style = TextStyle(fontFeatureSettings = "tnum")
                         )
                     }
                 }
@@ -2044,7 +2159,6 @@ fun FleetPowerTelemetryCard(
                         maxFontSize = 9.sp,
                         minFontSize = 7.2.sp,
                         fontWeight = FontWeight.Bold,
-                        fontFamily = FontFamily.Monospace,
                         textAlign = TextAlign.Center
                     )
                     Spacer(modifier = Modifier.height(2.dp))
@@ -2054,7 +2168,7 @@ fun FleetPowerTelemetryCard(
                         maxFontSize = 12.sp,
                         minFontSize = 9.sp,
                         fontWeight = FontWeight.ExtraBold,
-                        fontFamily = FontFamily.Monospace,
+                        style = TextStyle(fontFeatureSettings = "tnum"),
                         textAlign = TextAlign.Center
                     )
                 }
@@ -2474,14 +2588,14 @@ fun QuickJumpSearchModal(
                                     Text(g.nombre, color = palette.textMain, fontSize = 13.sp, fontWeight = FontWeight.Bold)
                                     Text(g.ciudad.ifEmpty { tr("Sin ubicación GPS") }, color = palette.textMuted, fontSize = 10.5.sp)
                                 }
-                                Text("${g.online}/${g.total} ${tr("en línea")}", color = palette.green, fontSize = 11.sp, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Monospace)
+                                Text("${g.online}/${g.total} ${tr("en línea")}", color = palette.green, fontSize = 11.sp, fontWeight = FontWeight.Bold, style = TextStyle(fontFeatureSettings = "tnum"))
                             }
                         }
                     }
 
                     item {
                         Spacer(modifier = Modifier.height(4.dp))
-                        Text(tr("ACCIONES"), color = palette.textMuted, fontSize = 10.sp, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Monospace)
+                        Text(tr("ACCIONES"), color = palette.textMuted, fontSize = 10.sp, fontWeight = FontWeight.Bold)
                         Spacer(modifier = Modifier.height(6.dp))
                         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                             FilterPill(tr("Escanear Red"), false, palette, palette.cyan) { onDismiss(); onOpenScanner() }

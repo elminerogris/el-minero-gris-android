@@ -30,7 +30,7 @@ object AppI18nData {
     }
 
     private fun buildEn(): Map<String, String> {
-        val m = HashMap<String, String>(1617)
+        val m = HashMap<String, String>(1619)
         fillEn_0(m)
         fillEn_1(m)
         fillEn_2(m)
@@ -1396,7 +1396,9 @@ object AppI18nData {
     private fun fillEn_3(m: HashMap<String, String>) {
         m["Toca para completar ▾"] = "Tap to complete ▾"
         m["Toca para ver detalle"] = "Tap for details"
+        m["Todas"] = "All"
         m["Todas las Granjas"] = "All Farms"
+        m["Todas las granjas"] = "All farms"
         m["Todo protegido · Ocultar reglas ▴"] = "All protected · Hide rules ▴"
         m["Todo protegido · Ver reglas ▾"] = "All protected · View rules ▾"
         m["Todos"] = "All"
@@ -1632,7 +1634,7 @@ object AppI18nData {
     }
 
     private fun buildZh(): Map<String, String> {
-        val m = HashMap<String, String>(1617)
+        val m = HashMap<String, String>(1619)
         fillZh_0(m)
         fillZh_1(m)
         fillZh_2(m)
@@ -2998,7 +3000,9 @@ object AppI18nData {
     private fun fillZh_3(m: HashMap<String, String>) {
         m["Toca para completar ▾"] = "点击完善设置 ▾"
         m["Toca para ver detalle"] = "点击查看详情"
+        m["Todas"] = "全部"
         m["Todas las Granjas"] = "全部矿场"
+        m["Todas las granjas"] = "所有矿场"
         m["Todo protegido · Ocultar reglas ▴"] = "全面保护已就绪 · 收起规则 ▴"
         m["Todo protegido · Ver reglas ▾"] = "全面保护已就绪 · 查看规则 ▾"
         m["Todos"] = "全部"
@@ -3234,7 +3238,7 @@ object AppI18nData {
     }
 
     private fun buildRu(): Map<String, String> {
-        val m = HashMap<String, String>(1617)
+        val m = HashMap<String, String>(1619)
         fillRu_0(m)
         fillRu_1(m)
         fillRu_2(m)
@@ -4600,7 +4604,9 @@ object AppI18nData {
     private fun fillRu_3(m: HashMap<String, String>) {
         m["Toca para completar ▾"] = "Нажмите для настройки ▾"
         m["Toca para ver detalle"] = "Нажмите для деталей"
+        m["Todas"] = "Все"
         m["Todas las Granjas"] = "Все фермы"
+        m["Todas las granjas"] = "Все фермы"
         m["Todo protegido · Ocultar reglas ▴"] = "Всё защищено · Скрыть правила ▴"
         m["Todo protegido · Ver reglas ▾"] = "Всё защищено · Показать правила ▾"
         m["Todos"] = "Все"
@@ -4836,7 +4842,7 @@ object AppI18nData {
     }
 
     private fun buildKk(): Map<String, String> {
-        val m = HashMap<String, String>(1617)
+        val m = HashMap<String, String>(1619)
         fillKk_0(m)
         fillKk_1(m)
         fillKk_2(m)
@@ -6202,7 +6208,9 @@ object AppI18nData {
     private fun fillKk_3(m: HashMap<String, String>) {
         m["Toca para completar ▾"] = "Толтыру үшін түртіңіз ▾"
         m["Toca para ver detalle"] = "Толығырақ көру үшін түртіңіз"
+        m["Todas"] = "Барлығы"
         m["Todas las Granjas"] = "Барлық фермалар"
+        m["Todas las granjas"] = "Барлық фермалар"
         m["Todo protegido · Ocultar reglas ▴"] = "Барлығы қорғалған · Ережелерді жасыру ▴"
         m["Todo protegido · Ver reglas ▾"] = "Барлығы қорғалған · Ережелерді көру ▾"
         m["Todos"] = "Барлығы"
@@ -6438,7 +6446,7 @@ object AppI18nData {
     }
 
     private fun buildAm(): Map<String, String> {
-        val m = HashMap<String, String>(1617)
+        val m = HashMap<String, String>(1619)
         fillAm_0(m)
         fillAm_1(m)
         fillAm_2(m)
@@ -7804,7 +7812,9 @@ object AppI18nData {
     private fun fillAm_3(m: HashMap<String, String>) {
         m["Toca para completar ▾"] = "ለማጠናቀቅ ይንኩ ▾"
         m["Toca para ver detalle"] = "ዝርዝር ለማየት ይንኩ"
+        m["Todas"] = "ሁሉም"
         m["Todas las Granjas"] = "ሁሉም ፋርሞች"
+        m["Todas las granjas"] = "ሁሉም እርሻዎች"
         m["Todo protegido · Ocultar reglas ▴"] = "ሁሉም ተጠብቋል · ደንቦችን ደብቅ ▴"
         m["Todo protegido · Ver reglas ▾"] = "ሁሉም ተጠብቋል · ደንቦችን ይመልከቱ ▾"
         m["Todos"] = "ሁሉም"
@@ -8040,7 +8050,7 @@ object AppI18nData {
     }
 
     private fun buildAr(): Map<String, String> {
-        val m = HashMap<String, String>(1617)
+        val m = HashMap<String, String>(1619)
         fillAr_0(m)
         fillAr_1(m)
         fillAr_2(m)
@@ -9406,7 +9416,9 @@ object AppI18nData {
     private fun fillAr_3(m: HashMap<String, String>) {
         m["Toca para completar ▾"] = "المس للإكمال ▾"
         m["Toca para ver detalle"] = "المس لعرض التفاصيل"
+        m["Todas"] = "الكل"
         m["Todas las Granjas"] = "جميع المزارع"
+        m["Todas las granjas"] = "جميع المزارع"
         m["Todo protegido · Ocultar reglas ▴"] = "كل شيء محمي · إخفاء القواعد ▴"
         m["Todo protegido · Ver reglas ▾"] = "كل شيء محمي · عرض القواعد ▾"
         m["Todos"] = "الكل"
@@ -9642,7 +9654,7 @@ object AppI18nData {
     }
 
     private fun buildPt(): Map<String, String> {
-        val m = HashMap<String, String>(1617)
+        val m = HashMap<String, String>(1619)
         fillPt_0(m)
         fillPt_1(m)
         fillPt_2(m)
@@ -11008,7 +11020,9 @@ object AppI18nData {
     private fun fillPt_3(m: HashMap<String, String>) {
         m["Toca para completar ▾"] = "Toque para concluir ▾"
         m["Toca para ver detalle"] = "Toque para ver detalhes"
+        m["Todas"] = "Todas"
         m["Todas las Granjas"] = "Todas as Fazendas"
+        m["Todas las granjas"] = "Todas as fazendas"
         m["Todo protegido · Ocultar reglas ▴"] = "Tudo protegido · Ocultar regras ▴"
         m["Todo protegido · Ver reglas ▾"] = "Tudo protegido · Ver regras ▾"
         m["Todos"] = "Todos"
@@ -11244,7 +11258,7 @@ object AppI18nData {
     }
 
     private fun buildFr(): Map<String, String> {
-        val m = HashMap<String, String>(1617)
+        val m = HashMap<String, String>(1619)
         fillFr_0(m)
         fillFr_1(m)
         fillFr_2(m)
@@ -12610,7 +12624,9 @@ object AppI18nData {
     private fun fillFr_3(m: HashMap<String, String>) {
         m["Toca para completar ▾"] = "Touchez pour compléter ▾"
         m["Toca para ver detalle"] = "Touchez pour voir le détail"
+        m["Todas"] = "Toutes"
         m["Todas las Granjas"] = "Toutes les Fermes"
+        m["Todas las granjas"] = "Toutes les fermes"
         m["Todo protegido · Ocultar reglas ▴"] = "Tout protégé · Masquer les règles ▴"
         m["Todo protegido · Ver reglas ▾"] = "Tout protégé · Voir les règles ▾"
         m["Todos"] = "Tous"
@@ -12846,7 +12862,7 @@ object AppI18nData {
     }
 
     private fun buildDe(): Map<String, String> {
-        val m = HashMap<String, String>(1617)
+        val m = HashMap<String, String>(1619)
         fillDe_0(m)
         fillDe_1(m)
         fillDe_2(m)
@@ -14212,7 +14228,9 @@ object AppI18nData {
     private fun fillDe_3(m: HashMap<String, String>) {
         m["Toca para completar ▾"] = "Zum Ausfüllen tippen ▾"
         m["Toca para ver detalle"] = "Für Details tippen"
+        m["Todas"] = "Alle"
         m["Todas las Granjas"] = "Alle Farmen"
+        m["Todas las granjas"] = "Alle Farmen"
         m["Todo protegido · Ocultar reglas ▴"] = "Alles geschützt · Regeln ausblenden ▴"
         m["Todo protegido · Ver reglas ▾"] = "Alles geschützt · Regeln anzeigen ▾"
         m["Todos"] = "Alle"
@@ -14448,7 +14466,7 @@ object AppI18nData {
     }
 
     private fun buildId(): Map<String, String> {
-        val m = HashMap<String, String>(1617)
+        val m = HashMap<String, String>(1619)
         fillId_0(m)
         fillId_1(m)
         fillId_2(m)
@@ -15814,7 +15832,9 @@ object AppI18nData {
     private fun fillId_3(m: HashMap<String, String>) {
         m["Toca para completar ▾"] = "Ketuk untuk melengkapi ▾"
         m["Toca para ver detalle"] = "Ketuk untuk lihat detail"
+        m["Todas"] = "Semua"
         m["Todas las Granjas"] = "Semua Farm"
+        m["Todas las granjas"] = "Semua farm"
         m["Todo protegido · Ocultar reglas ▴"] = "Semua terlindungi · Sembunyikan aturan ▴"
         m["Todo protegido · Ver reglas ▾"] = "Semua terlindungi · Lihat aturan ▾"
         m["Todos"] = "Semua"
@@ -16050,7 +16070,7 @@ object AppI18nData {
     }
 
     private fun buildMs(): Map<String, String> {
-        val m = HashMap<String, String>(1617)
+        val m = HashMap<String, String>(1619)
         fillMs_0(m)
         fillMs_1(m)
         fillMs_2(m)
@@ -17416,7 +17436,9 @@ object AppI18nData {
     private fun fillMs_3(m: HashMap<String, String>) {
         m["Toca para completar ▾"] = "Ketik untuk lengkapkan ▾"
         m["Toca para ver detalle"] = "Ketik untuk lihat butiran"
+        m["Todas"] = "Semua"
         m["Todas las Granjas"] = "Semua Ladang"
+        m["Todas las granjas"] = "Semua ladang"
         m["Todo protegido · Ocultar reglas ▴"] = "Semua dilindungi · Sembunyi peraturan ▴"
         m["Todo protegido · Ver reglas ▾"] = "Semua dilindungi · Lihat peraturan ▾"
         m["Todos"] = "Semua"
@@ -17652,7 +17674,7 @@ object AppI18nData {
     }
 
     private fun buildTr(): Map<String, String> {
-        val m = HashMap<String, String>(1617)
+        val m = HashMap<String, String>(1619)
         fillTr_0(m)
         fillTr_1(m)
         fillTr_2(m)
@@ -19018,7 +19040,9 @@ object AppI18nData {
     private fun fillTr_3(m: HashMap<String, String>) {
         m["Toca para completar ▾"] = "Tamamlamak için dokun ▾"
         m["Toca para ver detalle"] = "Ayrıntı için dokun"
+        m["Todas"] = "Tümü"
         m["Todas las Granjas"] = "Tüm Çiftlikler"
+        m["Todas las granjas"] = "Tüm çiftlikler"
         m["Todo protegido · Ocultar reglas ▴"] = "Her şey korunuyor · Kuralları gizle ▴"
         m["Todo protegido · Ver reglas ▾"] = "Her şey korunuyor · Kuralları gör ▾"
         m["Todos"] = "Tümü"
@@ -19254,7 +19278,7 @@ object AppI18nData {
     }
 
     private fun buildVi(): Map<String, String> {
-        val m = HashMap<String, String>(1617)
+        val m = HashMap<String, String>(1619)
         fillVi_0(m)
         fillVi_1(m)
         fillVi_2(m)
@@ -20620,7 +20644,9 @@ object AppI18nData {
     private fun fillVi_3(m: HashMap<String, String>) {
         m["Toca para completar ▾"] = "Chạm để hoàn tất ▾"
         m["Toca para ver detalle"] = "Chạm để xem chi tiết"
+        m["Todas"] = "Tất cả"
         m["Todas las Granjas"] = "Tất cả Trang trại"
+        m["Todas las granjas"] = "Tất cả trại đào"
         m["Todo protegido · Ocultar reglas ▴"] = "Đã bảo vệ toàn bộ · Ẩn quy tắc ▴"
         m["Todo protegido · Ver reglas ▾"] = "Đã bảo vệ toàn bộ · Xem quy tắc ▾"
         m["Todos"] = "Tất cả"
@@ -20856,7 +20882,7 @@ object AppI18nData {
     }
 
     private fun buildHi(): Map<String, String> {
-        val m = HashMap<String, String>(1617)
+        val m = HashMap<String, String>(1619)
         fillHi_0(m)
         fillHi_1(m)
         fillHi_2(m)
@@ -22222,7 +22248,9 @@ object AppI18nData {
     private fun fillHi_3(m: HashMap<String, String>) {
         m["Toca para completar ▾"] = "पूरा करने के लिए टैप करें ▾"
         m["Toca para ver detalle"] = "विवरण देखने के लिए टैप करें"
+        m["Todas"] = "सभी"
         m["Todas las Granjas"] = "सभी फ़ार्म्स"
+        m["Todas las granjas"] = "सभी फ़ार्म"
         m["Todo protegido · Ocultar reglas ▴"] = "सभी सुरक्षित · नियम छिपाएं ▴"
         m["Todo protegido · Ver reglas ▾"] = "सभी सुरक्षित · नियम देखें ▾"
         m["Todos"] = "सभी"
@@ -22458,7 +22486,7 @@ object AppI18nData {
     }
 
     private fun buildJa(): Map<String, String> {
-        val m = HashMap<String, String>(1617)
+        val m = HashMap<String, String>(1619)
         fillJa_0(m)
         fillJa_1(m)
         fillJa_2(m)
@@ -23824,7 +23852,9 @@ object AppI18nData {
     private fun fillJa_3(m: HashMap<String, String>) {
         m["Toca para completar ▾"] = "タップして入力 ▾"
         m["Toca para ver detalle"] = "タップして詳細を表示"
+        m["Todas"] = "すべて"
         m["Todas las Granjas"] = "すべてのファーム"
+        m["Todas las granjas"] = "すべてのファーム"
         m["Todo protegido · Ocultar reglas ▴"] = "すべて保護済み · ルールを非表示 ▴"
         m["Todo protegido · Ver reglas ▾"] = "すべて保護済み · ルールを表示 ▾"
         m["Todos"] = "すべて"

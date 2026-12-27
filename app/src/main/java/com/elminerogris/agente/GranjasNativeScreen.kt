@@ -506,17 +506,16 @@ private fun FarmWebCard(
                         .background(palette.well)
                         .border(1.dp, palette.borderSubtle, RoundedCornerShape(999.dp))
                         .clickable { onEditGps() }
-                        .padding(horizontal = 7.dp, vertical = 3.dp),
+                        .padding(horizontal = 8.dp, vertical = 4.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
-                    MgVectorIcon(icon = MgIconType.LOCATION, tint = palette.cyan, size = 10.5.dp)
+                    MgVectorIcon(icon = MgIconType.LOCATION, tint = palette.cyan, size = 13.dp)
                     AutoSizeSingleLineText(
                         text = g.ciudad.ifEmpty { tr("Ubicación") },
                         color = palette.textSec,
-                        maxFontSize = 10.sp,
-                        minFontSize = 7.5.sp,
-                        fontFamily = FontFamily.Monospace,
+                        maxFontSize = 12.sp,
+                        minFontSize = 9.5.sp,
                         fontWeight = FontWeight.SemiBold,
                         modifier = Modifier.weight(1f, fill = false)
                     )
@@ -543,9 +542,8 @@ private fun FarmWebCard(
                     Text(
                         text = statusText,
                         color = statusColor,
-                        fontSize = 9.8.sp,
+                        fontSize = 10.sp,
                         fontWeight = FontWeight.Bold,
-                        fontFamily = FontFamily.Monospace,
                         maxLines = 1
                     )
                 }
@@ -561,7 +559,7 @@ private fun FarmWebCard(
                     horizontalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
                     MgVectorIcon(icon = MgIconType.TRASH, tint = palette.red, size = 11.dp)
-                    Text(tr("Eliminar"), color = palette.red, fontSize = 9.8.sp, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Monospace)
+                    Text(tr("Eliminar"), color = palette.red, fontSize = 10.sp, fontWeight = FontWeight.Bold)
                 }
             }
         }
@@ -1560,8 +1558,9 @@ private fun RenombrarGranjaModal(
             }
         },
         confirmButton = {
+            val renameDirty = nombre.trim().isNotEmpty() && nombre.trim() != granja.nombre.trim()
             TextButton(
-                enabled = !saving,
+                enabled = !saving && renameDirty,
                 onClick = {
                     val nomClean = nombre.trim()
                     if (nomClean.isEmpty()) {
@@ -1590,7 +1589,11 @@ private fun RenombrarGranjaModal(
                     }
                 }
             ) {
-                Text(if (saving) tr("Guardando...") else tr("Guardar"), color = palette.green, fontWeight = FontWeight.Bold)
+                Text(
+                    text = if (saving) tr("Guardando...") else tr("Guardar"),
+                    color = if (nombre.trim().isNotEmpty() && nombre.trim() != granja.nombre.trim()) palette.green else palette.textMuted,
+                    fontWeight = FontWeight.Bold
+                )
             }
         },
         dismissButton = {

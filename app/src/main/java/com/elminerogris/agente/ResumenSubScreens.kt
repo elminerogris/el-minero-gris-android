@@ -111,6 +111,7 @@ fun PoolsFullScreen(
             initialFarm = effInitial,
             allMiners = dash.mineros,
             fullScreen = true,
+            defaultAllFarms = true,
             onBack = onBack,
             onSaved = onSaved,
             onUnauthorized = onUnauthorized,
@@ -165,6 +166,8 @@ fun CalculadoraNiceHashScreen(
     var wattsPerUnitTxt by remember { mutableStateOf(String.format(Locale.US, "%.0f", fleetWatts)) }
     var kwhTxt by remember { mutableStateOf("0") }
     var poolFeeTxt by remember { mutableStateOf("0") }
+    var initKwhSnap by remember { mutableStateOf("0") }
+    var initPoolFeeSnap by remember { mutableStateOf("0") }
     var hardwareCostTxt by remember { mutableStateOf("") }
     var btcScenarioFactor by remember { mutableDoubleStateOf(1.0) }
     var savingCfg by remember { mutableStateOf(false) }
@@ -262,13 +265,13 @@ fun CalculadoraNiceHashScreen(
                 ) {
                     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                         Column {
-                            Text(tr("GANANCIA NETA ESTIMADA / MES"), color = palette.textMuted, fontSize = 9.5.sp, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Monospace)
+                            Text(tr("GANANCIA NETA ESTIMADA / MES"), color = palette.textMuted, fontSize = 9.5.sp, fontWeight = FontWeight.Bold)
                             Text(
                                 text = (if (netMes < 0) "-$" else "$") + String.format(Locale.US, "%,.2f", abs(netMes)),
                                 color = heroAccent,
                                 fontSize = 26.sp,
                                 fontWeight = FontWeight.ExtraBold,
-                                fontFamily = FontFamily.Monospace
+                                style = TextStyle(fontFeatureSettings = "tnum")
                             )
                         }
                         Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -281,7 +284,7 @@ fun CalculadoraNiceHashScreen(
                                 text = trf("Margen: %1\$s%%", String.format(Locale.US, "%.0f", marginPct)),
                                 color = palette.textSec,
                                 fontSize = 11.sp,
-                                fontFamily = FontFamily.Monospace,
+                                style = TextStyle(fontFeatureSettings = "tnum"),
                                 fontWeight = FontWeight.Bold
                             )
                         }
@@ -297,15 +300,15 @@ fun CalculadoraNiceHashScreen(
                     ) {
                         Column {
                             Text(tr("EQUILIBRIO LUZ"), color = palette.textMuted, fontSize = 8.5.sp, fontWeight = FontWeight.Bold)
-                            Text("$${String.format(Locale.US, "%.4f", eqKwh)}/kWh", color = palette.cyan, fontSize = 11.5.sp, fontWeight = FontWeight.ExtraBold, fontFamily = FontFamily.Monospace)
+                            Text("$${String.format(Locale.US, "%.4f", eqKwh)}/kWh", color = palette.cyan, fontSize = 11.5.sp, fontWeight = FontWeight.ExtraBold, style = TextStyle(fontFeatureSettings = "tnum"))
                         }
                         Column(horizontalAlignment = Alignment.CenterHorizontally) {
                             Text(tr("EFICIENCIA"), color = palette.textMuted, fontSize = 8.5.sp, fontWeight = FontWeight.Bold)
-                            Text("${String.format(Locale.US, "%.1f", efiJTh)} J/TH", color = palette.purple, fontSize = 11.5.sp, fontWeight = FontWeight.ExtraBold, fontFamily = FontFamily.Monospace)
+                            Text("${String.format(Locale.US, "%.1f", efiJTh)} J/TH", color = palette.purple, fontSize = 11.5.sp, fontWeight = FontWeight.ExtraBold, style = TextStyle(fontFeatureSettings = "tnum"))
                         }
                         Column(horizontalAlignment = Alignment.End) {
                             Text(tr("COSTE 1 BTC"), color = palette.textMuted, fontSize = 8.5.sp, fontWeight = FontWeight.Bold)
-                            Text("$${String.format(Locale.US, "%,.0f", coste1Btc)}", color = palette.gold, fontSize = 11.5.sp, fontWeight = FontWeight.ExtraBold, fontFamily = FontFamily.Monospace)
+                            Text("$${String.format(Locale.US, "%,.0f", coste1Btc)}", color = palette.gold, fontSize = 11.5.sp, fontWeight = FontWeight.ExtraBold, style = TextStyle(fontFeatureSettings = "tnum"))
                         }
                     }
                 }
@@ -465,27 +468,40 @@ fun CalculadoraNiceHashScreen(
                         }
                     }
 
+                    val calcCfgDirty = (kwhTxt.trim() != initKwhSnap.trim()) || (poolFeeTxt.trim() != initPoolFeeSnap.trim())
                     Button(
                         onClick = {
                             if (apiKey.isEmpty() && onRequireAuth != null) {
                                 onRequireAuth(mTr("Inicia sesión o crea tu cuenta gratis para guardar tu tarifa eléctrica por defecto."))
                                 return@Button
                             }
-                            if (savingCfg) return@Button
+                            if (savingCfg || !calcCfgDirty) return@Button
                             scope.launch {
                                 savingCfg = true
                                 val res = AppApiClient.saveTarifaAndSettings(apiKey, tarifaKwh = kwhCost, comisionPool = poolFeePct)
                                 savingCfg = false
+                                if (res.ok) {
+                                    initKwhSnap = kwhTxt.trim()
+                                    initPoolFeeSnap = poolFeeTxt.trim()
+                                    onSavedSettings()
+                                }
                                 onShowToast(if (res.ok) (res.data ?: mTr("Tarifa guardada en Cuenta")) else (res.errorMsg ?: mTr("Error")))
-                                if (res.ok) onSavedSettings()
                             }
                         },
-                        enabled = !savingCfg,
+                        enabled = !savingCfg && calcCfgDirty,
                         modifier = Modifier.fillMaxWidth().height(42.dp),
                         shape = RoundedCornerShape(9.dp),
-                        colors = ButtonDefaults.buttonColors(containerColor = palette.blue)
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = if (calcCfgDirty) palette.blue else palette.well,
+                            disabledContainerColor = palette.well
+                        )
                     ) {
-                        Text(if (savingCfg) tr("Guardando...") else tr("Guardar Tarifa y Comisión en Mi Cuenta"), color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                        Text(
+                            if (savingCfg) tr("Guardando...") else tr("Guardar Tarifa y Comisión en Mi Cuenta"),
+                            color = if (calcCfgDirty) Color.White else palette.textMuted,
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.Bold
+                        )
                     }
                 }
             } else {

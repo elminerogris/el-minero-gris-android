@@ -2194,15 +2194,24 @@ private fun CuentaTabScreen(
     val esAdminReal = remember(usuario.esAdmin, usuario.username, esTecnico) {
         !esTecnico && (usuario.esAdmin || usuario.username.equals("Admin", ignoreCase = true))
     }
-    var tarifaTxt by remember(usuario.tarifaKwh) {
-        mutableStateOf(String.format(Locale.US, "%.4f", usuario.tarifaKwh).trimEnd('0').trimEnd('.').ifEmpty { "0" })
+    val initTarifaStr = remember(usuario.tarifaKwh) {
+        String.format(Locale.US, "%.4f", usuario.tarifaKwh).trimEnd('0').trimEnd('.').ifEmpty { "0" }
     }
-    var poolTxt by remember(usuario.comisionPool) {
-        mutableStateOf(String.format(Locale.US, "%.2f", usuario.comisionPool).trimEnd('0').trimEnd('.').ifEmpty { "0" })
+    val initPoolStr = remember(usuario.comisionPool) {
+        String.format(Locale.US, "%.2f", usuario.comisionPool).trimEnd('0').trimEnd('.').ifEmpty { "0" }
     }
-    var minerUserTxt by remember(usuario.minerUser) { mutableStateOf(usuario.minerUser.ifEmpty { "root" }) }
+    val initMinerUserStr = remember(usuario.minerUser) { usuario.minerUser.ifEmpty { "root" } }
+    var tarifaTxt by remember(initTarifaStr) { mutableStateOf(initTarifaStr) }
+    var poolTxt by remember(initPoolStr) { mutableStateOf(initPoolStr) }
+    var minerUserTxt by remember(initMinerUserStr) { mutableStateOf(initMinerUserStr) }
     var minerPassTxt by remember { mutableStateOf("") }
     var savingParams by remember { mutableStateOf(false) }
+    val paramsDirty = remember(tarifaTxt, poolTxt, minerUserTxt, minerPassTxt, initTarifaStr, initPoolStr, initMinerUserStr) {
+        tarifaTxt.trim() != initTarifaStr.trim() ||
+            poolTxt.trim() != initPoolStr.trim() ||
+            minerUserTxt.trim() != initMinerUserStr.trim() ||
+            minerPassTxt.isNotEmpty()
+    }
     var showDeleteAccountModal by remember { mutableStateOf(false) }
     var deletePassTxt by remember { mutableStateOf("") }
     var deletingAccount by remember { mutableStateOf(false) }
@@ -2544,7 +2553,7 @@ private fun CuentaTabScreen(
                 }
                 Button(
                     onClick = {
-                        if (savingParams) return@Button
+                        if (savingParams || !paramsDirty) return@Button
                         scope.launch {
                             savingParams = true
                             val res = AppApiClient.saveTarifaAndSettings(
@@ -2556,17 +2565,24 @@ private fun CuentaTabScreen(
                             )
                             savingParams = false
                             onShowToast(if (res.ok) mTr(res.data ?: "Parámetros guardados") else mTr(res.errorMsg ?: "Error"))
-                            if (res.ok) onSaved()
+                            if (res.ok) {
+                                minerPassTxt = ""
+                                onSaved()
+                            }
                         }
                     },
-                    enabled = !savingParams,
+                    enabled = !savingParams && paramsDirty,
                     modifier = Modifier.fillMaxWidth().height(42.dp),
                     shape = RoundedCornerShape(9.dp),
-                    colors = ButtonDefaults.buttonColors(containerColor = palette.blue)
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = if (paramsDirty) palette.blue else palette.well,
+                        disabledContainerColor = palette.well
+                    )
                 ) {
-                    MgVectorIcon(icon = MgIconType.SAVE, tint = Color.White, size = 14.dp)
+                    val fgParams = if (paramsDirty && !savingParams) Color.White else palette.textMuted
+                    MgVectorIcon(icon = MgIconType.SAVE, tint = fgParams, size = 14.dp)
                     Spacer(modifier = Modifier.width(6.dp))
-                    Text(if (savingParams) tr("Guardando...") else tr("Guardar Parámetros"), color = Color.White, fontSize = 12.5.sp, fontWeight = FontWeight.Bold)
+                    Text(if (savingParams) tr("Guardando...") else tr("Guardar Parámetros"), color = fgParams, fontSize = 12.5.sp, fontWeight = FontWeight.Bold)
                 }
             }
         }

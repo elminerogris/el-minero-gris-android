@@ -839,6 +839,7 @@ class MainActivity : AppCompatActivity() {
                 builtInZoomControls = true
                 displayZoomControls = false
                 setSupportZoom(true)
+                textZoom = 100
                 cacheMode = WebSettings.LOAD_DEFAULT
                 val playTag = if (BuildConfig.ES_GOOGLE_PLAY) " MinerGris-GooglePlay/1.0" else ""
                 userAgentString = "$userAgentString MinerGris-AndroidApp/1.0 ElMineroGris-AndroidApp/1.0$playTag"
@@ -2126,6 +2127,9 @@ class MainActivity : AppCompatActivity() {
             }
         }
         val cleanPath = if (ruta.startsWith("/")) ruta else "/$ruta"
+        if (cleanPath.startsWith("/proxy/")) {
+            webView.setInitialScale(0)
+        }
         val apiKey = getSharedPreferences("emg_prefs", Context.MODE_PRIVATE).getString("api_key", "").orEmpty()
         if (apiKey.isNotEmpty()) {
             webView.loadUrl("https://elminerogris.com$cleanPath", mapOf("X-API-Key" to apiKey))
