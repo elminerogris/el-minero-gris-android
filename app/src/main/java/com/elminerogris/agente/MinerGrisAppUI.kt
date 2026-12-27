@@ -1,10 +1,16 @@
 package com.elminerogris.agente
 
 import android.content.Intent
+import android.graphics.RenderEffect as AndroidRenderEffect
+import android.graphics.RenderNode
+import android.graphics.Shader
+import android.os.Build
 import androidx.activity.compose.BackHandler
+import androidx.annotation.RequiresApi
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
@@ -19,6 +25,7 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
@@ -34,12 +41,25 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.draw.scale
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.ContentDrawScope
+import androidx.compose.ui.graphics.nativeCanvas
+import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
+import androidx.compose.ui.input.nestedscroll.NestedScrollSource
+import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.PointerEventType
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.layout.positionInParent
+import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
@@ -348,10 +368,53 @@ fun MinerGrisAppRoot(
                 val effectiveTopBarDp = if (!showTopBar) 0.dp
                 else if (topBarHeightPx > 0) with(density) { topBarHeightPx.toDp() } else (statusTopDp + 62.dp)
                 val effectiveBottomBarDp = if (imeVisible) 0.dp
-                else if (bottomBarHeightPx > 0) with(density) { bottomBarHeightPx.toDp() } else (navBottomDp + 68.dp)
+                else if (bottomBarHeightPx > 0) with(density) { bottomBarHeightPx.toDp() } else (navBottomDp + 74.dp)
+
+                val backdropController = remember { FrostedBackdropController() }
+                val blurRadiusPx = remember(density) { with(density) { 24.dp.toPx().coerceIn(28f, 72f) } }
+                val pulseScope = rememberCoroutineScope()
+
+                LaunchedEffect(
+                    selectedTab,
+                    dashboard,
+                    loadingDash,
+                    isLightTheme,
+                    minerosSearchActive,
+                    supportTarget,
+                    alertasProtectedState
+                ) {
+                    repeat(24) {
+                        withFrameNanos { backdropController.bump() }
+                    }
+                }
 
                 Box(modifier = Modifier.fillMaxSize().background(p.bg)) {
-                    Box(modifier = Modifier.fillMaxSize()) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .onGloballyPositioned { coords ->
+                                backdropController.contentRootOrigin = coords.positionInRoot()
+                            }
+                            .nestedScroll(backdropController.nestedScrollConnection)
+                            .pointerInput(backdropController) {
+                                awaitPointerEventScope {
+                                    while (true) {
+                                        val ev = awaitPointerEvent(PointerEventPass.Final)
+                                        if (ev.type == PointerEventType.Release) {
+                                            pulseScope.launch {
+                                                repeat(14) {
+                                                    withFrameNanos { backdropController.bump() }
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                            .drawWithContent {
+                                backdropController.captureAndDrawContent(this, blurRadiusPx)
+                            }
+                            .background(p.bg)
+                    ) {
                         if (dashboard == null && loadingDash) {
                             Box(modifier = Modifier.fillMaxSize().padding(top = effectiveTopBarDp, bottom = effectiveBottomBarDp)) {
                                 MgShimmerDashboardSkeleton(palette = p)
@@ -500,7 +563,7 @@ fun MinerGrisAppRoot(
                                             langMode = langMode,
                                             contextNotice = mTr("Inicia sesión o crea tu cuenta gratis para vincular tus ASICs, activar tu Agente 24/7 y respaldar configuraciones en la nube."),
                                             embeddedInCuentaTab = true,
-                                            bottomPaddingExtra = effectiveBottomBarDp,
+                                            bottomPaddingExtra = effectiveBottomBarDp + 16.dp,
                                             onSetThemeMode = onSetThemeMode,
                                             onSetLangMode = onSetLangMode,
                                             onCheckUpdate = onCheckUpdate,
@@ -575,6 +638,7 @@ fun MinerGrisAppRoot(
                             minerosSearchActive = minerosSearchActive,
                             alertasProtected = alertasProtectedState,
                             supportTargetUser = supportTarget?.first,
+                            backdrop = backdropController,
                             onSearchResumen = { showQuickJump = true },
                             onToggleMinerosSearch = {
                                 minerosSearchActive = !minerosSearchActive
@@ -620,6 +684,7 @@ fun MinerGrisAppRoot(
                             palette = p,
                             isLightTheme = isLightTheme,
                             selectedTab = selectedTab,
+                            backdrop = backdropController,
                             onSelectTab = onSelectTab,
                             modifier = Modifier.onSizeChanged { bottomBarHeightPx = it.height }
                         )
@@ -843,6 +908,132 @@ fun MinerGrisAppRoot(
     }
 }
 
+private class FrostedBackdropController {
+    var epoch by mutableLongStateOf(0L)
+        private set
+    var contentRootOrigin: Offset = Offset.Zero
+    private val holder: Any? = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+        Api31BackdropHolder()
+    } else {
+        null
+    }
+
+    val supportsRealtimeBlur: Boolean
+        get() = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
+
+    val nestedScrollConnection = object : NestedScrollConnection {
+        override fun onPostScroll(
+            consumed: Offset,
+            available: Offset,
+            source: NestedScrollSource
+        ): Offset {
+            if (consumed.x != 0f || consumed.y != 0f) {
+                bump()
+            }
+            return Offset.Zero
+        }
+    }
+
+    fun bump() {
+        epoch++
+    }
+
+    fun captureAndDrawContent(scope: ContentDrawScope, blurRadiusPx: Float) {
+        val tick = epoch
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S &&
+            scope.drawContext.canvas.nativeCanvas.isHardwareAccelerated &&
+            tick >= 0L
+        ) {
+            (holder as? Api31BackdropHolder)?.captureAndDrawContent(scope, blurRadiusPx)
+                ?: scope.drawContent()
+        } else {
+            scope.drawContent()
+        }
+    }
+
+    fun drawBlurredBehind(
+        nativeCanvas: android.graphics.Canvas,
+        overlayOriginInRoot: Offset
+    ): Boolean {
+        val tick = epoch
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S &&
+            nativeCanvas.isHardwareAccelerated &&
+            tick >= 0L
+        ) {
+            val apiHolder = holder as? Api31BackdropHolder ?: return false
+            return apiHolder.drawBlurred(
+                nativeCanvas = nativeCanvas,
+                dx = contentRootOrigin.x - overlayOriginInRoot.x,
+                dy = contentRootOrigin.y - overlayOriginInRoot.y
+            )
+        }
+        return false
+    }
+
+    @RequiresApi(Build.VERSION_CODES.S)
+    private class Api31BackdropHolder {
+        private val contentNode = RenderNode("MgFrostedContent")
+        private val blurNode = RenderNode("MgFrostedBlur")
+        private var lastBlurPx = -1f
+
+        fun captureAndDrawContent(scope: ContentDrawScope, blurRadiusPx: Float) {
+            val w = scope.size.width.toInt()
+            val h = scope.size.height.toInt()
+            if (w <= 0 || h <= 0) {
+                scope.drawContent()
+                return
+            }
+            val origCanvas = scope.drawContext.canvas
+            contentNode.setPosition(0, 0, w, h)
+            val recCanvas = contentNode.beginRecording(w, h)
+            var drewOk: Boolean
+            try {
+                scope.drawContext.canvas = androidx.compose.ui.graphics.Canvas(recCanvas)
+                scope.drawContent()
+                drewOk = true
+            } catch (_: Throwable) {
+                drewOk = false
+            } finally {
+                scope.drawContext.canvas = origCanvas
+                contentNode.endRecording()
+            }
+            if (drewOk) {
+                origCanvas.nativeCanvas.drawRenderNode(contentNode)
+                blurNode.setPosition(0, 0, w, h)
+                if (abs(lastBlurPx - blurRadiusPx) > 0.5f) {
+                    blurNode.setRenderEffect(
+                        AndroidRenderEffect.createBlurEffect(
+                            blurRadiusPx,
+                            blurRadiusPx,
+                            Shader.TileMode.CLAMP
+                        )
+                    )
+                    lastBlurPx = blurRadiusPx
+                }
+                val blurRec = blurNode.beginRecording(w, h)
+                try {
+                    blurRec.drawRenderNode(contentNode)
+                } finally {
+                    blurNode.endRecording()
+                }
+            }
+        }
+
+        fun drawBlurred(
+            nativeCanvas: android.graphics.Canvas,
+            dx: Float,
+            dy: Float
+        ): Boolean {
+            if (!blurNode.hasDisplayList()) return false
+            nativeCanvas.save()
+            nativeCanvas.translate(dx, dy)
+            nativeCanvas.drawRenderNode(blurNode)
+            nativeCanvas.restore()
+            return true
+        }
+    }
+}
+
 @Composable
 private fun MinerGrisContextualTopBar(
     palette: MgPalette,
@@ -856,6 +1047,7 @@ private fun MinerGrisContextualTopBar(
     minerosSearchActive: Boolean,
     alertasProtected: Boolean,
     supportTargetUser: String?,
+    backdrop: FrostedBackdropController,
     onSearchResumen: () -> Unit,
     onToggleMinerosSearch: () -> Unit,
     onOpenAuthGate: () -> Unit,
@@ -869,15 +1061,34 @@ private fun MinerGrisContextualTopBar(
 ) {
     val activeLang = LocalAppLang.current
     val r = dashboard?.resumen ?: ResumenFlota()
+    val hasBlur = backdrop.supportsRealtimeBlur
+    var topOriginInRoot by remember { mutableStateOf(Offset.Zero) }
     val headerBrush = if (isLightTheme) {
-        Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.93f), Color.White.copy(alpha = 0.81f)))
+        Brush.verticalGradient(
+            listOf(
+                Color.White.copy(alpha = if (hasBlur) 0.64f else 0.93f),
+                Color(0xFFF3F8FF).copy(alpha = if (hasBlur) 0.46f else 0.84f)
+            )
+        )
     } else {
-        Brush.verticalGradient(listOf(palette.card.copy(alpha = 0.91f), palette.card.copy(alpha = 0.79f)))
+        Brush.verticalGradient(
+            listOf(
+                Color(0xFF131E30).copy(alpha = if (hasBlur) 0.56f else 0.91f),
+                Color(0xFF0C1524).copy(alpha = if (hasBlur) 0.42f else 0.80f)
+            )
+        )
     }
 
     Column(
         modifier = modifier
             .fillMaxWidth()
+            .clip(RoundedCornerShape(0.dp))
+            .onGloballyPositioned { coords ->
+                topOriginInRoot = coords.positionInRoot()
+            }
+            .drawBehind {
+                backdrop.drawBlurredBehind(drawContext.canvas.nativeCanvas, topOriginInRoot)
+            }
             .background(headerBrush)
             .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) {}
             .statusBarsPadding()
@@ -1265,8 +1476,16 @@ private fun MinerGrisContextualTopBar(
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(0.8.dp)
-                .background(palette.border.copy(alpha = 0.72f))
+                .height(0.9.dp)
+                .background(
+                    Brush.horizontalGradient(
+                        listOf(
+                            palette.border.copy(alpha = 0.40f),
+                            if (isLightTheme) Color.White.copy(alpha = 0.92f) else palette.cyan.copy(alpha = 0.36f),
+                            palette.border.copy(alpha = 0.40f)
+                        )
+                    )
+                )
         )
     }
 }
@@ -1276,117 +1495,253 @@ private fun WhatsAppSlidingBottomBar(
     palette: MgPalette,
     isLightTheme: Boolean,
     selectedTab: AppTab,
+    backdrop: FrostedBackdropController,
     onSelectTab: (AppTab) -> Unit,
     modifier: Modifier = Modifier
 ) {
     val tabs = AppTab.entries
     val activeIdx = tabs.indexOf(selectedTab).coerceAtLeast(0)
+    val scope = rememberCoroutineScope()
+
+    var dragFloatIdx by remember { mutableStateOf<Float?>(null) }
+    val targetIdxFloat = dragFloatIdx ?: activeIdx.toFloat()
+
     val animTabIdx by animateFloatAsState(
-        targetValue = activeIdx.toFloat(),
-        animationSpec = spring(dampingRatio = 0.72f, stiffness = 420f),
+        targetValue = targetIdxFloat,
+        animationSpec = if (dragFloatIdx != null) {
+            spring(dampingRatio = 0.9f, stiffness = 900f)
+        } else {
+            spring(dampingRatio = 0.70f, stiffness = 250f)
+        },
         label = "bottomPillSlide"
     )
-    val footerBrush = if (isLightTheme) {
-        Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.81f), Color.White.copy(alpha = 0.94f)))
-    } else {
-        Brush.verticalGradient(listOf(palette.topBar.copy(alpha = 0.78f), palette.card.copy(alpha = 0.92f)))
+
+    // Efecto gota/lupa líquida: el círculo/cápsula se agranda notoriamente al cambiar o deslizar entre iconos
+    val lensBloom = remember { Animatable(0f) }
+    var initializedTab by remember { mutableStateOf(false) }
+    LaunchedEffect(selectedTab) {
+        if (!initializedTab) {
+            initializedTab = true
+            return@LaunchedEffect
+        }
+        lensBloom.animateTo(1f, animationSpec = tween(durationMillis = 150, easing = FastOutSlowInEasing))
+        lensBloom.animateTo(0f, animationSpec = spring(dampingRatio = 0.56f, stiffness = 220f))
     }
 
-    Column(
+    val hasBlur = backdrop.supportsRealtimeBlur
+    var pillOriginInRoot by remember { mutableStateOf(Offset.Zero) }
+    val glassSurfaceBrush = if (isLightTheme) {
+        Brush.verticalGradient(
+            listOf(
+                Color.White.copy(alpha = if (hasBlur) 0.50f else 0.90f),
+                Color(0xFFEDF4FE).copy(alpha = if (hasBlur) 0.62f else 0.95f)
+            )
+        )
+    } else {
+        Brush.verticalGradient(
+            listOf(
+                Color(0xFF1A283F).copy(alpha = if (hasBlur) 0.44f else 0.89f),
+                Color(0xFF0C1524).copy(alpha = if (hasBlur) 0.58f else 0.94f)
+            )
+        )
+    }
+    val glassRimBrush = if (isLightTheme) {
+        Brush.verticalGradient(
+            listOf(
+                Color.White.copy(alpha = 0.96f),
+                palette.blue.copy(alpha = 0.28f)
+            )
+        )
+    } else {
+        Brush.verticalGradient(
+            listOf(
+                Color.White.copy(alpha = 0.34f),
+                palette.cyan.copy(alpha = 0.24f)
+            )
+        )
+    }
+
+    Box(
         modifier = modifier
             .fillMaxWidth()
-            .background(footerBrush)
-            .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) {}
             .navigationBarsPadding()
+            .padding(horizontal = 12.dp)
+            .padding(bottom = 8.dp)
     ) {
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(0.8.dp)
-                .background(palette.border.copy(alpha = 0.72f))
-        )
-        BoxWithConstraints(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 6.dp, vertical = 6.dp)
+                .shadow(
+                    elevation = if (isLightTheme) 12.dp else 18.dp,
+                    shape = CircleShape,
+                    ambientColor = Color.Black.copy(alpha = 0.28f),
+                    spotColor = palette.blue.copy(alpha = if (isLightTheme) 0.16f else 0.34f)
+                )
+                .clip(CircleShape)
+                .onGloballyPositioned { coords ->
+                    pillOriginInRoot = coords.positionInRoot()
+                }
+                .drawBehind {
+                    backdrop.drawBlurredBehind(drawContext.canvas.nativeCanvas, pillOriginInRoot)
+                }
+                .background(glassSurfaceBrush)
+                .border(width = 1.15.dp, brush = glassRimBrush, shape = CircleShape)
+                .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) {}
         ) {
-            val slotW = maxWidth / tabs.size
-            val travelDist = abs(animTabIdx - activeIdx)
-            val basePillW = minOf(52.dp, slotW - 12.dp).coerceAtLeast(36.dp)
-            val dynamicPillW = basePillW + (travelDist * 16f).coerceAtMost(28f).dp
-            val centerX = slotW * (animTabIdx + 0.5f)
-            val pillOffsetX = (centerX - dynamicPillW / 2f).coerceIn(0.dp, (maxWidth - dynamicPillW).coerceAtLeast(0.dp))
-
-            // Indicador tipo WhatsApp: círculo/cápsula translúcida que se desliza suavemente al cambiar de pestaña
+            // Reflejo especular superior tipo vidrio curvo
             Box(
                 modifier = Modifier
-                    .offset(x = pillOffsetX, y = 1.dp)
-                    .width(dynamicPillW)
-                    .height(29.dp)
-                    .clip(CircleShape)
+                    .fillMaxWidth()
+                    .height(22.dp)
+                    .align(Alignment.TopCenter)
                     .background(
-                        Brush.horizontalGradient(
+                        Brush.verticalGradient(
                             listOf(
-                                palette.blue.copy(alpha = if (isLightTheme) 0.16f else 0.25f),
-                                palette.cyan.copy(alpha = if (isLightTheme) 0.20f else 0.23f)
+                                Color.White.copy(alpha = if (isLightTheme) 0.42f else 0.12f),
+                                Color.Transparent
                             )
                         )
                     )
-                    .border(
-                        width = 1.dp,
-                        color = palette.cyan.copy(alpha = if (isLightTheme) 0.42f else 0.50f),
-                        shape = CircleShape
-                    )
             )
 
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceEvenly
+            BoxWithConstraints(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(64.dp)
+                    .padding(horizontal = 6.dp, vertical = 4.dp)
+                    .pointerInput(tabs.size) {
+                        var currentX = 0f
+                        detectHorizontalDragGestures(
+                            onDragStart = { startOffset ->
+                                currentX = startOffset.x
+                                val slotPx = (size.width.toFloat() / tabs.size).coerceAtLeast(1f)
+                                dragFloatIdx = ((currentX / slotPx) - 0.5f).coerceIn(0f, (tabs.size - 1).toFloat())
+                                scope.launch {
+                                    lensBloom.animateTo(1f, tween(110))
+                                }
+                            },
+                            onHorizontalDrag = { _, dragAmount ->
+                                currentX = (currentX + dragAmount).coerceIn(0f, size.width.toFloat())
+                                val slotPx = (size.width.toFloat() / tabs.size).coerceAtLeast(1f)
+                                dragFloatIdx = ((currentX / slotPx) - 0.5f).coerceIn(0f, (tabs.size - 1).toFloat())
+                            },
+                            onDragEnd = {
+                                val chosen = kotlin.math.round(dragFloatIdx ?: activeIdx.toFloat())
+                                    .toInt()
+                                    .coerceIn(0, tabs.size - 1)
+                                dragFloatIdx = null
+                                onSelectTab(tabs[chosen])
+                                scope.launch {
+                                    lensBloom.animateTo(0f, spring(dampingRatio = 0.56f, stiffness = 220f))
+                                }
+                            },
+                            onDragCancel = {
+                                dragFloatIdx = null
+                                scope.launch {
+                                    lensBloom.animateTo(0f, spring(dampingRatio = 0.65f, stiffness = 300f))
+                                }
+                            }
+                        )
+                    },
+                contentAlignment = Alignment.CenterStart
             ) {
-                tabs.forEach { tab ->
-                    val active = tab == selectedTab
-                    val iconCol by animateColorAsState(
-                        targetValue = if (active) palette.cyan else palette.textMuted,
-                        animationSpec = tween(200),
-                        label = "tabIconCol"
-                    )
-                    val labelCol by animateColorAsState(
-                        targetValue = if (active) palette.textMain else palette.textMuted,
-                        animationSpec = tween(200),
-                        label = "tabLblCol"
-                    )
-                    val iconScale by animateFloatAsState(
-                        targetValue = if (active) 1.12f else 1.0f,
-                        animationSpec = spring(dampingRatio = 0.55f, stiffness = 500f),
-                        label = "tabIconScale"
-                    )
+                val slotW = maxWidth / tabs.size
+                val travelDist = abs(animTabIdx - activeIdx)
+                val bloom = lensBloom.value
+                val basePillW = (slotW - 8.dp).coerceAtLeast(46.dp)
+                val dynamicPillW = basePillW + (travelDist * 14f).coerceAtMost(24f).dp
+                val centerX = slotW * (animTabIdx + 0.5f)
+                val pillOffsetX = (centerX - dynamicPillW / 2f).coerceIn(
+                    0.dp,
+                    (maxWidth - dynamicPillW).coerceAtLeast(0.dp)
+                )
+                val scaleXAnim = 1f + bloom * 0.22f
+                val scaleYAnim = 1f + bloom * 0.25f
 
-                    Column(
-                        modifier = Modifier
-                            .weight(1f)
-                            .clip(RoundedCornerShape(10.dp))
-                            .clickable(
-                                interactionSource = remember { MutableInteractionSource() },
-                                indication = null
-                            ) { onSelectTab(tab) }
-                            .padding(top = 6.dp, bottom = 4.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally
-                    ) {
-                        MgVectorIcon(
-                            icon = tab.iconType,
-                            tint = iconCol,
-                            size = 18.5.dp,
-                            modifier = Modifier.scale(iconScale)
+                // Indicador tipo WhatsApp Liquid Glass: círculo/cápsula que se desliza y se agranda notoriamente
+                Box(
+                    modifier = Modifier
+                        .offset(x = pillOffsetX)
+                        .width(dynamicPillW)
+                        .height(44.dp)
+                        .scale(scaleX = scaleXAnim, scaleY = scaleYAnim)
+                        .clip(CircleShape)
+                        .background(
+                            Brush.verticalGradient(
+                                listOf(
+                                    palette.cyan.copy(
+                                        alpha = if (isLightTheme) (0.20f + bloom * 0.22f) else (0.22f + bloom * 0.24f)
+                                    ),
+                                    palette.blue.copy(
+                                        alpha = if (isLightTheme) (0.12f + bloom * 0.16f) else (0.16f + bloom * 0.18f)
+                                    )
+                                )
+                            )
                         )
-                        Spacer(modifier = Modifier.height(7.5.dp))
-                        AutoSizeSingleLineText(
-                            text = tr(tab.label),
-                            color = labelCol,
-                            maxFontSize = 10.5.sp,
-                            minFontSize = 8.sp,
-                            fontWeight = if (active) FontWeight.Bold else FontWeight.Medium,
-                            textAlign = TextAlign.Center
+                        .border(
+                            width = (1.dp + (bloom * 0.8f).dp),
+                            brush = Brush.verticalGradient(
+                                listOf(
+                                    Color.White.copy(alpha = if (isLightTheme) 0.90f else (0.38f + bloom * 0.34f)),
+                                    palette.cyan.copy(alpha = if (isLightTheme) (0.45f + bloom * 0.35f) else (0.48f + bloom * 0.36f))
+                                )
+                            ),
+                            shape = CircleShape
                         )
+                )
+
+                Row(
+                    modifier = Modifier.fillMaxSize(),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    val nearestHoverIdx = dragFloatIdx?.let { kotlin.math.round(it).toInt() }
+                    tabs.forEachIndexed { idx, tab ->
+                        val active = (nearestHoverIdx ?: activeIdx) == idx
+                        val iconCol by animateColorAsState(
+                            targetValue = if (active) palette.cyan else palette.textMuted,
+                            animationSpec = tween(180),
+                            label = "tabIconCol"
+                        )
+                        val labelCol by animateColorAsState(
+                            targetValue = if (active) palette.textMain else palette.textMuted,
+                            animationSpec = tween(180),
+                            label = "tabLblCol"
+                        )
+                        val iconScale by animateFloatAsState(
+                            targetValue = if (active) (1.10f + bloom * 0.14f) else 1.0f,
+                            animationSpec = spring(dampingRatio = 0.54f, stiffness = 420f),
+                            label = "tabIconScale"
+                        )
+
+                        Column(
+                            modifier = Modifier
+                                .weight(1f)
+                                .fillMaxHeight()
+                                .clip(CircleShape)
+                                .clickable(
+                                    interactionSource = remember { MutableInteractionSource() },
+                                    indication = null
+                                ) { onSelectTab(tab) },
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.Center
+                        ) {
+                            MgVectorIcon(
+                                icon = tab.iconType,
+                                tint = iconCol,
+                                size = 18.dp,
+                                modifier = Modifier.scale(iconScale)
+                            )
+                            Spacer(modifier = Modifier.height(2.dp))
+                            AutoSizeSingleLineText(
+                                text = tr(tab.label),
+                                color = labelCol,
+                                maxFontSize = 10.sp,
+                                minFontSize = 7.5.sp,
+                                fontWeight = if (active) FontWeight.Bold else FontWeight.Medium,
+                                textAlign = TextAlign.Center,
+                                modifier = Modifier.padding(horizontal = 2.dp)
+                            )
+                        }
                     }
                 }
             }
