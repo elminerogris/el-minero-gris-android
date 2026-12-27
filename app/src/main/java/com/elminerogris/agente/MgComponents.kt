@@ -398,6 +398,7 @@ fun MgCloseIconButton(
 fun ProportionalAutoRow(
     modifier: Modifier = Modifier,
     spacing: Dp = 5.dp,
+    fillWidth: Boolean = true,
     verticalAlignment: Alignment.Vertical = Alignment.CenterVertically,
     content: @Composable () -> Unit
 ) {
@@ -421,8 +422,9 @@ fun ProportionalAutoRow(
             measurables[i].maxIntrinsicWidth(maxChildH).coerceAtLeast(1)
         }
         val sumPref = prefWidths.sum()
+        val shouldExpand = fillWidth && constraints.hasFixedWidth && availW != Int.MAX_VALUE
         val allocated = IntArray(n)
-        if (availW == Int.MAX_VALUE) {
+        if (availW == Int.MAX_VALUE || (sumPref <= availW && !shouldExpand)) {
             for (i in 0 until n) allocated[i] = prefWidths[i]
         } else if (sumPref <= availW) {
             val extra = availW - sumPref
@@ -448,11 +450,12 @@ fun ProportionalAutoRow(
                 }
             }
         }
+        val useBoundedMin = availW != Int.MAX_VALUE && (shouldExpand || sumPref > availW)
         val placeables = measurables.mapIndexed { idx, m ->
             val w = allocated[idx].coerceAtLeast(1)
             m.measure(
                 Constraints(
-                    minWidth = if (availW != Int.MAX_VALUE) w else 0,
+                    minWidth = if (useBoundedMin) w else 0,
                     maxWidth = w,
                     minHeight = constraints.minHeight,
                     maxHeight = maxChildH
@@ -460,10 +463,12 @@ fun ProportionalAutoRow(
             )
         }
         val rowHeight = placeables.maxOfOrNull { it.height }?.coerceIn(constraints.minHeight, maxChildH) ?: constraints.minHeight
-        val layoutWidth = if (availW != Int.MAX_VALUE) {
+        val layoutWidth = if (shouldExpand) {
             constraints.maxWidth
         } else {
-            (allocated.sum() + totalGapPx).coerceAtLeast(constraints.minWidth)
+            val rawW = (placeables.sumOf { it.width } + totalGapPx)
+            if (constraints.hasBoundedWidth) rawW.coerceIn(constraints.minWidth, constraints.maxWidth)
+            else rawW.coerceAtLeast(constraints.minWidth)
         }
         layout(layoutWidth, rowHeight) {
             var x = 0

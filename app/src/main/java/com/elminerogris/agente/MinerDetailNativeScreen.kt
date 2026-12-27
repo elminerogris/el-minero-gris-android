@@ -696,7 +696,7 @@ fun MinerDetailNativeScreen(
                                             )
                                         }
                                     }
-                                    ProportionalAutoRow(spacing = 4.dp) {
+                                    ProportionalAutoRow(spacing = 4.dp, fillWidth = false) {
                                         Row(
                                             modifier = Modifier
                                                 .clip(RoundedCornerShape(6.dp))

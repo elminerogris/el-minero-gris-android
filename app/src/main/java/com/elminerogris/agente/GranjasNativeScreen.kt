@@ -515,7 +515,7 @@ private fun FarmWebCard(
                         text = g.ciudad.ifEmpty { tr("Ubicación") },
                         color = palette.textSec,
                         maxFontSize = 12.sp,
-                        minFontSize = 9.5.sp,
+                        minFontSize = 7.5.sp,
                         fontWeight = FontWeight.SemiBold,
                         modifier = Modifier.weight(1f, fill = false)
                     )
