@@ -349,7 +349,9 @@ fun MinerGrisAppRoot(
                                 text = "MinerGris",
                                 color = p.textMain,
                                 fontSize = 15.5.sp,
-                                fontWeight = FontWeight.ExtraBold
+                                fontWeight = FontWeight.ExtraBold,
+                                maxLines = 1,
+                                softWrap = false
                             )
                             val activeLang = LocalAppLang.current
                             val planLabel = if (isGuest) tr("DEMO") else MgI18n.trPlanName(dashboard?.usuario?.plan, activeLang)

@@ -1176,8 +1176,9 @@ class MainActivity : AppCompatActivity() {
             val centerCol = LinearLayout(this@MainActivity).apply {
                 orientation = LinearLayout.VERTICAL
                 gravity = Gravity.CENTER_HORIZONTAL
+                setPadding(24.dp(), 0, 24.dp(), 0)
                 layoutParams = FrameLayout.LayoutParams(
-                    FrameLayout.LayoutParams.WRAP_CONTENT,
+                    FrameLayout.LayoutParams.MATCH_PARENT,
                     FrameLayout.LayoutParams.WRAP_CONTENT,
                     Gravity.CENTER
                 )
@@ -1195,6 +1196,11 @@ class MainActivity : AppCompatActivity() {
                 setTypeface(null, Typeface.BOLD)
                 setTextColor(Color.parseColor(if (esTemaClaro) "#0F172A" else "#FFFFFF"))
                 gravity = Gravity.CENTER
+                maxLines = 1
+                layoutParams = LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.WRAP_CONTENT,
+                    LinearLayout.LayoutParams.WRAP_CONTENT
+                )
             })
             centerCol.addView(TextView(this@MainActivity).apply {
                 text = mTr("Monitor de ASICs y Granjas")
@@ -1202,6 +1208,11 @@ class MainActivity : AppCompatActivity() {
                 setTextColor(Color.parseColor(if (esTemaClaro) "#64748B" else "#94A3B8"))
                 gravity = Gravity.CENTER
                 setPadding(0, 4.dp(), 0, 20.dp())
+                maxLines = 2
+                layoutParams = LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.WRAP_CONTENT,
+                    LinearLayout.LayoutParams.WRAP_CONTENT
+                )
             })
             centerCol.addView(ProgressBar(this@MainActivity).apply {
                 isIndeterminate = true
