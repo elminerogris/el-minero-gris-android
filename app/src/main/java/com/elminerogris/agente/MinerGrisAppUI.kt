@@ -1941,7 +1941,12 @@ private fun MinerosNativeScreen(
                                             onCheckedChange = {
                                                 selectedIps = if (allFarmSelected) selectedIps - farmKeysSet else selectedIps + farmKeysSet
                                             },
-                                            modifier = Modifier.size(20.dp)
+                                            modifier = Modifier.size(20.dp),
+                                            colors = CheckboxDefaults.colors(
+                                                checkedColor = palette.green,
+                                                checkmarkColor = Color(0xFF042F2E),
+                                                uncheckedColor = palette.textMuted.copy(alpha = 0.75f)
+                                            )
                                         )
                                     } else {
                                         Box(modifier = Modifier.size(8.dp).clip(CircleShape).background(dotCol))
@@ -2076,7 +2081,16 @@ private fun MinerProRowCard(
                 modifier = Modifier.weight(1f).padding(end = 6.dp)
             ) {
                 if (selectionMode) {
-                    Checkbox(checked = selected, onCheckedChange = { onToggleSelect() }, modifier = Modifier.size(if (compact) 20.dp else 22.dp))
+                    Checkbox(
+                        checked = selected,
+                        onCheckedChange = { onToggleSelect() },
+                        modifier = Modifier.size(if (compact) 20.dp else 22.dp),
+                        colors = CheckboxDefaults.colors(
+                            checkedColor = palette.green,
+                            checkmarkColor = Color(0xFF042F2E),
+                            uncheckedColor = palette.textMuted.copy(alpha = 0.75f)
+                        )
+                    )
                 } else {
                     Box(modifier = Modifier.size(if (compact) 8.dp else 9.dp).clip(CircleShape).background(statusDotCol))
                 }

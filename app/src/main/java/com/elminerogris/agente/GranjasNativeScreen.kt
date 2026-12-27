@@ -1487,14 +1487,28 @@ private fun RackMinerTile(
                 fontWeight = FontWeight.Bold,
                 fontFamily = FontFamily.Monospace
             )
-            AutoSizeSingleLineText(
-                text = if (miner.online) "${miner.tempMax}°C" else MgI18n.trShortOff(LocalAppLang.current),
-                color = tileCol,
-                maxFontSize = 9.8.sp,
-                minFontSize = 7.2.sp,
-                fontWeight = FontWeight.Bold,
-                fontFamily = FontFamily.Monospace
-            )
+            if (miner.online) {
+                AutoSizeSingleLineText(
+                    text = "${miner.tempMax}°C",
+                    color = tileCol,
+                    maxFontSize = 9.8.sp,
+                    minFontSize = 7.2.sp,
+                    fontWeight = FontWeight.Bold,
+                    fontFamily = FontFamily.Monospace
+                )
+            } else {
+                val appLang = LocalAppLang.current
+                AdaptiveCandidateText(
+                    candidates = listOf(tr("Apagado"), MgI18n.trShortOff(appLang)),
+                    color = tileCol,
+                    maxFontSize = 9.8.sp,
+                    minFontSize = 6.8.sp,
+                    fontWeight = FontWeight.Bold,
+                    fontFamily = FontFamily.Monospace,
+                    safetyPaddingDp = 1.dp,
+                    modifier = Modifier.fillMaxWidth()
+                )
+            }
         }
     }
 }

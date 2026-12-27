@@ -76,7 +76,9 @@ enum class MgIconType {
     SHARE,
     CHEVRON_LEFT,
     CHEVRON_DOWN,
-    CHEVRON_UP
+    CHEVRON_UP,
+    LAN_BULK,
+    LAN_SINGLE
 }
 
 @Composable
@@ -761,6 +763,72 @@ fun MgVectorIcon(
                     lineTo(18.5f * s, 15.2f * s)
                 }
                 drawPath(chev, tint, style = st)
+            }
+            MgIconType.LAN_BULK -> {
+                // Hub superior de red + bus distribuidor a multiples nodos ASIC
+                drawRoundRect(
+                    color = tint.copy(alpha = 0.16f),
+                    topLeft = Offset(7.5f * s, 2.5f * s),
+                    size = Size(9f * s, 5.2f * s),
+                    cornerRadius = CornerRadius(1.6f * s, 1.6f * s)
+                )
+                drawRoundRect(
+                    color = tint,
+                    topLeft = Offset(7.5f * s, 2.5f * s),
+                    size = Size(9f * s, 5.2f * s),
+                    cornerRadius = CornerRadius(1.6f * s, 1.6f * s),
+                    style = st
+                )
+                drawCircle(tint, radius = 0.9f * s, center = Offset(10.1f * s, 5.1f * s))
+                drawLine(tint, Offset(12.2f * s, 5.1f * s), Offset(14.5f * s, 5.1f * s), strokeWidth = 1.6f * density, cap = StrokeCap.Round)
+                val bus = Path().apply {
+                    moveTo(12f * s, 7.7f * s)
+                    lineTo(12f * s, 15.2f * s)
+                    moveTo(4.5f * s, 11.6f * s)
+                    lineTo(19.5f * s, 11.6f * s)
+                    moveTo(4.5f * s, 11.6f * s)
+                    lineTo(4.5f * s, 15.2f * s)
+                    moveTo(19.5f * s, 11.6f * s)
+                    lineTo(19.5f * s, 15.2f * s)
+                }
+                drawPath(bus, tint, style = st)
+                listOf(2f, 9.5f, 17f).forEach { nx ->
+                    drawRoundRect(
+                        color = tint.copy(alpha = 0.16f),
+                        topLeft = Offset(nx * s, 15.2f * s),
+                        size = Size(5f * s, 5.6f * s),
+                        cornerRadius = CornerRadius(1.4f * s, 1.4f * s)
+                    )
+                    drawRoundRect(
+                        color = tint,
+                        topLeft = Offset(nx * s, 15.2f * s),
+                        size = Size(5f * s, 5.6f * s),
+                        cornerRadius = CornerRadius(1.4f * s, 1.4f * s),
+                        style = st
+                    )
+                }
+            }
+            MgIconType.LAN_SINGLE -> {
+                // Equipo ASIC dedicado con interfaz LAN IP fija
+                drawRoundRect(
+                    color = tint.copy(alpha = 0.16f),
+                    topLeft = Offset(4f * s, 3f * s),
+                    size = Size(16f * s, 11.5f * s),
+                    cornerRadius = CornerRadius(2.4f * s, 2.4f * s)
+                )
+                drawRoundRect(
+                    color = tint,
+                    topLeft = Offset(4f * s, 3f * s),
+                    size = Size(16f * s, 11.5f * s),
+                    cornerRadius = CornerRadius(2.4f * s, 2.4f * s),
+                    style = st
+                )
+                drawLine(tint, Offset(7.2f * s, 7.2f * s), Offset(13.8f * s, 7.2f * s), strokeWidth = 1.7f * density, cap = StrokeCap.Round)
+                drawLine(tint, Offset(7.2f * s, 10.6f * s), Offset(12.2f * s, 10.6f * s), strokeWidth = 1.7f * density, cap = StrokeCap.Round)
+                drawCircle(tint, radius = 1.15f * s, center = Offset(16.8f * s, 8.8f * s))
+                drawLine(tint, Offset(12f * s, 14.5f * s), Offset(12f * s, 18.8f * s), strokeWidth = 1.8f * density, cap = StrokeCap.Round)
+                drawLine(tint, Offset(5.5f * s, 18.8f * s), Offset(18.5f * s, 18.8f * s), strokeWidth = 1.8f * density, cap = StrokeCap.Round)
+                drawCircle(tint, radius = 2.1f * s, center = Offset(12f * s, 18.8f * s))
             }
         }
     }

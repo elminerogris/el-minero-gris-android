@@ -36,6 +36,9 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
 import org.json.JSONObject
 import java.util.Locale
@@ -928,6 +931,7 @@ fun RedLanFullScreen(
     var autoSeqIp by remember { mutableStateOf(true) }
     var savingBulk by remember { mutableStateOf(false) }
     var showConfirmBulk by remember { mutableStateOf(false) }
+    var checkingBulkIps by remember { mutableStateOf(false) }
 
     val rowChecked = remember(farmMiners) {
         mutableStateMapOf<String, Boolean>().apply {
@@ -936,9 +940,11 @@ fun RedLanFullScreen(
     }
     val rowTargetIps = remember(farmMiners) { mutableStateMapOf<String, String>() }
     val rowTargetHosts = remember(farmMiners) { mutableStateMapOf<String, String>() }
+    val rowIpStatus = remember(farmMiners) { mutableStateMapOf<String, Pair<Boolean?, String>>() }
     val offlineFarmCount = remember(farmMiners) { farmMiners.count { !it.online } }
 
     fun applySequentialIpsAndHosts(startIpStr: String, hostPref: String) {
+        rowIpStatus.clear()
         val parts = startIpStr.trim().split('.')
         val prefix3 = if (parts.size == 4) "${parts[0]}.${parts[1]}.${parts[2]}" else defaultSubnetPrefix
         var hostOct = (parts.getOrNull(3)?.toIntOrNull() ?: 10).coerceIn(2, 254)
@@ -973,6 +979,64 @@ fun RedLanFullScreen(
             .groupingBy { it }.eachCount().filter { it.value > 1 }.keys
     }
     val hasInvalidIps = !bulkIsDhcp && checkedMiners.any { m -> !isValidIpv4Addr(rowTargetIps[minerKey(m)].orEmpty()) }
+    val occupiedBulkCount = if (bulkIsDhcp) 0 else checkedMiners.count { rowIpStatus[minerKey(it)]?.first == true }
+
+    fun verifyBulkIps() {
+        if (apiKey.isEmpty() && onRequireAuth != null) {
+            onRequireAuth(mTr("Inicia sesión o crea tu cuenta gratis para verificar IPs libres en tu red LAN."))
+            return
+        }
+        if (checkingBulkIps || bulkIsDhcp) return
+        val candidates = checkedMiners.ifEmpty { farmMiners.filter { it.online } }
+        if (candidates.isEmpty()) {
+            onShowToast(mTr("No hay ASICs en línea seleccionados para verificar IPs."))
+            return
+        }
+        scope.launch {
+            checkingBulkIps = true
+            val results = coroutineScope {
+                candidates.map { m ->
+                    async {
+                        val mk = minerKey(m)
+                        val target = (rowTargetIps[mk] ?: m.ip).trim()
+                        when {
+                            !isValidIpv4Addr(target) -> mk to (true to mTr("IP inválida"))
+                            target in duplicateTargetIps -> mk to (true to mTr("IP duplicada"))
+                            target == m.ip.trim() -> mk to (false to mTr("IP Libre"))
+                            else -> {
+                                val res = AppApiClient.verifyIpOccupied(
+                                    apiKey = apiKey,
+                                    ip = target,
+                                    ipActual = m.ip,
+                                    agentId = m.agentId,
+                                    farmId = m.farmId,
+                                    gateway = baseGateway
+                                )
+                                if (res.ok && res.data != null) mk to res.data
+                                else mk to (null to (res.errorMsg ?: mTr("Sin respuesta")))
+                            }
+                        }
+                    }
+                }.awaitAll()
+            }
+            checkingBulkIps = false
+            var freeCnt = 0
+            var occCnt = 0
+            results.forEach { (mk, pair) ->
+                rowIpStatus[mk] = pair
+                when (pair.first) {
+                    false -> freeCnt++
+                    true -> occCnt++
+                    null -> {}
+                }
+            }
+            when {
+                occCnt > 0 -> onShowToast(mTrf("⚠️ %1\$d IP(s) en uso o en conflicto · %2\$d libre(s)", occCnt, freeCnt))
+                freeCnt > 0 -> onShowToast(mTrf("✓ %1\$d IP(s) verificadas: todas libres", freeCnt))
+                else -> onShowToast(mTr("No se pudo verificar con el Agente Local"))
+            }
+        }
+    }
 
     fun execBulkRedLan() {
         if (apiKey.isEmpty() && onRequireAuth != null) {
@@ -1100,18 +1164,33 @@ fun RedLanFullScreen(
                 .padding(4.dp),
             horizontalArrangement = Arrangement.spacedBy(4.dp)
         ) {
-            listOf(0 to tr("⚡ Masiva (Granja)"), 1 to tr("🔧 Individual (1 ASIC)")).forEach { (idxT, lblT) ->
+            listOf(
+                Triple(0, MgIconType.LAN_BULK, tr("Masiva (Granja)")),
+                Triple(1, MgIconType.LAN_SINGLE, tr("Individual (1 ASIC)"))
+            ).forEach { (idxT, iconT, lblT) ->
                 val act = lanTab == idxT
-                Box(
+                Row(
                     modifier = Modifier
                         .weight(1f)
                         .clip(RoundedCornerShape(7.dp))
                         .background(if (act) palette.blue else Color.Transparent)
                         .clickable { lanTab = idxT }
-                        .padding(vertical = 8.dp),
-                    contentAlignment = Alignment.Center
+                        .padding(horizontal = 6.dp, vertical = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally)
                 ) {
-                    Text(lblT, color = if (act) Color.White else palette.textMuted, fontSize = 11.8.sp, fontWeight = FontWeight.Bold)
+                    MgVectorIcon(
+                        icon = iconT,
+                        tint = if (act) Color.White else palette.cyan.copy(alpha = 0.80f),
+                        size = 15.dp
+                    )
+                    AutoSizeSingleLineText(
+                        text = lblT,
+                        color = if (act) Color.White else palette.textMuted,
+                        maxFontSize = 11.8.sp,
+                        minFontSize = 8.2.sp,
+                        fontWeight = FontWeight.Bold
+                    )
                 }
             }
         }
@@ -1151,7 +1230,7 @@ fun RedLanFullScreen(
                     ) {
                         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                             Text(tr("CONFIGURACIÓN RÁPIDA EN BLOQUE"), color = palette.cyan, fontSize = 10.5.sp, fontWeight = FontWeight.Bold)
-                            StatusPillBadge(if (bulkIsDhcp) tr("Modo DHCP") else tr("IP Fija"), if (bulkIsDhcp) palette.purple else palette.cyan)
+                            StatusPillBadge(if (bulkIsDhcp) tr("Modo DHCP") else tr("IP Fija"), if (bulkIsDhcp) palette.blue else palette.cyan)
                         }
 
                         Row(
@@ -1165,7 +1244,7 @@ fun RedLanFullScreen(
                         ) {
                             listOf(false to tr("IP Fija Secuencial"), true to tr("Automática (DHCP)")).forEach { (isD, lblD) ->
                                 val act = bulkIsDhcp == isD
-                                val col = if (isD) palette.purple else palette.cyan
+                                val col = if (isD) palette.blue else palette.cyan
                                 Box(
                                     modifier = Modifier
                                         .weight(1f)
@@ -1236,6 +1315,30 @@ fun RedLanFullScreen(
                                     if (autoSeqIp) applySequentialIpsAndHosts(baseStartIp, baseHostPrefix)
                                 }
                             }
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clip(RoundedCornerShape(8.dp))
+                                    .background(palette.green.copy(alpha = if (checkingBulkIps) 0.22f else 0.14f))
+                                    .border(1.dp, palette.green.copy(alpha = 0.55f), RoundedCornerShape(8.dp))
+                                    .clickable(enabled = !checkingBulkIps) { verifyBulkIps() }
+                                    .padding(horizontal = 10.dp, vertical = 7.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally)
+                            ) {
+                                MgVectorIcon(
+                                    icon = if (checkingBulkIps) MgIconType.REFRESH_SYNC else MgIconType.SHIELD_CHECK,
+                                    tint = palette.green,
+                                    size = 14.dp
+                                )
+                                AutoSizeSingleLineText(
+                                    text = if (checkingBulkIps) tr("Verificando IPs libres en LAN...") else tr("Verificar IPs Libres"),
+                                    color = palette.green,
+                                    maxFontSize = 11.2.sp,
+                                    minFontSize = 8.5.sp,
+                                    fontWeight = FontWeight.Bold
+                                )
+                            }
                         } else {
                             Text(
                                 text = tr("Todos los ASICs marcados pasarán a recibir IP automáticamente desde tu router (DHCP)."),
@@ -1297,7 +1400,14 @@ fun RedLanFullScreen(
                                         farmMiners.forEach { rowChecked[minerKey(it)] = chk && it.online }
                                     }
                                 },
-                                modifier = Modifier.size(22.dp)
+                                modifier = Modifier.size(22.dp),
+                                colors = CheckboxDefaults.colors(
+                                    checkedColor = palette.green,
+                                    checkmarkColor = Color(0xFF042F2E),
+                                    uncheckedColor = palette.textMuted.copy(alpha = 0.75f),
+                                    disabledCheckedColor = palette.green.copy(alpha = 0.38f),
+                                    disabledUncheckedColor = palette.textMuted.copy(alpha = 0.35f)
+                                )
                             )
                             Text(tr("ASIC / Actual"), color = palette.textMuted, fontSize = 9.5.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(0.95f).padding(start = 4.dp))
                             Text(if (bulkIsDhcp) tr("Modo") else tr("Nueva IP"), color = palette.textMuted, fontSize = 9.5.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1.1f).padding(start = 4.dp))
@@ -1310,7 +1420,7 @@ fun RedLanFullScreen(
                             val checked = m.online && (rowChecked[mk] == true)
                             val tIp = rowTargetIps[mk] ?: m.ip
                             val tHost = rowTargetHosts[mk] ?: "Antminer"
-                            val badIp = checked && !bulkIsDhcp && (!isValidIpv4Addr(tIp) || tIp.trim() in duplicateTargetIps)
+                            val badIp = checked && !bulkIsDhcp && (!isValidIpv4Addr(tIp) || tIp.trim() in duplicateTargetIps || rowIpStatus[mk]?.first == true)
 
                             Row(
                                 modifier = Modifier
@@ -1329,7 +1439,14 @@ fun RedLanFullScreen(
                                             rowChecked[mk] = nxt
                                         }
                                     },
-                                    modifier = Modifier.size(22.dp)
+                                    modifier = Modifier.size(22.dp),
+                                    colors = CheckboxDefaults.colors(
+                                        checkedColor = palette.green,
+                                        checkmarkColor = Color(0xFF042F2E),
+                                        uncheckedColor = palette.textMuted.copy(alpha = 0.75f),
+                                        disabledCheckedColor = palette.green.copy(alpha = 0.38f),
+                                        disabledUncheckedColor = palette.textMuted.copy(alpha = 0.35f)
+                                    )
                                 )
                                 Column(modifier = Modifier.weight(0.95f).padding(start = 4.dp)) {
                                     Text(m.nombre, color = palette.textMain, fontSize = 11.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -1353,29 +1470,53 @@ fun RedLanFullScreen(
                                 if (bulkIsDhcp) {
                                     Text(
                                         tr("DHCP Auto"),
-                                        color = palette.purple,
+                                        color = palette.blue,
                                         fontSize = 10.5.sp,
                                         fontWeight = FontWeight.Bold,
                                         modifier = Modifier.weight(1.1f).padding(start = 6.dp)
                                     )
                                 } else {
-                                    Box(
-                                        modifier = Modifier
-                                            .weight(1.1f)
-                                            .padding(start = 4.dp)
-                                            .clip(RoundedCornerShape(6.dp))
-                                            .background(palette.wellDeep)
-                                            .border(1.dp, if (badIp) palette.red else palette.border, RoundedCornerShape(6.dp))
-                                            .padding(horizontal = 7.dp, vertical = 6.dp)
-                                    ) {
-                                        BasicTextField(
-                                            value = tIp,
-                                            onValueChange = { rowTargetIps[mk] = it },
-                                            singleLine = true,
-                                            textStyle = TextStyle(color = if (badIp) palette.red else palette.textMain, fontSize = 10.5.sp, fontFamily = FontFamily.Monospace),
-                                            cursorBrush = SolidColor(palette.cyan),
-                                            modifier = Modifier.fillMaxWidth()
-                                        )
+                                    Column(modifier = Modifier.weight(1.1f).padding(start = 4.dp)) {
+                                        Box(
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .clip(RoundedCornerShape(6.dp))
+                                                .background(palette.wellDeep)
+                                                .border(1.dp, if (badIp) palette.red else palette.border, RoundedCornerShape(6.dp))
+                                                .padding(horizontal = 7.dp, vertical = 6.dp)
+                                        ) {
+                                            BasicTextField(
+                                                value = tIp,
+                                                onValueChange = { rowTargetIps[mk] = it; rowIpStatus.remove(mk) },
+                                                singleLine = true,
+                                                textStyle = TextStyle(color = if (badIp) palette.red else palette.textMain, fontSize = 10.5.sp, fontFamily = FontFamily.Monospace),
+                                                cursorBrush = SolidColor(palette.cyan),
+                                                modifier = Modifier.fillMaxWidth()
+                                            )
+                                        }
+                                        val ipSt = rowIpStatus[mk]
+                                        if (ipSt != null) {
+                                            val isOcc = ipSt.first == true
+                                            val isUnknown = ipSt.first == null
+                                            val badgeCol = when {
+                                                isOcc -> palette.red
+                                                isUnknown -> palette.amber
+                                                else -> palette.green
+                                            }
+                                            Text(
+                                                text = when {
+                                                    isOcc -> ipSt.second.ifEmpty { tr("✗ EN USO") }
+                                                    isUnknown -> ipSt.second.ifEmpty { tr("Sin respuesta") }
+                                                    else -> tr("✓ IP LIBRE")
+                                                },
+                                                color = badgeCol,
+                                                fontSize = 8.5.sp,
+                                                fontWeight = FontWeight.Bold,
+                                                maxLines = 1,
+                                                overflow = TextOverflow.Ellipsis,
+                                                modifier = Modifier.padding(top = 2.dp, start = 2.dp)
+                                            )
+                                        }
                                     }
                                 }
                                 Box(
@@ -1403,7 +1544,7 @@ fun RedLanFullScreen(
                 }
             }
 
-            if (duplicateTargetIps.isNotEmpty() || hasInvalidIps) {
+            if (duplicateTargetIps.isNotEmpty() || hasInvalidIps || occupiedBulkCount > 0) {
                 Row(
                     modifier = Modifier.fillMaxWidth().background(palette.red.copy(alpha = 0.14f)).padding(horizontal = 12.dp, vertical = 6.dp),
                     verticalAlignment = Alignment.CenterVertically,
@@ -1411,7 +1552,11 @@ fun RedLanFullScreen(
                 ) {
                     MgVectorIcon(MgIconType.ALERT_TRIANGLE, tint = palette.red, size = 14.dp)
                     Text(
-                        text = if (duplicateTargetIps.isNotEmpty()) trf("IP duplicada detectada: %1\$s", duplicateTargetIps.joinToString(", ")) else tr("Hay IPs inválidas en la lista."),
+                        text = when {
+                            duplicateTargetIps.isNotEmpty() -> trf("IP duplicada detectada: %1\$s", duplicateTargetIps.joinToString(", "))
+                            occupiedBulkCount > 0 -> trf("%1\$d IP(s) ya están en uso en tu red LAN. Elige IPs libres antes de aplicar.", occupiedBulkCount)
+                            else -> tr("Hay IPs inválidas en la lista.")
+                        },
                         color = palette.red,
                         fontSize = 11.sp,
                         fontWeight = FontWeight.Bold
@@ -1429,7 +1574,7 @@ fun RedLanFullScreen(
                 Text(trf("%1\$d ASICs seleccionados", checkedMiners.size), color = palette.textSec, fontSize = 11.5.sp, fontFamily = FontFamily.Monospace)
                 Button(
                     onClick = { showConfirmBulk = true },
-                    enabled = !savingBulk && checkedMiners.isNotEmpty() && !hasInvalidIps && duplicateTargetIps.isEmpty(),
+                    enabled = !savingBulk && checkedMiners.isNotEmpty() && !hasInvalidIps && duplicateTargetIps.isEmpty() && occupiedBulkCount == 0,
                     shape = RoundedCornerShape(9.dp),
                     colors = ButtonDefaults.buttonColors(containerColor = palette.green)
                 ) {

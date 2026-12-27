@@ -6,6 +6,7 @@ import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -30,10 +31,13 @@ import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
@@ -43,13 +47,17 @@ import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.window.Popup
+import androidx.compose.ui.window.PopupProperties
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import java.text.NumberFormat
 import java.util.Locale
+import kotlin.math.roundToInt
 
 private val POOL_PRESETS_BTC = listOf(
     "ViaBTC" to listOf("stratum+tcp://btc.viabtc.io:3333", "stratum+tcp://btc.viabtc.io:443", "stratum+tcp://btc.viabtc.io:25"),
@@ -612,9 +620,22 @@ fun MinerDetailNativeScreen(
                 ) {
                     // FILA 1 (SIEMPRE ARRIBA): ← a la izquierda + Selector de Flota / Switcher (o Nombre si es único)
                     if (orderedSiblings.size > 1 && curSibIdx >= 0 && onSelectSiblingMiner != null) {
-                        Column(verticalArrangement = Arrangement.spacedBy(7.dp)) {
+                        val switcherDensity = LocalDensity.current
+                        val rootView = LocalView.current
+                        var row1WidthPx by remember { mutableIntStateOf(0) }
+                        var row1HeightPx by remember { mutableIntStateOf(0) }
+                        var row1BottomInRootPx by remember { mutableIntStateOf(0) }
+                        var switcherFilter by remember(initialMiner.ip) { mutableStateOf("") }
+
+                        Box(modifier = Modifier.fillMaxWidth()) {
                             Row(
-                                modifier = Modifier.fillMaxWidth(),
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .onGloballyPositioned { coords ->
+                                        row1WidthPx = coords.size.width
+                                        row1HeightPx = coords.size.height
+                                        row1BottomInRootPx = (coords.positionInRoot().y + coords.size.height).roundToInt()
+                                    },
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.spacedBy(6.dp)
                             ) {
@@ -623,11 +644,11 @@ fun MinerDetailNativeScreen(
                                         .size(34.dp)
                                         .clip(RoundedCornerShape(8.dp))
                                         .background(palette.well)
-                                        .border(1.dp, palette.border, RoundedCornerShape(8.dp))
+                                        .border(1.dp, palette.cyan.copy(alpha = 0.45f), RoundedCornerShape(8.dp))
                                         .clickable { onBack() },
                                     contentAlignment = Alignment.Center
                                 ) {
-                                    MgVectorIcon(icon = MgIconType.BACK, tint = palette.textMain, size = 16.dp)
+                                    MgVectorIcon(icon = MgIconType.BACK, tint = palette.cyan, size = 16.dp)
                                 }
 
                                 val onlineSibCnt = remember(orderedSiblings) { orderedSiblings.count { it.online } }
@@ -684,14 +705,14 @@ fun MinerDetailNativeScreen(
                                                 .size(18.dp)
                                                 .clip(RoundedCornerShape(5.dp))
                                                 .background(
-                                                    if (showAllAsicsStrip) palette.cyan.copy(alpha = 0.18f)
-                                                    else palette.well.copy(alpha = 0.85f)
+                                                    if (showAllAsicsStrip) palette.cyan.copy(alpha = 0.22f)
+                                                    else palette.cyan.copy(alpha = 0.10f)
                                                 ),
                                             contentAlignment = Alignment.Center
                                         ) {
                                             MgVectorIcon(
                                                 icon = if (showAllAsicsStrip) MgIconType.CHEVRON_UP else MgIconType.CHEVRON_DOWN,
-                                                tint = if (showAllAsicsStrip) palette.cyan else palette.textMuted,
+                                                tint = palette.cyan,
                                                 size = 12.dp
                                             )
                                         }
@@ -743,12 +764,7 @@ fun MinerDetailNativeScreen(
                                 }
                             }
 
-                            AnimatedVisibility(
-                                visible = showAllAsicsStrip,
-                                enter = expandVertically() + fadeIn(),
-                                exit = shrinkVertically() + fadeOut()
-                            ) {
-                                var switcherFilter by remember(initialMiner.ip) { mutableStateOf("") }
+                            if (showAllAsicsStrip) {
                                 val currentFarmKey = remember(initialMiner.farmId, initialMiner.granjaNombre) {
                                     initialMiner.farmId.ifEmpty { initialMiner.granjaNombre.ifEmpty { "default" } }
                                 }
@@ -799,227 +815,261 @@ fun MinerDetailNativeScreen(
                                 }
                                 val allExpandedNow = visibleGroups.isNotEmpty() && visibleGroups.all { expandedFarms[it.first] == true }
                                 val listState = rememberLazyListState()
-                                Column(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .clip(RoundedCornerShape(8.dp))
-                                        .background(palette.wellDeep.copy(alpha = 0.85f))
-                                        .border(1.dp, palette.borderSubtle, RoundedCornerShape(8.dp))
-                                        .padding(6.dp),
-                                    verticalArrangement = Arrangement.spacedBy(5.dp)
+                                val gapPx = with(switcherDensity) { 6.dp.roundToPx() }
+                                val bottomMarginPx = with(switcherDensity) { 10.dp.roundToPx() }
+                                val viewH = rootView.height.takeIf { it > 0 } ?: with(switcherDensity) { 780.dp.roundToPx() }
+                                val availBelowPx = if (row1BottomInRootPx in 1 until viewH) {
+                                    (viewH - row1BottomInRootPx - gapPx - bottomMarginPx).coerceAtLeast(with(switcherDensity) { 180.dp.roundToPx() })
+                                } else {
+                                    with(switcherDensity) { 460.dp.roundToPx() }
+                                }
+                                val maxPopupHeightDp = with(switcherDensity) { availBelowPx.toDp() }
+                                val popupWidthModifier = if (row1WidthPx > 0) {
+                                    Modifier.width(with(switcherDensity) { row1WidthPx.toDp() })
+                                } else {
+                                    Modifier.fillMaxWidth()
+                                }
+
+                                Popup(
+                                    alignment = Alignment.TopStart,
+                                    offset = IntOffset(0, row1HeightPx + gapPx),
+                                    onDismissRequest = {
+                                        showAllAsicsStrip = false
+                                        switcherFilter = ""
+                                    },
+                                    properties = PopupProperties(
+                                        focusable = true,
+                                        dismissOnBackPress = true,
+                                        dismissOnClickOutside = true
+                                    )
                                 ) {
-                                    if (orderedSiblings.size > 6 || farmGroups.size > 1) {
-                                        Row(
-                                            modifier = Modifier.fillMaxWidth(),
-                                            verticalAlignment = Alignment.CenterVertically,
-                                            horizontalArrangement = Arrangement.spacedBy(5.dp)
-                                        ) {
-                                            Row(
-                                                modifier = Modifier
-                                                    .weight(1f)
-                                                    .clip(RoundedCornerShape(6.dp))
-                                                    .background(palette.card)
-                                                    .border(1.dp, palette.borderSubtle, RoundedCornerShape(6.dp))
-                                                    .padding(horizontal = 8.dp, vertical = 5.dp),
-                                                verticalAlignment = Alignment.CenterVertically,
-                                                horizontalArrangement = Arrangement.spacedBy(6.dp)
-                                            ) {
-                                                MgVectorIcon(icon = MgIconType.SEARCH, tint = palette.textMuted, size = 12.dp)
-                                                BasicTextField(
-                                                    value = switcherFilter,
-                                                    onValueChange = { switcherFilter = it },
-                                                    singleLine = true,
-                                                    textStyle = TextStyle(color = palette.textMain, fontSize = 11.sp),
-                                                    cursorBrush = SolidColor(palette.cyan),
-                                                    modifier = Modifier.weight(1f),
-                                                    decorationBox = { inner ->
-                                                        if (switcherFilter.isEmpty()) {
-                                                            Text(
-                                                                trf("Buscar granja, ASIC o IP (%1\$d)...", orderedSiblings.size),
-                                                                color = palette.textMuted.copy(alpha = 0.7f),
-                                                                fontSize = 10.8.sp,
-                                                                maxLines = 1,
-                                                                overflow = TextOverflow.Ellipsis
-                                                            )
-                                                        }
-                                                        inner()
-                                                    }
-                                                )
-                                                if (switcherFilter.isNotEmpty()) {
-                                                    Text(
-                                                        text = "✕",
-                                                        color = palette.textMuted,
-                                                        fontSize = 11.sp,
-                                                        modifier = Modifier
-                                                            .clickable { switcherFilter = "" }
-                                                            .padding(horizontal = 3.dp)
-                                                    )
-                                                }
-                                            }
-                                            if (farmGroups.size > 1 && qFilter.isEmpty()) {
-                                                Text(
-                                                    text = if (allExpandedNow) tr("Contraer") else tr("Ver todas"),
-                                                    color = palette.cyan,
-                                                    fontSize = 9.8.sp,
-                                                    fontWeight = FontWeight.Bold,
-                                                    modifier = Modifier
-                                                        .clip(RoundedCornerShape(6.dp))
-                                                        .background(palette.blue.copy(alpha = 0.14f))
-                                                        .border(1.dp, palette.cyan.copy(alpha = 0.35f), RoundedCornerShape(6.dp))
-                                                        .clickable {
-                                                            val target = !allExpandedNow
-                                                            farmGroups.forEach { (k, _, _) -> expandedFarms[k] = target }
-                                                        }
-                                                        .padding(horizontal = 7.dp, vertical = 5.dp)
-                                                )
-                                            }
-                                        }
-                                    }
-                                    LazyColumn(
-                                        state = listState,
-                                        modifier = Modifier
-                                            .fillMaxWidth()
-                                            .heightIn(max = 260.dp),
-                                        verticalArrangement = Arrangement.spacedBy(3.dp)
+                                    Surface(
+                                        modifier = popupWidthModifier.heightIn(max = maxPopupHeightDp),
+                                        shape = RoundedCornerShape(10.dp),
+                                        color = palette.card,
+                                        shadowElevation = 14.dp,
+                                        border = BorderStroke(1.dp, palette.cyan.copy(alpha = 0.50f))
                                     ) {
-                                        visibleGroups.forEach { (fKey, fName, pair) ->
-                                            val (minersInFarm, onCnt) = pair
-                                            val isCurrentFarm = fKey == currentFarmKey
-                                            val isExpanded = qFilter.isNotEmpty() || (expandedFarms[fKey] == true)
-                                            val farmDotCol = when {
-                                                onCnt == minersInFarm.size && onCnt > 0 -> palette.green
-                                                onCnt > 0 -> palette.amber
-                                                else -> palette.red
-                                            }
-                                            item(key = "farm_hdr_$fKey") {
+                                        Column(
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .padding(7.dp),
+                                            verticalArrangement = Arrangement.spacedBy(5.dp)
+                                        ) {
+                                            if (orderedSiblings.size > 6 || farmGroups.size > 1) {
                                                 Row(
-                                                    modifier = Modifier
-                                                        .fillMaxWidth()
-                                                        .clip(RoundedCornerShape(6.dp))
-                                                        .background(
-                                                            if (isExpanded) palette.blue.copy(alpha = 0.12f)
-                                                            else palette.card
-                                                        )
-                                                        .border(
-                                                            width = if (isCurrentFarm) 1.dp else 0.7.dp,
-                                                            color = if (isCurrentFarm) palette.cyan.copy(alpha = 0.48f) else palette.borderSubtle,
-                                                            shape = RoundedCornerShape(6.dp)
-                                                        )
-                                                        .clickable {
-                                                            if (qFilter.isEmpty()) {
-                                                                expandedFarms[fKey] = !isExpanded
-                                                            }
-                                                        }
-                                                        .padding(horizontal = 8.dp, vertical = 6.dp),
+                                                    modifier = Modifier.fillMaxWidth(),
                                                     verticalAlignment = Alignment.CenterVertically,
-                                                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                                    horizontalArrangement = Arrangement.spacedBy(5.dp)
                                                 ) {
-                                                    Box(
-                                                        modifier = Modifier
-                                                            .size(6.5.dp)
-                                                            .clip(CircleShape)
-                                                            .background(farmDotCol)
-                                                    )
-                                                    Text(
-                                                        text = fName,
-                                                        color = if (isCurrentFarm) palette.cyan else palette.textMain,
-                                                        fontSize = 11.2.sp,
-                                                        fontWeight = FontWeight.ExtraBold,
-                                                        maxLines = 1,
-                                                        overflow = TextOverflow.Ellipsis,
-                                                        modifier = Modifier.weight(1f)
-                                                    )
-                                                    Text(
-                                                        text = MgI18n.trOnCountBadge(onCnt, minersInFarm.size, LocalAppLang.current),
-                                                        color = farmDotCol,
-                                                        fontSize = 9.8.sp,
-                                                        fontWeight = FontWeight.Bold,
-                                                        fontFamily = FontFamily.Monospace
-                                                    )
-                                                    MgVectorIcon(
-                                                        icon = if (isExpanded) MgIconType.CHEVRON_UP else MgIconType.CHEVRON_DOWN,
-                                                        tint = if (isExpanded) palette.cyan else palette.textMuted,
-                                                        size = 12.dp
-                                                    )
-                                                }
-                                            }
-                                            if (isExpanded) {
-                                                itemsIndexed(
-                                                    items = minersInFarm,
-                                                    key = { idx, item -> "m_${fKey}_${item.agentId}_${item.ip}_$idx" }
-                                                ) { _, sib ->
-                                                    val isCurrent = sib.ip == initialMiner.ip &&
-                                                        (initialMiner.agentId.isEmpty() || sib.agentId == initialMiner.agentId)
-                                                    val dotCol = when {
-                                                        !sib.online -> palette.red
-                                                        sib.esSleep -> palette.amber
-                                                        else -> palette.green
-                                                    }
-                                                    val shortUnit = sib.unidad.substringBefore("/").ifEmpty { "TH" }
-                                                    val metricTxt = when {
-                                                        !sib.online -> MgI18n.trShortOff(LocalAppLang.current)
-                                                        sib.esSleep -> "${tr("REPOSO")} · ${sib.tempMax}°C"
-                                                        else -> "${String.format(Locale.US, "%.1f", sib.hashrate)} $shortUnit · ${sib.tempMax}°C"
-                                                    }
-                                                    val metricCol = when {
-                                                        !sib.online -> palette.red
-                                                        sib.esSleep -> palette.amber
-                                                        isCurrent -> palette.cyan
-                                                        else -> palette.textMain
-                                                    }
                                                     Row(
                                                         modifier = Modifier
-                                                            .fillMaxWidth()
-                                                            .padding(start = 10.dp)
+                                                            .weight(1f)
                                                             .clip(RoundedCornerShape(6.dp))
-                                                            .background(
-                                                                if (isCurrent) palette.blue.copy(alpha = 0.20f) else palette.card.copy(alpha = 0.65f)
-                                                            )
-                                                            .border(
-                                                                width = if (isCurrent) 1.dp else 0.6.dp,
-                                                                color = if (isCurrent) palette.cyan.copy(alpha = 0.80f) else palette.borderSubtle,
-                                                                shape = RoundedCornerShape(6.dp)
-                                                            )
-                                                            .clickable {
-                                                                showAllAsicsStrip = false
-                                                                switcherFilter = ""
-                                                                if (!isCurrent) onSelectSiblingMiner(sib)
-                                                            }
-                                                            .padding(horizontal = 8.dp, vertical = 4.5.dp),
+                                                            .background(palette.wellDeep)
+                                                            .border(1.dp, palette.borderSubtle, RoundedCornerShape(6.dp))
+                                                            .padding(horizontal = 8.dp, vertical = 5.dp),
                                                         verticalAlignment = Alignment.CenterVertically,
                                                         horizontalArrangement = Arrangement.spacedBy(6.dp)
                                                     ) {
-                                                        Box(
-                                                            modifier = Modifier
-                                                                .size(5.5.dp)
-                                                                .clip(CircleShape)
-                                                                .background(dotCol)
+                                                        MgVectorIcon(icon = MgIconType.SEARCH, tint = palette.textMuted, size = 12.dp)
+                                                        BasicTextField(
+                                                            value = switcherFilter,
+                                                            onValueChange = { switcherFilter = it },
+                                                            singleLine = true,
+                                                            textStyle = TextStyle(color = palette.textMain, fontSize = 11.sp),
+                                                            cursorBrush = SolidColor(palette.cyan),
+                                                            modifier = Modifier.weight(1f),
+                                                            decorationBox = { inner ->
+                                                                if (switcherFilter.isEmpty()) {
+                                                                    Text(
+                                                                        trf("Buscar granja, ASIC o IP (%1\$d)...", orderedSiblings.size),
+                                                                        color = palette.textMuted.copy(alpha = 0.7f),
+                                                                        fontSize = 10.8.sp,
+                                                                        maxLines = 1,
+                                                                        overflow = TextOverflow.Ellipsis
+                                                                    )
+                                                                }
+                                                                inner()
+                                                            }
                                                         )
+                                                        if (switcherFilter.isNotEmpty()) {
+                                                            Text(
+                                                                text = "✕",
+                                                                color = palette.textMuted,
+                                                                fontSize = 11.sp,
+                                                                modifier = Modifier
+                                                                    .clickable { switcherFilter = "" }
+                                                                    .padding(horizontal = 3.dp)
+                                                            )
+                                                        }
+                                                    }
+                                                    if (farmGroups.size > 1 && qFilter.isEmpty()) {
                                                         Text(
-                                                            text = sib.nombre.ifEmpty { sib.ip },
-                                                            color = if (isCurrent) palette.cyan else palette.textMain,
-                                                            fontSize = 10.8.sp,
-                                                            fontWeight = if (isCurrent) FontWeight.ExtraBold else FontWeight.Bold,
-                                                            maxLines = 1,
-                                                            overflow = TextOverflow.Ellipsis,
-                                                            modifier = Modifier.widthIn(max = 128.dp)
-                                                        )
-                                                        Text(
-                                                            text = ".${sib.ip.substringAfterLast('.')}",
-                                                            color = palette.textMuted,
-                                                            fontSize = 9.2.sp,
-                                                            fontFamily = FontFamily.Monospace,
-                                                            maxLines = 1
-                                                        )
-                                                        Spacer(modifier = Modifier.weight(1f))
-                                                        Text(
-                                                            text = metricTxt,
-                                                            color = metricCol,
+                                                            text = if (allExpandedNow) tr("Contraer") else tr("Ver todas"),
+                                                            color = palette.cyan,
                                                             fontSize = 9.8.sp,
                                                             fontWeight = FontWeight.Bold,
-                                                            fontFamily = FontFamily.Monospace,
-                                                            maxLines = 1
+                                                            modifier = Modifier
+                                                                .clip(RoundedCornerShape(6.dp))
+                                                                .background(palette.blue.copy(alpha = 0.14f))
+                                                                .border(1.dp, palette.cyan.copy(alpha = 0.35f), RoundedCornerShape(6.dp))
+                                                                .clickable {
+                                                                    val target = !allExpandedNow
+                                                                    farmGroups.forEach { (k, _, _) -> expandedFarms[k] = target }
+                                                                }
+                                                                .padding(horizontal = 7.dp, vertical = 5.dp)
                                                         )
+                                                    }
+                                                }
+                                            }
+                                            LazyColumn(
+                                                state = listState,
+                                                modifier = Modifier
+                                                    .fillMaxWidth()
+                                                    .weight(1f, fill = false),
+                                                verticalArrangement = Arrangement.spacedBy(3.dp)
+                                            ) {
+                                                visibleGroups.forEach { (fKey, fName, pair) ->
+                                                    val (minersInFarm, onCnt) = pair
+                                                    val isCurrentFarm = fKey == currentFarmKey
+                                                    val isExpanded = qFilter.isNotEmpty() || (expandedFarms[fKey] == true)
+                                                    val farmDotCol = when {
+                                                        onCnt == minersInFarm.size && onCnt > 0 -> palette.green
+                                                        onCnt > 0 -> palette.amber
+                                                        else -> palette.red
+                                                    }
+                                                    item(key = "farm_hdr_$fKey") {
+                                                        Row(
+                                                            modifier = Modifier
+                                                                .fillMaxWidth()
+                                                                .clip(RoundedCornerShape(6.dp))
+                                                                .background(
+                                                                    if (isExpanded) palette.blue.copy(alpha = 0.12f)
+                                                                    else palette.well
+                                                                )
+                                                                .border(
+                                                                    width = if (isCurrentFarm) 1.dp else 0.7.dp,
+                                                                    color = if (isCurrentFarm) palette.cyan.copy(alpha = 0.48f) else palette.borderSubtle,
+                                                                    shape = RoundedCornerShape(6.dp)
+                                                                )
+                                                                .clickable {
+                                                                    if (qFilter.isEmpty()) {
+                                                                        expandedFarms[fKey] = !isExpanded
+                                                                    }
+                                                                }
+                                                                .padding(horizontal = 8.dp, vertical = 6.dp),
+                                                            verticalAlignment = Alignment.CenterVertically,
+                                                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                                        ) {
+                                                            Box(
+                                                                modifier = Modifier
+                                                                    .size(6.5.dp)
+                                                                    .clip(CircleShape)
+                                                                    .background(farmDotCol)
+                                                            )
+                                                            Text(
+                                                                text = fName,
+                                                                color = if (isCurrentFarm) palette.cyan else palette.textMain,
+                                                                fontSize = 11.2.sp,
+                                                                fontWeight = FontWeight.ExtraBold,
+                                                                maxLines = 1,
+                                                                overflow = TextOverflow.Ellipsis,
+                                                                modifier = Modifier.weight(1f)
+                                                            )
+                                                            Text(
+                                                                text = MgI18n.trOnCountBadge(onCnt, minersInFarm.size, LocalAppLang.current),
+                                                                color = farmDotCol,
+                                                                fontSize = 9.8.sp,
+                                                                fontWeight = FontWeight.Bold,
+                                                                fontFamily = FontFamily.Monospace
+                                                            )
+                                                            MgVectorIcon(
+                                                                icon = if (isExpanded) MgIconType.CHEVRON_UP else MgIconType.CHEVRON_DOWN,
+                                                                tint = palette.cyan,
+                                                                size = 12.dp
+                                                            )
+                                                        }
+                                                    }
+                                                    if (isExpanded) {
+                                                        itemsIndexed(
+                                                            items = minersInFarm,
+                                                            key = { idx, item -> "m_${fKey}_${item.agentId}_${item.ip}_$idx" }
+                                                        ) { _, sib ->
+                                                            val isCurrent = sib.ip == initialMiner.ip &&
+                                                                (initialMiner.agentId.isEmpty() || sib.agentId == initialMiner.agentId)
+                                                            val dotCol = when {
+                                                                !sib.online -> palette.red
+                                                                sib.esSleep -> palette.amber
+                                                                else -> palette.green
+                                                            }
+                                                            val shortUnit = sib.unidad.substringBefore("/").ifEmpty { "TH" }
+                                                            val metricTxt = when {
+                                                                !sib.online -> MgI18n.trShortOff(LocalAppLang.current)
+                                                                sib.esSleep -> "${tr("REPOSO")} · ${sib.tempMax}°C"
+                                                                else -> "${String.format(Locale.US, "%.1f", sib.hashrate)} $shortUnit · ${sib.tempMax}°C"
+                                                            }
+                                                            val metricCol = when {
+                                                                !sib.online -> palette.red
+                                                                sib.esSleep -> palette.amber
+                                                                isCurrent -> palette.cyan
+                                                                else -> palette.textMain
+                                                            }
+                                                            Row(
+                                                                modifier = Modifier
+                                                                    .fillMaxWidth()
+                                                                    .padding(start = 10.dp)
+                                                                    .clip(RoundedCornerShape(6.dp))
+                                                                    .background(
+                                                                        if (isCurrent) palette.blue.copy(alpha = 0.20f) else palette.wellDeep.copy(alpha = 0.8f)
+                                                                    )
+                                                                    .border(
+                                                                        width = if (isCurrent) 1.dp else 0.6.dp,
+                                                                        color = if (isCurrent) palette.cyan.copy(alpha = 0.80f) else palette.borderSubtle,
+                                                                        shape = RoundedCornerShape(6.dp)
+                                                                    )
+                                                                    .clickable {
+                                                                        showAllAsicsStrip = false
+                                                                        switcherFilter = ""
+                                                                        if (!isCurrent) onSelectSiblingMiner(sib)
+                                                                    }
+                                                                    .padding(horizontal = 8.dp, vertical = 4.5.dp),
+                                                                verticalAlignment = Alignment.CenterVertically,
+                                                                horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                                            ) {
+                                                                Box(
+                                                                    modifier = Modifier
+                                                                        .size(5.5.dp)
+                                                                        .clip(CircleShape)
+                                                                        .background(dotCol)
+                                                                )
+                                                                Text(
+                                                                    text = sib.nombre.ifEmpty { sib.ip },
+                                                                    color = if (isCurrent) palette.cyan else palette.textMain,
+                                                                    fontSize = 10.8.sp,
+                                                                    fontWeight = if (isCurrent) FontWeight.ExtraBold else FontWeight.Bold,
+                                                                    maxLines = 1,
+                                                                    overflow = TextOverflow.Ellipsis,
+                                                                    modifier = Modifier.widthIn(max = 128.dp)
+                                                                )
+                                                                Text(
+                                                                    text = ".${sib.ip.substringAfterLast('.')}",
+                                                                    color = palette.textMuted,
+                                                                    fontSize = 9.2.sp,
+                                                                    fontFamily = FontFamily.Monospace,
+                                                                    maxLines = 1
+                                                                )
+                                                                Spacer(modifier = Modifier.weight(1f))
+                                                                Text(
+                                                                    text = metricTxt,
+                                                                    color = metricCol,
+                                                                    fontSize = 9.8.sp,
+                                                                    fontWeight = FontWeight.Bold,
+                                                                    fontFamily = FontFamily.Monospace,
+                                                                    maxLines = 1
+                                                                )
+                                                            }
+                                                        }
                                                     }
                                                 }
                                             }
@@ -1043,11 +1093,11 @@ fun MinerDetailNativeScreen(
                                     .size(34.dp)
                                     .clip(RoundedCornerShape(8.dp))
                                     .background(palette.well)
-                                    .border(1.dp, palette.border, RoundedCornerShape(8.dp))
+                                    .border(1.dp, palette.cyan.copy(alpha = 0.45f), RoundedCornerShape(8.dp))
                                     .clickable { onBack() },
                                 contentAlignment = Alignment.Center
                             ) {
-                                MgVectorIcon(icon = MgIconType.BACK, tint = palette.textMain, size = 16.dp)
+                                MgVectorIcon(icon = MgIconType.BACK, tint = palette.cyan, size = 16.dp)
                             }
                         }
 
@@ -1274,7 +1324,7 @@ fun MinerDetailNativeScreen(
                                 .clickable { copyText(initialMiner.ip, mTrf("IP %1\$s copiada", initialMiner.ip)) }
                                 .padding(horizontal = 7.dp, vertical = 5.dp),
                             verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(3.dp)
+                            horizontalArrangement = Arrangement.spacedBy(3.dp, Alignment.CenterHorizontally)
                         ) {
                             MgVectorIcon(icon = MgIconType.GLOBE, tint = palette.cyan, size = 10.dp)
                             AutoSizeSingleLineText(
@@ -1301,7 +1351,7 @@ fun MinerDetailNativeScreen(
                                 }
                                 .padding(horizontal = 7.dp, vertical = 5.dp),
                             verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(3.dp)
+                            horizontalArrangement = Arrangement.spacedBy(3.dp, Alignment.CenterHorizontally)
                         ) {
                             MgVectorIcon(icon = MgIconType.ZAP, tint = if (tunelActivo) palette.green else palette.gold, size = 10.dp)
                             AutoSizeSingleLineText(
@@ -2273,7 +2323,8 @@ fun MinerDetailNativeScreen(
                                                 }
                                             }
                                         }
-                                        onShowToast(mTrf("Plantilla %1\$s aplicada (Clave: %2\$s)", nombrePreset, passOficial))
+                                        val claveAplicadaToast = pw1.trim().ifEmpty { passOficial }
+                                        onShowToast(mTrf("Plantilla %1\$s aplicada (Clave: %2\$s)", nombrePreset, claveAplicadaToast))
                                     }
                                     .padding(horizontal = 2.dp, vertical = 7.dp),
                                 contentAlignment = Alignment.Center
@@ -2709,7 +2760,7 @@ fun MinerDetailNativeScreen(
                             }
                             isDhcp = dhcpOpt
                             netFooterNote = if (dhcpOpt) {
-                                mTr("DHCP seleccionado. Presiona \"Aplicar Modo DHCP\" para guardar.") to palette.purple
+                                mTr("DHCP seleccionado. Presiona \"Aplicar Modo DHCP\" para guardar.") to palette.blue
                             } else {
                                 mTr("IP Fija seleccionada. Presiona \"Aplicar IP Fija\" para guardar.") to palette.cyan
                             }
@@ -3830,7 +3881,7 @@ fun RedLanSingleController(
                     }
                 }
                 isDhcp = dhcpOpt
-                netFooterNote = if (dhcpOpt) mTr("DHCP seleccionado. Presiona \"Aplicar Modo DHCP\" para guardar.") to palette.purple
+                netFooterNote = if (dhcpOpt) mTr("DHCP seleccionado. Presiona \"Aplicar Modo DHCP\" para guardar.") to palette.blue
                 else mTr("IP Fija seleccionada. Presiona \"Aplicar IP Fija\" para guardar.") to palette.cyan
             }
         },
@@ -3990,7 +4041,7 @@ internal fun RedLanConfigCardContent(
             ) {
                 StatusPillBadge(
                     text = if (isDhcp) tr("Modo DHCP") else tr("Modo IP Fija"),
-                    color = if (isDhcp) palette.purple else palette.cyan,
+                    color = if (isDhcp) palette.blue else palette.cyan,
                     showDot = true
                 )
             }
@@ -4047,7 +4098,7 @@ internal fun RedLanConfigCardContent(
                     Triple(true, tr("Automática (DHCP)"), MgIconType.REFRESH_SYNC)
                 ).forEach { (dhcpOpt, lblOpt, icoOpt) ->
                     val activeOpt = (isDhcp == dhcpOpt)
-                    val optCol = if (dhcpOpt) palette.purple else palette.cyan
+                    val optCol = if (dhcpOpt) palette.blue else palette.cyan
                     Row(
                         modifier = Modifier
                             .weight(1f)
@@ -4080,7 +4131,7 @@ internal fun RedLanConfigCardContent(
             ) {
                 MgVectorIcon(
                     icon = if (isDhcp) MgIconType.REFRESH_SYNC else MgIconType.LOCK,
-                    tint = if (isDhcp) palette.purple else palette.cyan,
+                    tint = if (isDhcp) palette.blue else palette.cyan,
                     size = 13.dp
                 )
                 Text(
@@ -4174,15 +4225,15 @@ internal fun RedLanConfigCardContent(
                             .defaultMinSize(minHeight = 136.dp)
                             .clip(RoundedCornerShape(8.dp))
                             .background(palette.wellDeep)
-                            .border(1.dp, palette.purple.copy(alpha = 0.35f), RoundedCornerShape(8.dp))
+                            .border(1.dp, palette.blue.copy(alpha = 0.35f), RoundedCornerShape(8.dp))
                             .padding(11.dp),
                         verticalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                            MgVectorIcon(icon = MgIconType.REFRESH_SYNC, tint = palette.purple, size = 14.dp)
+                            MgVectorIcon(icon = MgIconType.REFRESH_SYNC, tint = palette.blue, size = 14.dp)
                             Text(
                                 text = tr("Asignación automática por Router (DHCP)"),
-                                color = palette.purple,
+                                color = palette.blue,
                                 fontSize = 11.5.sp,
                                 fontWeight = FontWeight.Bold
                             )
@@ -4299,7 +4350,7 @@ internal fun RedLanConfigCardContent(
                 }
                 val footerDisplayCol = when {
                     !netDirty -> netFooterNote?.second ?: palette.textMuted
-                    isDhcp -> palette.purple
+                    isDhcp -> palette.blue
                     else -> netFooterNote?.second ?: palette.cyan
                 }
                 val footerDisplayIcon = when {

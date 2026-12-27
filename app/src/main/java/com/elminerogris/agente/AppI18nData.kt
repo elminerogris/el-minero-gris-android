@@ -30,7 +30,7 @@ object AppI18nData {
     }
 
     private fun buildEn(): Map<String, String> {
-        val m = HashMap<String, String>(1619)
+        val m = HashMap<String, String>(1635)
         fillEn_0(m)
         fillEn_1(m)
         fillEn_2(m)
@@ -57,6 +57,7 @@ object AppI18nData {
         m["%1\$d ASICs seleccionados"] = "%1\$d ASICs selected"
         m["%1\$d ASICs ubicados automáticamente por IP"] = "%1\$d ASICs auto-placed by IP"
         m["%1\$d ASICs · Sedes ∞"] = "%1\$d ASICs · Sites ∞"
+        m["%1\$d IP(s) ya están en uso en tu red LAN. Elige IPs libres antes de aplicar."] = "%1\$d IP(s) are already in use on your LAN. Choose free IPs before applying."
         m["%1\$d acept. · %2\$s%% rech."] = "%1\$d acc · %2\$s%% rej"
         m["%1\$d archivo(s) · %2\$d trabajo(s)"] = "%1\$d file(s) · %2\$d job(s)"
         m["%1\$d días (~%2\$s meses)"] = "%1\$d days (~%2\$s mos)"
@@ -242,6 +243,7 @@ object AppI18nData {
         m["Ant"] = "Prev"
         m["Apag."] = "Off"
         m["Apagada"] = "Off"
+        m["Apagado"] = "Offline"
         m["Aplicado"] = "Applied"
         m["Aplicar"] = "Apply"
         m["Aplicar Cambios de Red"] = "Apply Network Changes"
@@ -486,10 +488,10 @@ object AppI18nData {
         m["Desconectado"] = "Disconnected"
         m["Deshabilitada"] = "Disabled"
         m["Desliza para actualizar"] = "Pull to refresh"
-        m["Despierta el ASIC al normalizarse la temperatura"] = "Wakes the ASIC once temperature returns to normal"
-        m["Detectado automáticamente según hardware y API"] = "Auto-detected from hardware and API"
     }
     private fun fillEn_1(m: HashMap<String, String>) {
+        m["Despierta el ASIC al normalizarse la temperatura"] = "Wakes the ASIC once temperature returns to normal"
+        m["Detectado automáticamente según hardware y API"] = "Auto-detected from hardware and API"
         m["Detectado en tiempo real desde el firmware del ASIC"] = "Detected in real time from ASIC firmware"
         m["Detectando ciudad..."] = "Detecting city..."
         m["Detectar Placa Muerta / Chips 0"] = "Detect Dead Board / 0 Chips"
@@ -791,7 +793,9 @@ object AppI18nData {
         m["IP Inicial (Auto-Secuencia)"] = "Start IP (Auto-Sequence)"
         m["IP Libre"] = "Free IP"
         m["IP Local del Agente"] = "Agent Local IP"
+        m["IP duplicada"] = "Duplicate IP"
         m["IP duplicada detectada: %1\$s"] = "Duplicate IP detected: %1\$s"
+        m["IP inválida"] = "Invalid IP"
         m["Ideal si alojas máquinas de terceros: cada cliente inicia sesión con su usuario y ve únicamente los ASICs asignados."] = "Ideal if you host third-party machines: each client logs in with their username and sees only their assigned ASICs."
         m["Ideal: 10°C a 18°C por debajo de la Temp Máx"] = "Ideal: 10°C to 18°C below Max Temp"
         m["Ideal: 80–100% cargando · Temp < 42°C"] = "Ideal: 80–100% charging · Temp < 42°C"
@@ -803,6 +807,7 @@ object AppI18nData {
         m["Ilimitado"] = "Unlimited"
         m["Ilimitados"] = "Unlimited"
         m["Inactiva"] = "Dead"
+        m["Individual (1 ASIC)"] = "Single (1 ASIC)"
         m["Ingresa el código 2FA de 6 dígitos."] = "Enter the 6-digit 2FA code."
         m["Ingresa el código recibido en tu Telegram y define una nueva contraseña."] = "Enter the code received on Telegram and set a new password."
         m["Ingresa el código temporal de 6 dígitos generado en Google Authenticator o Authy."] = "Enter the 6-digit one-time code from Google Authenticator or Authy."
@@ -833,6 +838,7 @@ object AppI18nData {
         m["Inicia sesión o crea tu cuenta gratis para guardar tu tarifa eléctrica por defecto."] = "Sign in or create your free account to save your default electricity rate."
         m["Inicia sesión o crea tu cuenta gratis para recargar saldo USDT en tu cuenta."] = "Sign in or create your free account to top up USDT balance in your account."
         m["Inicia sesión o crea tu cuenta gratis para renombrar tus equipos."] = "Sign in or create your free account to rename your miners."
+        m["Inicia sesión o crea tu cuenta gratis para verificar IPs libres en tu red LAN."] = "Sign in or create a free account to verify available IPs on your LAN."
         m["Inicia sesión o crea tu cuenta gratis para vincular tus ASICs y activar el Agente 24/7."] = "Sign in or create your free account to link your ASICs and activate the 24/7 Agent."
         m["Inicia sesión o crea tu cuenta gratis para vincular tus ASICs, activar tu Agente 24/7 y respaldar configuraciones en la nube."] = "Sign in or create your free account to link your ASICs, activate your 24/7 Agent, and back up settings in the cloud."
         m["Inicia sesión o crea tu cuenta para generar enlaces de hosting reales."] = "Sign in or create your account to generate real hosting links."
@@ -912,6 +918,7 @@ object AppI18nData {
         m["Mapa de Racks, Hosting y Roles de Técnicos"] = "Rack Map, Hosting & Technician Roles"
         m["Mapa físico interactivo de estantes ASIC"] = "Interactive physical map of ASIC racks"
         m["Margen: %1\$s%%"] = "Margin: %1\$s%%"
+        m["Masiva (Granja)"] = "Bulk (Farm)"
         m["Mayor a menor ↓"] = "High to low ↓"
         m["Media móvil oficial reportada por el firmware del equipo. Es el dato más fiable para comparar contra lo que acredita el Pool."] = "Official moving average reported by miner firmware. Best metric to compare against pool-credited hashrate."
         m["Media: %1\$s J/TH"] = "Avg: %1\$s J/TH"
@@ -933,6 +940,8 @@ object AppI18nData {
         m["Minero %1\$s agregado"] = "Miner %1\$s added"
         m["Minero %1\$s quitado del panel"] = "Miner %1\$s removed from dashboard"
         m["Minero ASIC"] = "ASIC Miner"
+    }
+    private fun fillEn_2(m: HashMap<String, String>) {
         m["Mineros"] = "Miners"
         m["Mis Granjas"] = "My Farms"
         m["Modelo"] = "Model"
@@ -940,8 +949,6 @@ object AppI18nData {
         m["Modelo de fábrica detectado (%1\$s). Define su potencia máxima, consumo y sistema de enfriamiento."] = "Factory model detected (%1\$s). Defines rated hashrate, power draw, and cooling system."
         m["Modelo y Algoritmo del Minero"] = "Miner Model & Algorithm"
         m["Modelo: %1\$s\nIP: %2\$s\nMAC: %3\$s\nSerie: %4\$s\nFirmware: %5\$s"] = "Model: %1\$s\nIP: %2\$s\nMAC: %3\$s\nSerial: %4\$s\nFirmware: %5\$s"
-    }
-    private fun fillEn_2(m: HashMap<String, String>) {
         m["Modo"] = "Mode"
         m["Modo Automático (DHCP): El router asignará IP, máscara y DNS automáticamente. Presiona \"Guardar Red\" abajo para aplicar."] = "Automatic Mode (DHCP): Router assigns IP, subnet mask, and DNS automatically. Tap \"Save Network\" below to apply."
         m["Modo Bajo"] = "Low Power"
@@ -997,6 +1004,7 @@ object AppI18nData {
         m["Nivel actual: %1\$d%%%2\$s (%3\$s). Mantén el teléfono agente conectado a la corriente y bien ventilado para no interrumpir la granja."] = "Current level: %1\$d%%%2\$s (%3\$s). Keep the agent phone plugged into power and well-ventilated so the mining farm stays uninterrupted."
         m["Nivel actual: %1\$s"] = "Current tier: %1\$s"
         m["No hay ASICs en línea disponibles para seleccionar."] = "No online ASICs available to select."
+        m["No hay ASICs en línea seleccionados para verificar IPs."] = "No online ASICs selected to check IPs."
         m["No hay cuentas de clientes creadas aún."] = "No client accounts created yet."
         m["No hay dispositivos web guardados como confiables."] = "No trusted web devices saved."
         m["No hay equipos en esta granja"] = "No units in this farm"
@@ -1013,6 +1021,7 @@ object AppI18nData {
         m["No se pudo generar dirección USDT"] = "Could not generate USDT address"
         m["No se pudo guardar la foto en el dispositivo"] = "Could not save image to device"
         m["No se pudo solicitar el código"] = "Could not request code"
+        m["No se pudo verificar con el Agente Local"] = "Could not verify with Local Agent"
         m["No se pueden agregar más letras: 13 caracteres es el máximo permitido para que el nombre siempre entre completo sin cortarse en tarjetas ni gráficos."] = "Cannot add more characters: 13 characters is the maximum so the name always fits cleanly on cards and charts."
         m["No tienes subcuentas técnicas creadas."] = "You have no technician subaccounts created."
         m["Nombre"] = "Name"
@@ -1099,6 +1108,7 @@ object AppI18nData {
         m["Poder de cómputo total sumado de todos los ASICs activos en esta granja."] = "Combined total computing power of all active ASICs in this mining farm."
         m["Política de Privacidad"] = "Privacy Policy"
         m["Poner en Reposo"] = "Put to Sleep"
+        m["Pool / URL"] = "Pool / URL"
         m["Pool 1"] = "Pool 1"
         m["Pool 2"] = "Pool 2"
         m["Pool 3"] = "Pool 3"
@@ -1305,6 +1315,7 @@ object AppI18nData {
         m["Sin puente activo en esta granja."] = "No active bridge in this farm."
         m["Sin red"] = "No network"
         m["Sin red LAN"] = "No LAN network"
+        m["Sin respuesta"] = "No response"
         m["Sin respuesta del equipo"] = "No response from unit"
         m["Sin resultados para '%1\$s'"] = "No results for '%1\$s'"
         m["Sin suficientes datos para capturar"] = "Not enough data to capture"
@@ -1381,6 +1392,8 @@ object AppI18nData {
         m["Temperatura del refrigerante al salir de las placas hash. Si supera los 70°C el firmware Hydro detiene el minado por seguridad."] = "Coolant temperature exiting the hashboards. Above 70°C, Hydro firmware stops mining for safety."
         m["Temperatura en la parte más fresca de la placa. Compararla con la máxima indica si el aire circula bien."] = "Temperature at the coolest spot on the board. Comparing it with the max indicates how well air flows."
         m["Temperatura real afuera en %1\$s. Te ayuda a ver si el equipo se calentó por el clima del día o por un fallo propio."] = "Actual outdoor temperature in %1\$s. Helps tell whether heat is caused by weather or a hardware issue."
+    }
+    private fun fillEn_3(m: HashMap<String, String>) {
         m["Tiempo activo:"] = "Uptime:"
         m["Tiempo real"] = "Real time"
         m["Tienes %1\$d agentes puente activos en esta granja. Si uno se apaga o pierde internet, otro mantiene la comunicación y el túnel sin interrupciones."] = "You have %1\$d active Bridge Agents on this mining farm. If one powers off or loses internet, another keeps communication and the tunnel running without interruption."
@@ -1392,8 +1405,6 @@ object AppI18nData {
         m["Toca cualquier métrica o mantén una píldora para ver su guía rápida"] = "Tap any metric or long-press a pill for its quick guide"
         m["Toca el mapa de Google o arrastra el pin"] = "Tap the Google Map or drag the pin"
         m["Toca la píldora para ocultar/mostrar; mantén presionado para info"] = "Tap pill to show/hide; long-press for info"
-    }
-    private fun fillEn_3(m: HashMap<String, String>) {
         m["Toca para completar ▾"] = "Tap to complete ▾"
         m["Toca para ver detalle"] = "Tap for details"
         m["Todas"] = "All"
@@ -1449,6 +1460,7 @@ object AppI18nData {
         m["Usuario (3-30 caracteres)"] = "Username (3-30 chars)"
         m["Usuario >=3 chars y clave >=6 chars"] = "Username >=3 chars & password >=6 chars"
         m["Usuario ASIC"] = "ASIC User"
+        m["Usuario Base"] = "Base User"
         m["Usuario Base:"] = "Base Username:"
         m["Usuario actualizado"] = "Username updated"
         m["Usuario de acceso"] = "Login username"
@@ -1480,9 +1492,11 @@ object AppI18nData {
         m["Verifica que tu Agente local esté encendido en la misma red WiFi/LAN de tus ASICs y presiona 'Escanear Red Ahora'."] = "Verify your Local Agent is running on the same Wi-Fi/LAN as your ASICs and tap 'Scan Network Now'."
         m["Verifica tu clave actual y que las nuevas coincidan (min. 6)"] = "Check your current password and ensure new ones match (min. 6)"
         m["Verificación en Dos Pasos (2FA)"] = "Two-Factor Verification (2FA)"
+        m["Verificando IPs libres en LAN..."] = "Checking free IPs on LAN..."
         m["Verificando actualizaciones..."] = "Checking for updates..."
         m["Verificando versión..."] = "Checking version..."
         m["Verificando..."] = "Verifying..."
+        m["Verificar IPs Libres"] = "Check Free IPs"
         m["Verificar Pago"] = "Verify Payment"
         m["Verificar e Ingresar"] = "Verify & Sign In"
         m["Versión"] = "Version"
@@ -1593,6 +1607,7 @@ object AppI18nData {
         m["★ Ver Niveles y Capacidad"] = "★ View Tiers & Capacity"
         m["⚠ Flota al %1\$d%%"] = "⚠ Fleet at %1\$d%%"
         m["⚠ Sin minar"] = "⚠ Not mining"
+        m["⚠️ %1\$d IP(s) en uso o en conflicto · %2\$d libre(s)"] = "⚠️ %1\$d IP(s) in use or conflict · %2\$d free"
         m["⚠️ Equipo sin conexión: los registros en vivo requieren que el ASIC esté en línea."] = "⚠️ Unit offline: live logs require the ASIC to be online."
         m["⚠️ Errores"] = "⚠️ Errors"
         m["⚠️ ¿Restablecer de fábrica?"] = "⚠️ Factory reset?"
@@ -1603,6 +1618,7 @@ object AppI18nData {
         m["⚡ Nivel de Detalle (%1\$s)"] = "⚡ Detail Level (%1\$s)"
         m["⚡ Promedio de Potencia"] = "⚡ Average Power"
         m["✅ Guardado en Descargas: %1\$s"] = "✅ Saved to Downloads: %1\$s"
+        m["✓ %1\$d IP(s) verificadas: todas libres"] = "✓ %1\$d IP(s) checked: all free"
         m["✓ Añadido"] = "✓ Added"
         m["✓ Configurado"] = "✓ Configured"
         m["✓ IP LIBRE"] = "✓ IP FREE"
@@ -1634,7 +1650,7 @@ object AppI18nData {
     }
 
     private fun buildZh(): Map<String, String> {
-        val m = HashMap<String, String>(1619)
+        val m = HashMap<String, String>(1635)
         fillZh_0(m)
         fillZh_1(m)
         fillZh_2(m)
@@ -1661,6 +1677,7 @@ object AppI18nData {
         m["%1\$d ASICs seleccionados"] = "已选 %1\$d 台矿机"
         m["%1\$d ASICs ubicados automáticamente por IP"] = "已按 IP 自动定位 %1\$d 台矿机"
         m["%1\$d ASICs · Sedes ∞"] = "%1\$d 台 ASIC · 无限站点"
+        m["%1\$d IP(s) ya están en uso en tu red LAN. Elige IPs libres antes de aplicar."] = "局域网中已有 %1\$d 个 IP 被占用。请在应用前选择空闲 IP。"
         m["%1\$d acept. · %2\$s%% rech."] = "%1\$d 接受 · %2\$s%% 拒绝"
         m["%1\$d archivo(s) · %2\$d trabajo(s)"] = "%1\$d 个文件 · %2\$d 个任务"
         m["%1\$d días (~%2\$s meses)"] = "%1\$d 天 (~%2\$s 个月)"
@@ -1846,6 +1863,7 @@ object AppI18nData {
         m["Ant"] = "上一个"
         m["Apag."] = "离线"
         m["Apagada"] = "关闭"
+        m["Apagado"] = "离线"
         m["Aplicado"] = "已应用"
         m["Aplicar"] = "应用"
         m["Aplicar Cambios de Red"] = "应用网络更改"
@@ -2090,10 +2108,10 @@ object AppI18nData {
         m["Desconectado"] = "已断开"
         m["Deshabilitada"] = "已禁用"
         m["Desliza para actualizar"] = "下拉刷新"
-        m["Despierta el ASIC al normalizarse la temperatura"] = "温度恢复正常后自动唤醒 ASIC 矿机"
-        m["Detectado automáticamente según hardware y API"] = "根据硬件与 API 自动识别"
     }
     private fun fillZh_1(m: HashMap<String, String>) {
+        m["Despierta el ASIC al normalizarse la temperatura"] = "温度恢复正常后自动唤醒 ASIC 矿机"
+        m["Detectado automáticamente según hardware y API"] = "根据硬件与 API 自动识别"
         m["Detectado en tiempo real desde el firmware del ASIC"] = "从 ASIC 固件实时读取"
         m["Detectando ciudad..."] = "正在定位城市..."
         m["Detectar Placa Muerta / Chips 0"] = "掉板 / 零芯片故障检测"
@@ -2395,7 +2413,9 @@ object AppI18nData {
         m["IP Inicial (Auto-Secuencia)"] = "起始 IP（自动递增）"
         m["IP Libre"] = "空闲 IP"
         m["IP Local del Agente"] = "代理本地 IP"
+        m["IP duplicada"] = "IP 重复"
         m["IP duplicada detectada: %1\$s"] = "检测到重复 IP: %1\$s"
+        m["IP inválida"] = "无效 IP"
         m["Ideal si alojas máquinas de terceros: cada cliente inicia sesión con su usuario y ve únicamente los ASICs asignados."] = "适合托管第三方机器：每位客户用自己的账号登录，仅可查看分配给自己的矿机。"
         m["Ideal: 10°C a 18°C por debajo de la Temp Máx"] = "理想范围：比最高温低 10°C 至 18°C"
         m["Ideal: 80–100% cargando · Temp < 42°C"] = "理想状态：充电中 80–100% · 温度 < 42°C"
@@ -2407,6 +2427,7 @@ object AppI18nData {
         m["Ilimitado"] = "无限制"
         m["Ilimitados"] = "无限制"
         m["Inactiva"] = "离线"
+        m["Individual (1 ASIC)"] = "单台 (1 ASIC)"
         m["Ingresa el código 2FA de 6 dígitos."] = "请输入6位2FA验证码。"
         m["Ingresa el código recibido en tu Telegram y define una nueva contraseña."] = "请输入 Telegram 收到的验证码并设置新密码。"
         m["Ingresa el código temporal de 6 dígitos generado en Google Authenticator o Authy."] = "请输入 Google Authenticator 或 Authy 生成的6位动态验证码。"
@@ -2437,6 +2458,7 @@ object AppI18nData {
         m["Inicia sesión o crea tu cuenta gratis para guardar tu tarifa eléctrica por defecto."] = "登录或免费注册账户即可保存您的默认电费单价。"
         m["Inicia sesión o crea tu cuenta gratis para recargar saldo USDT en tu cuenta."] = "登录或免费注册账户即可为您的账户充值 USDT 余额。"
         m["Inicia sesión o crea tu cuenta gratis para renombrar tus equipos."] = "登录或免费注册账户即可重命名您的矿机。"
+        m["Inicia sesión o crea tu cuenta gratis para verificar IPs libres en tu red LAN."] = "登录或免费注册账号，以检测局域网内的可用 IP。"
         m["Inicia sesión o crea tu cuenta gratis para vincular tus ASICs y activar el Agente 24/7."] = "登录或免费注册账户即可绑定您的 ASIC 并启用 24/7 代理。"
         m["Inicia sesión o crea tu cuenta gratis para vincular tus ASICs, activar tu Agente 24/7 y respaldar configuraciones en la nube."] = "登录或免费注册账户即可绑定您的 ASIC 矿机、启用 24/7 代理并将配置备份到云端。"
         m["Inicia sesión o crea tu cuenta para generar enlaces de hosting reales."] = "登录或注册账户即可生成真实的托管分享链接。"
@@ -2516,6 +2538,7 @@ object AppI18nData {
         m["Mapa de Racks, Hosting y Roles de Técnicos"] = "机架布局、托管视图与技术员权限"
         m["Mapa físico interactivo de estantes ASIC"] = "交互式 ASIC 物理机架槽位图"
         m["Margen: %1\$s%%"] = "利润率: %1\$s%%"
+        m["Masiva (Granja)"] = "批量 (矿场)"
         m["Mayor a menor ↓"] = "从高到低 ↓"
         m["Media móvil oficial reportada por el firmware del equipo. Es el dato más fiable para comparar contra lo que acredita el Pool."] = "矿机固件上报的官方移动平均值，最适合用来与矿池结算算力进行核对。"
         m["Media: %1\$s J/TH"] = "均值：%1\$s J/TH"
@@ -2537,6 +2560,8 @@ object AppI18nData {
         m["Minero %1\$s agregado"] = "已添加矿机 %1\$s"
         m["Minero %1\$s quitado del panel"] = "已从面板移除矿机 %1\$s"
         m["Minero ASIC"] = "ASIC 矿机"
+    }
+    private fun fillZh_2(m: HashMap<String, String>) {
         m["Mineros"] = "矿机"
         m["Mis Granjas"] = "我的矿场"
         m["Modelo"] = "型号"
@@ -2544,8 +2569,6 @@ object AppI18nData {
         m["Modelo de fábrica detectado (%1\$s). Define su potencia máxima, consumo y sistema de enfriamiento."] = "已识别出厂型号 (%1\$s)，决定其额定算力、功耗与散热方式。"
         m["Modelo y Algoritmo del Minero"] = "矿机型号与算法"
         m["Modelo: %1\$s\nIP: %2\$s\nMAC: %3\$s\nSerie: %4\$s\nFirmware: %5\$s"] = "型号：%1\$s\nIP：%2\$s\nMAC：%3\$s\n序列号：%4\$s\n固件：%5\$s"
-    }
-    private fun fillZh_2(m: HashMap<String, String>) {
         m["Modo"] = "模式"
         m["Modo Automático (DHCP): El router asignará IP, máscara y DNS automáticamente. Presiona \"Guardar Red\" abajo para aplicar."] = "自动模式 (DHCP)：路由器将自动分配 IP、子网掩码和 DNS。请点击下方“保存网络设置”生效。"
         m["Modo Bajo"] = "低功耗模式"
@@ -2601,6 +2624,7 @@ object AppI18nData {
         m["Nivel actual: %1\$d%%%2\$s (%3\$s). Mantén el teléfono agente conectado a la corriente y bien ventilado para no interrumpir la granja."] = "当前电量：%1\$d%%%2\$s (%3\$s)。请保持代理手机持续连接电源并保持良好散热，以免中断矿场监控。"
         m["Nivel actual: %1\$s"] = "当前等级：%1\$s"
         m["No hay ASICs en línea disponibles para seleccionar."] = "当前没有可供选择的在线 ASIC 矿机。"
+        m["No hay ASICs en línea seleccionados para verificar IPs."] = "未选择在线矿机用于检测 IP。"
         m["No hay cuentas de clientes creadas aún."] = "暂未创建任何客户账户。"
         m["No hay dispositivos web guardados como confiables."] = "暂无已保存的受信任网页设备。"
         m["No hay equipos en esta granja"] = "该矿场暂无设备"
@@ -2617,6 +2641,7 @@ object AppI18nData {
         m["No se pudo generar dirección USDT"] = "无法生成 USDT 收款地址"
         m["No se pudo guardar la foto en el dispositivo"] = "无法将图片保存到设备"
         m["No se pudo solicitar el código"] = "无法请求验证码"
+        m["No se pudo verificar con el Agente Local"] = "无法通过本地代理验证"
         m["No se pueden agregar más letras: 13 caracteres es el máximo permitido para que el nombre siempre entre completo sin cortarse en tarjetas ni gráficos."] = "已达字符上限：为确保名称在卡片与图表中完整显示不截断，最多允许 13 个字符。"
         m["No tienes subcuentas técnicas creadas."] = "你尚未创建任何运维技术员子账户。"
         m["Nombre"] = "名称"
@@ -2703,6 +2728,7 @@ object AppI18nData {
         m["Poder de cómputo total sumado de todos los ASICs activos en esta granja."] = "此矿场内所有运行中 ASIC 矿机的总算力之和。"
         m["Política de Privacidad"] = "隐私政策"
         m["Poner en Reposo"] = "设为休眠"
+        m["Pool / URL"] = "矿池 / URL"
         m["Pool 1"] = "矿池 1"
         m["Pool 2"] = "矿池 2"
         m["Pool 3"] = "矿池 3"
@@ -2909,6 +2935,7 @@ object AppI18nData {
         m["Sin puente activo en esta granja."] = "该矿场暂无在线本地网桥。"
         m["Sin red"] = "无网络"
         m["Sin red LAN"] = "无局域网连接"
+        m["Sin respuesta"] = "无响应"
         m["Sin respuesta del equipo"] = "设备无响应"
         m["Sin resultados para '%1\$s'"] = "未找到“%1\$s”的相关结果"
         m["Sin suficientes datos para capturar"] = "数据不足，无法截图"
@@ -2985,6 +3012,8 @@ object AppI18nData {
         m["Temperatura del refrigerante al salir de las placas hash. Si supera los 70°C el firmware Hydro detiene el minado por seguridad."] = "冷却液流出算力板时的出水温度。若超过 70°C，水冷固件将自动停机以保护硬件。"
         m["Temperatura en la parte más fresca de la placa. Compararla con la máxima indica si el aire circula bien."] = "算力板最凉部位的温度。将其与最高温度对比可判断风道散热是否顺畅。"
         m["Temperatura real afuera en %1\$s. Te ayuda a ver si el equipo se calentó por el clima del día o por un fallo propio."] = "%1\$s 实际室外温度，帮助你判断矿机升温是受当天天气影响还是设备自身故障。"
+    }
+    private fun fillZh_3(m: HashMap<String, String>) {
         m["Tiempo activo:"] = "运行时长："
         m["Tiempo real"] = "实时"
         m["Tienes %1\$d agentes puente activos en esta granja. Si uno se apaga o pierde internet, otro mantiene la comunicación y el túnel sin interrupciones."] = "此矿场当前有 %1\$d 个活跃的网桥代理。若其中一台关机或断网，其余代理将继续维持通信与隧道不中断。"
@@ -2996,8 +3025,6 @@ object AppI18nData {
         m["Toca cualquier métrica o mantén una píldora para ver su guía rápida"] = "点击任意指标或长按标签即可查看快速说明"
         m["Toca el mapa de Google o arrastra el pin"] = "点击 Google 地图或拖动定位图钉"
         m["Toca la píldora para ocultar/mostrar; mantén presionado para info"] = "点击标签显示/隐藏曲线；长按查看详细说明"
-    }
-    private fun fillZh_3(m: HashMap<String, String>) {
         m["Toca para completar ▾"] = "点击完善设置 ▾"
         m["Toca para ver detalle"] = "点击查看详情"
         m["Todas"] = "全部"
@@ -3053,6 +3080,7 @@ object AppI18nData {
         m["Usuario (3-30 caracteres)"] = "用户名（3-30 个字符）"
         m["Usuario >=3 chars y clave >=6 chars"] = "用户名至少 3 个字符，密码至少 6 个字符"
         m["Usuario ASIC"] = "矿机用户名"
+        m["Usuario Base"] = "基础用户名"
         m["Usuario Base:"] = "主账户前缀："
         m["Usuario actualizado"] = "用户名已更新"
         m["Usuario de acceso"] = "登录用户名"
@@ -3084,9 +3112,11 @@ object AppI18nData {
         m["Verifica que tu Agente local esté encendido en la misma red WiFi/LAN de tus ASICs y presiona 'Escanear Red Ahora'."] = "请确保本地代理已在 ASIC 矿机所在的同一 Wi-Fi/局域网中开启，然后点击“立即扫描网络”。"
         m["Verifica tu clave actual y que las nuevas coincidan (min. 6)"] = "请核对当前密码，并确认两次输入的新密码一致（至少 6 位）"
         m["Verificación en Dos Pasos (2FA)"] = "双重身份验证 (2FA)"
+        m["Verificando IPs libres en LAN..."] = "正在检测局域网空闲 IP..."
         m["Verificando actualizaciones..."] = "正在检查更新..."
         m["Verificando versión..."] = "正在检查版本..."
         m["Verificando..."] = "验证中..."
+        m["Verificar IPs Libres"] = "检测空闲 IP"
         m["Verificar Pago"] = "验证付款"
         m["Verificar e Ingresar"] = "验证并登录"
         m["Versión"] = "版本"
@@ -3197,6 +3227,7 @@ object AppI18nData {
         m["★ Ver Niveles y Capacidad"] = "★ 查看套餐等级与容量"
         m["⚠ Flota al %1\$d%%"] = "⚠ 容量已用 %1\$d%%"
         m["⚠ Sin minar"] = "⚠ 未挖矿"
+        m["⚠️ %1\$d IP(s) en uso o en conflicto · %2\$d libre(s)"] = "⚠️ %1\$d 个 IP 已占用或冲突 · %2\$d 个可用"
         m["⚠️ Equipo sin conexión: los registros en vivo requieren que el ASIC esté en línea."] = "⚠️ 设备离线：查看实时日志需要 ASIC 处于在线状态。"
         m["⚠️ Errores"] = "⚠️ 错误"
         m["⚠️ ¿Restablecer de fábrica?"] = "⚠️ 确认恢复出厂设置？"
@@ -3207,6 +3238,7 @@ object AppI18nData {
         m["⚡ Nivel de Detalle (%1\$s)"] = "⚡ 采样精度 (%1\$s)"
         m["⚡ Promedio de Potencia"] = "⚡ 平均算力"
         m["✅ Guardado en Descargas: %1\$s"] = "✅ 已保存至下载目录：%1\$s"
+        m["✓ %1\$d IP(s) verificadas: todas libres"] = "✓ 已检测 %1\$d 个 IP：全部空闲"
         m["✓ Añadido"] = "✓ 已添加"
         m["✓ Configurado"] = "✓ 已配置"
         m["✓ IP LIBRE"] = "✓ IP 空闲可用"
@@ -3238,7 +3270,7 @@ object AppI18nData {
     }
 
     private fun buildRu(): Map<String, String> {
-        val m = HashMap<String, String>(1619)
+        val m = HashMap<String, String>(1635)
         fillRu_0(m)
         fillRu_1(m)
         fillRu_2(m)
@@ -3265,6 +3297,7 @@ object AppI18nData {
         m["%1\$d ASICs seleccionados"] = "Выбрано %1\$d ASIC"
         m["%1\$d ASICs ubicados automáticamente por IP"] = "%1\$d ASIC размещены по IP"
         m["%1\$d ASICs · Sedes ∞"] = "%1\$d ASIC · Площадок ∞"
+        m["%1\$d IP(s) ya están en uso en tu red LAN. Elige IPs libres antes de aplicar."] = "%1\$d IP-адрес(ов) уже заняты в локальной сети. Выберите свободные IP перед применением."
         m["%1\$d acept. · %2\$s%% rech."] = "%1\$d при. · %2\$s%% откл."
         m["%1\$d archivo(s) · %2\$d trabajo(s)"] = "Файлов: %1\$d · Задач: %2\$d"
         m["%1\$d días (~%2\$s meses)"] = "%1\$d дн. (~%2\$s мес.)"
@@ -3450,6 +3483,7 @@ object AppI18nData {
         m["Ant"] = "Пред"
         m["Apag."] = "Выкл"
         m["Apagada"] = "Выкл."
+        m["Apagado"] = "Выкл."
         m["Aplicado"] = "Применено"
         m["Aplicar"] = "Применить"
         m["Aplicar Cambios de Red"] = "Применить сетевые настройки"
@@ -3694,10 +3728,10 @@ object AppI18nData {
         m["Desconectado"] = "Отключён"
         m["Deshabilitada"] = "Отключена"
         m["Desliza para actualizar"] = "Потяните для обновления"
-        m["Despierta el ASIC al normalizarse la temperatura"] = "Запускает ASIC при нормализации температуры"
-        m["Detectado automáticamente según hardware y API"] = "Определено автоматически по оборудованию и API"
     }
     private fun fillRu_1(m: HashMap<String, String>) {
+        m["Despierta el ASIC al normalizarse la temperatura"] = "Запускает ASIC при нормализации температуры"
+        m["Detectado automáticamente según hardware y API"] = "Определено автоматически по оборудованию и API"
         m["Detectado en tiempo real desde el firmware del ASIC"] = "Считано в реальном времени из прошивки ASIC"
         m["Detectando ciudad..."] = "Определение города..."
         m["Detectar Placa Muerta / Chips 0"] = "Обнаруживать неработающую плату / 0 чипов"
@@ -3999,7 +4033,9 @@ object AppI18nData {
         m["IP Inicial (Auto-Secuencia)"] = "Начальный IP (авто)"
         m["IP Libre"] = "Свободный IP"
         m["IP Local del Agente"] = "Локальный IP агента"
+        m["IP duplicada"] = "Дубль IP"
         m["IP duplicada detectada: %1\$s"] = "Найден дубликат IP: %1\$s"
+        m["IP inválida"] = "Неверный IP"
         m["Ideal si alojas máquinas de terceros: cada cliente inicia sesión con su usuario y ve únicamente los ASICs asignados."] = "Идеально для хостинга чужого оборудования: каждый клиент входит под своим логином и видит только свои ASIC."
         m["Ideal: 10°C a 18°C por debajo de la Temp Máx"] = "Идеально: на 10°C–18°C ниже макс. темп."
         m["Ideal: 80–100% cargando · Temp < 42°C"] = "Идеально: 80–100% на зарядке · Темп. < 42°C"
@@ -4011,6 +4047,7 @@ object AppI18nData {
         m["Ilimitado"] = "Безлимит"
         m["Ilimitados"] = "Безлимит"
         m["Inactiva"] = "Неактивна"
+        m["Individual (1 ASIC)"] = "Один (1 ASIC)"
         m["Ingresa el código 2FA de 6 dígitos."] = "Введите 6-значный код 2FA."
         m["Ingresa el código recibido en tu Telegram y define una nueva contraseña."] = "Введите код, полученный в Telegram, и задайте новый пароль."
         m["Ingresa el código temporal de 6 dígitos generado en Google Authenticator o Authy."] = "Введите 6-значный код из Google Authenticator или Authy."
@@ -4041,6 +4078,7 @@ object AppI18nData {
         m["Inicia sesión o crea tu cuenta gratis para guardar tu tarifa eléctrica por defecto."] = "Войдите или создайте бесплатный аккаунт, чтобы сохранить ваш тариф электроэнергии по умолчанию."
         m["Inicia sesión o crea tu cuenta gratis para recargar saldo USDT en tu cuenta."] = "Войдите или создайте бесплатный аккаунт, чтобы пополнить баланс USDT на аккаунте."
         m["Inicia sesión o crea tu cuenta gratis para renombrar tus equipos."] = "Войдите или создайте бесплатный аккаунт, чтобы переименовать ваши устройства."
+        m["Inicia sesión o crea tu cuenta gratis para verificar IPs libres en tu red LAN."] = "Войдите или создайте бесплатный аккаунт для проверки свободных IP в локальной сети."
         m["Inicia sesión o crea tu cuenta gratis para vincular tus ASICs y activar el Agente 24/7."] = "Войдите или создайте бесплатный аккаунт, чтобы привязать ваши ASIC и включить Агент 24/7."
         m["Inicia sesión o crea tu cuenta gratis para vincular tus ASICs, activar tu Agente 24/7 y respaldar configuraciones en la nube."] = "Войдите или создайте бесплатный аккаунт, чтобы привязать ASIC, включить Агент 24/7 и сохранять настройки в облаке."
         m["Inicia sesión o crea tu cuenta para generar enlaces de hosting reales."] = "Войдите или создайте аккаунт, чтобы создавать реальные хостинг-ссылки."
@@ -4120,6 +4158,7 @@ object AppI18nData {
         m["Mapa de Racks, Hosting y Roles de Técnicos"] = "Карта стоек, хостинг и роли техников"
         m["Mapa físico interactivo de estantes ASIC"] = "Интерактивная физическая карта стоек ASIC"
         m["Margen: %1\$s%%"] = "Маржа: %1\$s%%"
+        m["Masiva (Granja)"] = "Массово (Ферма)"
         m["Mayor a menor ↓"] = "По убыванию ↓"
         m["Media móvil oficial reportada por el firmware del equipo. Es el dato más fiable para comparar contra lo que acredita el Pool."] = "Официальное скользящее среднее от прошивки устройства. Это наиболее точные данные для сверки с начислениями пула."
         m["Media: %1\$s J/TH"] = "Средн.: %1\$s J/TH"
@@ -4141,6 +4180,8 @@ object AppI18nData {
         m["Minero %1\$s agregado"] = "Майнер %1\$s добавлен"
         m["Minero %1\$s quitado del panel"] = "Майнер %1\$s убран с панели"
         m["Minero ASIC"] = "ASIC-майнер"
+    }
+    private fun fillRu_2(m: HashMap<String, String>) {
         m["Mineros"] = "Майнеры"
         m["Mis Granjas"] = "Мои фермы"
         m["Modelo"] = "Модель"
@@ -4148,8 +4189,6 @@ object AppI18nData {
         m["Modelo de fábrica detectado (%1\$s). Define su potencia máxima, consumo y sistema de enfriamiento."] = "Определена заводская модель (%1\$s). Задаёт максимальный хэшрейт, потребление и тип охлаждения."
         m["Modelo y Algoritmo del Minero"] = "Модель и алгоритм майнера"
         m["Modelo: %1\$s\nIP: %2\$s\nMAC: %3\$s\nSerie: %4\$s\nFirmware: %5\$s"] = "Модель: %1\$s\nIP: %2\$s\nMAC: %3\$s\nСерийный №: %4\$s\nПрошивка: %5\$s"
-    }
-    private fun fillRu_2(m: HashMap<String, String>) {
         m["Modo"] = "Режим"
         m["Modo Automático (DHCP): El router asignará IP, máscara y DNS automáticamente. Presiona \"Guardar Red\" abajo para aplicar."] = "Автоматический режим (DHCP): роутер сам назначит IP, маску и DNS. Нажмите «Сохранить сеть» ниже для применения."
         m["Modo Bajo"] = "Низкий режим"
@@ -4205,6 +4244,7 @@ object AppI18nData {
         m["Nivel actual: %1\$d%%%2\$s (%3\$s). Mantén el teléfono agente conectado a la corriente y bien ventilado para no interrumpir la granja."] = "Текущий заряд: %1\$d%%%2\$s (%3\$s). Держите телефон-агент подключённым к питанию и с хорошим охлаждением, чтобы не прерывать работу фермы."
         m["Nivel actual: %1\$s"] = "Текущий уровень: %1\$s"
         m["No hay ASICs en línea disponibles para seleccionar."] = "Нет доступных ASIC в сети для выбора."
+        m["No hay ASICs en línea seleccionados para verificar IPs."] = "Не выбраны онлайн-ASIC для проверки IP."
         m["No hay cuentas de clientes creadas aún."] = "Аккаунты клиентов ещё не созданы."
         m["No hay dispositivos web guardados como confiables."] = "Нет веб-устройств, сохранённых как доверенные."
         m["No hay equipos en esta granja"] = "На этой ферме нет устройств"
@@ -4221,6 +4261,7 @@ object AppI18nData {
         m["No se pudo generar dirección USDT"] = "Не удалось сгенерировать USDT-адрес"
         m["No se pudo guardar la foto en el dispositivo"] = "Не удалось сохранить изображение на устройство"
         m["No se pudo solicitar el código"] = "Не удалось запросить код"
+        m["No se pudo verificar con el Agente Local"] = "Не удалось проверить через локальный агент"
         m["No se pueden agregar más letras: 13 caracteres es el máximo permitido para que el nombre siempre entre completo sin cortarse en tarjetas ni gráficos."] = "Нельзя добавить больше символов: максимум 13 знаков, чтобы имя всегда помещалось целиком на карточках и графиках без обрезки."
         m["No tienes subcuentas técnicas creadas."] = "У вас нет созданных субаккаунтов техников."
         m["Nombre"] = "Имя"
@@ -4307,6 +4348,7 @@ object AppI18nData {
         m["Poder de cómputo total sumado de todos los ASICs activos en esta granja."] = "Суммарная вычислительная мощность всех активных ASIC на этой ферме."
         m["Política de Privacidad"] = "Политика конфиденциальности"
         m["Poner en Reposo"] = "Перевести в сон"
+        m["Pool / URL"] = "Пул / URL"
         m["Pool 1"] = "Пул 1"
         m["Pool 2"] = "Пул 2"
         m["Pool 3"] = "Пул 3"
@@ -4513,6 +4555,7 @@ object AppI18nData {
         m["Sin puente activo en esta granja."] = "На этой ферме нет активного моста."
         m["Sin red"] = "Нет сети"
         m["Sin red LAN"] = "Нет сети LAN"
+        m["Sin respuesta"] = "Нет ответа"
         m["Sin respuesta del equipo"] = "Нет ответа от устройства"
         m["Sin resultados para '%1\$s'"] = "Нет результатов по запросу «%1\$s»"
         m["Sin suficientes datos para capturar"] = "Недостаточно данных для снимка"
@@ -4589,6 +4632,8 @@ object AppI18nData {
         m["Temperatura del refrigerante al salir de las placas hash. Si supera los 70°C el firmware Hydro detiene el minado por seguridad."] = "Температура хладагента на выходе из хэш-плат. Выше 70°C прошивка Hydro отключает майнинг для безопасности."
         m["Temperatura en la parte más fresca de la placa. Compararla con la máxima indica si el aire circula bien."] = "Температура самой холодной части платы. Сравнение с максимальной показывает качество обдува."
         m["Temperatura real afuera en %1\$s. Te ayuda a ver si el equipo se calentó por el clima del día o por un fallo propio."] = "Реальная уличная температура в %1\$s. Помогает понять, вызван ли нагрев погодой или сбоем самого устройства."
+    }
+    private fun fillRu_3(m: HashMap<String, String>) {
         m["Tiempo activo:"] = "Аптайм:"
         m["Tiempo real"] = "В реальном времени"
         m["Tienes %1\$d agentes puente activos en esta granja. Si uno se apaga o pierde internet, otro mantiene la comunicación y el túnel sin interrupciones."] = "На этой ферме активно агентов-мостов: %1\$d. Если один выключится или потеряет интернет, другой продолжит связь и работу туннеля без перебоев."
@@ -4600,8 +4645,6 @@ object AppI18nData {
         m["Toca cualquier métrica o mantén una píldora para ver su guía rápida"] = "Нажмите на метрику или удерживайте плашку для быстрой справки"
         m["Toca el mapa de Google o arrastra el pin"] = "Нажмите на карту Google или перетащите маркер"
         m["Toca la píldora para ocultar/mostrar; mantén presionado para info"] = "Нажмите на плашку, чтобы скрыть/показать; удерживайте для справки"
-    }
-    private fun fillRu_3(m: HashMap<String, String>) {
         m["Toca para completar ▾"] = "Нажмите для настройки ▾"
         m["Toca para ver detalle"] = "Нажмите для деталей"
         m["Todas"] = "Все"
@@ -4657,6 +4700,7 @@ object AppI18nData {
         m["Usuario (3-30 caracteres)"] = "Логин (3–30 символов)"
         m["Usuario >=3 chars y clave >=6 chars"] = "Логин >=3 симв. и пароль >=6 симв."
         m["Usuario ASIC"] = "Логин ASIC"
+        m["Usuario Base"] = "Базовый логин"
         m["Usuario Base:"] = "Базовый пользователь:"
         m["Usuario actualizado"] = "Логин обновлён"
         m["Usuario de acceso"] = "Логин доступа"
@@ -4688,9 +4732,11 @@ object AppI18nData {
         m["Verifica que tu Agente local esté encendido en la misma red WiFi/LAN de tus ASICs y presiona 'Escanear Red Ahora'."] = "Убедитесь, что локальный агент запущен в той же сети Wi-Fi/LAN, что и ваши ASIC, и нажмите «Сканировать сеть сейчас»."
         m["Verifica tu clave actual y que las nuevas coincidan (min. 6)"] = "Проверьте текущий пароль и совпадение новых (мин. 6 симв.)"
         m["Verificación en Dos Pasos (2FA)"] = "Двухфакторная проверка (2FA)"
+        m["Verificando IPs libres en LAN..."] = "Проверка свободных IP в LAN..."
         m["Verificando actualizaciones..."] = "Проверка обновлений..."
         m["Verificando versión..."] = "Проверка версии..."
         m["Verificando..."] = "Проверка..."
+        m["Verificar IPs Libres"] = "Проверить свободные IP"
         m["Verificar Pago"] = "Проверить оплату"
         m["Verificar e Ingresar"] = "Проверить и войти"
         m["Versión"] = "Версия"
@@ -4801,6 +4847,7 @@ object AppI18nData {
         m["★ Ver Niveles y Capacidad"] = "★ Тарифы и лимиты"
         m["⚠ Flota al %1\$d%%"] = "⚠ Парк на %1\$d%%"
         m["⚠ Sin minar"] = "⚠ Не майнит"
+        m["⚠️ %1\$d IP(s) en uso o en conflicto · %2\$d libre(s)"] = "⚠️ %1\$d IP занят(ы) или конфликт · %2\$d свобод."
         m["⚠️ Equipo sin conexión: los registros en vivo requieren que el ASIC esté en línea."] = "⚠️ Устройство не в сети: для просмотра логов в реальном времени ASIC должен быть онлайн."
         m["⚠️ Errores"] = "⚠️ Ошибки"
         m["⚠️ ¿Restablecer de fábrica?"] = "⚠️ Сбросить до заводских?"
@@ -4811,6 +4858,7 @@ object AppI18nData {
         m["⚡ Nivel de Detalle (%1\$s)"] = "⚡ Детализация (%1\$s)"
         m["⚡ Promedio de Potencia"] = "⚡ Средняя мощность"
         m["✅ Guardado en Descargas: %1\$s"] = "✅ Сохранено в Загрузки: %1\$s"
+        m["✓ %1\$d IP(s) verificadas: todas libres"] = "✓ Проверено %1\$d IP: все свободны"
         m["✓ Añadido"] = "✓ Добавлен"
         m["✓ Configurado"] = "✓ Настроено"
         m["✓ IP LIBRE"] = "✓ IP СВОБОДЕН"
@@ -4842,7 +4890,7 @@ object AppI18nData {
     }
 
     private fun buildKk(): Map<String, String> {
-        val m = HashMap<String, String>(1619)
+        val m = HashMap<String, String>(1635)
         fillKk_0(m)
         fillKk_1(m)
         fillKk_2(m)
@@ -4869,6 +4917,7 @@ object AppI18nData {
         m["%1\$d ASICs seleccionados"] = "%1\$d ASIC таңдалды"
         m["%1\$d ASICs ubicados automáticamente por IP"] = "%1\$d ASIC IP бойынша орналастырылды"
         m["%1\$d ASICs · Sedes ∞"] = "%1\$d ASIC · Нысандар ∞"
+        m["%1\$d IP(s) ya están en uso en tu red LAN. Elige IPs libres antes de aplicar."] = "Жергілікті желіде %1\$d IP бос емес. Қолданар алдында бос IP таңдаңыз."
         m["%1\$d acept. · %2\$s%% rech."] = "%1\$d қаб · %2\$s%% қай"
         m["%1\$d archivo(s) · %2\$d trabajo(s)"] = "%1\$d файл · %2\$d тапсырма"
         m["%1\$d días (~%2\$s meses)"] = "%1\$d күн (~%2\$s ай)"
@@ -5054,6 +5103,7 @@ object AppI18nData {
         m["Ant"] = "Алдың"
         m["Apag."] = "Өш."
         m["Apagada"] = "Өшік"
+        m["Apagado"] = "Өшірулі"
         m["Aplicado"] = "Қолданылды"
         m["Aplicar"] = "Қолдану"
         m["Aplicar Cambios de Red"] = "Желі өзгерістерін қолдану"
@@ -5298,10 +5348,10 @@ object AppI18nData {
         m["Desconectado"] = "Ажыратылған"
         m["Deshabilitada"] = "Ажыратылған"
         m["Desliza para actualizar"] = "Жаңарту үшін төмен тартыңыз"
-        m["Despierta el ASIC al normalizarse la temperatura"] = "Температура қалыпқа келгенде ASIC-ті оятады"
-        m["Detectado automáticamente según hardware y API"] = "Жабдық пен API бойынша автоматты түрде анықталды"
     }
     private fun fillKk_1(m: HashMap<String, String>) {
+        m["Despierta el ASIC al normalizarse la temperatura"] = "Температура қалыпқа келгенде ASIC-ті оятады"
+        m["Detectado automáticamente según hardware y API"] = "Жабдық пен API бойынша автоматты түрде анықталды"
         m["Detectado en tiempo real desde el firmware del ASIC"] = "ASIC микробағдарламасынан нақты уақытта анықталды"
         m["Detectando ciudad..."] = "Қала анықталуда..."
         m["Detectar Placa Muerta / Chips 0"] = "Істен шыққан тақтаны / 0 чипті анықтау"
@@ -5603,7 +5653,9 @@ object AppI18nData {
         m["IP Inicial (Auto-Secuencia)"] = "Бастапқы IP (Авто-тізбек)"
         m["IP Libre"] = "Бос IP"
         m["IP Local del Agente"] = "Агенттің жергілікті IP мекенжайы"
+        m["IP duplicada"] = "Қайталанған IP"
         m["IP duplicada detectada: %1\$s"] = "Қайталанған IP анықталды: %1\$s"
+        m["IP inválida"] = "Жарамсыз IP"
         m["Ideal si alojas máquinas de terceros: cada cliente inicia sesión con su usuario y ve únicamente los ASICs asignados."] = "Үшінші тарап жабдықтарын орналастыруға өте ыңғайлы: әр клиент тек өзіне бекітілген ASIC-терді көреді."
         m["Ideal: 10°C a 18°C por debajo de la Temp Máx"] = "Идеалды: Макс. температурадан 10°C–18°C төмен"
         m["Ideal: 80–100% cargando · Temp < 42°C"] = "Идеалды: 80–100% қуатталуда · Темп < 42°C"
@@ -5615,6 +5667,7 @@ object AppI18nData {
         m["Ilimitado"] = "Шексіз"
         m["Ilimitados"] = "Шексіз"
         m["Inactiva"] = "Өшірулі"
+        m["Individual (1 ASIC)"] = "Жеке (1 ASIC)"
         m["Ingresa el código 2FA de 6 dígitos."] = "6 таңбалы 2FA кодын енгізіңіз."
         m["Ingresa el código recibido en tu Telegram y define una nueva contraseña."] = "Telegram-ға келген кодты енгізіп, жаңа құпиясөз орнатыңыз."
         m["Ingresa el código temporal de 6 dígitos generado en Google Authenticator o Authy."] = "Google Authenticator немесе Authy қолданбасындағы 6 таңбалы кодты енгізіңіз."
@@ -5645,6 +5698,7 @@ object AppI18nData {
         m["Inicia sesión o crea tu cuenta gratis para guardar tu tarifa eléctrica por defecto."] = "Жалғастыру үшін кіріңіз немесе тегін аккаунт ашыңыз: әдепкі электр тарифіңізді сақтау үшін."
         m["Inicia sesión o crea tu cuenta gratis para recargar saldo USDT en tu cuenta."] = "Жалғастыру үшін кіріңіз немесе тегін аккаунт ашыңыз: аккаунтыңызға USDT теңгерімін толтыру үшін."
         m["Inicia sesión o crea tu cuenta gratis para renombrar tus equipos."] = "Жалғастыру үшін кіріңіз немесе тегін аккаунт ашыңыз: құрылғыларыңыздың атын өзгерту үшін."
+        m["Inicia sesión o crea tu cuenta gratis para verificar IPs libres en tu red LAN."] = "Жергілікті желідегі бос IP мекенжайларын тексеру үшін кіріңіз немесе тегін тіркеліңіз."
         m["Inicia sesión o crea tu cuenta gratis para vincular tus ASICs y activar el Agente 24/7."] = "Жалғастыру үшін кіріңіз немесе тегін аккаунт ашыңыз: ASIC-теріңізді байланыстырып, 24/7 Агентті қосу үшін."
         m["Inicia sesión o crea tu cuenta gratis para vincular tus ASICs, activar tu Agente 24/7 y respaldar configuraciones en la nube."] = "Жалғастыру үшін кіріңіз немесе тегін аккаунт ашыңыз: ASIC-терді байланыстырып, 24/7 агентін қосып, баптауларды бұлтқа сақтау үшін."
         m["Inicia sesión o crea tu cuenta para generar enlaces de hosting reales."] = "Кіріңіз немесе аккаунт ашыңыз: нақты хостинг сілтемелерін жасау үшін."
@@ -5724,6 +5778,7 @@ object AppI18nData {
         m["Mapa de Racks, Hosting y Roles de Técnicos"] = "Сөрелер картасы, хостинг және техник рөлдері"
         m["Mapa físico interactivo de estantes ASIC"] = "ASIC сөрелерінің интерактивті физикалық картасы"
         m["Margen: %1\$s%%"] = "Маржа: %1\$s%%"
+        m["Masiva (Granja)"] = "Жаппай (Ферма)"
         m["Mayor a menor ↓"] = "Кему ретімен ↓"
         m["Media móvil oficial reportada por el firmware del equipo. Es el dato más fiable para comparar contra lo que acredita el Pool."] = "Құрылғы микробағдарламасы хабарлайтын ресми жылжымалы орташа мән. Бұл пул есептейтін көрсеткішпен салыстыруға ең сенімді дерек."
         m["Media: %1\$s J/TH"] = "Орташа: %1\$s J/TH"
@@ -5745,6 +5800,8 @@ object AppI18nData {
         m["Minero %1\$s agregado"] = "%1\$s майнері қосылды"
         m["Minero %1\$s quitado del panel"] = "%1\$s майнері панельден алынып тасталды"
         m["Minero ASIC"] = "ASIC майнері"
+    }
+    private fun fillKk_2(m: HashMap<String, String>) {
         m["Mineros"] = "Майнерлер"
         m["Mis Granjas"] = "Менің фермаларым"
         m["Modelo"] = "Модель"
@@ -5752,8 +5809,6 @@ object AppI18nData {
         m["Modelo de fábrica detectado (%1\$s). Define su potencia máxima, consumo y sistema de enfriamiento."] = "Зауыттық модель анықталды (%1\$s). Оның максималды қуатын, тұтынуын және салқындату жүйесін анықтайды."
         m["Modelo y Algoritmo del Minero"] = "Майнер моделі және алгоритмі"
         m["Modelo: %1\$s\nIP: %2\$s\nMAC: %3\$s\nSerie: %4\$s\nFirmware: %5\$s"] = "Модель: %1\$s\nIP: %2\$s\nMAC: %3\$s\nСерия: %4\$s\nМикробағдарлама: %5\$s"
-    }
-    private fun fillKk_2(m: HashMap<String, String>) {
         m["Modo"] = "Режим"
         m["Modo Automático (DHCP): El router asignará IP, máscara y DNS automáticamente. Presiona \"Guardar Red\" abajo para aplicar."] = "Автоматты режим (DHCP): Роутер IP, маска және DNS параметрлерін автоматты түрде тағайындайды. Қолдану үшін төменде «Желіні сақтау» түймесін басыңыз."
         m["Modo Bajo"] = "Төмен режим"
@@ -5809,6 +5864,7 @@ object AppI18nData {
         m["Nivel actual: %1\$d%%%2\$s (%3\$s). Mantén el teléfono agente conectado a la corriente y bien ventilado para no interrumpir la granja."] = "Ағымдағы деңгей: %1\$d%%%2\$s (%3\$s). Ферма жұмысы үзілмеуі үшін агент телефонды қуат көзіне қосып, жақсы желдетілетін жерде ұстаңыз."
         m["Nivel actual: %1\$s"] = "Ағымдағы деңгей: %1\$s"
         m["No hay ASICs en línea disponibles para seleccionar."] = "Таңдауға қолжетімді желідегі ASIC-тер жоқ."
+        m["No hay ASICs en línea seleccionados para verificar IPs."] = "IP тексеру үшін желідегі ASIC таңдалмаған."
         m["No hay cuentas de clientes creadas aún."] = "Клиент аккаунттары әлі жасалған жоқ."
         m["No hay dispositivos web guardados como confiables."] = "Сенімді ретінде сақталған веб-құрылғылар жоқ."
         m["No hay equipos en esta granja"] = "Бұл фермада құрылғылар жоқ"
@@ -5825,6 +5881,7 @@ object AppI18nData {
         m["No se pudo generar dirección USDT"] = "USDT мекенжайын жасау мүмкін болмады"
         m["No se pudo guardar la foto en el dispositivo"] = "Суретті құрылғыға сақтау мүмкін болмады"
         m["No se pudo solicitar el código"] = "Кодты сұрату мүмкін болмады"
+        m["No se pudo verificar con el Agente Local"] = "Жергілікті агент арқылы тексеру мүмкін болмады"
         m["No se pueden agregar más letras: 13 caracteres es el máximo permitido para que el nombre siempre entre completo sin cortarse en tarjetas ni gráficos."] = "Бұдан артық әріп қосу мүмкін емес: атау карточкалар мен графиктерде қиылмай толық сыюы үшін рұқсат етілген ең көп шек — 13 таңба."
         m["No tienes subcuentas técnicas creadas."] = "Сізде жасалған техник қосалқы аккаунттары жоқ."
         m["Nombre"] = "Атауы"
@@ -5911,6 +5968,7 @@ object AppI18nData {
         m["Poder de cómputo total sumado de todos los ASICs activos en esta granja."] = "Осы фермадағы барлық белсенді ASIC-тердің қосынды есептеу қуаты."
         m["Política de Privacidad"] = "Құпиялылық саясаты"
         m["Poner en Reposo"] = "Ұйқы режиміне қою"
+        m["Pool / URL"] = "Пул / URL"
         m["Pool 1"] = "Пул 1"
         m["Pool 2"] = "Пул 2"
         m["Pool 3"] = "Пул 3"
@@ -6117,6 +6175,7 @@ object AppI18nData {
         m["Sin puente activo en esta granja."] = "Бұл фермада белсенді көпір жоқ."
         m["Sin red"] = "Желі жоқ"
         m["Sin red LAN"] = "LAN желісі жоқ"
+        m["Sin respuesta"] = "Жауап жоқ"
         m["Sin respuesta del equipo"] = "Құрылғыдан жауап жоқ"
         m["Sin resultados para '%1\$s'"] = "«%1\$s» бойынша нәтиже жоқ"
         m["Sin suficientes datos para capturar"] = "Түсіруге жеткілікті дерек жоқ"
@@ -6193,6 +6252,8 @@ object AppI18nData {
         m["Temperatura del refrigerante al salir de las placas hash. Si supera los 70°C el firmware Hydro detiene el minado por seguridad."] = "Хэш тақталарынан шығатын салқындатқыш сұйықтық температурасы. 70°C-тан асса, Гидро микробағдарламасы қауіпсіздік үшін майнингті тоқтатады."
         m["Temperatura en la parte más fresca de la placa. Compararla con la máxima indica si el aire circula bien."] = "Тақтаның ең салқын бөлігіндегі температура. Максимуммен салыстыру ауа айналымының дұрыстығын көрсетеді."
         m["Temperatura real afuera en %1\$s. Te ayuda a ver si el equipo se calentó por el clima del día o por un fallo propio."] = "%1\$s аймағындағы нақты сыртқы температура. Құрылғының ауа райынан қызғанын немесе өз ақауынан қызғанын түсінуге көмектеседі."
+    }
+    private fun fillKk_3(m: HashMap<String, String>) {
         m["Tiempo activo:"] = "Жұмыс уақыты:"
         m["Tiempo real"] = "Нақты уақыт"
         m["Tienes %1\$d agentes puente activos en esta granja. Si uno se apaga o pierde internet, otro mantiene la comunicación y el túnel sin interrupciones."] = "Осы фермада %1\$d белсенді көпір агенті бар. Егер біреуі өшсе немесе интернеті үзілсе, екіншісі байланыс пен туннельді үзіліссіз жалғастырады."
@@ -6204,8 +6265,6 @@ object AppI18nData {
         m["Toca cualquier métrica o mantén una píldora para ver su guía rápida"] = "Жылдам анықтаманы көру үшін кез келген көрсеткішті түртіңіз немесе белгішені басып тұрыңыз"
         m["Toca el mapa de Google o arrastra el pin"] = "Google картасын түртіңіз немесе белгіні сүйреңіз"
         m["Toca la píldora para ocultar/mostrar; mantén presionado para info"] = "Жасыру/көрсету үшін белгішені түртіңіз; ақпарат үшін басып тұрыңыз"
-    }
-    private fun fillKk_3(m: HashMap<String, String>) {
         m["Toca para completar ▾"] = "Толтыру үшін түртіңіз ▾"
         m["Toca para ver detalle"] = "Толығырақ көру үшін түртіңіз"
         m["Todas"] = "Барлығы"
@@ -6261,6 +6320,7 @@ object AppI18nData {
         m["Usuario (3-30 caracteres)"] = "Пайдаланушы аты (3-30 таңба)"
         m["Usuario >=3 chars y clave >=6 chars"] = "Логин >=3 таңба және құпиясөз >=6 таңба"
         m["Usuario ASIC"] = "ASIC логині"
+        m["Usuario Base"] = "Негізгі қолданушы"
         m["Usuario Base:"] = "Негізгі пайдаланушы:"
         m["Usuario actualizado"] = "Пайдаланушы жаңартылды"
         m["Usuario de acceso"] = "Кіру логині"
@@ -6292,9 +6352,11 @@ object AppI18nData {
         m["Verifica que tu Agente local esté encendido en la misma red WiFi/LAN de tus ASICs y presiona 'Escanear Red Ahora'."] = "Жергілікті агентіңіздің ASIC-термен бір Wi-Fi/LAN желісінде қосулы тұрғанын тексеріп, «Желіні қазір сканерлеу» түймесін басыңыз."
         m["Verifica tu clave actual y que las nuevas coincidan (min. 6)"] = "Ағымдағы құпиясөзіңізді және жаңа құпиясөздердің сәйкестігін тексеріңіз (кемінде 6 таңба)"
         m["Verificación en Dos Pasos (2FA)"] = "Екі факторлы тексеру (2FA)"
+        m["Verificando IPs libres en LAN..."] = "LAN желісіндегі бос IP тексерілуде..."
         m["Verificando actualizaciones..."] = "Жаңартулар тексерілуде..."
         m["Verificando versión..."] = "Нұсқа тексерілуде..."
         m["Verificando..."] = "Тексерілуде..."
+        m["Verificar IPs Libres"] = "Бос IP тексеру"
         m["Verificar Pago"] = "Төлемді тексеру"
         m["Verificar e Ingresar"] = "Тексеру және кіру"
         m["Versión"] = "Нұсқа"
@@ -6405,6 +6467,7 @@ object AppI18nData {
         m["★ Ver Niveles y Capacidad"] = "★ Деңгейлер мен сыйымдылықты көру"
         m["⚠ Flota al %1\$d%%"] = "⚠ Парк %1\$d%% жүктелген"
         m["⚠ Sin minar"] = "⚠ Майнинг жоқ"
+        m["⚠️ %1\$d IP(s) en uso o en conflicto · %2\$d libre(s)"] = "⚠️ %1\$d IP бос емес немесе қайшы · %2\$d бос"
         m["⚠️ Equipo sin conexión: los registros en vivo requieren que el ASIC esté en línea."] = "⚠️ Құрылғы офлайн: тікелей журналдарды көру үшін ASIC желіде болуы керек."
         m["⚠️ Errores"] = "⚠️ Қателер"
         m["⚠️ ¿Restablecer de fábrica?"] = "⚠️ Зауыттық баптауларға қайтару керек пе?"
@@ -6415,6 +6478,7 @@ object AppI18nData {
         m["⚡ Nivel de Detalle (%1\$s)"] = "⚡ Нақтылық деңгейі (%1\$s)"
         m["⚡ Promedio de Potencia"] = "⚡ Орташа қуат"
         m["✅ Guardado en Descargas: %1\$s"] = "✅ Жүктеулерге сақталды: %1\$s"
+        m["✓ %1\$d IP(s) verificadas: todas libres"] = "✓ %1\$d IP тексерілді: барлығы бос"
         m["✓ Añadido"] = "✓ Қосылды"
         m["✓ Configurado"] = "✓ Бапталды"
         m["✓ IP LIBRE"] = "✓ БОС IP"
@@ -6446,7 +6510,7 @@ object AppI18nData {
     }
 
     private fun buildAm(): Map<String, String> {
-        val m = HashMap<String, String>(1619)
+        val m = HashMap<String, String>(1635)
         fillAm_0(m)
         fillAm_1(m)
         fillAm_2(m)
@@ -6473,6 +6537,7 @@ object AppI18nData {
         m["%1\$d ASICs seleccionados"] = "%1\$d ASICs ተመርጠዋል"
         m["%1\$d ASICs ubicados automáticamente por IP"] = "%1\$d ASICs በIP በራስ-ሰር ተቀምጠዋል"
         m["%1\$d ASICs · Sedes ∞"] = "%1\$d ASICs · ጣቢያዎች ∞"
+        m["%1\$d IP(s) ya están en uso en tu red LAN. Elige IPs libres antes de aplicar."] = "%1\$d IP(s) በLAN አውታረ መረብዎ ላይ አስቀድመው ጥቅም ላይ ውለዋል። ከመተግበርዎ በፊት ነጻ IP ይምረጡ።"
         m["%1\$d acept. · %2\$s%% rech."] = "%1\$d ተቀብ. · %2\$s%% ውድቅ"
         m["%1\$d archivo(s) · %2\$d trabajo(s)"] = "%1\$d ፋይል(ሎች) · %2\$d ሥራ(ዎች)"
         m["%1\$d días (~%2\$s meses)"] = "%1\$d ቀናት (~%2\$s ወራት)"
@@ -6658,6 +6723,7 @@ object AppI18nData {
         m["Ant"] = "ቀዳሚ"
         m["Apag."] = "ጠፍቷል"
         m["Apagada"] = "ጠፍቷል"
+        m["Apagado"] = "ጠፍቷል"
         m["Aplicado"] = "ተተግብሯል"
         m["Aplicar"] = "ተግብር"
         m["Aplicar Cambios de Red"] = "የኔትወርክ ለውጦችን ተግብር"
@@ -6902,10 +6968,10 @@ object AppI18nData {
         m["Desconectado"] = "ተቋርጧል"
         m["Deshabilitada"] = "ተሰናክሏል"
         m["Desliza para actualizar"] = "ለማደስ ወደ ታች ይጎትቱ"
-        m["Despierta el ASIC al normalizarse la temperatura"] = "ሙቀቱ ወደ መደበኛው ሲመለስ ASIC ን ያስነሳል"
-        m["Detectado automáticamente según hardware y API"] = "በሃርድዌር እና API መሠረት በራስ-ሰር የተገኘ"
     }
     private fun fillAm_1(m: HashMap<String, String>) {
+        m["Despierta el ASIC al normalizarse la temperatura"] = "ሙቀቱ ወደ መደበኛው ሲመለስ ASIC ን ያስነሳል"
+        m["Detectado automáticamente según hardware y API"] = "በሃርድዌር እና API መሠረት በራስ-ሰር የተገኘ"
         m["Detectado en tiempo real desde el firmware del ASIC"] = "ከASIC firmware በቅጽበት የተገኘ"
         m["Detectando ciudad..."] = "ከተማ በመለየት ላይ..."
         m["Detectar Placa Muerta / Chips 0"] = "የሞተ ቦርድ / 0 ቺፖችን ፈልግ"
@@ -7207,7 +7273,9 @@ object AppI18nData {
         m["IP Inicial (Auto-Secuencia)"] = "መነሻ IP (ራስ-ተከታታይ)"
         m["IP Libre"] = "ነጻ IP"
         m["IP Local del Agente"] = "የወኪሉ አካባቢያዊ IP"
+        m["IP duplicada"] = "የተደጋገመ IP"
         m["IP duplicada detectada: %1\$s"] = "የተደጋገመ IP ተገኝቷል: %1\$s"
+        m["IP inválida"] = "ልክ ያልሆነ IP"
         m["Ideal si alojas máquinas de terceros: cada cliente inicia sesión con su usuario y ve únicamente los ASICs asignados."] = "የሶስተኛ ወገን ማሽኖችን ካስተናገዱ ተስማሚ ነው፡ እያንዳንዱ ደንበኛ የተመደበለትን ASICs ብቻ ያያል።"
         m["Ideal: 10°C a 18°C por debajo de la Temp Máx"] = "ተመራጭ: ከከፍተኛ ሙቀት በ10°C እስከ 18°C ያነሰ"
         m["Ideal: 80–100% cargando · Temp < 42°C"] = "ተመራጭ: 80–100% ቻርጅ በማድረግ ላይ · ሙቀት < 42°C"
@@ -7219,6 +7287,7 @@ object AppI18nData {
         m["Ilimitado"] = "ያልተገደበ"
         m["Ilimitados"] = "ያልተገደቡ"
         m["Inactiva"] = "ያልነቃ"
+        m["Individual (1 ASIC)"] = "ነጠላ (1 ASIC)"
         m["Ingresa el código 2FA de 6 dígitos."] = "ባለ 6 አሃዝ 2FA ኮድ ያስገቡ።"
         m["Ingresa el código recibido en tu Telegram y define una nueva contraseña."] = "በTelegramዎ የተቀበሉትን ኮድ ያስገቡና አዲስ የይለፍ ቃል ያዘጋጁ።"
         m["Ingresa el código temporal de 6 dígitos generado en Google Authenticator o Authy."] = "ከGoogle Authenticator ወይም Authy የተፈጠረውን ባለ 6 አሃዝ ኮድ ያስገቡ።"
@@ -7249,6 +7318,7 @@ object AppI18nData {
         m["Inicia sesión o crea tu cuenta gratis para guardar tu tarifa eléctrica por defecto."] = "ለመቀጠል ይግቡ ወይም ነጻ መለያ ይፍጠሩ፦ ነባሪ የኤሌክትሪክ ተመንዎን ለማስቀመጥ።"
         m["Inicia sesión o crea tu cuenta gratis para recargar saldo USDT en tu cuenta."] = "ለመቀጠል ይግቡ ወይም ነጻ መለያ ይፍጠሩ፦ ወደ መለያዎ USDT ቀሪ ሂሳብ ለመሙላት።"
         m["Inicia sesión o crea tu cuenta gratis para renombrar tus equipos."] = "ለመቀጠል ይግቡ ወይም ነጻ መለያ ይፍጠሩ፦ መሣሪያዎችዎን እንደገና ለመሰየም።"
+        m["Inicia sesión o crea tu cuenta gratis para verificar IPs libres en tu red LAN."] = "በLAN ላይ ነጻ IPs ለማረጋገጥ ይግቡ ወይም ነጻ መለያ ይፍጠሩ።"
         m["Inicia sesión o crea tu cuenta gratis para vincular tus ASICs y activar el Agente 24/7."] = "ለመቀጠል ይግቡ ወይም ነጻ መለያ ይፍጠሩ፦ ASICsን ለማገናኘት እና 24/7 ወኪልን ለማንቃት።"
         m["Inicia sesión o crea tu cuenta gratis para vincular tus ASICs, activar tu Agente 24/7 y respaldar configuraciones en la nube."] = "ለመቀጠል ይግቡ ወይም ነጻ መለያ ይፍጠሩ፦ ASICsን ለማገናኘት፣ 24/7 ወኪልን ለማንቃት እና ቅንብሮችን በደመና ላይ ለማስቀመጥ።"
         m["Inicia sesión o crea tu cuenta para generar enlaces de hosting reales."] = "ይግቡ ወይም መለያ ይፍጠሩ፦ እውነተኛ የሆስቲንግ አገናኞችን ለመፍጠር።"
@@ -7328,6 +7398,7 @@ object AppI18nData {
         m["Mapa de Racks, Hosting y Roles de Técnicos"] = "የራክ ካርታ፣ ሆስቲንግ እና የቴክኒሻን ሚናዎች"
         m["Mapa físico interactivo de estantes ASIC"] = "ተግባራዊ የASIC ራኮች አካላዊ ካርታ"
         m["Margen: %1\$s%%"] = "ህዳግ: %1\$s%%"
+        m["Masiva (Granja)"] = "በጅምላ (እርሻ)"
         m["Mayor a menor ↓"] = "ከትልቅ ወደ ትንሽ ↓"
         m["Media móvil oficial reportada por el firmware del equipo. Es el dato más fiable para comparar contra lo que acredita el Pool."] = "በመሣሪያው firmware የሚቀርብ ኦፊሴላዊ ተንቀሳቃሽ አማካይ። ፑሉ ከሚመዘግበው ጋር ለማነጻጸር በጣም አስተማማኙ መረጃ ነው።"
         m["Media: %1\$s J/TH"] = "አማካይ: %1\$s J/TH"
@@ -7349,6 +7420,8 @@ object AppI18nData {
         m["Minero %1\$s agregado"] = "ማይነር %1\$s ታክሏል"
         m["Minero %1\$s quitado del panel"] = "ማይነር %1\$s ከዳሽቦርዱ ተወግዷል"
         m["Minero ASIC"] = "ASIC ማይነር"
+    }
+    private fun fillAm_2(m: HashMap<String, String>) {
         m["Mineros"] = "ማይነሮች"
         m["Mis Granjas"] = "የእኔ ፋርሞች"
         m["Modelo"] = "ሞዴል"
@@ -7356,8 +7429,6 @@ object AppI18nData {
         m["Modelo de fábrica detectado (%1\$s). Define su potencia máxima, consumo y sistema de enfriamiento."] = "የተገኘ የፋብሪካ ሞዴል (%1\$s)። ከፍተኛ ኃይሉን፣ ፍጆታውን እና የማቀዝቀዣ ዘዴውን ይወስናል።"
         m["Modelo y Algoritmo del Minero"] = "የማይነር ሞዴል እና አልጎሪዝም"
         m["Modelo: %1\$s\nIP: %2\$s\nMAC: %3\$s\nSerie: %4\$s\nFirmware: %5\$s"] = "ሞዴል: %1\$s\nIP: %2\$s\nMAC: %3\$s\nመለያ: %4\$s\nFirmware: %5\$s"
-    }
-    private fun fillAm_2(m: HashMap<String, String>) {
         m["Modo"] = "ሁነታ"
         m["Modo Automático (DHCP): El router asignará IP, máscara y DNS automáticamente. Presiona \"Guardar Red\" abajo para aplicar."] = "ራስ-ሰር ሁኔታ (DHCP): ራውተሩ IP፣ ማስክ እና DNS በራስ-ሰር ይመድባል። ለመተግበር ከታች \"ኔትወርክ አስቀምጥ\"ን ይጫኑ።"
         m["Modo Bajo"] = "ዝቅተኛ ኃይል"
@@ -7413,6 +7484,7 @@ object AppI18nData {
         m["Nivel actual: %1\$d%%%2\$s (%3\$s). Mantén el teléfono agente conectado a la corriente y bien ventilado para no interrumpir la granja."] = "የአሁኑ ደረጃ: %1\$d%%%2\$s (%3\$s)። የማዕድን እርሻውን ሥራ እንዳያቋርጥ የወኪል ስልኩን ከኃይል ጋር እንደተሰካ እና ጥሩ አየር ባለበት ቦታ ያቆዩት።"
         m["Nivel actual: %1\$s"] = "የአሁኑ ደረጃ: %1\$s"
         m["No hay ASICs en línea disponibles para seleccionar."] = "ለመምረጥ ምንም መስመር ላይ ያሉ ASICs የሉም።"
+        m["No hay ASICs en línea seleccionados para verificar IPs."] = "IP ለመፈተሽ ምንም የመስመር ላይ ASICs አልተመረጡም።"
         m["No hay cuentas de clientes creadas aún."] = "ገና የተፈጠሩ የደንበኛ መለያዎች የሉም።"
         m["No hay dispositivos web guardados como confiables."] = "እንደ ታማኝ የተቀመጡ የድር መሣሪያዎች የሉም።"
         m["No hay equipos en esta granja"] = "በዚህ ፋርም ውስጥ ምንም መሣሪያዎች የሉም"
@@ -7429,6 +7501,7 @@ object AppI18nData {
         m["No se pudo generar dirección USDT"] = "የUSDT አድራሻ መፍጠር አልተቻለም"
         m["No se pudo guardar la foto en el dispositivo"] = "ምስሉን በመሣሪያው ላይ ማስቀመጥ አልተቻለም"
         m["No se pudo solicitar el código"] = "ኮዱን መጠየቅ አልተቻለም"
+        m["No se pudo verificar con el Agente Local"] = "ከአካባቢያዊ ወኪል ጋር ማረጋገጥ አልተቻለም"
         m["No se pueden agregar más letras: 13 caracteres es el máximo permitido para que el nombre siempre entre completo sin cortarse en tarjetas ni gráficos."] = "ተጨማሪ ፊደላትን ማከል አይቻልም: ስሙ በካርዶች እና በግራፎች ላይ ሳይቆረጥ በሙሉ እንዲገባ 13 ቁምፊዎች ከፍተኛው ገደብ ነው።"
         m["No tienes subcuentas técnicas creadas."] = "የተፈጠሩ የቴክኒሻን ንዑስ መለያዎች የሉዎትም።"
         m["Nombre"] = "ስም"
@@ -7515,6 +7588,7 @@ object AppI18nData {
         m["Poder de cómputo total sumado de todos los ASICs activos en esta granja."] = "በዚህ የማዕድን እርሻ ውስጥ ያሉ የሁሉም ንቁ ASICs ጠቅላላ ድምር የስሌት ኃይል።"
         m["Política de Privacidad"] = "የግላዊነት መመሪያ"
         m["Poner en Reposo"] = "ወደ እረፍት አስገባ"
+        m["Pool / URL"] = "ፑል / URL"
         m["Pool 1"] = "ፑል 1"
         m["Pool 2"] = "ፑል 2"
         m["Pool 3"] = "ፑል 3"
@@ -7721,6 +7795,7 @@ object AppI18nData {
         m["Sin puente activo en esta granja."] = "በዚህ ፋርም ውስጥ ንቁ ድልድይ የለም።"
         m["Sin red"] = "ኔትወርክ የለም"
         m["Sin red LAN"] = "የLAN ኔትወርክ የለም"
+        m["Sin respuesta"] = "ምላሽ የለም"
         m["Sin respuesta del equipo"] = "ከመሣሪያው ምላሽ የለም"
         m["Sin resultados para '%1\$s'"] = "ለ'%1\$s' ምንም ውጤት የለም"
         m["Sin suficientes datos para capturar"] = "ለመቅዳት በቂ ውሂብ የለም"
@@ -7797,6 +7872,8 @@ object AppI18nData {
         m["Temperatura del refrigerante al salir de las placas hash. Si supera los 70°C el firmware Hydro detiene el minado por seguridad."] = "ከሃሽ ቦርዶች ሲወጣ ያለው የማቀዝቀዣ ፈሳሽ ሙቀት። ከ70°C ካለፈ የHydro firmware ለደህንነት ሲል ማዕድን ማውጣትን ያቆማል።"
         m["Temperatura en la parte más fresca de la placa. Compararla con la máxima indica si el aire circula bien."] = "በቦርዱ በጣም ቀዝቃዛው ክፍል ላይ ያለው ሙቀት። ከከፍተኛው ጋር ማወዳደር አየር በደንብ መዘዋወሩን ያሳያል።"
         m["Temperatura real afuera en %1\$s. Te ayuda a ver si el equipo se calentó por el clima del día o por un fallo propio."] = "በ%1\$s ውስጥ ያለው ትክክለኛ የውጭ ሙቀት። መሣሪያው የሞቀው በቀኑ የአየር ንብረት ወይም በራሱ ብልሽት መሆኑን ለማወቅ ይረዳል።"
+    }
+    private fun fillAm_3(m: HashMap<String, String>) {
         m["Tiempo activo:"] = "የሥራ ጊዜ:"
         m["Tiempo real"] = "ቅጽበታዊ"
         m["Tienes %1\$d agentes puente activos en esta granja. Si uno se apaga o pierde internet, otro mantiene la comunicación y el túnel sin interrupciones."] = "በዚህ የማዕድን እርሻ ውስጥ %1\$d ንቁ የድልድይ ወኪሎች አሉዎት። አንዱ ቢጠፋ ወይም ኢንተርኔት ቢያጣ፣ ሌላው ግንኙነቱን እና ቱነሉን ያለ መቋረጥ ይጠብቃል።"
@@ -7808,8 +7885,6 @@ object AppI18nData {
         m["Toca cualquier métrica o mantén una píldora para ver su guía rápida"] = "ማንኛውንም መለኪያ ይንኩ ወይም ፈጣን መመሪያውን ለማየት ቁልፉን ተጭነው ይያዙ"
         m["Toca el mapa de Google o arrastra el pin"] = "የGoogle ካርታውን ይንኩ ወይም ምልክቱን ይጎትቱ"
         m["Toca la píldora para ocultar/mostrar; mantén presionado para info"] = "ለመደበቅ/ለማሳየት ቁልፉን ይንኩ፤ ለመረጃ ተጭነው ይያዙ"
-    }
-    private fun fillAm_3(m: HashMap<String, String>) {
         m["Toca para completar ▾"] = "ለማጠናቀቅ ይንኩ ▾"
         m["Toca para ver detalle"] = "ዝርዝር ለማየት ይንኩ"
         m["Todas"] = "ሁሉም"
@@ -7865,6 +7940,7 @@ object AppI18nData {
         m["Usuario (3-30 caracteres)"] = "የተጠቃሚ ስም (3-30 ቁምፊዎች)"
         m["Usuario >=3 chars y clave >=6 chars"] = "ተጠቃሚ >=3 ቁምፊ እና የይለፍ ቃል >=6 ቁምፊ"
         m["Usuario ASIC"] = "የASIC ተጠቃሚ"
+        m["Usuario Base"] = "መሠረታዊ ተጠቃሚ"
         m["Usuario Base:"] = "መሠረታዊ ተጠቃሚ:"
         m["Usuario actualizado"] = "የተጠቃሚ ስም ታድሷል"
         m["Usuario de acceso"] = "የመግቢያ ተጠቃሚ ስም"
@@ -7896,9 +7972,11 @@ object AppI18nData {
         m["Verifica que tu Agente local esté encendido en la misma red WiFi/LAN de tus ASICs y presiona 'Escanear Red Ahora'."] = "የአካባቢ ወኪልዎ ከASICsዎ ጋር በተመሳሳይ Wi-Fi/LAN ኔትወርክ ላይ መብራቱን ያረጋግጡና 'አሁን ኔትወርክ ስካን አድርግ'ን ይጫኑ።"
         m["Verifica tu clave actual y que las nuevas coincidan (min. 6)"] = "የአሁኑን የይለፍ ቃልዎን እና አዲሶቹ መመሳሰላቸውን ያረጋግጡ (ቢያንስ 6)"
         m["Verificación en Dos Pasos (2FA)"] = "ባለሁለት ደረጃ ማረጋገጫ (2FA)"
+        m["Verificando IPs libres en LAN..."] = "በLAN ላይ ነጻ IPs በማረጋገጥ ላይ..."
         m["Verificando actualizaciones..."] = "ዝማኔዎችን በመፈተሽ ላይ..."
         m["Verificando versión..."] = "ስሪቱን በመፈተሽ ላይ..."
         m["Verificando..."] = "በማረጋገጥ ላይ..."
+        m["Verificar IPs Libres"] = "ነጻ IPs አረጋግጥ"
         m["Verificar Pago"] = "ክፍያ አረጋግጥ"
         m["Verificar e Ingresar"] = "ያረጋግጡ እና ይግቡ"
         m["Versión"] = "ስሪት"
@@ -8009,6 +8087,7 @@ object AppI18nData {
         m["★ Ver Niveles y Capacidad"] = "★ ደረጃዎችን እና አቅምን ይመልከቱ"
         m["⚠ Flota al %1\$d%%"] = "⚠ ፍሊት %1\$d%% ላይ"
         m["⚠ Sin minar"] = "⚠ ማዕድን አያወጣም"
+        m["⚠️ %1\$d IP(s) en uso o en conflicto · %2\$d libre(s)"] = "⚠️ %1\$d IP(s) በስራ ላይ ወይም ተጋጭተዋል · %2\$d ነጻ"
         m["⚠️ Equipo sin conexión: los registros en vivo requieren que el ASIC esté en línea."] = "⚠️ መሣሪያው ከመስመር ውጭ ነው: የቀጥታ መዝገቦች ASIC መስመር ላይ መሆንን ይጠይቃሉ።"
         m["⚠️ Errores"] = "⚠️ ስህተቶች"
         m["⚠️ ¿Restablecer de fábrica?"] = "⚠️ ወደ ፋብሪካ ቅንብር ይመለስ?"
@@ -8019,6 +8098,7 @@ object AppI18nData {
         m["⚡ Nivel de Detalle (%1\$s)"] = "⚡ የዝርዝር ደረጃ (%1\$s)"
         m["⚡ Promedio de Potencia"] = "⚡ አማካይ ኃይል"
         m["✅ Guardado en Descargas: %1\$s"] = "✅ በውርዶች ውስጥ ተቀምጧል: %1\$s"
+        m["✓ %1\$d IP(s) verificadas: todas libres"] = "✓ %1\$d IP(s) ተረጋግጠዋል: ሁሉም ነጻ ናቸው"
         m["✓ Añadido"] = "✓ ታክሏል"
         m["✓ Configurado"] = "✓ ተዋቅሯል"
         m["✓ IP LIBRE"] = "✓ IP ነጻ ነው"
@@ -8050,7 +8130,7 @@ object AppI18nData {
     }
 
     private fun buildAr(): Map<String, String> {
-        val m = HashMap<String, String>(1619)
+        val m = HashMap<String, String>(1635)
         fillAr_0(m)
         fillAr_1(m)
         fillAr_2(m)
@@ -8077,6 +8157,7 @@ object AppI18nData {
         m["%1\$d ASICs seleccionados"] = "تم تحديد %1\$d ASIC"
         m["%1\$d ASICs ubicados automáticamente por IP"] = "تم توزيع %1\$d ASIC تلقائياً حسب IP"
         m["%1\$d ASICs · Sedes ∞"] = "%1\$d أجهزة ASIC · مواقع ∞"
+        m["%1\$d IP(s) ya están en uso en tu red LAN. Elige IPs libres antes de aplicar."] = "%1\$d عنوان IP قيد الاستخدام بالفعل في شبكتك المحلية. اختر عناوين متاحة قبل التطبيق."
         m["%1\$d acept. · %2\$s%% rech."] = "%1\$d مقبول · %2\$s%% مرفوض"
         m["%1\$d archivo(s) · %2\$d trabajo(s)"] = "%1\$d ملف · %2\$d مهمة"
         m["%1\$d días (~%2\$s meses)"] = "%1\$d يوم (~%2\$s شهر)"
@@ -8262,6 +8343,7 @@ object AppI18nData {
         m["Ant"] = "السابق"
         m["Apag."] = "متوقف"
         m["Apagada"] = "مطفأ"
+        m["Apagado"] = "متوقف"
         m["Aplicado"] = "تم التطبيق"
         m["Aplicar"] = "تطبيق"
         m["Aplicar Cambios de Red"] = "تطبيق تغييرات الشبكة"
@@ -8506,10 +8588,10 @@ object AppI18nData {
         m["Desconectado"] = "منقطع"
         m["Deshabilitada"] = "معطل"
         m["Desliza para actualizar"] = "اسحب للتحديث"
-        m["Despierta el ASIC al normalizarse la temperatura"] = "يُعيد تشغيل ASIC عند اعتدال درجة الحرارة"
-        m["Detectado automáticamente según hardware y API"] = "تم اكتشافه تلقائياً حسب العتاد وواجهة API"
     }
     private fun fillAr_1(m: HashMap<String, String>) {
+        m["Despierta el ASIC al normalizarse la temperatura"] = "يُعيد تشغيل ASIC عند اعتدال درجة الحرارة"
+        m["Detectado automáticamente según hardware y API"] = "تم اكتشافه تلقائياً حسب العتاد وواجهة API"
         m["Detectado en tiempo real desde el firmware del ASIC"] = "مكتشف فورياً من البرنامج الثابت لجهاز ASIC"
         m["Detectando ciudad..."] = "جارٍ تحديد المدينة..."
         m["Detectar Placa Muerta / Chips 0"] = "كشف اللوحة المتوقفة / 0 شرائح"
@@ -8811,7 +8893,9 @@ object AppI18nData {
         m["IP Inicial (Auto-Secuencia)"] = "IP البداية (تسلسل تلقائي)"
         m["IP Libre"] = "IP متاح"
         m["IP Local del Agente"] = "عنوان IP المحلي للوكيل"
+        m["IP duplicada"] = "IP مكرر"
         m["IP duplicada detectada: %1\$s"] = "تم اكتشاف IP مكرر: %1\$s"
+        m["IP inválida"] = "IP غير صالح"
         m["Ideal si alojas máquinas de terceros: cada cliente inicia sesión con su usuario y ve únicamente los ASICs asignados."] = "مثالي عند استضافة أجهزة الغير: يسجل كل عميل الدخول بحسابه ويرى أجهزته المخصصة فقط."
         m["Ideal: 10°C a 18°C por debajo de la Temp Máx"] = "المثالي: أقل بـ 10°C إلى 18°C من الحرارة القصوى"
         m["Ideal: 80–100% cargando · Temp < 42°C"] = "المثالي: 80–100% قيد الشحن · الحرارة < 42°C"
@@ -8823,6 +8907,7 @@ object AppI18nData {
         m["Ilimitado"] = "غير محدود"
         m["Ilimitados"] = "غير محدودة"
         m["Inactiva"] = "غير نشط"
+        m["Individual (1 ASIC)"] = "فردي (1 ASIC)"
         m["Ingresa el código 2FA de 6 dígitos."] = "أدخل رمز 2FA المكون من 6 أرقام."
         m["Ingresa el código recibido en tu Telegram y define una nueva contraseña."] = "أدخل الرمز المستلم في Telegram وحدد كلمة مرور جديدة."
         m["Ingresa el código temporal de 6 dígitos generado en Google Authenticator o Authy."] = "أدخل الرمز المؤقت المكون من 6 أرقام من Google Authenticator أو Authy."
@@ -8853,6 +8938,7 @@ object AppI18nData {
         m["Inicia sesión o crea tu cuenta gratis para guardar tu tarifa eléctrica por defecto."] = "سجّل الدخول أو أنشئ حسابك مجانًا لحفظ تعرفة الكهرباء الافتراضية."
         m["Inicia sesión o crea tu cuenta gratis para recargar saldo USDT en tu cuenta."] = "سجّل الدخول أو أنشئ حسابك مجانًا لشحن رصيد USDT في حسابك."
         m["Inicia sesión o crea tu cuenta gratis para renombrar tus equipos."] = "سجّل الدخول أو أنشئ حسابك مجانًا لإعادة تسمية أجهزتك."
+        m["Inicia sesión o crea tu cuenta gratis para verificar IPs libres en tu red LAN."] = "سجل الدخول أو أنشئ حسابًا مجانيًا للتحقق من عناوين IP المتاحة في شبكتك المحلية."
         m["Inicia sesión o crea tu cuenta gratis para vincular tus ASICs y activar el Agente 24/7."] = "سجّل الدخول أو أنشئ حسابك مجانًا لربط أجهزة ASIC وتفعيل الوكيل 24/7."
         m["Inicia sesión o crea tu cuenta gratis para vincular tus ASICs, activar tu Agente 24/7 y respaldar configuraciones en la nube."] = "سجّل الدخول أو أنشئ حسابك مجانًا لربط أجهزة ASIC وتفعيل الوكيل 24/7 والنسخ الاحتياطي للإعدادات سحابيًا."
         m["Inicia sesión o crea tu cuenta para generar enlaces de hosting reales."] = "سجّل الدخول أو أنشئ حسابًا لإنشاء روابط استضافة حقيقية."
@@ -8932,6 +9018,7 @@ object AppI18nData {
         m["Mapa de Racks, Hosting y Roles de Técnicos"] = "خريطة الرفوف والاستضافة وأدوار الفنيين"
         m["Mapa físico interactivo de estantes ASIC"] = "خريطة فعلية تفاعلية لرفوف أجهزة ASIC"
         m["Margen: %1\$s%%"] = "الهامش: %1\$s%%"
+        m["Masiva (Granja)"] = "جماعي (المزرعة)"
         m["Mayor a menor ↓"] = "من الأعلى للأدنى ↓"
         m["Media móvil oficial reportada por el firmware del equipo. Es el dato más fiable para comparar contra lo que acredita el Pool."] = "المتوسط المتحرك الرسمي المُبلّغ به من البرنامج الثابت للجهاز. وهو المرجع الأدق للمقارنة مع ما يحتسبه مجمع التعدين."
         m["Media: %1\$s J/TH"] = "المتوسط: %1\$s J/TH"
@@ -8953,6 +9040,8 @@ object AppI18nData {
         m["Minero %1\$s agregado"] = "تمت إضافة جهاز التعدين %1\$s"
         m["Minero %1\$s quitado del panel"] = "تمت إزالة جهاز التعدين %1\$s من اللوحة"
         m["Minero ASIC"] = "جهاز تعدين ASIC"
+    }
+    private fun fillAr_2(m: HashMap<String, String>) {
         m["Mineros"] = "أجهزة التعدين"
         m["Mis Granjas"] = "مزارعي"
         m["Modelo"] = "الطراز"
@@ -8960,8 +9049,6 @@ object AppI18nData {
         m["Modelo de fábrica detectado (%1\$s). Define su potencia máxima, consumo y sistema de enfriamiento."] = "طراز المصنع المكتشف (%1\$s). يحدد قدرته القصوى واستهلاكه ونظام التبريد."
         m["Modelo y Algoritmo del Minero"] = "طراز وخوارزمية جهاز التعدين"
         m["Modelo: %1\$s\nIP: %2\$s\nMAC: %3\$s\nSerie: %4\$s\nFirmware: %5\$s"] = "الطراز: %1\$s\nIP: %2\$s\nMAC: %3\$s\nالرقم التسلسلي: %4\$s\nالبرنامج الثابت: %5\$s"
-    }
-    private fun fillAr_2(m: HashMap<String, String>) {
         m["Modo"] = "الوضع"
         m["Modo Automático (DHCP): El router asignará IP, máscara y DNS automáticamente. Presiona \"Guardar Red\" abajo para aplicar."] = "الوضع التلقائي (DHCP): سيعيّن الراوتر عنوان IP والقناع وDNS تلقائياً. اضغط \"حفظ الشبكة\" أدناه للتطبيق."
         m["Modo Bajo"] = "الوضع المنخفض"
@@ -9017,6 +9104,7 @@ object AppI18nData {
         m["Nivel actual: %1\$d%%%2\$s (%3\$s). Mantén el teléfono agente conectado a la corriente y bien ventilado para no interrumpir la granja."] = "المستوى الحالي: %1\$d%%%2\$s (%3\$s). أبقِ هاتف الوكيل موصولاً بالكهرباء وجيد التهوية لتجنب انقطاع مزرعة التعدين."
         m["Nivel actual: %1\$s"] = "المستوى الحالي: %1\$s"
         m["No hay ASICs en línea disponibles para seleccionar."] = "لا توجد أجهزة ASIC متصلة متاحة للتحديد."
+        m["No hay ASICs en línea seleccionados para verificar IPs."] = "لا توجد أجهزة ASIC متصلة محددة لفحص عناوين IP."
         m["No hay cuentas de clientes creadas aún."] = "لا توجد حسابات عملاء منشأة بعد."
         m["No hay dispositivos web guardados como confiables."] = "لا توجد أجهزة ويب محفوظة كأجهزة موثوقة."
         m["No hay equipos en esta granja"] = "لا توجد أجهزة في هذه المزرعة"
@@ -9033,6 +9121,7 @@ object AppI18nData {
         m["No se pudo generar dirección USDT"] = "تعذّر إنشاء عنوان الدفع USDT"
         m["No se pudo guardar la foto en el dispositivo"] = "تعذّر حفظ الصورة على الجهاز"
         m["No se pudo solicitar el código"] = "تعذّر طلب الرمز"
+        m["No se pudo verificar con el Agente Local"] = "تعذر التحقق عبر الوكيل المحلي"
         m["No se pueden agregar más letras: 13 caracteres es el máximo permitido para que el nombre siempre entre completo sin cortarse en tarjetas ni gráficos."] = "لا يمكن إضافة المزيد من الأحرف: الحد الأقصى المسموح به هو 13 حرفاً ليظهر الاسم كاملاً دون انقطاع في البطاقات والرسوم البيانية."
         m["No tienes subcuentas técnicas creadas."] = "ليس لديك حسابات فرعية للفنيين منشأة."
         m["Nombre"] = "الاسم"
@@ -9119,6 +9208,7 @@ object AppI18nData {
         m["Poder de cómputo total sumado de todos los ASICs activos en esta granja."] = "إجمالي القدرة الحسابية المجمّعة لجميع أجهزة ASIC النشطة في مزرعة التعدين هذه."
         m["Política de Privacidad"] = "سياسة الخصوصية"
         m["Poner en Reposo"] = "وضع في السكون"
+        m["Pool / URL"] = "المجمّع / URL"
         m["Pool 1"] = "المجمع 1"
         m["Pool 2"] = "المجمع 2"
         m["Pool 3"] = "المجمع 3"
@@ -9325,6 +9415,7 @@ object AppI18nData {
         m["Sin puente activo en esta granja."] = "لا يوجد جسر نشط في هذه المزرعة."
         m["Sin red"] = "لا توجد شبكة"
         m["Sin red LAN"] = "لا توجد شبكة LAN"
+        m["Sin respuesta"] = "لا توجد استجابة"
         m["Sin respuesta del equipo"] = "لا توجد استجابة من الجهاز"
         m["Sin resultados para '%1\$s'"] = "لا توجد نتائج لـ '%1\$s'"
         m["Sin suficientes datos para capturar"] = "لا توجد بيانات كافية للالتقاط"
@@ -9401,6 +9492,8 @@ object AppI18nData {
         m["Temperatura del refrigerante al salir de las placas hash. Si supera los 70°C el firmware Hydro detiene el minado por seguridad."] = "درجة حرارة سائل التبريد عند خروجه من ألواح التعدين. إذا تجاوزت 70°C يوقف برنامج Hydro التعدين للسلامة."
         m["Temperatura en la parte más fresca de la placa. Compararla con la máxima indica si el aire circula bien."] = "درجة الحرارة في أبرد جزء من اللوحة. مقارنتها بالقصوى تدل على جودة دوران الهواء."
         m["Temperatura real afuera en %1\$s. Te ayuda a ver si el equipo se calentó por el clima del día o por un fallo propio."] = "درجة الحرارة الفعلية في الخارج بـ %1\$s. تساعدك على معرفة إن كان ارتفاع حرارة الجهاز بسبب طقس اليوم أو عطل داخلي."
+    }
+    private fun fillAr_3(m: HashMap<String, String>) {
         m["Tiempo activo:"] = "مدة التشغيل:"
         m["Tiempo real"] = "الوقت الفعلي"
         m["Tienes %1\$d agentes puente activos en esta granja. Si uno se apaga o pierde internet, otro mantiene la comunicación y el túnel sin interrupciones."] = "لديك %1\$d وكلاء جسريين نشطين في مزرعة التعدين هذه. إذا أُغلق أحدهم أو فقد الإنترنت، يحافظ الآخر على الاتصال والنفق دون انقطاع."
@@ -9412,8 +9505,6 @@ object AppI18nData {
         m["Toca cualquier métrica o mantén una píldora para ver su guía rápida"] = "المس أي مؤشر أو اضغط مطولاً على أي شارة لعرض دليلها السريع"
         m["Toca el mapa de Google o arrastra el pin"] = "المس خريطة Google أو اسحب الدبوس"
         m["Toca la píldora para ocultar/mostrar; mantén presionado para info"] = "المس الشارة للإخفاء/الإظهار؛ واضغط مطولاً للمعلومات"
-    }
-    private fun fillAr_3(m: HashMap<String, String>) {
         m["Toca para completar ▾"] = "المس للإكمال ▾"
         m["Toca para ver detalle"] = "المس لعرض التفاصيل"
         m["Todas"] = "الكل"
@@ -9469,6 +9560,7 @@ object AppI18nData {
         m["Usuario (3-30 caracteres)"] = "اسم المستخدم (3-30 حرفاً)"
         m["Usuario >=3 chars y clave >=6 chars"] = "اسم المستخدم >=3 أحرف وكلمة المرور >=6 أحرف"
         m["Usuario ASIC"] = "مستخدم ASIC"
+        m["Usuario Base"] = "المستخدم الأساسي"
         m["Usuario Base:"] = "المستخدم الأساسي:"
         m["Usuario actualizado"] = "تم تحديث اسم المستخدم"
         m["Usuario de acceso"] = "اسم مستخدم الدخول"
@@ -9500,9 +9592,11 @@ object AppI18nData {
         m["Verifica que tu Agente local esté encendido en la misma red WiFi/LAN de tus ASICs y presiona 'Escanear Red Ahora'."] = "تأكد من تشغيل الوكيل المحلي على نفس شبكة WiFi/LAN الخاصة بأجهزة ASIC واضغط 'فحص الشبكة الآن'."
         m["Verifica tu clave actual y que las nuevas coincidan (min. 6)"] = "تحقق من كلمة مرورك الحالية وتطابق الجديدة (6 أحرف على الأقل)"
         m["Verificación en Dos Pasos (2FA)"] = "التحقق بخطوتين (2FA)"
+        m["Verificando IPs libres en LAN..."] = "جارٍ فحص عناوين IP المتاحة في LAN..."
         m["Verificando actualizaciones..."] = "جارٍ التحقق من التحديثات..."
         m["Verificando versión..."] = "جارٍ التحقق من الإصدار..."
         m["Verificando..."] = "جارٍ التحقق..."
+        m["Verificar IPs Libres"] = "فحص عناوين IP المتاحة"
         m["Verificar Pago"] = "التحقق من الدفع"
         m["Verificar e Ingresar"] = "تحقق وادخل"
         m["Versión"] = "الإصدار"
@@ -9613,6 +9707,7 @@ object AppI18nData {
         m["★ Ver Niveles y Capacidad"] = "★ عرض المستويات والسعة"
         m["⚠ Flota al %1\$d%%"] = "⚠ الأسطول عند %1\$d%%"
         m["⚠ Sin minar"] = "⚠ متوقف عن التعدين"
+        m["⚠️ %1\$d IP(s) en uso o en conflicto · %2\$d libre(s)"] = "⚠️ %1\$d IP قيد الاستخدام أو متعارض · %2\$d متاح"
         m["⚠️ Equipo sin conexión: los registros en vivo requieren que el ASIC esté en línea."] = "⚠️ الجهاز غير متصل: تتطلب السجلات المباشرة أن يكون جهاز ASIC متصلاً."
         m["⚠️ Errores"] = "⚠️ أخطاء"
         m["⚠️ ¿Restablecer de fábrica?"] = "⚠️ إعادة ضبط المصنع؟"
@@ -9623,6 +9718,7 @@ object AppI18nData {
         m["⚡ Nivel de Detalle (%1\$s)"] = "⚡ مستوى التفاصيل (%1\$s)"
         m["⚡ Promedio de Potencia"] = "⚡ متوسط القدرة"
         m["✅ Guardado en Descargas: %1\$s"] = "✅ تم الحفظ في التنزيلات: %1\$s"
+        m["✓ %1\$d IP(s) verificadas: todas libres"] = "✓ تم فحص %1\$d IP: جميعها متاحة"
         m["✓ Añadido"] = "✓ تمت الإضافة"
         m["✓ Configurado"] = "✓ تم الإعداد"
         m["✓ IP LIBRE"] = "✓ IP متاح"
@@ -9654,7 +9750,7 @@ object AppI18nData {
     }
 
     private fun buildPt(): Map<String, String> {
-        val m = HashMap<String, String>(1619)
+        val m = HashMap<String, String>(1635)
         fillPt_0(m)
         fillPt_1(m)
         fillPt_2(m)
@@ -9681,6 +9777,7 @@ object AppI18nData {
         m["%1\$d ASICs seleccionados"] = "%1\$d ASICs selecionados"
         m["%1\$d ASICs ubicados automáticamente por IP"] = "%1\$d ASICs alocados por IP"
         m["%1\$d ASICs · Sedes ∞"] = "%1\$d ASICs · Sedes ∞"
+        m["%1\$d IP(s) ya están en uso en tu red LAN. Elige IPs libres antes de aplicar."] = "%1\$d IP(s) já estão em uso na sua rede LAN. Escolha IPs livres antes de aplicar."
         m["%1\$d acept. · %2\$s%% rech."] = "%1\$d aceit. · %2\$s%% rej."
         m["%1\$d archivo(s) · %2\$d trabajo(s)"] = "%1\$d arquivo(s) · %2\$d tarefa(s)"
         m["%1\$d días (~%2\$s meses)"] = "%1\$d dias (~%2\$s meses)"
@@ -9866,6 +9963,7 @@ object AppI18nData {
         m["Ant"] = "Ant"
         m["Apag."] = "Desl."
         m["Apagada"] = "Deslig."
+        m["Apagado"] = "Desligado"
         m["Aplicado"] = "Aplicado"
         m["Aplicar"] = "Aplicar"
         m["Aplicar Cambios de Red"] = "Aplicar Alterações de Rede"
@@ -10110,10 +10208,10 @@ object AppI18nData {
         m["Desconectado"] = "Desconectado"
         m["Deshabilitada"] = "Desativada"
         m["Desliza para actualizar"] = "Deslize para atualizar"
-        m["Despierta el ASIC al normalizarse la temperatura"] = "Reativa o ASIC quando a temperatura normalizar"
-        m["Detectado automáticamente según hardware y API"] = "Detectado automaticamente conforme hardware e API"
     }
     private fun fillPt_1(m: HashMap<String, String>) {
+        m["Despierta el ASIC al normalizarse la temperatura"] = "Reativa o ASIC quando a temperatura normalizar"
+        m["Detectado automáticamente según hardware y API"] = "Detectado automaticamente conforme hardware e API"
         m["Detectado en tiempo real desde el firmware del ASIC"] = "Detectado em tempo real a partir do firmware do ASIC"
         m["Detectando ciudad..."] = "Detectando cidade..."
         m["Detectar Placa Muerta / Chips 0"] = "Detectar Placa Morta / Chips 0"
@@ -10415,7 +10513,9 @@ object AppI18nData {
         m["IP Inicial (Auto-Secuencia)"] = "IP Inicial (Auto-Sequência)"
         m["IP Libre"] = "IP Livre"
         m["IP Local del Agente"] = "IP Local do Agente"
+        m["IP duplicada"] = "IP duplicado"
         m["IP duplicada detectada: %1\$s"] = "IP duplicado detectado: %1\$s"
+        m["IP inválida"] = "IP inválido"
         m["Ideal si alojas máquinas de terceros: cada cliente inicia sesión con su usuario y ve únicamente los ASICs asignados."] = "Ideal se você hospeda máquinas de terceiros: cada cliente faz login e vê apenas os ASICs atribuídos."
         m["Ideal: 10°C a 18°C por debajo de la Temp Máx"] = "Ideal: 10°C a 18°C abaixo da Temp Máx"
         m["Ideal: 80–100% cargando · Temp < 42°C"] = "Ideal: 80–100% carregando · Temp < 42°C"
@@ -10427,6 +10527,7 @@ object AppI18nData {
         m["Ilimitado"] = "Ilimitado"
         m["Ilimitados"] = "Ilimitados"
         m["Inactiva"] = "Inativa"
+        m["Individual (1 ASIC)"] = "Individual (1 ASIC)"
         m["Ingresa el código 2FA de 6 dígitos."] = "Digite o código 2FA de 6 dígitos."
         m["Ingresa el código recibido en tu Telegram y define una nueva contraseña."] = "Digite o código recebido no seu Telegram e defina uma nova senha."
         m["Ingresa el código temporal de 6 dígitos generado en Google Authenticator o Authy."] = "Digite o código temporário de 6 dígitos do Google Authenticator ou Authy."
@@ -10457,6 +10558,7 @@ object AppI18nData {
         m["Inicia sesión o crea tu cuenta gratis para guardar tu tarifa eléctrica por defecto."] = "Entre ou crie sua conta grátis para salvar sua tarifa elétrica padrão."
         m["Inicia sesión o crea tu cuenta gratis para recargar saldo USDT en tu cuenta."] = "Entre ou crie sua conta grátis para recarregar saldo USDT na sua conta."
         m["Inicia sesión o crea tu cuenta gratis para renombrar tus equipos."] = "Entre ou crie sua conta grátis para renomear seus equipamentos."
+        m["Inicia sesión o crea tu cuenta gratis para verificar IPs libres en tu red LAN."] = "Entre ou crie uma conta grátis para verificar IPs livres na sua rede LAN."
         m["Inicia sesión o crea tu cuenta gratis para vincular tus ASICs y activar el Agente 24/7."] = "Entre ou crie sua conta grátis para vincular seus ASICs e ativar o Agente 24/7."
         m["Inicia sesión o crea tu cuenta gratis para vincular tus ASICs, activar tu Agente 24/7 y respaldar configuraciones en la nube."] = "Entre ou crie sua conta grátis para vincular seus ASICs, ativar seu Agente 24/7 e salvar configurações na nuvem."
         m["Inicia sesión o crea tu cuenta para generar enlaces de hosting reales."] = "Entre ou crie sua conta para gerar links de hosting reais."
@@ -10536,6 +10638,7 @@ object AppI18nData {
         m["Mapa de Racks, Hosting y Roles de Técnicos"] = "Mapa de Racks, Hosting e Funções de Técnicos"
         m["Mapa físico interactivo de estantes ASIC"] = "Mapa físico interativo de estantes ASIC"
         m["Margen: %1\$s%%"] = "Margem: %1\$s%%"
+        m["Masiva (Granja)"] = "Em massa (Fazenda)"
         m["Mayor a menor ↓"] = "Maior para menor ↓"
         m["Media móvil oficial reportada por el firmware del equipo. Es el dato más fiable para comparar contra lo que acredita el Pool."] = "Média móvel oficial informada pelo firmware do equipamento. É o dado mais confiável para comparar com o que a Pool credita."
         m["Media: %1\$s J/TH"] = "Média: %1\$s J/TH"
@@ -10557,6 +10660,8 @@ object AppI18nData {
         m["Minero %1\$s agregado"] = "Minerador %1\$s adicionado"
         m["Minero %1\$s quitado del panel"] = "Minerador %1\$s removido do painel"
         m["Minero ASIC"] = "Minerador ASIC"
+    }
+    private fun fillPt_2(m: HashMap<String, String>) {
         m["Mineros"] = "Mineradores"
         m["Mis Granjas"] = "Minhas Fazendas"
         m["Modelo"] = "Modelo"
@@ -10564,8 +10669,6 @@ object AppI18nData {
         m["Modelo de fábrica detectado (%1\$s). Define su potencia máxima, consumo y sistema de enfriamiento."] = "Modelo de fábrica detectado (%1\$s). Define sua potência máxima, consumo e sistema de resfriamento."
         m["Modelo y Algoritmo del Minero"] = "Modelo e Algoritmo do Minerador"
         m["Modelo: %1\$s\nIP: %2\$s\nMAC: %3\$s\nSerie: %4\$s\nFirmware: %5\$s"] = "Modelo: %1\$s\nIP: %2\$s\nMAC: %3\$s\nSérie: %4\$s\nFirmware: %5\$s"
-    }
-    private fun fillPt_2(m: HashMap<String, String>) {
         m["Modo"] = "Modo"
         m["Modo Automático (DHCP): El router asignará IP, máscara y DNS automáticamente. Presiona \"Guardar Red\" abajo para aplicar."] = "Modo Automático (DHCP): O roteador atribuirá IP, máscara e DNS automaticamente. Pressione \"Salvar Rede\" abaixo para aplicar."
         m["Modo Bajo"] = "Modo Baixo"
@@ -10621,6 +10724,7 @@ object AppI18nData {
         m["Nivel actual: %1\$d%%%2\$s (%3\$s). Mantén el teléfono agente conectado a la corriente y bien ventilado para no interrumpir la granja."] = "Nível atual: %1\$d%%%2\$s (%3\$s). Mantenha o telefone agente conectado à tomada e bem ventilado para não interromper a fazenda."
         m["Nivel actual: %1\$s"] = "Nível atual: %1\$s"
         m["No hay ASICs en línea disponibles para seleccionar."] = "Não há ASICs online disponíveis para selecionar."
+        m["No hay ASICs en línea seleccionados para verificar IPs."] = "Nenhum ASIC online selecionado para verificar IPs."
         m["No hay cuentas de clientes creadas aún."] = "Ainda não há contas de clientes criadas."
         m["No hay dispositivos web guardados como confiables."] = "Não há dispositivos web salvos como confiáveis."
         m["No hay equipos en esta granja"] = "Não há equipamentos nesta fazenda"
@@ -10637,6 +10741,7 @@ object AppI18nData {
         m["No se pudo generar dirección USDT"] = "Não foi possível gerar o endereço USDT"
         m["No se pudo guardar la foto en el dispositivo"] = "Não foi possível salvar a foto no dispositivo"
         m["No se pudo solicitar el código"] = "Não foi possível solicitar o código"
+        m["No se pudo verificar con el Agente Local"] = "Não foi possível verificar com o Agente Local"
         m["No se pueden agregar más letras: 13 caracteres es el máximo permitido para que el nombre siempre entre completo sin cortarse en tarjetas ni gráficos."] = "Não é possível adicionar mais letras: 13 caracteres é o máximo permitido para que o nome sempre caiba completo sem cortar nos cartões nem nos gráficos."
         m["No tienes subcuentas técnicas creadas."] = "Você não tem subcontas de técnico criadas."
         m["Nombre"] = "Nome"
@@ -10723,6 +10828,7 @@ object AppI18nData {
         m["Poder de cómputo total sumado de todos los ASICs activos en esta granja."] = "Poder de computação total somado de todos os ASICs ativos nesta fazenda."
         m["Política de Privacidad"] = "Política de Privacidade"
         m["Poner en Reposo"] = "Colocar em Modo Suspenso"
+        m["Pool / URL"] = "Pool / URL"
         m["Pool 1"] = "Pool 1"
         m["Pool 2"] = "Pool 2"
         m["Pool 3"] = "Pool 3"
@@ -10929,6 +11035,7 @@ object AppI18nData {
         m["Sin puente activo en esta granja."] = "Sem ponte ativa nesta fazenda."
         m["Sin red"] = "Sem rede"
         m["Sin red LAN"] = "Sem rede LAN"
+        m["Sin respuesta"] = "Sem resposta"
         m["Sin respuesta del equipo"] = "Sem resposta do equipamento"
         m["Sin resultados para '%1\$s'"] = "Sem resultados para '%1\$s'"
         m["Sin suficientes datos para capturar"] = "Dados insuficientes para capturar"
@@ -11005,6 +11112,8 @@ object AppI18nData {
         m["Temperatura del refrigerante al salir de las placas hash. Si supera los 70°C el firmware Hydro detiene el minado por seguridad."] = "Temperatura do líquido refrigerante ao sair das placas hash. Se passar de 70°C, o firmware Hydro interrompe a mineração por segurança."
         m["Temperatura en la parte más fresca de la placa. Compararla con la máxima indica si el aire circula bien."] = "Temperatura na parte mais fria da placa. Compará-la com a máxima indica se o ar circula bem."
         m["Temperatura real afuera en %1\$s. Te ayuda a ver si el equipo se calentó por el clima del día o por un fallo propio."] = "Temperatura real lá fora em %1\$s. Ajuda a ver se o equipamento esquentou pelo clima do dia ou por uma falha própria."
+    }
+    private fun fillPt_3(m: HashMap<String, String>) {
         m["Tiempo activo:"] = "Tempo ativo:"
         m["Tiempo real"] = "Tempo real"
         m["Tienes %1\$d agentes puente activos en esta granja. Si uno se apaga o pierde internet, otro mantiene la comunicación y el túnel sin interrupciones."] = "Você tem %1\$d agentes ponte ativos nesta fazenda. Se um desligar ou perder internet, outro mantém a comunicação e o túnel sem interrupções."
@@ -11016,8 +11125,6 @@ object AppI18nData {
         m["Toca cualquier métrica o mantén una píldora para ver su guía rápida"] = "Toque em qualquer métrica ou segure uma pílula para ver seu guia rápido"
         m["Toca el mapa de Google o arrastra el pin"] = "Toque no mapa do Google ou arraste o pino"
         m["Toca la píldora para ocultar/mostrar; mantén presionado para info"] = "Toque na pílula para ocultar/mostrar; segure para ver informações"
-    }
-    private fun fillPt_3(m: HashMap<String, String>) {
         m["Toca para completar ▾"] = "Toque para concluir ▾"
         m["Toca para ver detalle"] = "Toque para ver detalhes"
         m["Todas"] = "Todas"
@@ -11073,6 +11180,7 @@ object AppI18nData {
         m["Usuario (3-30 caracteres)"] = "Usuário (3-30 caracteres)"
         m["Usuario >=3 chars y clave >=6 chars"] = "Usuário >=3 caracteres e senha >=6 caracteres"
         m["Usuario ASIC"] = "Usuário ASIC"
+        m["Usuario Base"] = "Usuário Base"
         m["Usuario Base:"] = "Usuário Base:"
         m["Usuario actualizado"] = "Usuário atualizado"
         m["Usuario de acceso"] = "Usuário de acesso"
@@ -11104,9 +11212,11 @@ object AppI18nData {
         m["Verifica que tu Agente local esté encendido en la misma red WiFi/LAN de tus ASICs y presiona 'Escanear Red Ahora'."] = "Verifique se o seu Agente local está ligado na mesma rede WiFi/LAN dos seus ASICs e pressione 'Escanear Rede Agora'."
         m["Verifica tu clave actual y que las nuevas coincidan (min. 6)"] = "Verifique sua senha atual e se as novas coincidem (mín. 6)"
         m["Verificación en Dos Pasos (2FA)"] = "Verificação em Duas Etapas (2FA)"
+        m["Verificando IPs libres en LAN..."] = "Verificando IPs livres na LAN..."
         m["Verificando actualizaciones..."] = "Verificando atualizações..."
         m["Verificando versión..."] = "Verificando versão..."
         m["Verificando..."] = "Verificando..."
+        m["Verificar IPs Libres"] = "Verificar IPs Livres"
         m["Verificar Pago"] = "Verificar Pagamento"
         m["Verificar e Ingresar"] = "Verificar e Entrar"
         m["Versión"] = "Versão"
@@ -11217,6 +11327,7 @@ object AppI18nData {
         m["★ Ver Niveles y Capacidad"] = "★ Ver Níveis e Capacidade"
         m["⚠ Flota al %1\$d%%"] = "⚠ Frota em %1\$d%%"
         m["⚠ Sin minar"] = "⚠ Sem minerar"
+        m["⚠️ %1\$d IP(s) en uso o en conflicto · %2\$d libre(s)"] = "⚠️ %1\$d IP(s) em uso ou conflito · %2\$d livre(s)"
         m["⚠️ Equipo sin conexión: los registros en vivo requieren que el ASIC esté en línea."] = "⚠️ Equipamento offline: os registros ao vivo exigem que o ASIC esteja online."
         m["⚠️ Errores"] = "⚠️ Erros"
         m["⚠️ ¿Restablecer de fábrica?"] = "⚠️ Restaurar de fábrica?"
@@ -11227,6 +11338,7 @@ object AppI18nData {
         m["⚡ Nivel de Detalle (%1\$s)"] = "⚡ Nível de Detalhe (%1\$s)"
         m["⚡ Promedio de Potencia"] = "⚡ Média de Potência"
         m["✅ Guardado en Descargas: %1\$s"] = "✅ Salvo em Downloads: %1\$s"
+        m["✓ %1\$d IP(s) verificadas: todas libres"] = "✓ %1\$d IP(s) verificado(s): todos livres"
         m["✓ Añadido"] = "✓ Adicionado"
         m["✓ Configurado"] = "✓ Configurado"
         m["✓ IP LIBRE"] = "✓ IP LIVRE"
@@ -11258,7 +11370,7 @@ object AppI18nData {
     }
 
     private fun buildFr(): Map<String, String> {
-        val m = HashMap<String, String>(1619)
+        val m = HashMap<String, String>(1635)
         fillFr_0(m)
         fillFr_1(m)
         fillFr_2(m)
@@ -11285,6 +11397,7 @@ object AppI18nData {
         m["%1\$d ASICs seleccionados"] = "%1\$d ASIC sélectionnés"
         m["%1\$d ASICs ubicados automáticamente por IP"] = "%1\$d ASIC placés par IP"
         m["%1\$d ASICs · Sedes ∞"] = "%1\$d ASICs · Sites ∞"
+        m["%1\$d IP(s) ya están en uso en tu red LAN. Elige IPs libres antes de aplicar."] = "%1\$d adresse(s) IP sont déjà utilisées sur votre LAN. Choisissez des IP libres avant d’appliquer."
         m["%1\$d acept. · %2\$s%% rech."] = "%1\$d acc. · %2\$s%% rej."
         m["%1\$d archivo(s) · %2\$d trabajo(s)"] = "%1\$d fichier(s) · %2\$d tâche(s)"
         m["%1\$d días (~%2\$s meses)"] = "%1\$d jours (~%2\$s mois)"
@@ -11470,6 +11583,7 @@ object AppI18nData {
         m["Ant"] = "Préc"
         m["Apag."] = "Arr."
         m["Apagada"] = "Éteint"
+        m["Apagado"] = "Hors ligne"
         m["Aplicado"] = "Appliqué"
         m["Aplicar"] = "Appliquer"
         m["Aplicar Cambios de Red"] = "Appliquer les modifications réseau"
@@ -11714,10 +11828,10 @@ object AppI18nData {
         m["Desconectado"] = "Déconnecté"
         m["Deshabilitada"] = "Désactivée"
         m["Desliza para actualizar"] = "Tirez pour actualiser"
-        m["Despierta el ASIC al normalizarse la temperatura"] = "Réveille l'ASIC lorsque la température redevient normale"
-        m["Detectado automáticamente según hardware y API"] = "Détecté automatiquement selon le matériel et l'API"
     }
     private fun fillFr_1(m: HashMap<String, String>) {
+        m["Despierta el ASIC al normalizarse la temperatura"] = "Réveille l'ASIC lorsque la température redevient normale"
+        m["Detectado automáticamente según hardware y API"] = "Détecté automatiquement selon le matériel et l'API"
         m["Detectado en tiempo real desde el firmware del ASIC"] = "Détecté en temps réel depuis le firmware de l'ASIC"
         m["Detectando ciudad..."] = "Détection de la ville..."
         m["Detectar Placa Muerta / Chips 0"] = "Détecter carte morte / 0 puce"
@@ -12019,7 +12133,9 @@ object AppI18nData {
         m["IP Inicial (Auto-Secuencia)"] = "IP Départ (Auto-Séquence)"
         m["IP Libre"] = "IP Libre"
         m["IP Local del Agente"] = "IP Locale de l'Agent"
+        m["IP duplicada"] = "IP en double"
         m["IP duplicada detectada: %1\$s"] = "IP en double détectée : %1\$s"
+        m["IP inválida"] = "IP invalide"
         m["Ideal si alojas máquinas de terceros: cada cliente inicia sesión con su usuario y ve únicamente los ASICs asignados."] = "Idéal pour l’hébergement tiers : chaque client se connecte et ne voit que les ASIC qui lui sont attribués."
         m["Ideal: 10°C a 18°C por debajo de la Temp Máx"] = "Idéal : 10°C à 18°C sous la Temp Max"
         m["Ideal: 80–100% cargando · Temp < 42°C"] = "Idéal : 80–100% en charge · Temp < 42°C"
@@ -12031,6 +12147,7 @@ object AppI18nData {
         m["Ilimitado"] = "Illimité"
         m["Ilimitados"] = "Illimités"
         m["Inactiva"] = "Inactive"
+        m["Individual (1 ASIC)"] = "Individuel (1 ASIC)"
         m["Ingresa el código 2FA de 6 dígitos."] = "Entrez le code 2FA à 6 chiffres."
         m["Ingresa el código recibido en tu Telegram y define una nueva contraseña."] = "Saisissez le code reçu sur Telegram et définissez un nouveau mot de passe."
         m["Ingresa el código temporal de 6 dígitos generado en Google Authenticator o Authy."] = "Entrez le code temporaire à 6 chiffres de Google Authenticator ou Authy."
@@ -12061,6 +12178,7 @@ object AppI18nData {
         m["Inicia sesión o crea tu cuenta gratis para guardar tu tarifa eléctrica por defecto."] = "Connectez-vous ou créez votre compte gratuit pour enregistrer votre tarif électrique par défaut."
         m["Inicia sesión o crea tu cuenta gratis para recargar saldo USDT en tu cuenta."] = "Connectez-vous ou créez votre compte gratuit pour recharger le solde USDT de votre compte."
         m["Inicia sesión o crea tu cuenta gratis para renombrar tus equipos."] = "Connectez-vous ou créez votre compte gratuit pour renommer vos équipements."
+        m["Inicia sesión o crea tu cuenta gratis para verificar IPs libres en tu red LAN."] = "Connectez-vous ou créez un compte gratuit pour vérifier les IP libres sur votre LAN."
         m["Inicia sesión o crea tu cuenta gratis para vincular tus ASICs y activar el Agente 24/7."] = "Connectez-vous ou créez votre compte gratuit pour lier vos ASIC et activer l’Agent 24/7."
         m["Inicia sesión o crea tu cuenta gratis para vincular tus ASICs, activar tu Agente 24/7 y respaldar configuraciones en la nube."] = "Connectez-vous ou créez votre compte gratuit pour lier vos ASIC, activer votre Agent 24/7 et sauvegarder vos réglages dans le cloud."
         m["Inicia sesión o crea tu cuenta para generar enlaces de hosting reales."] = "Connectez-vous ou créez un compte pour générer de vrais liens d’hébergement."
@@ -12140,6 +12258,7 @@ object AppI18nData {
         m["Mapa de Racks, Hosting y Roles de Técnicos"] = "Plan des Racks, Hosting et Rôles des Techniciens"
         m["Mapa físico interactivo de estantes ASIC"] = "Plan physique interactif des baies ASIC"
         m["Margen: %1\$s%%"] = "Marge : %1\$s%%"
+        m["Masiva (Granja)"] = "En masse (Ferme)"
         m["Mayor a menor ↓"] = "Décroissant ↓"
         m["Media móvil oficial reportada por el firmware del equipo. Es el dato más fiable para comparar contra lo que acredita el Pool."] = "Moyenne mobile officielle rapportée par le firmware. C'est la valeur la plus fiable à comparer avec ce que le Pool crédite."
         m["Media: %1\$s J/TH"] = "Moyenne : %1\$s J/TH"
@@ -12161,6 +12280,8 @@ object AppI18nData {
         m["Minero %1\$s agregado"] = "Mineur %1\$s ajouté"
         m["Minero %1\$s quitado del panel"] = "Mineur %1\$s retiré du panneau"
         m["Minero ASIC"] = "Mineur ASIC"
+    }
+    private fun fillFr_2(m: HashMap<String, String>) {
         m["Mineros"] = "Mineurs"
         m["Mis Granjas"] = "Mes Fermes"
         m["Modelo"] = "Modèle"
@@ -12168,8 +12289,6 @@ object AppI18nData {
         m["Modelo de fábrica detectado (%1\$s). Define su potencia máxima, consumo y sistema de enfriamiento."] = "Modèle d'usine détecté (%1\$s). Il définit sa puissance maximale, sa consommation et son système de refroidissement."
         m["Modelo y Algoritmo del Minero"] = "Modèle et Algorithme du Mineur"
         m["Modelo: %1\$s\nIP: %2\$s\nMAC: %3\$s\nSerie: %4\$s\nFirmware: %5\$s"] = "Modèle : %1\$s\nIP : %2\$s\nMAC : %3\$s\nSérie : %4\$s\nFirmware : %5\$s"
-    }
-    private fun fillFr_2(m: HashMap<String, String>) {
         m["Modo"] = "Mode"
         m["Modo Automático (DHCP): El router asignará IP, máscara y DNS automáticamente. Presiona \"Guardar Red\" abajo para aplicar."] = "Mode Automatique (DHCP) : Le routeur attribuera automatiquement IP, masque et DNS. Appuyez sur « Enregistrer Réseau » ci-dessous pour appliquer."
         m["Modo Bajo"] = "Mode Bas"
@@ -12225,6 +12344,7 @@ object AppI18nData {
         m["Nivel actual: %1\$d%%%2\$s (%3\$s). Mantén el teléfono agente conectado a la corriente y bien ventilado para no interrumpir la granja."] = "Niveau actuel : %1\$d%%%2\$s (%3\$s). Gardez le téléphone agent branché et bien ventilé pour ne pas interrompre la ferme."
         m["Nivel actual: %1\$s"] = "Niveau actuel : %1\$s"
         m["No hay ASICs en línea disponibles para seleccionar."] = "Aucun ASIC en ligne disponible à sélectionner."
+        m["No hay ASICs en línea seleccionados para verificar IPs."] = "Aucun ASIC en ligne sélectionné pour vérifier les IP."
         m["No hay cuentas de clientes creadas aún."] = "Aucun compte client créé pour le moment."
         m["No hay dispositivos web guardados como confiables."] = "Aucun appareil web enregistré comme fiable."
         m["No hay equipos en esta granja"] = "Aucun équipement dans cette ferme"
@@ -12241,6 +12361,7 @@ object AppI18nData {
         m["No se pudo generar dirección USDT"] = "Impossible de générer l'adresse USDT"
         m["No se pudo guardar la foto en el dispositivo"] = "Impossible d'enregistrer la photo sur l'appareil"
         m["No se pudo solicitar el código"] = "Impossible de demander le code"
+        m["No se pudo verificar con el Agente Local"] = "Impossible de vérifier avec l’Agent Local"
         m["No se pueden agregar más letras: 13 caracteres es el máximo permitido para que el nombre siempre entre completo sin cortarse en tarjetas ni gráficos."] = "Impossible d'ajouter plus de lettres : 13 caractères est le maximum autorisé pour que le nom tienne entièrement sans être coupé dans les cartes ou graphiques."
         m["No tienes subcuentas técnicas creadas."] = "Vous n'avez aucun sous-compte technicien créé."
         m["Nombre"] = "Nom"
@@ -12327,6 +12448,7 @@ object AppI18nData {
         m["Poder de cómputo total sumado de todos los ASICs activos en esta granja."] = "Puissance de calcul totale cumulée de tous les ASICs actifs dans cette ferme."
         m["Política de Privacidad"] = "Politique de Confidentialité"
         m["Poner en Reposo"] = "Mettre en Veille"
+        m["Pool / URL"] = "Pool / URL"
         m["Pool 1"] = "Pool 1"
         m["Pool 2"] = "Pool 2"
         m["Pool 3"] = "Pool 3"
@@ -12533,6 +12655,7 @@ object AppI18nData {
         m["Sin puente activo en esta granja."] = "Aucun pont actif dans cette ferme."
         m["Sin red"] = "Pas de réseau"
         m["Sin red LAN"] = "Pas de réseau LAN"
+        m["Sin respuesta"] = "Aucune réponse"
         m["Sin respuesta del equipo"] = "Aucune réponse de l'équipement"
         m["Sin resultados para '%1\$s'"] = "Aucun résultat pour « %1\$s »"
         m["Sin suficientes datos para capturar"] = "Pas assez de données pour capturer"
@@ -12609,6 +12732,8 @@ object AppI18nData {
         m["Temperatura del refrigerante al salir de las placas hash. Si supera los 70°C el firmware Hydro detiene el minado por seguridad."] = "Température du liquide de refroidissement à la sortie des cartes hash. Au-delà de 70°C, le firmware Hydro arrête le minage par sécurité."
         m["Temperatura en la parte más fresca de la placa. Compararla con la máxima indica si el aire circula bien."] = "Température sur la zone la plus fraîche de la carte. La comparer au maximum indique si l'air circule bien."
         m["Temperatura real afuera en %1\$s. Te ayuda a ver si el equipo se calentó por el clima del día o por un fallo propio."] = "Température réelle extérieure à %1\$s. Aide à savoir si l'appareil a chauffé à cause de la météo ou d'une panne interne."
+    }
+    private fun fillFr_3(m: HashMap<String, String>) {
         m["Tiempo activo:"] = "Durée d'activité :"
         m["Tiempo real"] = "Temps réel"
         m["Tienes %1\$d agentes puente activos en esta granja. Si uno se apaga o pierde internet, otro mantiene la comunicación y el túnel sin interrupciones."] = "Vous avez %1\$d agents pont actifs dans cette ferme. Si l'un s'éteint ou perd Internet, un autre maintient la communication et le tunnel sans interruption."
@@ -12620,8 +12745,6 @@ object AppI18nData {
         m["Toca cualquier métrica o mantén una píldora para ver su guía rápida"] = "Touchez une métrique ou maintenez une pastille pour voir son guide rapide"
         m["Toca el mapa de Google o arrastra el pin"] = "Touchez la carte Google ou déplacez le marqueur"
         m["Toca la píldora para ocultar/mostrar; mantén presionado para info"] = "Touchez la pastille pour masquer/afficher ; maintenez pour info"
-    }
-    private fun fillFr_3(m: HashMap<String, String>) {
         m["Toca para completar ▾"] = "Touchez pour compléter ▾"
         m["Toca para ver detalle"] = "Touchez pour voir le détail"
         m["Todas"] = "Toutes"
@@ -12677,6 +12800,7 @@ object AppI18nData {
         m["Usuario (3-30 caracteres)"] = "Nom d'utilisateur (3-30 caractères)"
         m["Usuario >=3 chars y clave >=6 chars"] = "Utilisateur >=3 car. et mdp >=6 car."
         m["Usuario ASIC"] = "Utilisateur ASIC"
+        m["Usuario Base"] = "Utilisateur de base"
         m["Usuario Base:"] = "Utilisateur de Base :"
         m["Usuario actualizado"] = "Utilisateur mis à jour"
         m["Usuario de acceso"] = "Identifiant d'accès"
@@ -12708,9 +12832,11 @@ object AppI18nData {
         m["Verifica que tu Agente local esté encendido en la misma red WiFi/LAN de tus ASICs y presiona 'Escanear Red Ahora'."] = "Vérifiez que votre Agent local est actif sur le même réseau WiFi/LAN que vos ASICs puis appuyez sur « Scanner le Réseau Maintenant »."
         m["Verifica tu clave actual y que las nuevas coincidan (min. 6)"] = "Vérifiez votre mot de passe actuel et que les nouveaux correspondent (min. 6)"
         m["Verificación en Dos Pasos (2FA)"] = "Vérification à Deux Facteurs (2FA)"
+        m["Verificando IPs libres en LAN..."] = "Vérification des IP libres sur le LAN..."
         m["Verificando actualizaciones..."] = "Vérification des mises à jour..."
         m["Verificando versión..."] = "Vérification de la version..."
         m["Verificando..."] = "Vérification..."
+        m["Verificar IPs Libres"] = "Vérifier les IP libres"
         m["Verificar Pago"] = "Vérifier le Paiement"
         m["Verificar e Ingresar"] = "Vérifier et Se Connecter"
         m["Versión"] = "Version"
@@ -12821,6 +12947,7 @@ object AppI18nData {
         m["★ Ver Niveles y Capacidad"] = "★ Voir Niveaux et Capacité"
         m["⚠ Flota al %1\$d%%"] = "⚠ Flotte à %1\$d%%"
         m["⚠ Sin minar"] = "⚠ Ne mine pas"
+        m["⚠️ %1\$d IP(s) en uso o en conflicto · %2\$d libre(s)"] = "⚠️ %1\$d IP utilisée(s) ou en conflit · %2\$d libre(s)"
         m["⚠️ Equipo sin conexión: los registros en vivo requieren que el ASIC esté en línea."] = "⚠️ Équipement hors ligne : les journaux en direct nécessitent que l'ASIC soit en ligne."
         m["⚠️ Errores"] = "⚠️ Erreurs"
         m["⚠️ ¿Restablecer de fábrica?"] = "⚠️ Réinitialisation d'usine ?"
@@ -12831,6 +12958,7 @@ object AppI18nData {
         m["⚡ Nivel de Detalle (%1\$s)"] = "⚡ Niveau de Détail (%1\$s)"
         m["⚡ Promedio de Potencia"] = "⚡ Puissance Moyenne"
         m["✅ Guardado en Descargas: %1\$s"] = "✅ Enregistré dans Téléchargements : %1\$s"
+        m["✓ %1\$d IP(s) verificadas: todas libres"] = "✓ %1\$d IP vérifiée(s) : toutes libres"
         m["✓ Añadido"] = "✓ Ajouté"
         m["✓ Configurado"] = "✓ Configuré"
         m["✓ IP LIBRE"] = "✓ IP LIBRE"
@@ -12862,7 +12990,7 @@ object AppI18nData {
     }
 
     private fun buildDe(): Map<String, String> {
-        val m = HashMap<String, String>(1619)
+        val m = HashMap<String, String>(1635)
         fillDe_0(m)
         fillDe_1(m)
         fillDe_2(m)
@@ -12889,6 +13017,7 @@ object AppI18nData {
         m["%1\$d ASICs seleccionados"] = "%1\$d ASICs ausgewählt"
         m["%1\$d ASICs ubicados automáticamente por IP"] = "%1\$d ASICs per IP platziert"
         m["%1\$d ASICs · Sedes ∞"] = "%1\$d ASICs · Standorte ∞"
+        m["%1\$d IP(s) ya están en uso en tu red LAN. Elige IPs libres antes de aplicar."] = "%1\$d IP-Adresse(n) werden im LAN bereits verwendet. Wählen Sie freie IPs vor dem Anwenden."
         m["%1\$d acept. · %2\$s%% rech."] = "%1\$d akz. · %2\$s%% abg."
         m["%1\$d archivo(s) · %2\$d trabajo(s)"] = "%1\$d Datei(en) · %2\$d Job(s)"
         m["%1\$d días (~%2\$s meses)"] = "%1\$d Tage (~%2\$s Mon.)"
@@ -13074,6 +13203,7 @@ object AppI18nData {
         m["Ant"] = "Zur."
         m["Apag."] = "Aus"
         m["Apagada"] = "Aus"
+        m["Apagado"] = "Aus"
         m["Aplicado"] = "Angewendet"
         m["Aplicar"] = "Anwenden"
         m["Aplicar Cambios de Red"] = "Netzwerkänderungen anwenden"
@@ -13318,10 +13448,10 @@ object AppI18nData {
         m["Desconectado"] = "Getrennt"
         m["Deshabilitada"] = "Deaktiviert"
         m["Desliza para actualizar"] = "Zum Aktualisieren ziehen"
-        m["Despierta el ASIC al normalizarse la temperatura"] = "Weckt den ASIC auf, sobald sich die Temperatur normalisiert"
-        m["Detectado automáticamente según hardware y API"] = "Automatisch anhand von Hardware und API erkannt"
     }
     private fun fillDe_1(m: HashMap<String, String>) {
+        m["Despierta el ASIC al normalizarse la temperatura"] = "Weckt den ASIC auf, sobald sich die Temperatur normalisiert"
+        m["Detectado automáticamente según hardware y API"] = "Automatisch anhand von Hardware und API erkannt"
         m["Detectado en tiempo real desde el firmware del ASIC"] = "In Echtzeit aus der ASIC-Firmware ausgelesen"
         m["Detectando ciudad..."] = "Stadt wird ermittelt..."
         m["Detectar Placa Muerta / Chips 0"] = "Totes Hashboard / 0 Chips erkennen"
@@ -13623,7 +13753,9 @@ object AppI18nData {
         m["IP Inicial (Auto-Secuencia)"] = "Start-IP (Auto-Sequenz)"
         m["IP Libre"] = "Freie IP"
         m["IP Local del Agente"] = "Lokale Agenten-IP"
+        m["IP duplicada"] = "Doppelte IP"
         m["IP duplicada detectada: %1\$s"] = "Doppelte IP erkannt: %1\$s"
+        m["IP inválida"] = "Ungültige IP"
         m["Ideal si alojas máquinas de terceros: cada cliente inicia sesión con su usuario y ve únicamente los ASICs asignados."] = "Ideal beim Hosting für Dritte: Jeder Kunde meldet sich an und sieht nur seine zugewiesenen ASICs."
         m["Ideal: 10°C a 18°C por debajo de la Temp Máx"] = "Ideal: 10°C bis 18°C unter der Max.-Temp."
         m["Ideal: 80–100% cargando · Temp < 42°C"] = "Ideal: 80–100 % beim Laden · Temp < 42°C"
@@ -13635,6 +13767,7 @@ object AppI18nData {
         m["Ilimitado"] = "Unbegrenzt"
         m["Ilimitados"] = "Unbegrenzt"
         m["Inactiva"] = "Inaktiv"
+        m["Individual (1 ASIC)"] = "Einzeln (1 ASIC)"
         m["Ingresa el código 2FA de 6 dígitos."] = "Geben Sie den 6-stelligen 2FA-Code ein."
         m["Ingresa el código recibido en tu Telegram y define una nueva contraseña."] = "Gib den über Telegram erhaltenen Code ein und lege ein neues Passwort fest."
         m["Ingresa el código temporal de 6 dígitos generado en Google Authenticator o Authy."] = "Geben Sie den 6-stelligen Code aus Google Authenticator oder Authy ein."
@@ -13665,6 +13798,7 @@ object AppI18nData {
         m["Inicia sesión o crea tu cuenta gratis para guardar tu tarifa eléctrica por defecto."] = "Melden Sie sich an oder erstellen Sie ein kostenloses Konto, um Ihren Standardstromtarif zu speichern."
         m["Inicia sesión o crea tu cuenta gratis para recargar saldo USDT en tu cuenta."] = "Melden Sie sich an oder erstellen Sie ein kostenloses Konto, um USDT-Guthaben auf Ihrem Konto aufzuladen."
         m["Inicia sesión o crea tu cuenta gratis para renombrar tus equipos."] = "Melden Sie sich an oder erstellen Sie ein kostenloses Konto, um Ihre Geräte umzubenennen."
+        m["Inicia sesión o crea tu cuenta gratis para verificar IPs libres en tu red LAN."] = "Melden Sie sich an oder erstellen Sie ein kostenloses Konto, um freie IPs im LAN zu prüfen."
         m["Inicia sesión o crea tu cuenta gratis para vincular tus ASICs y activar el Agente 24/7."] = "Melden Sie sich an oder erstellen Sie ein kostenloses Konto, um Ihre ASICs zu verknüpfen und den 24/7 Agenten zu aktivieren."
         m["Inicia sesión o crea tu cuenta gratis para vincular tus ASICs, activar tu Agente 24/7 y respaldar configuraciones en la nube."] = "Melden Sie sich an oder erstellen Sie ein kostenloses Konto, um Ihre ASICs zu verknüpfen, den 24/7-Agenten zu aktivieren und Einstellungen in der Cloud zu sichern."
         m["Inicia sesión o crea tu cuenta para generar enlaces de hosting reales."] = "Melden Sie sich an oder erstellen Sie ein Konto, um echte Hosting-Links zu erstellen."
@@ -13744,6 +13878,7 @@ object AppI18nData {
         m["Mapa de Racks, Hosting y Roles de Técnicos"] = "Rack-Karte, Hosting & Technikerrollen"
         m["Mapa físico interactivo de estantes ASIC"] = "Interaktive physische Karte der ASIC-Racks"
         m["Margen: %1\$s%%"] = "Marge: %1\$s%%"
+        m["Masiva (Granja)"] = "Massen (Farm)"
         m["Mayor a menor ↓"] = "Absteigend ↓"
         m["Media móvil oficial reportada por el firmware del equipo. Es el dato más fiable para comparar contra lo que acredita el Pool."] = "Offizieller gleitender Durchschnitt aus der Geräte-Firmware. Der zuverlässigste Wert zum Abgleich mit den Pool-Gutschriften."
         m["Media: %1\$s J/TH"] = "Ø: %1\$s J/TH"
@@ -13765,6 +13900,8 @@ object AppI18nData {
         m["Minero %1\$s agregado"] = "Miner %1\$s hinzugefügt"
         m["Minero %1\$s quitado del panel"] = "Miner %1\$s aus Dashboard entfernt"
         m["Minero ASIC"] = "ASIC-Miner"
+    }
+    private fun fillDe_2(m: HashMap<String, String>) {
         m["Mineros"] = "Miner"
         m["Mis Granjas"] = "Meine Farmen"
         m["Modelo"] = "Modell"
@@ -13772,8 +13909,6 @@ object AppI18nData {
         m["Modelo de fábrica detectado (%1\$s). Define su potencia máxima, consumo y sistema de enfriamiento."] = "Erkanntes Werksmodell (%1\$s). Bestimmt Maximalleistung, Verbrauch und Kühlsystem."
         m["Modelo y Algoritmo del Minero"] = "Modell & Algorithmus des Miners"
         m["Modelo: %1\$s\nIP: %2\$s\nMAC: %3\$s\nSerie: %4\$s\nFirmware: %5\$s"] = "Modell: %1\$s\nIP: %2\$s\nMAC: %3\$s\nSeriennr.: %4\$s\nFirmware: %5\$s"
-    }
-    private fun fillDe_2(m: HashMap<String, String>) {
         m["Modo"] = "Modus"
         m["Modo Automático (DHCP): El router asignará IP, máscara y DNS automáticamente. Presiona \"Guardar Red\" abajo para aplicar."] = "Automatikmodus (DHCP): Der Router weist IP, Subnetzmaske und DNS automatisch zu. Tippe unten auf „Netzwerk speichern“, um es anzuwenden."
         m["Modo Bajo"] = "Sparmodus"
@@ -13829,6 +13964,7 @@ object AppI18nData {
         m["Nivel actual: %1\$d%%%2\$s (%3\$s). Mantén el teléfono agente conectado a la corriente y bien ventilado para no interrumpir la granja."] = "Aktueller Stand: %1\$d%%%2\$s (%3\$s). Halte das Agent-Telefon am Ladegerät und gut belüftet, damit die Farm nicht unterbrochen wird."
         m["Nivel actual: %1\$s"] = "Aktuelle Stufe: %1\$s"
         m["No hay ASICs en línea disponibles para seleccionar."] = "Keine Online-ASICs zur Auswahl verfügbar."
+        m["No hay ASICs en línea seleccionados para verificar IPs."] = "Keine Online-ASICs für die IP-Prüfung ausgewählt."
         m["No hay cuentas de clientes creadas aún."] = "Noch keine Kundenkonten erstellt."
         m["No hay dispositivos web guardados como confiables."] = "Keine Webgeräte als vertrauenswürdig gespeichert."
         m["No hay equipos en esta granja"] = "Keine Geräte in dieser Farm"
@@ -13845,6 +13981,7 @@ object AppI18nData {
         m["No se pudo generar dirección USDT"] = "USDT-Adresse konnte nicht generiert werden"
         m["No se pudo guardar la foto en el dispositivo"] = "Foto konnte nicht auf dem Gerät gespeichert werden"
         m["No se pudo solicitar el código"] = "Code konnte nicht angefordert werden"
+        m["No se pudo verificar con el Agente Local"] = "Prüfung über lokalen Agenten fehlgeschlagen"
         m["No se pueden agregar más letras: 13 caracteres es el máximo permitido para que el nombre siempre entre completo sin cortarse en tarjetas ni gráficos."] = "Keine weiteren Zeichen möglich: Maximal 13 Zeichen sind erlaubt, damit der Name auf Karten und Diagrammen vollständig ohne Abschneiden passt."
         m["No tienes subcuentas técnicas creadas."] = "Du hast keine Techniker-Unterkonten erstellt."
         m["Nombre"] = "Name"
@@ -13931,6 +14068,7 @@ object AppI18nData {
         m["Poder de cómputo total sumado de todos los ASICs activos en esta granja."] = "Gesamte Rechenleistung aller aktiven ASICs in dieser Farm."
         m["Política de Privacidad"] = "Datenschutzerklärung"
         m["Poner en Reposo"] = "In Ruhemodus versetzen"
+        m["Pool / URL"] = "Pool / URL"
         m["Pool 1"] = "Pool 1"
         m["Pool 2"] = "Pool 2"
         m["Pool 3"] = "Pool 3"
@@ -14137,6 +14275,7 @@ object AppI18nData {
         m["Sin puente activo en esta granja."] = "Keine aktive Bridge in dieser Farm."
         m["Sin red"] = "Kein Netzwerk"
         m["Sin red LAN"] = "Kein LAN-Netzwerk"
+        m["Sin respuesta"] = "Keine Antwort"
         m["Sin respuesta del equipo"] = "Keine Antwort vom Gerät"
         m["Sin resultados para '%1\$s'"] = "Keine Ergebnisse für ‚%1\$s‘"
         m["Sin suficientes datos para capturar"] = "Nicht genügend Daten für Aufnahme"
@@ -14213,6 +14352,8 @@ object AppI18nData {
         m["Temperatura del refrigerante al salir de las placas hash. Si supera los 70°C el firmware Hydro detiene el minado por seguridad."] = "Temperatur des Kühlmittels beim Austritt aus den Hashboards. Übersteigt sie 70°C, stoppt die Hydro-Firmware das Mining aus Sicherheitsgründen."
         m["Temperatura en la parte más fresca de la placa. Compararla con la máxima indica si el aire circula bien."] = "Temperatur am kühlsten Punkt des Hashboards. Der Vergleich mit der Maximaltemperatur zeigt, ob die Luft gut zirkuliert."
         m["Temperatura real afuera en %1\$s. Te ayuda a ver si el equipo se calentó por el clima del día o por un fallo propio."] = "Reale Außentemperatur in %1\$s. Hilft zu erkennen, ob das Gerät wetterbedingt oder durch einen eigenen Defekt heißer wurde."
+    }
+    private fun fillDe_3(m: HashMap<String, String>) {
         m["Tiempo activo:"] = "Laufzeit:"
         m["Tiempo real"] = "Echtzeit"
         m["Tienes %1\$d agentes puente activos en esta granja. Si uno se apaga o pierde internet, otro mantiene la comunicación y el túnel sin interrupciones."] = "Du hast %1\$d aktive Bridge-Agenten in dieser Farm. Fällt einer aus oder verliert Internet, hält der andere Verbindung und Tunnel aktiv."
@@ -14224,8 +14365,6 @@ object AppI18nData {
         m["Toca cualquier métrica o mantén una píldora para ver su guía rápida"] = "Tippe auf einen Messwert oder halte eine Kachel gedrückt für die Kurzinfo"
         m["Toca el mapa de Google o arrastra el pin"] = "Tippe auf Google Maps oder ziehe die Markierung"
         m["Toca la píldora para ocultar/mostrar; mantén presionado para info"] = "Zum Ein-/Ausblenden tippen; gedrückt halten für Info"
-    }
-    private fun fillDe_3(m: HashMap<String, String>) {
         m["Toca para completar ▾"] = "Zum Ausfüllen tippen ▾"
         m["Toca para ver detalle"] = "Für Details tippen"
         m["Todas"] = "Alle"
@@ -14281,6 +14420,7 @@ object AppI18nData {
         m["Usuario (3-30 caracteres)"] = "Benutzer (3–30 Zeichen)"
         m["Usuario >=3 chars y clave >=6 chars"] = "Benutzer >=3 Zeichen und Passwort >=6 Zeichen"
         m["Usuario ASIC"] = "ASIC-Benutzer"
+        m["Usuario Base"] = "Basis-Benutzer"
         m["Usuario Base:"] = "Basisbenutzer:"
         m["Usuario actualizado"] = "Benutzer aktualisiert"
         m["Usuario de acceso"] = "Zugangsbenutzer"
@@ -14312,9 +14452,11 @@ object AppI18nData {
         m["Verifica que tu Agente local esté encendido en la misma red WiFi/LAN de tus ASICs y presiona 'Escanear Red Ahora'."] = "Stelle sicher, dass dein lokaler Agent im selben WLAN/LAN wie deine ASICs läuft, und tippe auf ‚Netzwerk jetzt scannen‘."
         m["Verifica tu clave actual y que las nuevas coincidan (min. 6)"] = "Prüfe dein aktuelles Passwort und dass die neuen übereinstimmen (mind. 6 Zeichen)"
         m["Verificación en Dos Pasos (2FA)"] = "Zwei-Faktor-Authentifizierung (2FA)"
+        m["Verificando IPs libres en LAN..."] = "Freie IPs im LAN werden geprüft..."
         m["Verificando actualizaciones..."] = "Suche nach Updates..."
         m["Verificando versión..."] = "Prüfe Version..."
         m["Verificando..."] = "Wird überprüft..."
+        m["Verificar IPs Libres"] = "Freie IPs prüfen"
         m["Verificar Pago"] = "Zahlung prüfen"
         m["Verificar e Ingresar"] = "Prüfen & Anmelden"
         m["Versión"] = "Version"
@@ -14425,6 +14567,7 @@ object AppI18nData {
         m["★ Ver Niveles y Capacidad"] = "★ Stufen & Kapazität ansehen"
         m["⚠ Flota al %1\$d%%"] = "⚠ Flotte bei %1\$d%%"
         m["⚠ Sin minar"] = "⚠ Kein Mining"
+        m["⚠️ %1\$d IP(s) en uso o en conflicto · %2\$d libre(s)"] = "⚠️ %1\$d IP(s) belegt oder Konflikt · %2\$d frei"
         m["⚠️ Equipo sin conexión: los registros en vivo requieren que el ASIC esté en línea."] = "⚠️ Gerät offline: Live-Logs erfordern, dass der ASIC online ist."
         m["⚠️ Errores"] = "⚠️ Fehler"
         m["⚠️ ¿Restablecer de fábrica?"] = "⚠️ Werkseinstellungen?"
@@ -14435,6 +14578,7 @@ object AppI18nData {
         m["⚡ Nivel de Detalle (%1\$s)"] = "⚡ Detailstufe (%1\$s)"
         m["⚡ Promedio de Potencia"] = "⚡ Leistungsdurchschnitt"
         m["✅ Guardado en Descargas: %1\$s"] = "✅ In Downloads gespeichert: %1\$s"
+        m["✓ %1\$d IP(s) verificadas: todas libres"] = "✓ %1\$d IP(s) geprüft: alle frei"
         m["✓ Añadido"] = "✓ Hinzugefügt"
         m["✓ Configurado"] = "✓ Konfiguriert"
         m["✓ IP LIBRE"] = "✓ IP FREI"
@@ -14466,7 +14610,7 @@ object AppI18nData {
     }
 
     private fun buildId(): Map<String, String> {
-        val m = HashMap<String, String>(1619)
+        val m = HashMap<String, String>(1635)
         fillId_0(m)
         fillId_1(m)
         fillId_2(m)
@@ -14493,6 +14637,7 @@ object AppI18nData {
         m["%1\$d ASICs seleccionados"] = "%1\$d ASIC dipilih"
         m["%1\$d ASICs ubicados automáticamente por IP"] = "%1\$d ASIC ditempatkan otomatis via IP"
         m["%1\$d ASICs · Sedes ∞"] = "%1\$d ASIC · Lokasi ∞"
+        m["%1\$d IP(s) ya están en uso en tu red LAN. Elige IPs libres antes de aplicar."] = "%1\$d IP sudah digunakan di jaringan LAN Anda. Pilih IP kosong sebelum menerapkan."
         m["%1\$d acept. · %2\$s%% rech."] = "%1\$d terima · %2\$s%% tolak"
         m["%1\$d archivo(s) · %2\$d trabajo(s)"] = "%1\$d file · %2\$d proses"
         m["%1\$d días (~%2\$s meses)"] = "%1\$d hari (~%2\$s bln)"
@@ -14678,6 +14823,7 @@ object AppI18nData {
         m["Ant"] = "Sblm"
         m["Apag."] = "Mati"
         m["Apagada"] = "Mati"
+        m["Apagado"] = "Mati"
         m["Aplicado"] = "Diterapkan"
         m["Aplicar"] = "Terapkan"
         m["Aplicar Cambios de Red"] = "Terapkan Perubahan Jaringan"
@@ -14922,10 +15068,10 @@ object AppI18nData {
         m["Desconectado"] = "Terputus"
         m["Deshabilitada"] = "Dinonaktifkan"
         m["Desliza para actualizar"] = "Geser untuk menyegarkan"
-        m["Despierta el ASIC al normalizarse la temperatura"] = "Membangunkan ASIC saat suhu kembali normal"
-        m["Detectado automáticamente según hardware y API"] = "Terdeteksi otomatis berdasarkan hardware dan API"
     }
     private fun fillId_1(m: HashMap<String, String>) {
+        m["Despierta el ASIC al normalizarse la temperatura"] = "Membangunkan ASIC saat suhu kembali normal"
+        m["Detectado automáticamente según hardware y API"] = "Terdeteksi otomatis berdasarkan hardware dan API"
         m["Detectado en tiempo real desde el firmware del ASIC"] = "Terdeteksi real-time dari firmware ASIC"
         m["Detectando ciudad..."] = "Mendeteksi kota..."
         m["Detectar Placa Muerta / Chips 0"] = "Deteksi Hashboard Mati / 0 Chip"
@@ -15227,7 +15373,9 @@ object AppI18nData {
         m["IP Inicial (Auto-Secuencia)"] = "IP Awal (Urutan Otomatis)"
         m["IP Libre"] = "IP Tersedia"
         m["IP Local del Agente"] = "IP Lokal Agen"
+        m["IP duplicada"] = "IP ganda"
         m["IP duplicada detectada: %1\$s"] = "IP ganda terdeteksi: %1\$s"
+        m["IP inválida"] = "IP tidak valid"
         m["Ideal si alojas máquinas de terceros: cada cliente inicia sesión con su usuario y ve únicamente los ASICs asignados."] = "Ideal untuk hosting mesin pihak ketiga: tiap klien login dan hanya melihat ASIC miliknya."
         m["Ideal: 10°C a 18°C por debajo de la Temp Máx"] = "Ideal: 10°C hingga 18°C di bawah Suhu Maks"
         m["Ideal: 80–100% cargando · Temp < 42°C"] = "Ideal: 80–100% mengisi · Suhu < 42°C"
@@ -15239,6 +15387,7 @@ object AppI18nData {
         m["Ilimitado"] = "Tak Terbatas"
         m["Ilimitados"] = "Tak Terbatas"
         m["Inactiva"] = "Nonaktif"
+        m["Individual (1 ASIC)"] = "Tunggal (1 ASIC)"
         m["Ingresa el código 2FA de 6 dígitos."] = "Masukkan kode 2FA 6 digit."
         m["Ingresa el código recibido en tu Telegram y define una nueva contraseña."] = "Masukkan kode yang diterima di Telegram Anda lalu buat kata sandi baru."
         m["Ingresa el código temporal de 6 dígitos generado en Google Authenticator o Authy."] = "Masukkan kode 6 digit sementara dari Google Authenticator atau Authy."
@@ -15269,6 +15418,7 @@ object AppI18nData {
         m["Inicia sesión o crea tu cuenta gratis para guardar tu tarifa eléctrica por defecto."] = "Masuk atau buat akun gratis Anda untuk menyimpan tarif listrik default Anda."
         m["Inicia sesión o crea tu cuenta gratis para recargar saldo USDT en tu cuenta."] = "Masuk atau buat akun gratis Anda untuk mengisi saldo USDT di akun Anda."
         m["Inicia sesión o crea tu cuenta gratis para renombrar tus equipos."] = "Masuk atau buat akun gratis Anda untuk mengubah nama perangkat Anda."
+        m["Inicia sesión o crea tu cuenta gratis para verificar IPs libres en tu red LAN."] = "Masuk atau buat akun gratis untuk memeriksa IP kosong di jaringan LAN Anda."
         m["Inicia sesión o crea tu cuenta gratis para vincular tus ASICs y activar el Agente 24/7."] = "Masuk atau buat akun gratis Anda untuk menautkan ASIC dan mengaktifkan Agen 24/7."
         m["Inicia sesión o crea tu cuenta gratis para vincular tus ASICs, activar tu Agente 24/7 y respaldar configuraciones en la nube."] = "Masuk atau buat akun gratis Anda untuk menautkan ASIC, mengaktifkan Agen 24/7, dan mencadangkan pengaturan ke cloud."
         m["Inicia sesión o crea tu cuenta para generar enlaces de hosting reales."] = "Masuk atau buat akun untuk membuat tautan hosting nyata."
@@ -15348,6 +15498,7 @@ object AppI18nData {
         m["Mapa de Racks, Hosting y Roles de Técnicos"] = "Peta Rack, Hosting & Peran Teknisi"
         m["Mapa físico interactivo de estantes ASIC"] = "Peta fisik interaktif rak ASIC"
         m["Margen: %1\$s%%"] = "Margin: %1\$s%%"
+        m["Masiva (Granja)"] = "Massal (Farm)"
         m["Mayor a menor ↓"] = "Terbesar ke terkecil ↓"
         m["Media móvil oficial reportada por el firmware del equipo. Es el dato más fiable para comparar contra lo que acredita el Pool."] = "Rata-rata bergerak resmi yang dilaporkan firmware unit. Ini data paling akurat untuk dibandingkan dengan kredit di Pool."
         m["Media: %1\$s J/TH"] = "Rata-rata: %1\$s J/TH"
@@ -15369,6 +15520,8 @@ object AppI18nData {
         m["Minero %1\$s agregado"] = "Miner %1\$s ditambahkan"
         m["Minero %1\$s quitado del panel"] = "Miner %1\$s dihapus dari panel"
         m["Minero ASIC"] = "Miner ASIC"
+    }
+    private fun fillId_2(m: HashMap<String, String>) {
         m["Mineros"] = "Miner"
         m["Mis Granjas"] = "Farm Saya"
         m["Modelo"] = "Model"
@@ -15376,8 +15529,6 @@ object AppI18nData {
         m["Modelo de fábrica detectado (%1\$s). Define su potencia máxima, consumo y sistema de enfriamiento."] = "Model pabrik terdeteksi (%1\$s). Menentukan daya maksimal, konsumsi, dan sistem pendinginan."
         m["Modelo y Algoritmo del Minero"] = "Model & Algoritma Miner"
         m["Modelo: %1\$s\nIP: %2\$s\nMAC: %3\$s\nSerie: %4\$s\nFirmware: %5\$s"] = "Model: %1\$s\nIP: %2\$s\nMAC: %3\$s\nSeri: %4\$s\nFirmware: %5\$s"
-    }
-    private fun fillId_2(m: HashMap<String, String>) {
         m["Modo"] = "Mode"
         m["Modo Automático (DHCP): El router asignará IP, máscara y DNS automáticamente. Presiona \"Guardar Red\" abajo para aplicar."] = "Mode Otomatis (DHCP): Router akan memberikan IP, subnet mask, dan DNS otomatis. Tekan \"Simpan Jaringan\" di bawah untuk menerapkan."
         m["Modo Bajo"] = "Mode Rendah"
@@ -15433,6 +15584,7 @@ object AppI18nData {
         m["Nivel actual: %1\$d%%%2\$s (%3\$s). Mantén el teléfono agente conectado a la corriente y bien ventilado para no interrumpir la granja."] = "Level saat ini: %1\$d%%%2\$s (%3\$s). Pastikan ponsel agen tetap terhubung ke pengisi daya dan berventilasi baik agar farm tidak terganggu."
         m["Nivel actual: %1\$s"] = "Tingkat saat ini: %1\$s"
         m["No hay ASICs en línea disponibles para seleccionar."] = "Tidak ada ASIC online yang tersedia untuk dipilih."
+        m["No hay ASICs en línea seleccionados para verificar IPs."] = "Tidak ada ASIC online yang dipilih untuk memeriksa IP."
         m["No hay cuentas de clientes creadas aún."] = "Belum ada akun klien yang dibuat."
         m["No hay dispositivos web guardados como confiables."] = "Tidak ada perangkat web yang disimpan sebagai tepercaya."
         m["No hay equipos en esta granja"] = "Tidak ada unit di farm ini"
@@ -15449,6 +15601,7 @@ object AppI18nData {
         m["No se pudo generar dirección USDT"] = "Gagal membuat alamat USDT"
         m["No se pudo guardar la foto en el dispositivo"] = "Gagal menyimpan foto ke perangkat"
         m["No se pudo solicitar el código"] = "Gagal meminta kode"
+        m["No se pudo verificar con el Agente Local"] = "Tidak dapat memverifikasi dengan Agen Lokal"
         m["No se pueden agregar más letras: 13 caracteres es el máximo permitido para que el nombre siempre entre completo sin cortarse en tarjetas ni gráficos."] = "Tidak dapat menambah huruf lagi: batas maksimal 13 karakter agar nama selalu tampil utuh tanpa terpotong di kartu maupun grafik."
         m["No tienes subcuentas técnicas creadas."] = "Anda belum membuat sub-akun teknisi."
         m["Nombre"] = "Nama"
@@ -15535,6 +15688,7 @@ object AppI18nData {
         m["Poder de cómputo total sumado de todos los ASICs activos en esta granja."] = "Total daya komputasi gabungan dari seluruh ASIC aktif di farm ini."
         m["Política de Privacidad"] = "Kebijakan Privasi"
         m["Poner en Reposo"] = "Masuk Mode Sleep"
+        m["Pool / URL"] = "Pool / URL"
         m["Pool 1"] = "Pool 1"
         m["Pool 2"] = "Pool 2"
         m["Pool 3"] = "Pool 3"
@@ -15741,6 +15895,7 @@ object AppI18nData {
         m["Sin puente activo en esta granja."] = "Tidak ada bridge aktif di farm ini."
         m["Sin red"] = "Tanpa jaringan"
         m["Sin red LAN"] = "Tanpa jaringan LAN"
+        m["Sin respuesta"] = "Tidak ada respons"
         m["Sin respuesta del equipo"] = "Unit tidak merespons"
         m["Sin resultados para '%1\$s'"] = "Tidak ada hasil untuk '%1\$s'"
         m["Sin suficientes datos para capturar"] = "Data belum cukup untuk ditangkap"
@@ -15817,6 +15972,8 @@ object AppI18nData {
         m["Temperatura del refrigerante al salir de las placas hash. Si supera los 70°C el firmware Hydro detiene el minado por seguridad."] = "Suhu cairan pendingin saat keluar dari hashboard. Jika melebihi 70°C, firmware Hydro menghentikan mining demi keamanan."
         m["Temperatura en la parte más fresca de la placa. Compararla con la máxima indica si el aire circula bien."] = "Suhu pada bagian board paling dingin. Membandingkannya dengan suhu maks menunjukkan apakah aliran udara lancar."
         m["Temperatura real afuera en %1\$s. Te ayuda a ver si el equipo se calentó por el clima del día o por un fallo propio."] = "Suhu luar aktual di %1\$s. Membantu melihat apakah unit memanas karena cuaca hari itu atau kendala internal."
+    }
+    private fun fillId_3(m: HashMap<String, String>) {
         m["Tiempo activo:"] = "Waktu aktif:"
         m["Tiempo real"] = "Real-time"
         m["Tienes %1\$d agentes puente activos en esta granja. Si uno se apaga o pierde internet, otro mantiene la comunicación y el túnel sin interrupciones."] = "Anda memiliki %1\$d agen bridge aktif di farm ini. Jika satu mati atau kehilangan internet, yang lain tetap menjaga komunikasi dan terowongan."
@@ -15828,8 +15985,6 @@ object AppI18nData {
         m["Toca cualquier métrica o mantén una píldora para ver su guía rápida"] = "Ketuk metrik apa saja atau tekan lama label untuk melihat panduan cepat"
         m["Toca el mapa de Google o arrastra el pin"] = "Ketuk peta Google atau seret pin"
         m["Toca la píldora para ocultar/mostrar; mantén presionado para info"] = "Ketuk label untuk sembunyikan/tampilkan; tekan lama untuk info"
-    }
-    private fun fillId_3(m: HashMap<String, String>) {
         m["Toca para completar ▾"] = "Ketuk untuk melengkapi ▾"
         m["Toca para ver detalle"] = "Ketuk untuk lihat detail"
         m["Todas"] = "Semua"
@@ -15885,6 +16040,7 @@ object AppI18nData {
         m["Usuario (3-30 caracteres)"] = "Username (3-30 karakter)"
         m["Usuario >=3 chars y clave >=6 chars"] = "Username >=3 karakter & sandi >=6 karakter"
         m["Usuario ASIC"] = "Username ASIC"
+        m["Usuario Base"] = "Pengguna Dasar"
         m["Usuario Base:"] = "Username Dasar:"
         m["Usuario actualizado"] = "Username diperbarui"
         m["Usuario de acceso"] = "Username akses"
@@ -15916,9 +16072,11 @@ object AppI18nData {
         m["Verifica que tu Agente local esté encendido en la misma red WiFi/LAN de tus ASICs y presiona 'Escanear Red Ahora'."] = "Pastikan Agen lokal Anda menyala di jaringan WiFi/LAN yang sama dengan ASIC lalu tekan 'Pindai Jaringan Sekarang'."
         m["Verifica tu clave actual y que las nuevas coincidan (min. 6)"] = "Periksa kata sandi saat ini dan pastikan yang baru cocok (min. 6)"
         m["Verificación en Dos Pasos (2FA)"] = "Verifikasi Dua Langkah (2FA)"
+        m["Verificando IPs libres en LAN..."] = "Memeriksa IP kosong di LAN..."
         m["Verificando actualizaciones..."] = "Memeriksa pembaruan..."
         m["Verificando versión..."] = "Memeriksa versi..."
         m["Verificando..."] = "Memverifikasi..."
+        m["Verificar IPs Libres"] = "Cek IP Kosong"
         m["Verificar Pago"] = "Verifikasi Pembayaran"
         m["Verificar e Ingresar"] = "Verifikasi & Masuk"
         m["Versión"] = "Versi"
@@ -16029,6 +16187,7 @@ object AppI18nData {
         m["★ Ver Niveles y Capacidad"] = "★ Lihat Tingkat & Kapasitas"
         m["⚠ Flota al %1\$d%%"] = "⚠ Armada %1\$d%%"
         m["⚠ Sin minar"] = "⚠ Tidak mining"
+        m["⚠️ %1\$d IP(s) en uso o en conflicto · %2\$d libre(s)"] = "⚠️ %1\$d IP terpakai atau bentrok · %2\$d kosong"
         m["⚠️ Equipo sin conexión: los registros en vivo requieren que el ASIC esté en línea."] = "⚠️ Perangkat offline: Log langsung memerlukan ASIC dalam status online."
         m["⚠️ Errores"] = "⚠️ Error"
         m["⚠️ ¿Restablecer de fábrica?"] = "⚠️ Reset pabrik?"
@@ -16039,6 +16198,7 @@ object AppI18nData {
         m["⚡ Nivel de Detalle (%1\$s)"] = "⚡ Tingkat Detail (%1\$s)"
         m["⚡ Promedio de Potencia"] = "⚡ Rata-rata Daya"
         m["✅ Guardado en Descargas: %1\$s"] = "✅ Tersimpan di Unduhan: %1\$s"
+        m["✓ %1\$d IP(s) verificadas: todas libres"] = "✓ %1\$d IP diperiksa: semua kosong"
         m["✓ Añadido"] = "✓ Ditambahkan"
         m["✓ Configurado"] = "✓ Terkonfigurasi"
         m["✓ IP LIBRE"] = "✓ IP TERSEDIA"
@@ -16070,7 +16230,7 @@ object AppI18nData {
     }
 
     private fun buildMs(): Map<String, String> {
-        val m = HashMap<String, String>(1619)
+        val m = HashMap<String, String>(1635)
         fillMs_0(m)
         fillMs_1(m)
         fillMs_2(m)
@@ -16097,6 +16257,7 @@ object AppI18nData {
         m["%1\$d ASICs seleccionados"] = "%1\$d ASIC dipilih"
         m["%1\$d ASICs ubicados automáticamente por IP"] = "%1\$d ASIC disusun automatik ikut IP"
         m["%1\$d ASICs · Sedes ∞"] = "%1\$d ASIC · Tapak ∞"
+        m["%1\$d IP(s) ya están en uso en tu red LAN. Elige IPs libres antes de aplicar."] = "%1\$d IP telah digunakan dalam rangkaian LAN anda. Pilih IP bebas sebelum guna."
         m["%1\$d acept. · %2\$s%% rech."] = "%1\$d terima · %2\$s%% tolak"
         m["%1\$d archivo(s) · %2\$d trabajo(s)"] = "%1\$d fail · %2\$d tugas"
         m["%1\$d días (~%2\$s meses)"] = "%1\$d hari (~%2\$s bln)"
@@ -16282,6 +16443,7 @@ object AppI18nData {
         m["Ant"] = "Sblm"
         m["Apag."] = "Padam"
         m["Apagada"] = "Padam"
+        m["Apagado"] = "Tutup"
         m["Aplicado"] = "Digunakan"
         m["Aplicar"] = "Guna"
         m["Aplicar Cambios de Red"] = "Guna Perubahan Rangkaian"
@@ -16526,10 +16688,10 @@ object AppI18nData {
         m["Desconectado"] = "Terputus"
         m["Deshabilitada"] = "Dinyahdayakan"
         m["Desliza para actualizar"] = "Leret untuk kemas kini"
-        m["Despierta el ASIC al normalizarse la temperatura"] = "Bangunkan ASIC apabila suhu kembali normal"
-        m["Detectado automáticamente según hardware y API"] = "Dikesan automatik mengikut perkakasan dan API"
     }
     private fun fillMs_1(m: HashMap<String, String>) {
+        m["Despierta el ASIC al normalizarse la temperatura"] = "Bangunkan ASIC apabila suhu kembali normal"
+        m["Detectado automáticamente según hardware y API"] = "Dikesan automatik mengikut perkakasan dan API"
         m["Detectado en tiempo real desde el firmware del ASIC"] = "Dikesan masa nyata daripada firmware ASIC"
         m["Detectando ciudad..."] = "Mengesan bandar..."
         m["Detectar Placa Muerta / Chips 0"] = "Kesan Papan Mati / 0 Cip"
@@ -16831,7 +16993,9 @@ object AppI18nData {
         m["IP Inicial (Auto-Secuencia)"] = "IP Mula (Jujukan Auto)"
         m["IP Libre"] = "IP Bebas"
         m["IP Local del Agente"] = "IP Tempatan Ejen"
+        m["IP duplicada"] = "IP pendua"
         m["IP duplicada detectada: %1\$s"] = "IP berganda dikesan: %1\$s"
+        m["IP inválida"] = "IP tidak sah"
         m["Ideal si alojas máquinas de terceros: cada cliente inicia sesión con su usuario y ve únicamente los ASICs asignados."] = "Sesuai untuk pengehosan mesin pihak ketiga: setiap pelanggan hanya melihat ASIC yang diperuntukkan."
         m["Ideal: 10°C a 18°C por debajo de la Temp Máx"] = "Ideal: 10°C hingga 18°C di bawah Suhu Maks"
         m["Ideal: 80–100% cargando · Temp < 42°C"] = "Ideal: 80–100% mengecas · Suhu < 42°C"
@@ -16843,6 +17007,7 @@ object AppI18nData {
         m["Ilimitado"] = "Tanpa had"
         m["Ilimitados"] = "Tanpa had"
         m["Inactiva"] = "Tidak aktif"
+        m["Individual (1 ASIC)"] = "Individu (1 ASIC)"
         m["Ingresa el código 2FA de 6 dígitos."] = "Masukkan kod 2FA 6 digit."
         m["Ingresa el código recibido en tu Telegram y define una nueva contraseña."] = "Masukkan kod yang diterima di Telegram anda dan tetapkan kata laluan baharu."
         m["Ingresa el código temporal de 6 dígitos generado en Google Authenticator o Authy."] = "Masukkan kod sementara 6 digit dari Google Authenticator atau Authy."
@@ -16873,6 +17038,7 @@ object AppI18nData {
         m["Inicia sesión o crea tu cuenta gratis para guardar tu tarifa eléctrica por defecto."] = "Log masuk atau cipta akaun percuma anda untuk menyimpan kadar elektrik lalai anda."
         m["Inicia sesión o crea tu cuenta gratis para recargar saldo USDT en tu cuenta."] = "Log masuk atau cipta akaun percuma anda untuk menambah baki USDT dalam akaun anda."
         m["Inicia sesión o crea tu cuenta gratis para renombrar tus equipos."] = "Log masuk atau cipta akaun percuma anda untuk menamakan semula peranti anda."
+        m["Inicia sesión o crea tu cuenta gratis para verificar IPs libres en tu red LAN."] = "Log masuk atau daftar akaun percuma untuk semak IP bebas dalam LAN anda."
         m["Inicia sesión o crea tu cuenta gratis para vincular tus ASICs y activar el Agente 24/7."] = "Log masuk atau cipta akaun percuma anda untuk memautkan ASIC anda dan mengaktifkan Ejen 24/7."
         m["Inicia sesión o crea tu cuenta gratis para vincular tus ASICs, activar tu Agente 24/7 y respaldar configuraciones en la nube."] = "Log masuk atau cipta akaun percuma anda untuk memautkan ASIC, mengaktifkan Ejen 24/7 dan menyandar tetapan di awan."
         m["Inicia sesión o crea tu cuenta para generar enlaces de hosting reales."] = "Log masuk atau cipta akaun untuk menjana pautan hosting sebenar."
@@ -16952,6 +17118,7 @@ object AppI18nData {
         m["Mapa de Racks, Hosting y Roles de Técnicos"] = "Peta Rak, Hosting & Peranan Juruteknik"
         m["Mapa físico interactivo de estantes ASIC"] = "Peta fizikal interaktif rak ASIC"
         m["Margen: %1\$s%%"] = "Margin: %1\$s%%"
+        m["Masiva (Granja)"] = "Pukal (Ladang)"
         m["Mayor a menor ↓"] = "Tinggi ke rendah ↓"
         m["Media móvil oficial reportada por el firmware del equipo. Es el dato más fiable para comparar contra lo que acredita el Pool."] = "Purata bergerak rasmi yang dilaporkan oleh firmware peranti. Ini data paling boleh dipercayai untuk dibandingkan dengan kredit Pool."
         m["Media: %1\$s J/TH"] = "Purata: %1\$s J/TH"
@@ -16973,6 +17140,8 @@ object AppI18nData {
         m["Minero %1\$s agregado"] = "Pelombong %1\$s ditambah"
         m["Minero %1\$s quitado del panel"] = "Pelombong %1\$s dibuang daripada panel"
         m["Minero ASIC"] = "Pelombong ASIC"
+    }
+    private fun fillMs_2(m: HashMap<String, String>) {
         m["Mineros"] = "Pelombong"
         m["Mis Granjas"] = "Ladang Saya"
         m["Modelo"] = "Model"
@@ -16980,8 +17149,6 @@ object AppI18nData {
         m["Modelo de fábrica detectado (%1\$s). Define su potencia máxima, consumo y sistema de enfriamiento."] = "Model kilang dikesan (%1\$s). Menentukan kuasa maksimum, penggunaan dan sistem penyejukan."
         m["Modelo y Algoritmo del Minero"] = "Model & Algoritma Pelombong"
         m["Modelo: %1\$s\nIP: %2\$s\nMAC: %3\$s\nSerie: %4\$s\nFirmware: %5\$s"] = "Model: %1\$s\nIP: %2\$s\nMAC: %3\$s\nSiri: %4\$s\nFirmware: %5\$s"
-    }
-    private fun fillMs_2(m: HashMap<String, String>) {
         m["Modo"] = "Mod"
         m["Modo Automático (DHCP): El router asignará IP, máscara y DNS automáticamente. Presiona \"Guardar Red\" abajo para aplicar."] = "Mod Automatik (DHCP): Router akan memberi IP, topeng dan DNS secara automatik. Tekan \"Simpan Rangkaian\" di bawah untuk guna."
         m["Modo Bajo"] = "Mod Rendah"
@@ -17037,6 +17204,7 @@ object AppI18nData {
         m["Nivel actual: %1\$d%%%2\$s (%3\$s). Mantén el teléfono agente conectado a la corriente y bien ventilado para no interrumpir la granja."] = "Tahap semasa: %1\$d%%%2\$s (%3\$s). Pastikan telefon ejen sentiasa disambung ke kuasa dan mempunyai pengudaraan baik agar ladang tidak terganggu."
         m["Nivel actual: %1\$s"] = "Tahap semasa: %1\$s"
         m["No hay ASICs en línea disponibles para seleccionar."] = "Tiada ASIC dalam talian tersedia untuk dipilih."
+        m["No hay ASICs en línea seleccionados para verificar IPs."] = "Tiada ASIC dalam talian dipilih untuk semak IP."
         m["No hay cuentas de clientes creadas aún."] = "Tiada akaun pelanggan dicipta lagi."
         m["No hay dispositivos web guardados como confiables."] = "Tiada peranti web disimpan sebagai dipercayai."
         m["No hay equipos en esta granja"] = "Tiada peranti dalam ladang ini"
@@ -17053,6 +17221,7 @@ object AppI18nData {
         m["No se pudo generar dirección USDT"] = "Gagal menjana alamat USDT"
         m["No se pudo guardar la foto en el dispositivo"] = "Gagal menyimpan foto ke peranti"
         m["No se pudo solicitar el código"] = "Gagal meminta kod"
+        m["No se pudo verificar con el Agente Local"] = "Tidak dapat mengesahkan dengan Ejen Tempatan"
         m["No se pueden agregar más letras: 13 caracteres es el máximo permitido para que el nombre siempre entre completo sin cortarse en tarjetas ni gráficos."] = "Tidak boleh tambah huruf lagi: 13 aksara ialah had maksimum supaya nama sentiasa muat sepenuhnya tanpa terpotong pada kad atau graf."
         m["No tienes subcuentas técnicas creadas."] = "Anda tiada subakaun juruteknik yang dicipta."
         m["Nombre"] = "Nama"
@@ -17139,6 +17308,7 @@ object AppI18nData {
         m["Poder de cómputo total sumado de todos los ASICs activos en esta granja."] = "Jumlah kuasa pengkomputeran daripada semua ASIC aktif di ladang ini."
         m["Política de Privacidad"] = "Dasar Privasi"
         m["Poner en Reposo"] = "Tetapkan Mod Tidur"
+        m["Pool / URL"] = "Pool / URL"
         m["Pool 1"] = "Pool 1"
         m["Pool 2"] = "Pool 2"
         m["Pool 3"] = "Pool 3"
@@ -17345,6 +17515,7 @@ object AppI18nData {
         m["Sin puente activo en esta granja."] = "Tiada jambatan aktif di ladang ini."
         m["Sin red"] = "Tiada rangkaian"
         m["Sin red LAN"] = "Tiada rangkaian LAN"
+        m["Sin respuesta"] = "Tiada respons"
         m["Sin respuesta del equipo"] = "Tiada balas daripada peranti"
         m["Sin resultados para '%1\$s'"] = "Tiada hasil untuk '%1\$s'"
         m["Sin suficientes datos para capturar"] = "Data tidak mencukupi untuk dirakam"
@@ -17421,6 +17592,8 @@ object AppI18nData {
         m["Temperatura del refrigerante al salir de las placas hash. Si supera los 70°C el firmware Hydro detiene el minado por seguridad."] = "Suhu bahan penyejuk semasa keluar dari papan hash. Jika melebihi 70°C, firmware Hydro menghentikan perlombongan demi keselamatan."
         m["Temperatura en la parte más fresca de la placa. Compararla con la máxima indica si el aire circula bien."] = "Suhu pada bahagian paling sejuk papan. Membandingkannya dengan suhu maksimum menunjukkan sama ada aliran udara baik."
         m["Temperatura real afuera en %1\$s. Te ayuda a ver si el equipo se calentó por el clima del día o por un fallo propio."] = "Suhu sebenar di luar di %1\$s. Membantu anda melihat sama ada peranti panas disebabkan cuaca atau kerosakan sendiri."
+    }
+    private fun fillMs_3(m: HashMap<String, String>) {
         m["Tiempo activo:"] = "Masa hidup:"
         m["Tiempo real"] = "Masa nyata"
         m["Tienes %1\$d agentes puente activos en esta granja. Si uno se apaga o pierde internet, otro mantiene la comunicación y el túnel sin interrupciones."] = "Anda mempunyai %1\$d ejen jambatan aktif di ladang ini. Jika satu terpadam atau kehilangan internet, ejen lain mengekalkan komunikasi dan terowong tanpa gangguan."
@@ -17432,8 +17605,6 @@ object AppI18nData {
         m["Toca cualquier métrica o mantén una píldora para ver su guía rápida"] = "Ketik mana-mana metrik atau tekan lama kapsul untuk panduan pantas"
         m["Toca el mapa de Google o arrastra el pin"] = "Ketik peta Google atau seret pin"
         m["Toca la píldora para ocultar/mostrar; mantén presionado para info"] = "Ketik kapsul untuk sembunyi/papar; tekan lama untuk info"
-    }
-    private fun fillMs_3(m: HashMap<String, String>) {
         m["Toca para completar ▾"] = "Ketik untuk lengkapkan ▾"
         m["Toca para ver detalle"] = "Ketik untuk lihat butiran"
         m["Todas"] = "Semua"
@@ -17489,6 +17660,7 @@ object AppI18nData {
         m["Usuario (3-30 caracteres)"] = "Pengguna (3-30 aksara)"
         m["Usuario >=3 chars y clave >=6 chars"] = "Pengguna >=3 aksara dan kata laluan >=6 aksara"
         m["Usuario ASIC"] = "Pengguna ASIC"
+        m["Usuario Base"] = "Pengguna Asas"
         m["Usuario Base:"] = "Pengguna Asas:"
         m["Usuario actualizado"] = "Pengguna dikemas kini"
         m["Usuario de acceso"] = "Pengguna akses"
@@ -17520,9 +17692,11 @@ object AppI18nData {
         m["Verifica que tu Agente local esté encendido en la misma red WiFi/LAN de tus ASICs y presiona 'Escanear Red Ahora'."] = "Pastikan Ejen tempatan anda hidup dalam rangkaian WiFi/LAN yang sama dengan ASIC anda dan tekan 'Imbas Rangkaian Sekarang'."
         m["Verifica tu clave actual y que las nuevas coincidan (min. 6)"] = "Sahkan kata laluan semasa anda dan pastikan yang baharu sepadan (min. 6)"
         m["Verificación en Dos Pasos (2FA)"] = "Pengesahan Dua Faktor (2FA)"
+        m["Verificando IPs libres en LAN..."] = "Menyemak IP bebas dalam LAN..."
         m["Verificando actualizaciones..."] = "Menyemak kemas kini..."
         m["Verificando versión..."] = "Menyemak versi..."
         m["Verificando..."] = "Mengesahkan..."
+        m["Verificar IPs Libres"] = "Semak IP Bebas"
         m["Verificar Pago"] = "Sahkan Bayaran"
         m["Verificar e Ingresar"] = "Sahkan & Masuk"
         m["Versión"] = "Versi"
@@ -17633,6 +17807,7 @@ object AppI18nData {
         m["★ Ver Niveles y Capacidad"] = "★ Lihat Tahap & Kapasiti"
         m["⚠ Flota al %1\$d%%"] = "⚠ Armada pada %1\$d%%"
         m["⚠ Sin minar"] = "⚠ Tidak melombong"
+        m["⚠️ %1\$d IP(s) en uso o en conflicto · %2\$d libre(s)"] = "⚠️ %1\$d IP digunakan atau konflik · %2\$d bebas"
         m["⚠️ Equipo sin conexión: los registros en vivo requieren que el ASIC esté en línea."] = "⚠️ Peranti luar talian: log langsung memerlukan ASIC berada dalam talian."
         m["⚠️ Errores"] = "⚠️ Ralat"
         m["⚠️ ¿Restablecer de fábrica?"] = "⚠️ Tetap semula ke kilang?"
@@ -17643,6 +17818,7 @@ object AppI18nData {
         m["⚡ Nivel de Detalle (%1\$s)"] = "⚡ Tahap Butiran (%1\$s)"
         m["⚡ Promedio de Potencia"] = "⚡ Purata Kuasa"
         m["✅ Guardado en Descargas: %1\$s"] = "✅ Disimpan dalam Muat Turun: %1\$s"
+        m["✓ %1\$d IP(s) verificadas: todas libres"] = "✓ %1\$d IP disemak: semua bebas"
         m["✓ Añadido"] = "✓ Ditambah"
         m["✓ Configurado"] = "✓ Dikonfigurasi"
         m["✓ IP LIBRE"] = "✓ IP BEBAS"
@@ -17674,7 +17850,7 @@ object AppI18nData {
     }
 
     private fun buildTr(): Map<String, String> {
-        val m = HashMap<String, String>(1619)
+        val m = HashMap<String, String>(1635)
         fillTr_0(m)
         fillTr_1(m)
         fillTr_2(m)
@@ -17701,6 +17877,7 @@ object AppI18nData {
         m["%1\$d ASICs seleccionados"] = "%1\$d ASIC seçildi"
         m["%1\$d ASICs ubicados automáticamente por IP"] = "%1\$d ASIC IP ile otomatik yerleştirildi"
         m["%1\$d ASICs · Sedes ∞"] = "%1\$d ASIC · ∞ Tesis"
+        m["%1\$d IP(s) ya están en uso en tu red LAN. Elige IPs libres antes de aplicar."] = "LAN ağınızda %1\$d IP zaten kullanımda. Uygulamadan önce boş IP seçin."
         m["%1\$d acept. · %2\$s%% rech."] = "%1\$d kab · %2\$s%% red"
         m["%1\$d archivo(s) · %2\$d trabajo(s)"] = "%1\$d dosya · %2\$d iş"
         m["%1\$d días (~%2\$s meses)"] = "%1\$d gün (~%2\$s ay)"
@@ -17886,6 +18063,7 @@ object AppI18nData {
         m["Ant"] = "Önceki"
         m["Apag."] = "Kap."
         m["Apagada"] = "Kapalı"
+        m["Apagado"] = "Kapalı"
         m["Aplicado"] = "Uygulandı"
         m["Aplicar"] = "Uygula"
         m["Aplicar Cambios de Red"] = "Ağ Değişikliklerini Uygula"
@@ -18130,10 +18308,10 @@ object AppI18nData {
         m["Desconectado"] = "Bağlantı Kesildi"
         m["Deshabilitada"] = "Devre dışı"
         m["Desliza para actualizar"] = "Yenilemek için kaydır"
-        m["Despierta el ASIC al normalizarse la temperatura"] = "Sıcaklık normale döndüğünde ASIC'i uyandırır"
-        m["Detectado automáticamente según hardware y API"] = "Donanım ve API'ye göre otomatik algılandı"
     }
     private fun fillTr_1(m: HashMap<String, String>) {
+        m["Despierta el ASIC al normalizarse la temperatura"] = "Sıcaklık normale döndüğünde ASIC'i uyandırır"
+        m["Detectado automáticamente según hardware y API"] = "Donanım ve API'ye göre otomatik algılandı"
         m["Detectado en tiempo real desde el firmware del ASIC"] = "ASIC firmware'inden gerçek zamanlı algılandı"
         m["Detectando ciudad..."] = "Şehir algılanıyor..."
         m["Detectar Placa Muerta / Chips 0"] = "Ölü Kart / 0 Çip Algıla"
@@ -18435,7 +18613,9 @@ object AppI18nData {
         m["IP Inicial (Auto-Secuencia)"] = "Başlangıç IP (Oto Sıra)"
         m["IP Libre"] = "Boş IP"
         m["IP Local del Agente"] = "Ajan Yerel IP'si"
+        m["IP duplicada"] = "Yinelenen IP"
         m["IP duplicada detectada: %1\$s"] = "Çift IP algılandı: %1\$s"
+        m["IP inválida"] = "Geçersiz IP"
         m["Ideal si alojas máquinas de terceros: cada cliente inicia sesión con su usuario y ve únicamente los ASICs asignados."] = "Başkalarının cihazlarını barındırıyorsanız idealdir: her müşteri yalnızca kendisine atanan ASIC’leri görür."
         m["Ideal: 10°C a 18°C por debajo de la Temp Máx"] = "İdeal: Maks. Sıcaklığın 10°C - 18°C altı"
         m["Ideal: 80–100% cargando · Temp < 42°C"] = "İdeal: %80–100 şarjda · Sıcaklık < 42°C"
@@ -18447,6 +18627,7 @@ object AppI18nData {
         m["Ilimitado"] = "Sınırsız"
         m["Ilimitados"] = "Sınırsız"
         m["Inactiva"] = "Ölü"
+        m["Individual (1 ASIC)"] = "Tekli (1 ASIC)"
         m["Ingresa el código 2FA de 6 dígitos."] = "6 haneli 2FA kodunu girin."
         m["Ingresa el código recibido en tu Telegram y define una nueva contraseña."] = "Telegram'ına gelen kodu gir ve yeni bir şifre belirle."
         m["Ingresa el código temporal de 6 dígitos generado en Google Authenticator o Authy."] = "Google Authenticator veya Authy uygulamasındaki 6 haneli kodu girin."
@@ -18477,6 +18658,7 @@ object AppI18nData {
         m["Inicia sesión o crea tu cuenta gratis para guardar tu tarifa eléctrica por defecto."] = "Devam etmek için giriş yapın veya ücretsiz hesap oluşturun: varsayılan elektrik tarifenizi kaydetmek için."
         m["Inicia sesión o crea tu cuenta gratis para recargar saldo USDT en tu cuenta."] = "Devam etmek için giriş yapın veya ücretsiz hesap oluşturun: hesabınıza USDT bakiyesi yüklemek için."
         m["Inicia sesión o crea tu cuenta gratis para renombrar tus equipos."] = "Devam etmek için giriş yapın veya ücretsiz hesap oluşturun: cihazlarınızı yeniden adlandırmak için."
+        m["Inicia sesión o crea tu cuenta gratis para verificar IPs libres en tu red LAN."] = "LAN ağınızdaki boş IP adreslerini doğrulamak için giriş yapın veya ücretsiz hesap oluşturun."
         m["Inicia sesión o crea tu cuenta gratis para vincular tus ASICs y activar el Agente 24/7."] = "Devam etmek için giriş yapın veya ücretsiz hesap oluşturun: ASIC'lerinizi bağlamak ve 24/7 Ajanı etkinleştirmek için."
         m["Inicia sesión o crea tu cuenta gratis para vincular tus ASICs, activar tu Agente 24/7 y respaldar configuraciones en la nube."] = "Devam etmek için giriş yapın veya ücretsiz hesap oluşturun: ASIC'lerinizi bağlamak, 24/7 Ajanınızı etkinleştirmek ve ayarları buluta yedeklemek için."
         m["Inicia sesión o crea tu cuenta para generar enlaces de hosting reales."] = "Giriş yapın veya hesap oluşturun: gerçek barındırma bağlantıları oluşturmak için."
@@ -18556,6 +18738,7 @@ object AppI18nData {
         m["Mapa de Racks, Hosting y Roles de Técnicos"] = "Rack Haritası, Hosting ve Teknisyen Rolleri"
         m["Mapa físico interactivo de estantes ASIC"] = "Etkileşimli fiziksel ASIC raf haritası"
         m["Margen: %1\$s%%"] = "Marj: %1\$s%%"
+        m["Masiva (Granja)"] = "Toplu (Çiftlik)"
         m["Mayor a menor ↓"] = "Büyükten küçüğe ↓"
         m["Media móvil oficial reportada por el firmware del equipo. Es el dato más fiable para comparar contra lo que acredita el Pool."] = "Cihaz firmware'i tarafından bildirilen resmi hareketli ortalama. Havuzun kaydettiği değerle karşılaştırmak için en güvenilir veridir."
         m["Media: %1\$s J/TH"] = "Ortalama: %1\$s J/TH"
@@ -18577,6 +18760,8 @@ object AppI18nData {
         m["Minero %1\$s agregado"] = "%1\$s madencisi eklendi"
         m["Minero %1\$s quitado del panel"] = "%1\$s madencisi panelden kaldırıldı"
         m["Minero ASIC"] = "ASIC Madenci"
+    }
+    private fun fillTr_2(m: HashMap<String, String>) {
         m["Mineros"] = "Madenciler"
         m["Mis Granjas"] = "Çiftliklerim"
         m["Modelo"] = "Model"
@@ -18584,8 +18769,6 @@ object AppI18nData {
         m["Modelo de fábrica detectado (%1\$s). Define su potencia máxima, consumo y sistema de enfriamiento."] = "Fabrika modeli algılandı (%1\$s). Maksimum gücünü, tüketimini ve soğutma sistemini belirler."
         m["Modelo y Algoritmo del Minero"] = "Madenci Modeli ve Algoritması"
         m["Modelo: %1\$s\nIP: %2\$s\nMAC: %3\$s\nSerie: %4\$s\nFirmware: %5\$s"] = "Model: %1\$s\nIP: %2\$s\nMAC: %3\$s\nSeri No: %4\$s\nFirmware: %5\$s"
-    }
-    private fun fillTr_2(m: HashMap<String, String>) {
         m["Modo"] = "Mod"
         m["Modo Automático (DHCP): El router asignará IP, máscara y DNS automáticamente. Presiona \"Guardar Red\" abajo para aplicar."] = "Otomatik Mod (DHCP): Router IP, alt ağ maskesi ve DNS'i otomatik atar. Uygulamak için aşağıdan \"Ağı Kaydet\"e bas."
         m["Modo Bajo"] = "Düşük Mod"
@@ -18641,6 +18824,7 @@ object AppI18nData {
         m["Nivel actual: %1\$d%%%2\$s (%3\$s). Mantén el teléfono agente conectado a la corriente y bien ventilado para no interrumpir la granja."] = "Mevcut seviye: %%%1\$d%2\$s (%3\$s). Çiftliğin kesintiye uğramaması için ajan telefonunu şarja bağlı ve serin tutun."
         m["Nivel actual: %1\$s"] = "Mevcut seviye: %1\$s"
         m["No hay ASICs en línea disponibles para seleccionar."] = "Seçilebilecek çevrimiçi ASIC yok."
+        m["No hay ASICs en línea seleccionados para verificar IPs."] = "IP kontrolü için çevrimiçi ASIC seçilmedi."
         m["No hay cuentas de clientes creadas aún."] = "Henüz oluşturulmuş müşteri hesabı yok."
         m["No hay dispositivos web guardados como confiables."] = "Güvenilir olarak kaydedilmiş web cihazı yok."
         m["No hay equipos en esta granja"] = "Bu çiftlikte cihaz yok"
@@ -18657,6 +18841,7 @@ object AppI18nData {
         m["No se pudo generar dirección USDT"] = "USDT adresi oluşturulamadı"
         m["No se pudo guardar la foto en el dispositivo"] = "Fotoğraf cihaza kaydedilemedi"
         m["No se pudo solicitar el código"] = "Kod istenemedi"
+        m["No se pudo verificar con el Agente Local"] = "Yerel Ajan ile doğrulanamadı"
         m["No se pueden agregar más letras: 13 caracteres es el máximo permitido para que el nombre siempre entre completo sin cortarse en tarjetas ni gráficos."] = "Daha fazla harf eklenemez: adın kartlarda ve grafiklerde kesilmeden tam görünmesi için izin verilen maksimum uzunluk 13 karakterdir."
         m["No tienes subcuentas técnicas creadas."] = "Oluşturulmuş teknisyen alt hesabın yok."
         m["Nombre"] = "Ad"
@@ -18743,6 +18928,7 @@ object AppI18nData {
         m["Poder de cómputo total sumado de todos los ASICs activos en esta granja."] = "Bu çiftlikteki tüm etkin ASIC'lerin toplam hesaplama gücü."
         m["Política de Privacidad"] = "Gizlilik Politikası"
         m["Poner en Reposo"] = "Uykuya Al"
+        m["Pool / URL"] = "Havuz / URL"
         m["Pool 1"] = "Havuz 1"
         m["Pool 2"] = "Havuz 2"
         m["Pool 3"] = "Havuz 3"
@@ -18949,6 +19135,7 @@ object AppI18nData {
         m["Sin puente activo en esta granja."] = "Bu çiftlikte aktif köprü yok."
         m["Sin red"] = "Ağ yok"
         m["Sin red LAN"] = "LAN ağı yok"
+        m["Sin respuesta"] = "Yanıt yok"
         m["Sin respuesta del equipo"] = "Cihazdan yanıt yok"
         m["Sin resultados para '%1\$s'"] = "'%1\$s' için sonuç bulunamadı"
         m["Sin suficientes datos para capturar"] = "Yakalama için yeterli veri yok"
@@ -19025,6 +19212,8 @@ object AppI18nData {
         m["Temperatura del refrigerante al salir de las placas hash. Si supera los 70°C el firmware Hydro detiene el minado por seguridad."] = "Soğutma sıvısının hash kartlarından çıkıştaki sıcaklığı. 70°C'yi aşarsa Hydro firmware güvenlik nedeniyle madenciliği durdurur."
         m["Temperatura en la parte más fresca de la placa. Compararla con la máxima indica si el aire circula bien."] = "Kartın en serin noktasındaki sıcaklık. Maksimumla karşılaştırılması havanın iyi dolaşıp dolaşmadığını gösterir."
         m["Temperatura real afuera en %1\$s. Te ayuda a ver si el equipo se calentó por el clima del día o por un fallo propio."] = "%1\$s konumundaki gerçek dış sıcaklık. Cihazın günün havasından mı yoksa kendi arızasından mı ısındığını görmene yardımcı olur."
+    }
+    private fun fillTr_3(m: HashMap<String, String>) {
         m["Tiempo activo:"] = "Çalışma süresi:"
         m["Tiempo real"] = "Gerçek zamanlı"
         m["Tienes %1\$d agentes puente activos en esta granja. Si uno se apaga o pierde internet, otro mantiene la comunicación y el túnel sin interrupciones."] = "Bu çiftlikte %1\$d etkin köprü ajanınız var. Biri kapanırsa veya interneti kesilirse diğeri iletişimi ve tüneli kesintisiz sürdürür."
@@ -19036,8 +19225,6 @@ object AppI18nData {
         m["Toca cualquier métrica o mantén una píldora para ver su guía rápida"] = "Hızlı rehberini görmek için herhangi bir metriğe dokun veya bir etikete basılı tut"
         m["Toca el mapa de Google o arrastra el pin"] = "Google haritasına dokun veya pini sürükle"
         m["Toca la píldora para ocultar/mostrar; mantén presionado para info"] = "Gizlemek/göstermek için etikete dokun; bilgi için basılı tut"
-    }
-    private fun fillTr_3(m: HashMap<String, String>) {
         m["Toca para completar ▾"] = "Tamamlamak için dokun ▾"
         m["Toca para ver detalle"] = "Ayrıntı için dokun"
         m["Todas"] = "Tümü"
@@ -19093,6 +19280,7 @@ object AppI18nData {
         m["Usuario (3-30 caracteres)"] = "Kullanıcı adı (3-30 karakter)"
         m["Usuario >=3 chars y clave >=6 chars"] = "Kullanıcı adı >=3 karakter ve şifre >=6 karakter"
         m["Usuario ASIC"] = "ASIC Kullanıcısı"
+        m["Usuario Base"] = "Temel Kullanıcı"
         m["Usuario Base:"] = "Ana Kullanıcı:"
         m["Usuario actualizado"] = "Kullanıcı güncellendi"
         m["Usuario de acceso"] = "Giriş kullanıcısı"
@@ -19124,9 +19312,11 @@ object AppI18nData {
         m["Verifica que tu Agente local esté encendido en la misma red WiFi/LAN de tus ASICs y presiona 'Escanear Red Ahora'."] = "Yerel Ajanının ASIC'lerinle aynı WiFi/LAN ağında açık olduğundan emin ol ve 'Ağı Şimdi Tara'ya bas."
         m["Verifica tu clave actual y que las nuevas coincidan (min. 6)"] = "Mevcut şifreni ve yeni şifrelerin eşleştiğini doğrula (en az 6)"
         m["Verificación en Dos Pasos (2FA)"] = "İki Adımlı Doğrulama (2FA)"
+        m["Verificando IPs libres en LAN..."] = "LAN’daki boş IP’ler kontrol ediliyor..."
         m["Verificando actualizaciones..."] = "Güncellemeler kontrol ediliyor..."
         m["Verificando versión..."] = "Sürüm kontrol ediliyor..."
         m["Verificando..."] = "Doğrulanıyor..."
+        m["Verificar IPs Libres"] = "Boş IP’leri Kontrol Et"
         m["Verificar Pago"] = "Ödemeyi Doğrula"
         m["Verificar e Ingresar"] = "Doğrula ve Giriş Yap"
         m["Versión"] = "Sürüm"
@@ -19237,6 +19427,7 @@ object AppI18nData {
         m["★ Ver Niveles y Capacidad"] = "★ Seviyeleri ve Kapasiteyi Gör"
         m["⚠ Flota al %1\$d%%"] = "⚠ Filo %%%1\$d"
         m["⚠ Sin minar"] = "⚠ Kazım yapmıyor"
+        m["⚠️ %1\$d IP(s) en uso o en conflicto · %2\$d libre(s)"] = "⚠️ %1\$d IP kullanımda veya çakışıyor · %2\$d boş"
         m["⚠️ Equipo sin conexión: los registros en vivo requieren que el ASIC esté en línea."] = "⚠️ Cihaz çevrimdışı: Canlı günlükler için ASIC'in çevrimiçi olması gerekir."
         m["⚠️ Errores"] = "⚠️ Hatalar"
         m["⚠️ ¿Restablecer de fábrica?"] = "⚠️ Fabrika ayarlarına sıfırlansın mı?"
@@ -19247,6 +19438,7 @@ object AppI18nData {
         m["⚡ Nivel de Detalle (%1\$s)"] = "⚡ Ayrıntı Düzeyi (%1\$s)"
         m["⚡ Promedio de Potencia"] = "⚡ Ortalama Güç"
         m["✅ Guardado en Descargas: %1\$s"] = "✅ İndirilenlere kaydedildi: %1\$s"
+        m["✓ %1\$d IP(s) verificadas: todas libres"] = "✓ %1\$d IP doğrulandı: hepsi boş"
         m["✓ Añadido"] = "✓ Eklendi"
         m["✓ Configurado"] = "✓ Yapılandırıldı"
         m["✓ IP LIBRE"] = "✓ BOŞ IP"
@@ -19278,7 +19470,7 @@ object AppI18nData {
     }
 
     private fun buildVi(): Map<String, String> {
-        val m = HashMap<String, String>(1619)
+        val m = HashMap<String, String>(1635)
         fillVi_0(m)
         fillVi_1(m)
         fillVi_2(m)
@@ -19305,6 +19497,7 @@ object AppI18nData {
         m["%1\$d ASICs seleccionados"] = "Đã chọn %1\$d ASIC"
         m["%1\$d ASICs ubicados automáticamente por IP"] = "Đã tự động xếp %1\$d ASIC theo IP"
         m["%1\$d ASICs · Sedes ∞"] = "%1\$d ASIC · Cơ sở ∞"
+        m["%1\$d IP(s) ya están en uso en tu red LAN. Elige IPs libres antes de aplicar."] = "%1\$d IP đang được sử dụng trên mạng LAN. Hãy chọn IP trống trước khi áp dụng."
         m["%1\$d acept. · %2\$s%% rech."] = "%1\$d ch.nhận · %2\$s%% từ chối"
         m["%1\$d archivo(s) · %2\$d trabajo(s)"] = "%1\$d tệp · %2\$d tác vụ"
         m["%1\$d días (~%2\$s meses)"] = "%1\$d ngày (~%2\$s tháng)"
@@ -19490,6 +19683,7 @@ object AppI18nData {
         m["Ant"] = "Trước"
         m["Apag."] = "Tắt"
         m["Apagada"] = "Đã tắt"
+        m["Apagado"] = "Tắt"
         m["Aplicado"] = "Đã áp dụng"
         m["Aplicar"] = "Áp dụng"
         m["Aplicar Cambios de Red"] = "Áp dụng Thay đổi Mạng"
@@ -19734,10 +19928,10 @@ object AppI18nData {
         m["Desconectado"] = "Mất kết nối"
         m["Deshabilitada"] = "Đã vô hiệu hóa"
         m["Desliza para actualizar"] = "Kéo để làm mới"
-        m["Despierta el ASIC al normalizarse la temperatura"] = "Đánh thức ASIC khi nhiệt độ ổn định trở lại"
-        m["Detectado automáticamente según hardware y API"] = "Tự động phát hiện theo phần cứng và API"
     }
     private fun fillVi_1(m: HashMap<String, String>) {
+        m["Despierta el ASIC al normalizarse la temperatura"] = "Đánh thức ASIC khi nhiệt độ ổn định trở lại"
+        m["Detectado automáticamente según hardware y API"] = "Tự động phát hiện theo phần cứng và API"
         m["Detectado en tiempo real desde el firmware del ASIC"] = "Đọc theo thời gian thực từ firmware của ASIC"
         m["Detectando ciudad..."] = "Đang xác định thành phố..."
         m["Detectar Placa Muerta / Chips 0"] = "Phát hiện Bo mạch Chết / 0 Chip"
@@ -20039,7 +20233,9 @@ object AppI18nData {
         m["IP Inicial (Auto-Secuencia)"] = "IP Bắt đầu (Tự tăng)"
         m["IP Libre"] = "IP Trống"
         m["IP Local del Agente"] = "IP Cục bộ của Agent"
+        m["IP duplicada"] = "IP bị trùng"
         m["IP duplicada detectada: %1\$s"] = "Phát hiện IP trùng: %1\$s"
+        m["IP inválida"] = "IP không hợp lệ"
         m["Ideal si alojas máquinas de terceros: cada cliente inicia sesión con su usuario y ve únicamente los ASICs asignados."] = "Lý tưởng cho dịch vụ hosting: mỗi khách đăng nhập riêng và chỉ xem được ASIC được cấp."
         m["Ideal: 10°C a 18°C por debajo de la Temp Máx"] = "Lý tưởng: thấp hơn Nhiệt tối đa từ 10°C đến 18°C"
         m["Ideal: 80–100% cargando · Temp < 42°C"] = "Lý tưởng: 80–100% đang sạc · Nhiệt < 42°C"
@@ -20051,6 +20247,7 @@ object AppI18nData {
         m["Ilimitado"] = "Không giới hạn"
         m["Ilimitados"] = "Không giới hạn"
         m["Inactiva"] = "Không hoạt động"
+        m["Individual (1 ASIC)"] = "Đơn lẻ (1 ASIC)"
         m["Ingresa el código 2FA de 6 dígitos."] = "Nhập mã 2FA 6 chữ số."
         m["Ingresa el código recibido en tu Telegram y define una nueva contraseña."] = "Nhập mã đã nhận qua Telegram và đặt mật khẩu mới."
         m["Ingresa el código temporal de 6 dígitos generado en Google Authenticator o Authy."] = "Nhập mã 6 chữ số tạm thời từ Google Authenticator hoặc Authy."
@@ -20081,6 +20278,7 @@ object AppI18nData {
         m["Inicia sesión o crea tu cuenta gratis para guardar tu tarifa eléctrica por defecto."] = "Đăng nhập hoặc tạo tài khoản miễn phí để lưu giá điện mặc định của bạn."
         m["Inicia sesión o crea tu cuenta gratis para recargar saldo USDT en tu cuenta."] = "Đăng nhập hoặc tạo tài khoản miễn phí để nạp số dư USDT vào tài khoản của bạn."
         m["Inicia sesión o crea tu cuenta gratis para renombrar tus equipos."] = "Đăng nhập hoặc tạo tài khoản miễn phí để đổi tên thiết bị của bạn."
+        m["Inicia sesión o crea tu cuenta gratis para verificar IPs libres en tu red LAN."] = "Đăng nhập hoặc tạo tài khoản miễn phí để kiểm tra IP trống trên mạng LAN."
         m["Inicia sesión o crea tu cuenta gratis para vincular tus ASICs y activar el Agente 24/7."] = "Đăng nhập hoặc tạo tài khoản miễn phí để liên kết máy ASIC và kích hoạt Agent 24/7."
         m["Inicia sesión o crea tu cuenta gratis para vincular tus ASICs, activar tu Agente 24/7 y respaldar configuraciones en la nube."] = "Đăng nhập hoặc tạo tài khoản miễn phí để liên kết máy ASIC, kích hoạt Agent 24/7 và sao lưu cấu hình lên đám mây."
         m["Inicia sesión o crea tu cuenta para generar enlaces de hosting reales."] = "Đăng nhập hoặc tạo tài khoản để tạo liên kết hosting thực tế."
@@ -20160,6 +20358,7 @@ object AppI18nData {
         m["Mapa de Racks, Hosting y Roles de Técnicos"] = "Sơ đồ Rack, Hosting & Quyền Kỹ thuật viên"
         m["Mapa físico interactivo de estantes ASIC"] = "Sơ đồ vật lý tương tác các kệ ASIC"
         m["Margen: %1\$s%%"] = "Biên lợi nhuận: %1\$s%%"
+        m["Masiva (Granja)"] = "Hàng loạt (Trại)"
         m["Mayor a menor ↓"] = "Lớn đến nhỏ ↓"
         m["Media móvil oficial reportada por el firmware del equipo. Es el dato más fiable para comparar contra lo que acredita el Pool."] = "Trung bình trượt chính thức do firmware máy báo cáo. Đây là số liệu tin cậy nhất để đối chiếu với Pool."
         m["Media: %1\$s J/TH"] = "TB: %1\$s J/TH"
@@ -20181,6 +20380,8 @@ object AppI18nData {
         m["Minero %1\$s agregado"] = "Đã thêm máy đào %1\$s"
         m["Minero %1\$s quitado del panel"] = "Đã gỡ máy đào %1\$s khỏi bảng"
         m["Minero ASIC"] = "Máy đào ASIC"
+    }
+    private fun fillVi_2(m: HashMap<String, String>) {
         m["Mineros"] = "Máy đào"
         m["Mis Granjas"] = "Trang trại của tôi"
         m["Modelo"] = "Mẫu máy"
@@ -20188,8 +20389,6 @@ object AppI18nData {
         m["Modelo de fábrica detectado (%1\$s). Define su potencia máxima, consumo y sistema de enfriamiento."] = "Mẫu máy gốc phát hiện được (%1\$s). Xác định tốc độ tối đa, điện năng tiêu thụ và hệ thống tản nhiệt."
         m["Modelo y Algoritmo del Minero"] = "Mẫu máy & Thuật toán Máy đào"
         m["Modelo: %1\$s\nIP: %2\$s\nMAC: %3\$s\nSerie: %4\$s\nFirmware: %5\$s"] = "Mẫu: %1\$s\nIP: %2\$s\nMAC: %3\$s\nSê-ri: %4\$s\nFirmware: %5\$s"
-    }
-    private fun fillVi_2(m: HashMap<String, String>) {
         m["Modo"] = "Chế độ"
         m["Modo Automático (DHCP): El router asignará IP, máscara y DNS automáticamente. Presiona \"Guardar Red\" abajo para aplicar."] = "Chế độ Tự động (DHCP): Router sẽ tự cấp IP, mặt nạ mạng và DNS. Nhấn \"Lưu Mạng\" bên dưới để áp dụng."
         m["Modo Bajo"] = "Chế độ Thấp"
@@ -20245,6 +20444,7 @@ object AppI18nData {
         m["Nivel actual: %1\$d%%%2\$s (%3\$s). Mantén el teléfono agente conectado a la corriente y bien ventilado para no interrumpir la granja."] = "Mức pin hiện tại: %1\$d%%%2\$s (%3\$s). Hãy cắm sạc và đặt điện thoại Agent nơi thoáng mát để không gián đoạn trang trại."
         m["Nivel actual: %1\$s"] = "Gói hiện tại: %1\$s"
         m["No hay ASICs en línea disponibles para seleccionar."] = "Không có ASIC trực tuyến nào khả dụng để chọn."
+        m["No hay ASICs en línea seleccionados para verificar IPs."] = "Chưa chọn ASIC trực tuyến nào để kiểm tra IP."
         m["No hay cuentas de clientes creadas aún."] = "Chưa tạo tài khoản khách hàng nào."
         m["No hay dispositivos web guardados como confiables."] = "Chưa lưu thiết bị web tin cậy nào."
         m["No hay equipos en esta granja"] = "Không có máy nào trong trang trại này"
@@ -20261,6 +20461,7 @@ object AppI18nData {
         m["No se pudo generar dirección USDT"] = "Không thể tạo địa chỉ USDT"
         m["No se pudo guardar la foto en el dispositivo"] = "Không thể lưu ảnh vào thiết bị"
         m["No se pudo solicitar el código"] = "Không thể yêu cầu mã"
+        m["No se pudo verificar con el Agente Local"] = "Không thể xác minh qua Trình đại diện cục bộ"
         m["No se pueden agregar más letras: 13 caracteres es el máximo permitido para que el nombre siempre entre completo sin cortarse en tarjetas ni gráficos."] = "Không thể nhập thêm ký tự: tối đa 13 ký tự để tên luôn hiển thị đầy đủ trên thẻ và biểu đồ."
         m["No tienes subcuentas técnicas creadas."] = "Bạn chưa tạo tài khoản phụ kỹ thuật viên nào."
         m["Nombre"] = "Tên"
@@ -20347,6 +20548,7 @@ object AppI18nData {
         m["Poder de cómputo total sumado de todos los ASICs activos en esta granja."] = "Tổng sức mạnh tính toán cộng dồn từ tất cả ASIC đang hoạt động trong trang trại này."
         m["Política de Privacidad"] = "Chính sách Quyền riêng tư"
         m["Poner en Reposo"] = "Chuyển sang Ngủ"
+        m["Pool / URL"] = "Pool / URL"
         m["Pool 1"] = "Pool 1"
         m["Pool 2"] = "Pool 2"
         m["Pool 3"] = "Pool 3"
@@ -20553,6 +20755,7 @@ object AppI18nData {
         m["Sin puente activo en esta granja."] = "Không có cầu nối hoạt động tại trang trại này."
         m["Sin red"] = "Không có mạng"
         m["Sin red LAN"] = "Không có mạng LAN"
+        m["Sin respuesta"] = "Không phản hồi"
         m["Sin respuesta del equipo"] = "Thiết bị không phản hồi"
         m["Sin resultados para '%1\$s'"] = "Không có kết quả cho '%1\$s'"
         m["Sin suficientes datos para capturar"] = "Chưa đủ dữ liệu để chụp ảnh"
@@ -20629,6 +20832,8 @@ object AppI18nData {
         m["Temperatura del refrigerante al salir de las placas hash. Si supera los 70°C el firmware Hydro detiene el minado por seguridad."] = "Nhiệt độ dung dịch làm mát khi ra khỏi bo mạch băm. Nếu vượt 70°C, firmware Hydro sẽ dừng đào để bảo vệ."
         m["Temperatura en la parte más fresca de la placa. Compararla con la máxima indica si el aire circula bien."] = "Nhiệt độ tại điểm mát nhất của bo mạch. So sánh với mức tối đa để biết luồng gió lưu thông có tốt không."
         m["Temperatura real afuera en %1\$s. Te ayuda a ver si el equipo se calentó por el clima del día o por un fallo propio."] = "Nhiệt độ thực tế bên ngoài ở %1\$s. Giúp bạn biết máy nóng lên do thời tiết hay do lỗi thiết bị."
+    }
+    private fun fillVi_3(m: HashMap<String, String>) {
         m["Tiempo activo:"] = "Thời gian chạy:"
         m["Tiempo real"] = "Thời gian thực"
         m["Tienes %1\$d agentes puente activos en esta granja. Si uno se apaga o pierde internet, otro mantiene la comunicación y el túnel sin interrupciones."] = "Bạn có %1\$d Agent cầu nối đang hoạt động tại trang trại này. Nếu một thiết bị tắt nguồn hoặc mất mạng, thiết bị khác sẽ duy trì liên lạc và tunnel không gián đoạn."
@@ -20640,8 +20845,6 @@ object AppI18nData {
         m["Toca cualquier métrica o mantén una píldora para ver su guía rápida"] = "Chạm vào chỉ số bất kỳ hoặc nhấn giữ một thẻ để xem hướng dẫn nhanh"
         m["Toca el mapa de Google o arrastra el pin"] = "Chạm bản đồ Google hoặc kéo ghim vị trí"
         m["Toca la píldora para ocultar/mostrar; mantén presionado para info"] = "Chạm vào thẻ để ẩn/hiện; nhấn giữ để xem thông tin"
-    }
-    private fun fillVi_3(m: HashMap<String, String>) {
         m["Toca para completar ▾"] = "Chạm để hoàn tất ▾"
         m["Toca para ver detalle"] = "Chạm để xem chi tiết"
         m["Todas"] = "Tất cả"
@@ -20697,6 +20900,7 @@ object AppI18nData {
         m["Usuario (3-30 caracteres)"] = "Tên đăng nhập (3-30 ký tự)"
         m["Usuario >=3 chars y clave >=6 chars"] = "Tên đăng nhập >=3 ký tự và mật khẩu >=6 ký tự"
         m["Usuario ASIC"] = "Tài khoản ASIC"
+        m["Usuario Base"] = "Tài khoản gốc"
         m["Usuario Base:"] = "Tài khoản Gốc:"
         m["Usuario actualizado"] = "Đã cập nhật tên đăng nhập"
         m["Usuario de acceso"] = "Tài khoản truy cập"
@@ -20728,9 +20932,11 @@ object AppI18nData {
         m["Verifica que tu Agente local esté encendido en la misma red WiFi/LAN de tus ASICs y presiona 'Escanear Red Ahora'."] = "Đảm bảo Agent cục bộ đang chạy trong cùng mạng WiFi/LAN với ASIC và nhấn 'Quét Mạng Ngay'."
         m["Verifica tu clave actual y que las nuevas coincidan (min. 6)"] = "Kiểm tra mật khẩu hiện tại và đảm bảo mật khẩu mới khớp nhau (tối thiểu 6)"
         m["Verificación en Dos Pasos (2FA)"] = "Xác minh Hai Bước (2FA)"
+        m["Verificando IPs libres en LAN..."] = "Đang kiểm tra IP trống trên LAN..."
         m["Verificando actualizaciones..."] = "Đang kiểm tra cập nhật..."
         m["Verificando versión..."] = "Đang kiểm tra phiên bản..."
         m["Verificando..."] = "Đang xác minh..."
+        m["Verificar IPs Libres"] = "Kiểm tra IP trống"
         m["Verificar Pago"] = "Xác minh Thanh toán"
         m["Verificar e Ingresar"] = "Xác minh & Đăng nhập"
         m["Versión"] = "Phiên bản"
@@ -20841,6 +21047,7 @@ object AppI18nData {
         m["★ Ver Niveles y Capacidad"] = "★ Xem Cấp gói & Sức chứa"
         m["⚠ Flota al %1\$d%%"] = "⚠ Đội máy đạt %1\$d%%"
         m["⚠ Sin minar"] = "⚠ Không đào"
+        m["⚠️ %1\$d IP(s) en uso o en conflicto · %2\$d libre(s)"] = "⚠️ %1\$d IP đang dùng hoặc xung đột · %2\$d trống"
         m["⚠️ Equipo sin conexión: los registros en vivo requieren que el ASIC esté en línea."] = "⚠️ Thiết bị ngoại tuyến: nhật ký trực tiếp yêu cầu ASIC phải đang trực tuyến."
         m["⚠️ Errores"] = "⚠️ Lỗi"
         m["⚠️ ¿Restablecer de fábrica?"] = "⚠️ Khôi phục cài đặt gốc?"
@@ -20851,6 +21058,7 @@ object AppI18nData {
         m["⚡ Nivel de Detalle (%1\$s)"] = "⚡ Mức Chi tiết (%1\$s)"
         m["⚡ Promedio de Potencia"] = "⚡ Công suất Trung bình"
         m["✅ Guardado en Descargas: %1\$s"] = "✅ Đã lưu vào Tải xuống: %1\$s"
+        m["✓ %1\$d IP(s) verificadas: todas libres"] = "✓ Đã kiểm tra %1\$d IP: tất cả đều trống"
         m["✓ Añadido"] = "✓ Đã thêm"
         m["✓ Configurado"] = "✓ Đã cấu hình"
         m["✓ IP LIBRE"] = "✓ IP TRỐNG"
@@ -20882,7 +21090,7 @@ object AppI18nData {
     }
 
     private fun buildHi(): Map<String, String> {
-        val m = HashMap<String, String>(1619)
+        val m = HashMap<String, String>(1635)
         fillHi_0(m)
         fillHi_1(m)
         fillHi_2(m)
@@ -20909,6 +21117,7 @@ object AppI18nData {
         m["%1\$d ASICs seleccionados"] = "%1\$d ASIC चयनित"
         m["%1\$d ASICs ubicados automáticamente por IP"] = "%1\$d ASIC आईपी द्वारा स्वचालित रखे गए"
         m["%1\$d ASICs · Sedes ∞"] = "%1\$d ASICs · साइट्स ∞"
+        m["%1\$d IP(s) ya están en uso en tu red LAN. Elige IPs libres antes de aplicar."] = "आपके LAN में %1\$d IP पहले से उपयोग में हैं। लागू करने से पहले खाली IP चुनें।"
         m["%1\$d acept. · %2\$s%% rech."] = "%1\$d स्वीकृत · %2\$s%% अस्वीकृत"
         m["%1\$d archivo(s) · %2\$d trabajo(s)"] = "%1\$d फ़ाइलें · %2\$d कार्य"
         m["%1\$d días (~%2\$s meses)"] = "%1\$d दिन (~%2\$s माह)"
@@ -21094,6 +21303,7 @@ object AppI18nData {
         m["Ant"] = "पिछला"
         m["Apag."] = "बंद"
         m["Apagada"] = "बंद"
+        m["Apagado"] = "बंद"
         m["Aplicado"] = "लागू हुआ"
         m["Aplicar"] = "लागू करें"
         m["Aplicar Cambios de Red"] = "नेटवर्क बदलाव लागू करें"
@@ -21338,10 +21548,10 @@ object AppI18nData {
         m["Desconectado"] = "डिस्कनेक्टेड"
         m["Deshabilitada"] = "अक्षम"
         m["Desliza para actualizar"] = "रीफ़्रेश के लिए स्वाइप करें"
-        m["Despierta el ASIC al normalizarse la temperatura"] = "तापमान सामान्य होने पर ASIC को वापस जगाता है"
-        m["Detectado automáticamente según hardware y API"] = "हार्डवेयर और API के अनुसार स्वतः पहचाना गया"
     }
     private fun fillHi_1(m: HashMap<String, String>) {
+        m["Despierta el ASIC al normalizarse la temperatura"] = "तापमान सामान्य होने पर ASIC को वापस जगाता है"
+        m["Detectado automáticamente según hardware y API"] = "हार्डवेयर और API के अनुसार स्वतः पहचाना गया"
         m["Detectado en tiempo real desde el firmware del ASIC"] = "ASIC फ़र्मवेयर से रियल-टाइम में पहचाना गया"
         m["Detectando ciudad..."] = "शहर का पता लगाया जा रहा है..."
         m["Detectar Placa Muerta / Chips 0"] = "डेड हैशबोर्ड / 0 चिप्स पहचानें"
@@ -21643,7 +21853,9 @@ object AppI18nData {
         m["IP Inicial (Auto-Secuencia)"] = "प्रारंभिक IP (ऑटो-सीक्वेंस)"
         m["IP Libre"] = "खाली IP"
         m["IP Local del Agente"] = "एजेंट का लोकल IP"
+        m["IP duplicada"] = "डुप्लिकेट IP"
         m["IP duplicada detectada: %1\$s"] = "डुप्लिकेट IP मिला: %1\$s"
+        m["IP inválida"] = "अमान्य IP"
         m["Ideal si alojas máquinas de terceros: cada cliente inicia sesión con su usuario y ve únicamente los ASICs asignados."] = "थर्ड-पार्टी होस्टिंग के लिए उपयुक्त: प्रत्येक क्लाइंट लॉग इन कर केवल अपने आवंटित ASIC देखता है।"
         m["Ideal: 10°C a 18°C por debajo de la Temp Máx"] = "आदर्श: अधिकतम तापमान से 10°C से 18°C कम"
         m["Ideal: 80–100% cargando · Temp < 42°C"] = "आदर्श: 80–100% चार्जिंग · तापमान < 42°C"
@@ -21655,6 +21867,7 @@ object AppI18nData {
         m["Ilimitado"] = "असीमित"
         m["Ilimitados"] = "असीमित"
         m["Inactiva"] = "निष्क्रिय"
+        m["Individual (1 ASIC)"] = "एकल (1 ASIC)"
         m["Ingresa el código 2FA de 6 dígitos."] = "6 अंकों का 2FA कोड दर्ज करें।"
         m["Ingresa el código recibido en tu Telegram y define una nueva contraseña."] = "अपने Telegram पर मिला कोड दर्ज करें और नया पासवर्ड सेट करें।"
         m["Ingresa el código temporal de 6 dígitos generado en Google Authenticator o Authy."] = "Google Authenticator या Authy से बना 6 अंकों का कोड दर्ज करें।"
@@ -21685,6 +21898,7 @@ object AppI18nData {
         m["Inicia sesión o crea tu cuenta gratis para guardar tu tarifa eléctrica por defecto."] = "जारी रखने के लिए लॉगिन करें या मुफ़्त खाता बनाएँ: अपनी डिफ़ॉल्ट बिजली दर सहेजने के लिए।"
         m["Inicia sesión o crea tu cuenta gratis para recargar saldo USDT en tu cuenta."] = "जारी रखने के लिए लॉगिन करें या मुफ़्त खाता बनाएँ: अपने खाते में USDT बैलेंस रिचार्ज करने के लिए।"
         m["Inicia sesión o crea tu cuenta gratis para renombrar tus equipos."] = "जारी रखने के लिए लॉगिन करें या मुफ़्त खाता बनाएँ: अपने उपकरणों का नाम बदलने के लिए।"
+        m["Inicia sesión o crea tu cuenta gratis para verificar IPs libres en tu red LAN."] = "अपने LAN में खाली IP जांचने के लिए साइन इन करें या मुफ्त खाता बनाएं।"
         m["Inicia sesión o crea tu cuenta gratis para vincular tus ASICs y activar el Agente 24/7."] = "जारी रखने के लिए लॉगिन करें या मुफ़्त खाता बनाएँ: अपने ASICs को लिंक करने और 24/7 एजेंट सक्रिय करने के लिए।"
         m["Inicia sesión o crea tu cuenta gratis para vincular tus ASICs, activar tu Agente 24/7 y respaldar configuraciones en la nube."] = "जारी रखने के लिए लॉगिन करें या मुफ़्त खाता बनाएँ: अपने ASIC लिंक करने, 24/7 एजेंट चालू करने और क्लाउड बैकअप के लिए।"
         m["Inicia sesión o crea tu cuenta para generar enlaces de hosting reales."] = "लॉगिन करें या खाता बनाएँ: वास्तविक होस्टिंग लिंक बनाने के लिए।"
@@ -21764,6 +21978,7 @@ object AppI18nData {
         m["Mapa de Racks, Hosting y Roles de Técnicos"] = "रैक मैप, होस्टिंग और टेक्नीशियन भूमिकाएं"
         m["Mapa físico interactivo de estantes ASIC"] = "ASIC रैक्स का इंटरैक्टिव भौतिक मैप"
         m["Margen: %1\$s%%"] = "मार्जिन: %1\$s%%"
+        m["Masiva (Granja)"] = "थोक (फ़ार्म)"
         m["Mayor a menor ↓"] = "अधिक से कम ↓"
         m["Media móvil oficial reportada por el firmware del equipo. Es el dato más fiable para comparar contra lo que acredita el Pool."] = "डिवाइस फ़र्मवेयर द्वारा रिपोर्ट किया गया आधिकारिक मूविंग औसत। पूल क्रेडिट से तुलना करने के लिए यह सबसे विश्वसनीय डेटा है।"
         m["Media: %1\$s J/TH"] = "औसत: %1\$s J/TH"
@@ -21785,6 +22000,8 @@ object AppI18nData {
         m["Minero %1\$s agregado"] = "माइनर %1\$s जोड़ा गया"
         m["Minero %1\$s quitado del panel"] = "माइनर %1\$s पैनल से हटाया गया"
         m["Minero ASIC"] = "ASIC माइनर"
+    }
+    private fun fillHi_2(m: HashMap<String, String>) {
         m["Mineros"] = "माइनर्स"
         m["Mis Granjas"] = "मेरे फ़ार्म्स"
         m["Modelo"] = "मॉडल"
@@ -21792,8 +22009,6 @@ object AppI18nData {
         m["Modelo de fábrica detectado (%1\$s). Define su potencia máxima, consumo y sistema de enfriamiento."] = "पहचाना गया फ़ैक्टरी मॉडल (%1\$s)। इसकी अधिकतम क्षमता, बिजली खपत और कूलिंग सिस्टम तय करता है।"
         m["Modelo y Algoritmo del Minero"] = "माइनर मॉडल और एल्गोरिदम"
         m["Modelo: %1\$s\nIP: %2\$s\nMAC: %3\$s\nSerie: %4\$s\nFirmware: %5\$s"] = "मॉडल: %1\$s\nIP: %2\$s\nMAC: %3\$s\nसीरियल: %4\$s\nफ़र्मवेयर: %5\$s"
-    }
-    private fun fillHi_2(m: HashMap<String, String>) {
         m["Modo"] = "मोड"
         m["Modo Automático (DHCP): El router asignará IP, máscara y DNS automáticamente. Presiona \"Guardar Red\" abajo para aplicar."] = "ऑटोमैटिक मोड (DHCP): राउटर स्वतः IP, मास्क और DNS असाइन करेगा। लागू करने के लिए नीचे \"नेटवर्क सहेजें\" दबाएं।"
         m["Modo Bajo"] = "लो मोड"
@@ -21849,6 +22064,7 @@ object AppI18nData {
         m["Nivel actual: %1\$d%%%2\$s (%3\$s). Mantén el teléfono agente conectado a la corriente y bien ventilado para no interrumpir la granja."] = "वर्तमान स्तर: %1\$d%%%2\$s (%3\$s)। माइनिंग फ़ार्म में रुकावट से बचने के लिए एजेंट फ़ोन को चार्जर से जोड़कर और हवादार जगह पर रखें।"
         m["Nivel actual: %1\$s"] = "वर्तमान स्तर: %1\$s"
         m["No hay ASICs en línea disponibles para seleccionar."] = "चुनने के लिए कोई ऑनलाइन ASIC उपलब्ध नहीं है।"
+        m["No hay ASICs en línea seleccionados para verificar IPs."] = "IP जांचने के लिए कोई ऑनलाइन ASIC चयनित नहीं है।"
         m["No hay cuentas de clientes creadas aún."] = "अभी तक कोई क्लाइंट खाता नहीं बना है।"
         m["No hay dispositivos web guardados como confiables."] = "कोई भी वेब डिवाइस विश्वसनीय के रूप में सहेजा नहीं गया है।"
         m["No hay equipos en esta granja"] = "इस फ़ार्म में कोई डिवाइस नहीं है"
@@ -21865,6 +22081,7 @@ object AppI18nData {
         m["No se pudo generar dirección USDT"] = "USDT पता नहीं बन सका"
         m["No se pudo guardar la foto en el dispositivo"] = "डिवाइस पर फ़ोटो सहेजी नहीं जा सकी"
         m["No se pudo solicitar el código"] = "कोड का अनुरोध नहीं हो सका"
+        m["No se pudo verificar con el Agente Local"] = "लोकल एजेंट से सत्यापन नहीं हो सका"
         m["No se pueden agregar más letras: 13 caracteres es el máximo permitido para que el nombre siempre entre completo sin cortarse en tarjetas ni gráficos."] = "और अक्षर नहीं जोड़े जा सकते: अधिकतम 13 अक्षर मान्य हैं ताकि कार्ड और ग्राफ़ पर नाम बिना कटे पूरा दिखे।"
         m["No tienes subcuentas técnicas creadas."] = "आपके पास कोई टेक्नीशियन सब-अकाउंट नहीं बना है।"
         m["Nombre"] = "नाम"
@@ -21951,6 +22168,7 @@ object AppI18nData {
         m["Poder de cómputo total sumado de todos los ASICs activos en esta granja."] = "इस माइनिंग फ़ार्म में सभी सक्रिय ASICs की कुल संयुक्त कंप्यूटिंग क्षमता।"
         m["Política de Privacidad"] = "गोपनीयता नीति"
         m["Poner en Reposo"] = "स्लीप मोड में डालें"
+        m["Pool / URL"] = "पूल / URL"
         m["Pool 1"] = "पूल 1"
         m["Pool 2"] = "पूल 2"
         m["Pool 3"] = "पूल 3"
@@ -22157,6 +22375,7 @@ object AppI18nData {
         m["Sin puente activo en esta granja."] = "इस फ़ार्म में कोई सक्रिय ब्रिज नहीं है।"
         m["Sin red"] = "नेटवर्क नहीं"
         m["Sin red LAN"] = "LAN नेटवर्क नहीं"
+        m["Sin respuesta"] = "कोई उत्तर नहीं"
         m["Sin respuesta del equipo"] = "डिवाइस से कोई उत्तर नहीं"
         m["Sin resultados para '%1\$s'"] = "'%1\$s' के लिए कोई परिणाम नहीं"
         m["Sin suficientes datos para capturar"] = "कैप्चर करने के लिए पर्याप्त डेटा नहीं"
@@ -22233,6 +22452,8 @@ object AppI18nData {
         m["Temperatura del refrigerante al salir de las placas hash. Si supera los 70°C el firmware Hydro detiene el minado por seguridad."] = "हैशबोर्ड्स से निकलते समय कूलेंट का तापमान। 70°C से अधिक होने पर सुरक्षा हेतु Hydro फ़र्मवेयर माइनिंग रोक देता है।"
         m["Temperatura en la parte más fresca de la placa. Compararla con la máxima indica si el aire circula bien."] = "बोर्ड के सबसे ठंडे हिस्से का तापमान। अधिकतम से तुलना करने पर पता चलता है कि हवा का प्रवाह सही है या नहीं।"
         m["Temperatura real afuera en %1\$s. Te ayuda a ver si el equipo se calentó por el clima del día o por un fallo propio."] = "%1\$s में बाहर का वास्तविक तापमान। इससे पता चलता है कि डिवाइस मौसम की गर्मी से गर्म हुआ या आंतरिक खराबी से।"
+    }
+    private fun fillHi_3(m: HashMap<String, String>) {
         m["Tiempo activo:"] = "अपटाइम:"
         m["Tiempo real"] = "रियल-टाइम"
         m["Tienes %1\$d agentes puente activos en esta granja. Si uno se apaga o pierde internet, otro mantiene la comunicación y el túnel sin interrupciones."] = "इस माइनिंग फ़ार्म में आपके %1\$d सक्रिय ब्रिज एजेंट हैं। यदि एक बंद हो जाए या इंटरनेट खो दे, तो दूसरा बिना रुकावट संचार और टनल बनाए रखता है।"
@@ -22244,8 +22465,6 @@ object AppI18nData {
         m["Toca cualquier métrica o mantén una píldora para ver su guía rápida"] = "त्वरित गाइड देखने के लिए किसी भी मीट्रिक पर टैप करें या बैज दबाए रखें"
         m["Toca el mapa de Google o arrastra el pin"] = "Google मैप पर टैप करें या पिन खींचें"
         m["Toca la píldora para ocultar/mostrar; mantén presionado para info"] = "छिपाने/दिखाने के लिए बैज टैप करें; जानकारी के लिए दबाए रखें"
-    }
-    private fun fillHi_3(m: HashMap<String, String>) {
         m["Toca para completar ▾"] = "पूरा करने के लिए टैप करें ▾"
         m["Toca para ver detalle"] = "विवरण देखने के लिए टैप करें"
         m["Todas"] = "सभी"
@@ -22301,6 +22520,7 @@ object AppI18nData {
         m["Usuario (3-30 caracteres)"] = "यूज़रनेम (3-30 अक्षर)"
         m["Usuario >=3 chars y clave >=6 chars"] = "यूज़रनेम >=3 अक्षर और पासवर्ड >=6 अक्षर"
         m["Usuario ASIC"] = "ASIC यूज़रनेम"
+        m["Usuario Base"] = "मुख्य उपयोगकर्ता"
         m["Usuario Base:"] = "बेस यूज़र:"
         m["Usuario actualizado"] = "यूज़रनेम अपडेट हुआ"
         m["Usuario de acceso"] = "लॉगिन यूज़रनेम"
@@ -22332,9 +22552,11 @@ object AppI18nData {
         m["Verifica que tu Agente local esté encendido en la misma red WiFi/LAN de tus ASICs y presiona 'Escanear Red Ahora'."] = "जांचें कि आपका लोकल एजेंट आपके ASICs के ही Wi-Fi/LAN नेटवर्क पर चालू है और 'अभी नेटवर्क स्कैन करें' दबाएं।"
         m["Verifica tu clave actual y que las nuevas coincidan (min. 6)"] = "अपना वर्तमान पासवर्ड जांचें और नए पासवर्ड मेल खाएं (न्यून. 6)"
         m["Verificación en Dos Pasos (2FA)"] = "दो-चरणीय सत्यापन (2FA)"
+        m["Verificando IPs libres en LAN..."] = "LAN में खाली IP जांचे जा रहे हैं..."
         m["Verificando actualizaciones..."] = "अपडेट्स जांचे जा रहे हैं..."
         m["Verificando versión..."] = "संस्करण जांचा जा रहा है..."
         m["Verificando..."] = "सत्यापित हो रहा है..."
+        m["Verificar IPs Libres"] = "खाली IP जांचें"
         m["Verificar Pago"] = "भुगतान जांचें"
         m["Verificar e Ingresar"] = "सत्यापित करें और प्रवेश करें"
         m["Versión"] = "संस्करण"
@@ -22445,6 +22667,7 @@ object AppI18nData {
         m["★ Ver Niveles y Capacidad"] = "★ स्तर और क्षमता देखें"
         m["⚠ Flota al %1\$d%%"] = "⚠ फ़्लीट %1\$d%% पर"
         m["⚠ Sin minar"] = "⚠ माइनिंग बंद"
+        m["⚠️ %1\$d IP(s) en uso o en conflicto · %2\$d libre(s)"] = "⚠️ %1\$d IP उपयोग में या टकराव · %2\$d खाली"
         m["⚠️ Equipo sin conexión: los registros en vivo requieren que el ASIC esté en línea."] = "⚠️ डिवाइस ऑफ़लाइन है: लाइव लॉग के लिए ASIC का ऑनलाइन होना आवश्यक है।"
         m["⚠️ Errores"] = "⚠️ त्रुटियाँ"
         m["⚠️ ¿Restablecer de fábrica?"] = "⚠️ फ़ैक्टरी रीसेट करें?"
@@ -22455,6 +22678,7 @@ object AppI18nData {
         m["⚡ Nivel de Detalle (%1\$s)"] = "⚡ विवरण स्तर (%1\$s)"
         m["⚡ Promedio de Potencia"] = "⚡ औसत पावर"
         m["✅ Guardado en Descargas: %1\$s"] = "✅ डाउनलोड में सहेजा गया: %1\$s"
+        m["✓ %1\$d IP(s) verificadas: todas libres"] = "✓ %1\$d IP जांचे गए: सभी खाली हैं"
         m["✓ Añadido"] = "✓ जोड़ा गया"
         m["✓ Configurado"] = "✓ सेट किया गया"
         m["✓ IP LIBRE"] = "✓ IP उपलब्ध"
@@ -22486,7 +22710,7 @@ object AppI18nData {
     }
 
     private fun buildJa(): Map<String, String> {
-        val m = HashMap<String, String>(1619)
+        val m = HashMap<String, String>(1635)
         fillJa_0(m)
         fillJa_1(m)
         fillJa_2(m)
@@ -22513,6 +22737,7 @@ object AppI18nData {
         m["%1\$d ASICs seleccionados"] = "%1\$d 台のASICを選択中"
         m["%1\$d ASICs ubicados automáticamente por IP"] = "%1\$d 台のASICをIP順に自動配置しました"
         m["%1\$d ASICs · Sedes ∞"] = "%1\$d台のASIC · 拠点数 ∞"
+        m["%1\$d IP(s) ya están en uso en tu red LAN. Elige IPs libres antes de aplicar."] = "LAN内で %1\$d 件の IP が既に使用中です。適用前に空き IP を選択してください。"
         m["%1\$d acept. · %2\$s%% rech."] = "%1\$d 承認 · %2\$s%% 拒否"
         m["%1\$d archivo(s) · %2\$d trabajo(s)"] = "%1\$d 件のファイル · %2\$d 件のジョブ"
         m["%1\$d días (~%2\$s meses)"] = "%1\$d 日 (~%2\$s ヶ月)"
@@ -22698,6 +22923,7 @@ object AppI18nData {
         m["Ant"] = "前へ"
         m["Apag."] = "停止"
         m["Apagada"] = "オフ"
+        m["Apagado"] = "停止中"
         m["Aplicado"] = "適用済み"
         m["Aplicar"] = "適用"
         m["Aplicar Cambios de Red"] = "ネットワーク変更を適用"
@@ -22942,10 +23168,10 @@ object AppI18nData {
         m["Desconectado"] = "切断"
         m["Deshabilitada"] = "無効"
         m["Desliza para actualizar"] = "下に引いて更新"
-        m["Despierta el ASIC al normalizarse la temperatura"] = "温度が正常範囲に戻るとASICを復帰させます"
-        m["Detectado automáticamente según hardware y API"] = "ハードウェアとAPIに基づき自動検出"
     }
     private fun fillJa_1(m: HashMap<String, String>) {
+        m["Despierta el ASIC al normalizarse la temperatura"] = "温度が正常範囲に戻るとASICを復帰させます"
+        m["Detectado automáticamente según hardware y API"] = "ハードウェアとAPIに基づき自動検出"
         m["Detectado en tiempo real desde el firmware del ASIC"] = "ASICファームウェアからリアルタイムで検出"
         m["Detectando ciudad..."] = "都市を検出中..."
         m["Detectar Placa Muerta / Chips 0"] = "停止ボード / チップ0を検知"
@@ -23247,7 +23473,9 @@ object AppI18nData {
         m["IP Inicial (Auto-Secuencia)"] = "開始IP (自動連番)"
         m["IP Libre"] = "空きIP"
         m["IP Local del Agente"] = "エージェントのローカルIP"
+        m["IP duplicada"] = "IP 重複"
         m["IP duplicada detectada: %1\$s"] = "重複IPが検出されました: %1\$s"
+        m["IP inválida"] = "無効な IP"
         m["Ideal si alojas máquinas de terceros: cada cliente inicia sesión con su usuario y ve únicamente los ASICs asignados."] = "他社マシンを預かる場合に最適：顧客ごとにログインし、割り当てられたASICのみ閲覧できます。"
         m["Ideal: 10°C a 18°C por debajo de la Temp Máx"] = "理想: 最高許容温度より 10°C〜18°C 低い状態"
         m["Ideal: 80–100% cargando · Temp < 42°C"] = "理想: 充電中 80〜100% · 温度 42°C未満"
@@ -23259,6 +23487,7 @@ object AppI18nData {
         m["Ilimitado"] = "無制限"
         m["Ilimitados"] = "無制限"
         m["Inactiva"] = "無効"
+        m["Individual (1 ASIC)"] = "個別 (1 ASIC)"
         m["Ingresa el código 2FA de 6 dígitos."] = "6桁の2FAコードを入力してください。"
         m["Ingresa el código recibido en tu Telegram y define una nueva contraseña."] = "Telegramで受信したコードを入力し、新しいパスワードを設定してください。"
         m["Ingresa el código temporal de 6 dígitos generado en Google Authenticator o Authy."] = "Google Authenticator または Authy の6桁ワンタイムコードを入力してください。"
@@ -23289,6 +23518,7 @@ object AppI18nData {
         m["Inicia sesión o crea tu cuenta gratis para guardar tu tarifa eléctrica por defecto."] = "ログインまたは無料アカウントを作成して、デフォルトの電気料金を保存するには。"
         m["Inicia sesión o crea tu cuenta gratis para recargar saldo USDT en tu cuenta."] = "ログインまたは無料アカウントを作成して、アカウントにUSDT残高をチャージするには。"
         m["Inicia sesión o crea tu cuenta gratis para renombrar tus equipos."] = "ログインまたは無料アカウントを作成して、デバイスの名前を変更するには。"
+        m["Inicia sesión o crea tu cuenta gratis para verificar IPs libres en tu red LAN."] = "LAN内の空き IP を確認するには、ログインまたは無料アカウントを作成してください。"
         m["Inicia sesión o crea tu cuenta gratis para vincular tus ASICs y activar el Agente 24/7."] = "ログインまたは無料アカウントを作成して、ASICを連携して24/7エージェントを有効にするには。"
         m["Inicia sesión o crea tu cuenta gratis para vincular tus ASICs, activar tu Agente 24/7 y respaldar configuraciones en la nube."] = "ログインまたは無料アカウントを作成して、ASICを連携し、24/7エージェントを有効化して設定をクラウドに保存するには。"
         m["Inicia sesión o crea tu cuenta para generar enlaces de hosting reales."] = "ログインまたはアカウントを作成して実際のホスティングリンクを作成するには。"
@@ -23368,6 +23598,7 @@ object AppI18nData {
         m["Mapa de Racks, Hosting y Roles de Técnicos"] = "ラックマップ、ホスティング、技術者権限"
         m["Mapa físico interactivo de estantes ASIC"] = "ASICラックのインタラクティブな物理配置図"
         m["Margen: %1\$s%%"] = "利益率: %1\$s%%"
+        m["Masiva (Granja)"] = "一括 (ファーム)"
         m["Mayor a menor ↓"] = "降順 ↓"
         m["Media móvil oficial reportada por el firmware del equipo. Es el dato más fiable para comparar contra lo que acredita el Pool."] = "機材のファームウェアが報告する公式移動平均値です。プール側の承認値と比較する上で最も信頼性の高い数値です。"
         m["Media: %1\$s J/TH"] = "平均: %1\$s J/TH"
@@ -23389,6 +23620,8 @@ object AppI18nData {
         m["Minero %1\$s agregado"] = "マイナー %1\$s を追加しました"
         m["Minero %1\$s quitado del panel"] = "マイナー %1\$s をパネルから削除しました"
         m["Minero ASIC"] = "ASICマイナー"
+    }
+    private fun fillJa_2(m: HashMap<String, String>) {
         m["Mineros"] = "マイナー"
         m["Mis Granjas"] = "マイファーム"
         m["Modelo"] = "モデル"
@@ -23396,8 +23629,6 @@ object AppI18nData {
         m["Modelo de fábrica detectado (%1\$s). Define su potencia máxima, consumo y sistema de enfriamiento."] = "検出された工場出荷時モデル (%1\$s) です。最大出力、消費電力、冷却方式を規定します。"
         m["Modelo y Algoritmo del Minero"] = "マイナーのモデルとアルゴリズム"
         m["Modelo: %1\$s\nIP: %2\$s\nMAC: %3\$s\nSerie: %4\$s\nFirmware: %5\$s"] = "モデル: %1\$s\nIP: %2\$s\nMAC: %3\$s\nシリアル: %4\$s\nファームウェア: %5\$s"
-    }
-    private fun fillJa_2(m: HashMap<String, String>) {
         m["Modo"] = "モード"
         m["Modo Automático (DHCP): El router asignará IP, máscara y DNS automáticamente. Presiona \"Guardar Red\" abajo para aplicar."] = "自動モード (DHCP): ルーターがIP、マスク、DNSを自動的に割り当てます。下の「ネットワークを保存」を押して適用してください。"
         m["Modo Bajo"] = "省電力モード"
@@ -23453,6 +23684,7 @@ object AppI18nData {
         m["Nivel actual: %1\$d%%%2\$s (%3\$s). Mantén el teléfono agente conectado a la corriente y bien ventilado para no interrumpir la granja."] = "現在のバッテリー残量: %1\$d%%%2\$s (%3\$s)。ファーム監視を中断させないよう、エージェント端末は電源に接続し風通しの良い場所に置いてください。"
         m["Nivel actual: %1\$s"] = "現在のプラン: %1\$s"
         m["No hay ASICs en línea disponibles para seleccionar."] = "選択可能なオンラインのASICがありません。"
+        m["No hay ASICs en línea seleccionados para verificar IPs."] = "IP を確認するオンラインの ASIC が選択されていません。"
         m["No hay cuentas de clientes creadas aún."] = "クライアントアカウントはまだ作成されていません。"
         m["No hay dispositivos web guardados como confiables."] = "信頼済みとして保存されたWebデバイスはありません。"
         m["No hay equipos en esta granja"] = "このファームには機材がありません"
@@ -23469,6 +23701,7 @@ object AppI18nData {
         m["No se pudo generar dirección USDT"] = "USDTアドレスを生成できませんでした"
         m["No se pudo guardar la foto en el dispositivo"] = "画像を端末に保存できませんでした"
         m["No se pudo solicitar el código"] = "コードをリクエストできませんでした"
+        m["No se pudo verificar con el Agente Local"] = "ローカルエージェントで確認できませんでした"
         m["No se pueden agregar más letras: 13 caracteres es el máximo permitido para que el nombre siempre entre completo sin cortarse en tarjetas ni gráficos."] = "これ以上文字を追加できません: カードやグラフで名前が見切れずに表示されるよう、最大13文字までに制限されています。"
         m["No tienes subcuentas técnicas creadas."] = "作成済みの技術者サブアカウントはありません。"
         m["Nombre"] = "名前"
@@ -23555,6 +23788,7 @@ object AppI18nData {
         m["Poder de cómputo total sumado de todos los ASICs activos en esta granja."] = "このファーム内の稼働中すべてのASICの合計演算能力です。"
         m["Política de Privacidad"] = "プライバシーポリシー"
         m["Poner en Reposo"] = "スリープにする"
+        m["Pool / URL"] = "プール / URL"
         m["Pool 1"] = "プール 1"
         m["Pool 2"] = "プール 2"
         m["Pool 3"] = "プール 3"
@@ -23761,6 +23995,7 @@ object AppI18nData {
         m["Sin puente activo en esta granja."] = "このファームに有効なブリッジがありません。"
         m["Sin red"] = "ネットワーク未接続"
         m["Sin red LAN"] = "LAN未接続"
+        m["Sin respuesta"] = "応答なし"
         m["Sin respuesta del equipo"] = "機材から応答がありません"
         m["Sin resultados para '%1\$s'"] = "「%1\$s」に一致する結果はありません"
         m["Sin suficientes datos para capturar"] = "キャプチャするための十分なデータがありません"
@@ -23837,6 +24072,8 @@ object AppI18nData {
         m["Temperatura del refrigerante al salir de las placas hash. Si supera los 70°C el firmware Hydro detiene el minado por seguridad."] = "ハッシュボードから出る冷却水の温度です。70°Cを超えると安全のためHydroファームウェアがマイニングを停止します。"
         m["Temperatura en la parte más fresca de la placa. Compararla con la máxima indica si el aire circula bien."] = "ボード上で最も低温な箇所の温度です。最高温度と比較することで通気状態を確認できます。"
         m["Temperatura real afuera en %1\$s. Te ayuda a ver si el equipo se calentó por el clima del día o por un fallo propio."] = "%1\$s の実際の外気温です。機材の温度上昇が天候によるものか機材自体の異常かを切り分けるのに役立ちます。"
+    }
+    private fun fillJa_3(m: HashMap<String, String>) {
         m["Tiempo activo:"] = "稼働時間:"
         m["Tiempo real"] = "リアルタイム"
         m["Tienes %1\$d agentes puente activos en esta granja. Si uno se apaga o pierde internet, otro mantiene la comunicación y el túnel sin interrupciones."] = "このファームには %1\$d 台のアクティブなブリッジエージェントがあります。1台が停止またはインターネット切断されても、別のエージェントが通信とトンネルを途切れなく維持します。"
@@ -23848,8 +24085,6 @@ object AppI18nData {
         m["Toca cualquier métrica o mantén una píldora para ver su guía rápida"] = "指標をタップ、またはバッジを長押しするとクイックガイドを表示します"
         m["Toca el mapa de Google o arrastra el pin"] = "Googleマップをタップするかピンをドラッグしてください"
         m["Toca la píldora para ocultar/mostrar; mantén presionado para info"] = "バッジをタップで表示/非表示、長押しで詳細説明を表示します"
-    }
-    private fun fillJa_3(m: HashMap<String, String>) {
         m["Toca para completar ▾"] = "タップして入力 ▾"
         m["Toca para ver detalle"] = "タップして詳細を表示"
         m["Todas"] = "すべて"
@@ -23905,6 +24140,7 @@ object AppI18nData {
         m["Usuario (3-30 caracteres)"] = "ユーザー名 (3〜30文字)"
         m["Usuario >=3 chars y clave >=6 chars"] = "ユーザー名 3文字以上・パスワード 6文字以上"
         m["Usuario ASIC"] = "ASICユーザー名"
+        m["Usuario Base"] = "ベースユーザー"
         m["Usuario Base:"] = "基本ユーザー:"
         m["Usuario actualizado"] = "ユーザー名を更新しました"
         m["Usuario de acceso"] = "ログインユーザー名"
@@ -23936,9 +24172,11 @@ object AppI18nData {
         m["Verifica que tu Agente local esté encendido en la misma red WiFi/LAN de tus ASICs y presiona 'Escanear Red Ahora'."] = "ローカルエージェントがASICと同じWi-Fi/LANネットワークで起動していることを確認し、「今すぐネットワークをスキャン」を押してください。"
         m["Verifica tu clave actual y que las nuevas coincidan (min. 6)"] = "現在のパスワードと、新しいパスワードの一致を確認してください (6文字以上)"
         m["Verificación en Dos Pasos (2FA)"] = "2段階認証 (2FA)"
+        m["Verificando IPs libres en LAN..."] = "LAN の空き IP を確認中..."
         m["Verificando actualizaciones..."] = "アップデートを確認中..."
         m["Verificando versión..."] = "バージョンを確認中..."
         m["Verificando..."] = "確認中..."
+        m["Verificar IPs Libres"] = "空き IP を確認"
         m["Verificar Pago"] = "支払いを確認"
         m["Verificar e Ingresar"] = "確認してログイン"
         m["Versión"] = "バージョン"
@@ -24049,6 +24287,7 @@ object AppI18nData {
         m["★ Ver Niveles y Capacidad"] = "★ プランと上限を表示"
         m["⚠ Flota al %1\$d%%"] = "⚠ フリート稼働率 %1\$d%%"
         m["⚠ Sin minar"] = "⚠ 未採掘"
+        m["⚠️ %1\$d IP(s) en uso o en conflicto · %2\$d libre(s)"] = "⚠️ %1\$d 件の IP が使用中/競合 · %2\$d 件空き"
         m["⚠️ Equipo sin conexión: los registros en vivo requieren que el ASIC esté en línea."] = "⚠️ 機材がオフラインです: ライブログの表示にはASICがオンラインである必要があります。"
         m["⚠️ Errores"] = "⚠️ エラー"
         m["⚠️ ¿Restablecer de fábrica?"] = "⚠️ 工場出荷時にリセットしますか？"
@@ -24059,6 +24298,7 @@ object AppI18nData {
         m["⚡ Nivel de Detalle (%1\$s)"] = "⚡ 詳細レベル (%1\$s)"
         m["⚡ Promedio de Potencia"] = "⚡ 平均消費電力"
         m["✅ Guardado en Descargas: %1\$s"] = "✅ ダウンロードに保存しました: %1\$s"
+        m["✓ %1\$d IP(s) verificadas: todas libres"] = "✓ %1\$d 件の IP を確認: すべて空き"
         m["✓ Añadido"] = "✓ 追加済み"
         m["✓ Configurado"] = "✓ 設定済み"
         m["✓ IP LIBRE"] = "✓ 空きIP"

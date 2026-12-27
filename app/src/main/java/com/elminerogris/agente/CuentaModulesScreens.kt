@@ -98,13 +98,13 @@ internal fun ModuleTopBar(
         Box(
             modifier = Modifier
                 .size(34.dp)
-                .clip(RoundedCornerShape(9.dp))
+                .clip(RoundedCornerShape(8.dp))
                 .background(palette.well)
-                .border(1.dp, palette.border, RoundedCornerShape(9.dp))
+                .border(1.dp, palette.cyan.copy(alpha = 0.45f), RoundedCornerShape(8.dp))
                 .clickable { onBack() },
             contentAlignment = Alignment.Center
         ) {
-            MgVectorIcon(icon = MgIconType.BACK, tint = palette.textMain, size = 16.dp)
+            MgVectorIcon(icon = MgIconType.BACK, tint = palette.cyan, size = 16.dp)
         }
         Box(
             modifier = Modifier
@@ -224,13 +224,24 @@ private fun MultiAsicPickerDialog(
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
-                            Checkbox(checked = isSel, onCheckedChange = {
-                                if (isDisabled) {
-                                    onDisabledTap?.invoke(ip)
-                                } else {
-                                    selected = if (isSel) selected - ip else selected + ip
-                                }
-                            }, modifier = Modifier.size(20.dp))
+                            Checkbox(
+                                checked = isSel,
+                                onCheckedChange = {
+                                    if (isDisabled) {
+                                        onDisabledTap?.invoke(ip)
+                                    } else {
+                                        selected = if (isSel) selected - ip else selected + ip
+                                    }
+                                },
+                                modifier = Modifier.size(20.dp),
+                                colors = CheckboxDefaults.colors(
+                                    checkedColor = palette.green,
+                                    checkmarkColor = Color(0xFF042F2E),
+                                    uncheckedColor = palette.textMuted.copy(alpha = 0.75f),
+                                    disabledCheckedColor = palette.green.copy(alpha = 0.4f),
+                                    disabledUncheckedColor = palette.textMuted.copy(alpha = 0.35f)
+                                )
+                            )
                             Column(modifier = Modifier.weight(1f)) {
                                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                                     Text(nom.ifBlank { ip }, color = palette.textMain, fontSize = 12.5.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))

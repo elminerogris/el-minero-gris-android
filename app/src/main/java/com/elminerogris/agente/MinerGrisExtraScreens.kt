@@ -23,19 +23,23 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalClipboardManager
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
@@ -1294,7 +1298,8 @@ private fun ScanCompactField(
     palette: MgPalette,
     modifier: Modifier = Modifier,
     isError: Boolean = false,
-    prefixTag: String? = null
+    prefixTag: String? = null,
+    fontSize: TextUnit = 11.sp
 ) {
     Row(
         modifier = modifier
@@ -1339,7 +1344,7 @@ private fun ScanCompactField(
                 singleLine = true,
                 textStyle = TextStyle(
                     color = palette.textMain,
-                    fontSize = 11.sp,
+                    fontSize = fontSize,
                     fontFamily = FontFamily.Monospace,
                     fontWeight = FontWeight.Medium
                 ),
@@ -1658,13 +1663,13 @@ fun FarmPoolsEditorScreen(
                     Box(
                         modifier = Modifier
                             .size(34.dp)
-                            .clip(RoundedCornerShape(9.dp))
-                            .background(Color(0x14FFFFFF))
-                            .border(1.dp, Color(0x2EFFFFFF), RoundedCornerShape(9.dp))
+                            .clip(RoundedCornerShape(8.dp))
+                            .background(palette.well)
+                            .border(1.dp, palette.cyan.copy(alpha = 0.45f), RoundedCornerShape(8.dp))
                             .clickable { onBack() },
                         contentAlignment = Alignment.Center
                     ) {
-                        MgVectorIcon(MgIconType.BACK, tint = Color(0xFFF8FAFC), size = 16.dp)
+                        MgVectorIcon(MgIconType.BACK, tint = palette.cyan, size = 16.dp)
                     }
                 }
                 Box(
@@ -1870,31 +1875,67 @@ fun FarmPoolsEditorScreen(
                                 }
                             }
 
-                            listOf(
-                                Triple("Pool 1", s1) { v: String -> s1 = v; userEditedPoolTable = true },
-                                Triple("Pool 2", s2) { v: String -> s2 = v; userEditedPoolTable = true },
-                                Triple("Pool 3", s3) { v: String -> s3 = v; userEditedPoolTable = true }
-                            ).forEach { (tag, valStr, onChg) ->
-                                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                                    Text(
-                                        tr(tag),
-                                        color = Color(0xFF94A3B8),
-                                        fontSize = 10.sp,
-                                        fontWeight = FontWeight.Bold,
-                                        textAlign = TextAlign.Center,
-                                        modifier = Modifier
-                                            .width(48.dp)
-                                            .clip(RoundedCornerShape(6.dp))
-                                            .background(Color(0xFF1E293B))
-                                            .padding(vertical = 5.dp)
-                                    )
-                                    ScanCompactField(
-                                        value = valStr,
-                                        onValueChange = onChg,
-                                        placeholder = if (tag == "Pool 3") tr("Opcional") else "stratum+tcp://...",
-                                        palette = palette,
-                                        modifier = Modifier.weight(1f)
-                                    )
+                            val poolUrlMeasurer = rememberTextMeasurer()
+                            val poolDensity = LocalDensity.current
+                            BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
+                                val fieldAvailPx = with(poolDensity) {
+                                    (maxWidth - 48.dp - 6.dp - 16.dp).coerceAtLeast(110.dp).toPx().toInt()
+                                }
+                                val nonEmptyUrls = remember(s1, s2, s3) {
+                                    listOf(s1.trim(), s2.trim(), s3.trim()).filter { it.isNotEmpty() }
+                                }
+                                val uniformPoolFontSp = remember(nonEmptyUrls, fieldAvailPx) {
+                                    val candidates = listOf(11f, 10.2f, 9.5f, 8.8f, 8.2f, 7.6f, 7.0f)
+                                    var picked = 7.0f
+                                    for (spVal in candidates) {
+                                        val fitsAll = nonEmptyUrls.all { urlItem ->
+                                            poolUrlMeasurer.measure(
+                                                text = AnnotatedString(urlItem),
+                                                style = TextStyle(
+                                                    fontSize = spVal.sp,
+                                                    fontFamily = FontFamily.Monospace,
+                                                    fontWeight = FontWeight.Medium
+                                                ),
+                                                maxLines = 1,
+                                                softWrap = false
+                                            ).size.width <= fieldAvailPx
+                                        }
+                                        if (fitsAll) {
+                                            picked = spVal
+                                            break
+                                        }
+                                    }
+                                    picked.sp
+                                }
+                                Column(verticalArrangement = Arrangement.spacedBy(9.dp)) {
+                                    listOf(
+                                        Triple("Pool 1", s1) { v: String -> s1 = v; userEditedPoolTable = true },
+                                        Triple("Pool 2", s2) { v: String -> s2 = v; userEditedPoolTable = true },
+                                        Triple("Pool 3", s3) { v: String -> s3 = v; userEditedPoolTable = true }
+                                    ).forEach { (tag, valStr, onChg) ->
+                                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                            Text(
+                                                tr(tag),
+                                                color = Color(0xFF94A3B8),
+                                                fontSize = 10.sp,
+                                                fontWeight = FontWeight.Bold,
+                                                textAlign = TextAlign.Center,
+                                                modifier = Modifier
+                                                    .width(48.dp)
+                                                    .clip(RoundedCornerShape(6.dp))
+                                                    .background(Color(0xFF1E293B))
+                                                    .padding(vertical = 5.dp)
+                                            )
+                                            ScanCompactField(
+                                                value = valStr,
+                                                onValueChange = onChg,
+                                                placeholder = if (tag == "Pool 3") tr("Opcional") else "stratum+tcp://...",
+                                                palette = palette,
+                                                fontSize = uniformPoolFontSp,
+                                                modifier = Modifier.weight(1f)
+                                            )
+                                        }
+                                    }
                                 }
                             }
                         }
@@ -1912,7 +1953,14 @@ fun FarmPoolsEditorScreen(
                             verticalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
                             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                                Text(tr("Usuario Base:"), color = Color(0xFFCBD5E1), fontSize = 11.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.width(86.dp))
+                                AutoSizeSingleLineText(
+                                    text = "${tr("Usuario Base")} (Worker):",
+                                    color = Color(0xFFCBD5E1),
+                                    maxFontSize = 10.5.sp,
+                                    minFontSize = 7.2.sp,
+                                    fontWeight = FontWeight.SemiBold,
+                                    modifier = Modifier.width(108.dp)
+                                )
                                 ScanCompactField(
                                     value = baseWorker,
                                     onValueChange = {
@@ -1926,7 +1974,14 @@ fun FarmPoolsEditorScreen(
                                 )
                             }
                             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                                Text(tr("Contraseña:"), color = Color(0xFFCBD5E1), fontSize = 11.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.width(86.dp))
+                                AutoSizeSingleLineText(
+                                    text = tr("Contraseña:"),
+                                    color = Color(0xFFCBD5E1),
+                                    maxFontSize = 10.5.sp,
+                                    minFontSize = 7.5.sp,
+                                    fontWeight = FontWeight.SemiBold,
+                                    modifier = Modifier.width(108.dp)
+                                )
                                 ScanCompactField(
                                     value = basePass,
                                     onValueChange = { np ->
@@ -2058,31 +2113,77 @@ fun FarmPoolsEditorScreen(
                                             modifier = Modifier
                                                 .fillMaxWidth()
                                                 .background(Color(0xFF060A11))
-                                                .padding(horizontal = 12.dp, vertical = 8.dp),
-                                            verticalArrangement = Arrangement.spacedBy(4.dp)
+                                                .padding(horizontal = 10.dp, vertical = 8.dp),
+                                            verticalArrangement = Arrangement.spacedBy(5.dp)
                                         ) {
-                                            Text(tr("Vista previa (Pool 1, 2 y 3):"), color = Color(0xFF94A3B8), fontSize = 9.5.sp, fontWeight = FontWeight.Bold)
+                                            Row(
+                                                modifier = Modifier
+                                                    .fillMaxWidth()
+                                                    .clip(RoundedCornerShape(5.dp))
+                                                    .background(Color(0xFF101829))
+                                                    .padding(horizontal = 6.dp, vertical = 4.dp),
+                                                verticalAlignment = Alignment.CenterVertically,
+                                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                            ) {
+                                                Text(
+                                                    tr("Pool / URL"),
+                                                    color = Color(0xFF94A3B8),
+                                                    fontSize = 9.sp,
+                                                    fontWeight = FontWeight.Bold,
+                                                    modifier = Modifier.weight(1.9f)
+                                                )
+                                                Text(
+                                                    tr("Worker"),
+                                                    color = Color(0xFF94A3B8),
+                                                    fontSize = 9.sp,
+                                                    fontWeight = FontWeight.Bold,
+                                                    modifier = Modifier.weight(1.05f)
+                                                )
+                                                Text(
+                                                    tr("Clave"),
+                                                    color = Color(0xFF94A3B8),
+                                                    fontSize = 9.sp,
+                                                    fontWeight = FontWeight.Bold,
+                                                    textAlign = TextAlign.Center,
+                                                    modifier = Modifier.width(44.dp)
+                                                )
+                                            }
                                             listOf(1 to s1, 2 to s2, 3 to s3).forEach { (idxP, urlP) ->
                                                 val hasUrl = urlP.trim().isNotEmpty()
-                                                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                                                    Text(
-                                                        "P$idxP: ${if (hasUrl) urlP.trim() else "-"}",
+                                                val workerDisplay = if (hasUrl) wCur.ifEmpty { "-" } else "-"
+                                                val passDisplay = if (hasUrl) pCur.ifEmpty { "123" } else "-"
+                                                Row(
+                                                    modifier = Modifier
+                                                        .fillMaxWidth()
+                                                        .padding(horizontal = 6.dp),
+                                                    verticalAlignment = Alignment.CenterVertically,
+                                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                                ) {
+                                                    PoolUrlMarqueeText(
+                                                        text = "P$idxP: ${if (hasUrl) urlP.trim() else "-"}",
                                                         color = if (hasUrl) Color(0xFFCBD5E1) else Color(0xFF64748B),
                                                         fontSize = 9.5.sp,
-                                                        fontFamily = FontFamily.Monospace,
-                                                        maxLines = 1,
-                                                        overflow = TextOverflow.Ellipsis,
-                                                        modifier = Modifier.weight(1.4f)
+                                                        modifier = Modifier.weight(1.9f)
                                                     )
                                                     Text(
-                                                        if (hasUrl) "${wCur.ifEmpty { "-" }} (${pCur.ifEmpty { "123" }})" else "-",
-                                                        color = Color(0xFF34D399),
+                                                        text = workerDisplay,
+                                                        color = if (hasUrl) Color(0xFF34D399) else Color(0xFF64748B),
                                                         fontSize = 9.5.sp,
                                                         fontFamily = FontFamily.Monospace,
                                                         maxLines = 1,
                                                         overflow = TextOverflow.Ellipsis,
-                                                        modifier = Modifier.weight(1f),
-                                                        textAlign = TextAlign.End
+                                                        modifier = Modifier.weight(1.05f)
+                                                    )
+                                                    Text(
+                                                        text = passDisplay,
+                                                        color = if (hasUrl) Color(0xFF38BDF8) else Color(0xFF64748B),
+                                                        fontSize = 9.5.sp,
+                                                        fontFamily = FontFamily.Monospace,
+                                                        fontWeight = FontWeight.SemiBold,
+                                                        maxLines = 1,
+                                                        overflow = TextOverflow.Ellipsis,
+                                                        textAlign = TextAlign.Center,
+                                                        modifier = Modifier.width(44.dp)
                                                     )
                                                 }
                                             }
@@ -2096,6 +2197,55 @@ fun FarmPoolsEditorScreen(
                 }
         }
     }
+
+@Composable
+private fun PoolUrlMarqueeText(
+    text: String,
+    color: Color,
+    modifier: Modifier = Modifier,
+    fontSize: TextUnit = 9.5.sp
+) {
+    val scrollState = rememberScrollState()
+    val measurer = rememberTextMeasurer()
+    val charWidthPx = remember(fontSize) {
+        measurer.measure(
+            text = AnnotatedString("M"),
+            style = TextStyle(fontSize = fontSize, fontFamily = FontFamily.Monospace),
+            maxLines = 1,
+            softWrap = false
+        ).size.width.toFloat().coerceAtLeast(8f)
+    }
+    LaunchedEffect(text, scrollState.maxValue) {
+        scrollState.scrollTo(0)
+        val maxScroll = scrollState.maxValue
+        if (maxScroll <= 2) return@LaunchedEffect
+        while (true) {
+            delay(1000)
+            val durationMs = ((maxScroll / charWidthPx) * 1000f).toInt().coerceIn(2000, 45000)
+            scrollState.animateScrollTo(
+                value = maxScroll,
+                animationSpec = androidx.compose.animation.core.tween(
+                    durationMillis = durationMs,
+                    easing = androidx.compose.animation.core.LinearEasing
+                )
+            )
+            delay(900)
+            scrollState.scrollTo(0)
+        }
+    }
+    Box(modifier = modifier.clipToBounds()) {
+        Row(modifier = Modifier.horizontalScroll(scrollState, enabled = false)) {
+            Text(
+                text = text,
+                color = color,
+                fontSize = fontSize,
+                fontFamily = FontFamily.Monospace,
+                maxLines = 1,
+                softWrap = false
+            )
+        }
+    }
+}
 
 @Composable
 fun PoolsEditorModal(
@@ -2383,12 +2533,13 @@ fun PlanesSuscripcionScreenContent(
                         modifier = Modifier
                             .size(34.dp)
                             .clip(RoundedCornerShape(9.dp))
+                            .clip(RoundedCornerShape(8.dp))
                             .background(palette.well)
-                            .border(1.dp, palette.border, RoundedCornerShape(9.dp))
+                            .border(1.dp, palette.cyan.copy(alpha = 0.45f), RoundedCornerShape(8.dp))
                             .clickable { onBack() },
                         contentAlignment = Alignment.Center
                     ) {
-                        MgVectorIcon(icon = MgIconType.BACK, tint = palette.textMain, size = 16.dp)
+                        MgVectorIcon(icon = MgIconType.BACK, tint = palette.cyan, size = 16.dp)
                     }
                 }
                 Box(
