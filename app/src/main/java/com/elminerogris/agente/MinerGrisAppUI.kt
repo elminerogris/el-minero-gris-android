@@ -376,11 +376,11 @@ fun MinerGrisAppRoot(
                 else if (bottomBarHeightPx > 0) with(density) { bottomBarHeightPx.toDp() } else (navBottomDp + 74.dp)
 
                 val backdropController = remember { FrostedBackdropController() }
-                val topBlurPx = remember(density) { with(density) { 12.5.dp.toPx().coerceIn(18f, 44f) } }
-                val pillBlurPx = remember(density) { with(density) { 6.2.dp.toPx().coerceIn(10f, 22f) } }
-                val pillBezelPx = remember(density) { with(density) { 14.5.dp.toPx().coerceIn(24f, 52f) } }
-                val pillRefractPx = remember(density) { with(density) { 10.dp.toPx().coerceIn(14f, 34f) } }
-                val pillAberrationPx = remember(density) { with(density) { 1.8.dp.toPx().coerceIn(2f, 6f) } }
+                val topBlurPx = remember(density) { with(density) { 10.5.dp.toPx().coerceIn(15f, 36f) } }
+                val pillBlurPx = remember(density) { with(density) { 1.7.dp.toPx().coerceIn(3.5f, 6.5f) } }
+                val pillBezelPx = remember(density) { with(density) { 6.5.dp.toPx().coerceIn(12f, 22f) } }
+                val pillRefractPx = remember(density) { with(density) { 5.5.dp.toPx().coerceIn(8f, 18f) } }
+                val pillAberrationPx = remember(density) { with(density) { 1.2.dp.toPx().coerceIn(1.2f, 3.5f) } }
                 val alertBadgeCount = remember(dashboard?.mineros) {
                     dashboard?.mineros?.count { minerHasActiveAlert(it) } ?: 0
                 }
@@ -1089,13 +1089,20 @@ private class FrostedBackdropController {
                     );
                     half3 mirrorRgb = backdrop.eval(uvM).rgb;
 
-                    float mirrorMix = smoothstep(0.30, 1.0, edgeCurve) * 0.50;
+                    float mirrorMix = smoothstep(0.38, 1.0, edgeCurve) * 0.58;
                     half3 glassRgb = mix(refractedRgb, mirrorRgb, half(mirrorMix));
 
+                    // En el centro deja leer el texto suavizado y atenua sutilmente el contraste (igual que WhatsApp)
+                    if (isLight > 0.5) {
+                        glassRgb = mix(glassRgb, half3(0.95, 0.97, 1.0), half(0.24 * (1.0 - edgeCurve)));
+                    } else {
+                        glassRgb = mix(glassRgb * half(0.64), half3(0.06, 0.08, 0.12), half(0.14 * (1.0 - edgeCurve)));
+                    }
+
                     float diagHighlight = abs(n.x * 0.48 + n.y * 0.87);
-                    float cornerGlint = smoothstep(0.55, 1.0, edgeCurve) * (0.25 + 0.75 * diagHighlight);
-                    half rimAlpha = half(cornerGlint * (isLight > 0.5 ? 0.54 : 0.30));
-                    glassRgb = mix(glassRgb, half3(0.95, 0.98, 1.0), rimAlpha);
+                    float cornerGlint = smoothstep(0.55, 1.0, edgeCurve) * (0.28 + 0.72 * diagHighlight);
+                    half rimAlpha = half(cornerGlint * (isLight > 0.5 ? 0.58 : 0.36));
+                    glassRgb = mix(glassRgb, half3(0.96, 0.98, 1.0), rimAlpha);
 
                     return half4(glassRgb, 1.0);
                 }
@@ -1783,19 +1790,19 @@ private fun WhatsAppSlidingBottomBar(
 
     val hasBlur = backdrop.supportsRealtimeBlur
     var pillOriginInRoot by remember { mutableStateOf(Offset.Zero) }
-    // Nivel de transparencia cristalina WhatsApp (~14-22% Dark, ~20-28% Light para poder leer a través del vidrio)
+    // Nivel de transparencia cristalina WhatsApp (~6-10% Dark, ~8-14% Light para leer el texto detrás)
     val glassSurfaceBrush = if (isLightTheme) {
         Brush.verticalGradient(
             listOf(
-                Color.White.copy(alpha = if (hasBlur) 0.18f else 0.86f),
-                Color(0xFFEAF2FC).copy(alpha = if (hasBlur) 0.28f else 0.92f)
+                Color.White.copy(alpha = if (hasBlur) 0.08f else 0.86f),
+                Color(0xFFEAF2FC).copy(alpha = if (hasBlur) 0.14f else 0.92f)
             )
         )
     } else {
         Brush.verticalGradient(
             listOf(
-                Color(0xFF141B26).copy(alpha = if (hasBlur) 0.15f else 0.82f),
-                Color(0xFF0A0F18).copy(alpha = if (hasBlur) 0.22f else 0.88f)
+                Color(0xFF141B26).copy(alpha = if (hasBlur) 0.06f else 0.82f),
+                Color(0xFF0A0F18).copy(alpha = if (hasBlur) 0.10f else 0.88f)
             )
         )
     }
@@ -1856,12 +1863,12 @@ private fun WhatsAppSlidingBottomBar(
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(14.dp)
+                    .height(8.dp)
                     .align(Alignment.TopCenter)
                     .background(
                         Brush.verticalGradient(
                             listOf(
-                                Color.White.copy(alpha = if (isLightTheme) 0.34f else 0.08f),
+                                Color.White.copy(alpha = if (isLightTheme) 0.26f else 0.06f),
                                 Color.Transparent
                             )
                         )
