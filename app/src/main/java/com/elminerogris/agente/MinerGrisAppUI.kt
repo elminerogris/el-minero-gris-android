@@ -1,8 +1,13 @@
 package com.elminerogris.agente
 
 import android.content.Intent
+import android.graphics.LinearGradient
+import android.graphics.Paint as AndroidPaint
+import android.graphics.PorterDuff
+import android.graphics.PorterDuffXfermode
 import android.graphics.RenderEffect as AndroidRenderEffect
 import android.graphics.RenderNode
+import android.graphics.RuntimeShader
 import android.graphics.Shader
 import android.os.Build
 import androidx.activity.compose.BackHandler
@@ -371,7 +376,11 @@ fun MinerGrisAppRoot(
                 else if (bottomBarHeightPx > 0) with(density) { bottomBarHeightPx.toDp() } else (navBottomDp + 74.dp)
 
                 val backdropController = remember { FrostedBackdropController() }
-                val blurRadiusPx = remember(density) { with(density) { 12.5.dp.toPx().coerceIn(18f, 44f) } }
+                val topBlurPx = remember(density) { with(density) { 12.5.dp.toPx().coerceIn(18f, 44f) } }
+                val pillBlurPx = remember(density) { with(density) { 6.2.dp.toPx().coerceIn(10f, 22f) } }
+                val pillBezelPx = remember(density) { with(density) { 14.5.dp.toPx().coerceIn(24f, 52f) } }
+                val pillRefractPx = remember(density) { with(density) { 10.dp.toPx().coerceIn(14f, 34f) } }
+                val pillAberrationPx = remember(density) { with(density) { 1.8.dp.toPx().coerceIn(2f, 6f) } }
                 val alertBadgeCount = remember(dashboard?.mineros) {
                     dashboard?.mineros?.count { minerHasActiveAlert(it) } ?: 0
                 }
@@ -414,7 +423,7 @@ fun MinerGrisAppRoot(
                                 }
                             }
                             .drawWithContent {
-                                backdropController.captureAndDrawContent(this, blurRadiusPx)
+                                backdropController.captureAndDrawContent(this, topBlurPx)
                             }
                             .background(p.bg)
                     ) {
@@ -688,6 +697,10 @@ fun MinerGrisAppRoot(
                             isLightTheme = isLightTheme,
                             selectedTab = selectedTab,
                             alertBadgeCount = alertBadgeCount,
+                            pillBlurPx = pillBlurPx,
+                            pillBezelPx = pillBezelPx,
+                            pillRefractPx = pillRefractPx,
+                            pillAberrationPx = pillAberrationPx,
                             backdrop = backdropController,
                             onSelectTab = onSelectTab,
                             modifier = Modifier.onSizeChanged { bottomBarHeightPx = it.height }
@@ -955,9 +968,11 @@ private class FrostedBackdropController {
         }
     }
 
-    fun drawBlurredBehind(
+    fun drawBlurredTopFade(
         nativeCanvas: android.graphics.Canvas,
-        overlayOriginInRoot: Offset
+        overlayOriginInRoot: Offset,
+        widthPx: Float,
+        heightPx: Float
     ): Boolean {
         val tick = epoch
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S &&
@@ -965,10 +980,45 @@ private class FrostedBackdropController {
             tick >= 0L
         ) {
             val apiHolder = holder as? Api31BackdropHolder ?: return false
-            return apiHolder.drawBlurred(
+            return apiHolder.drawTopFadeBlurred(
                 nativeCanvas = nativeCanvas,
                 dx = contentRootOrigin.x - overlayOriginInRoot.x,
-                dy = contentRootOrigin.y - overlayOriginInRoot.y
+                dy = contentRootOrigin.y - overlayOriginInRoot.y,
+                w = widthPx,
+                h = heightPx
+            )
+        }
+        return false
+    }
+
+    fun drawPillLiquidGlass(
+        nativeCanvas: android.graphics.Canvas,
+        overlayOriginInRoot: Offset,
+        widthPx: Float,
+        heightPx: Float,
+        blurPx: Float,
+        bezelPx: Float,
+        refractPx: Float,
+        aberrationPx: Float,
+        isLightTheme: Boolean
+    ): Boolean {
+        val tick = epoch
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S &&
+            nativeCanvas.isHardwareAccelerated &&
+            tick >= 0L
+        ) {
+            val apiHolder = holder as? Api31BackdropHolder ?: return false
+            return apiHolder.drawBottomLiquidGlass(
+                nativeCanvas = nativeCanvas,
+                dx = contentRootOrigin.x - overlayOriginInRoot.x,
+                dy = contentRootOrigin.y - overlayOriginInRoot.y,
+                w = widthPx,
+                h = heightPx,
+                blurPx = blurPx,
+                bezelPx = bezelPx,
+                refractPx = refractPx,
+                aberrationPx = aberrationPx,
+                isLightTheme = isLightTheme
             )
         }
         return false
@@ -977,8 +1027,83 @@ private class FrostedBackdropController {
     @RequiresApi(Build.VERSION_CODES.S)
     private class Api31BackdropHolder {
         private val contentNode = RenderNode("MgFrostedContent")
-        private val blurNode = RenderNode("MgFrostedBlur")
+        private val blurNode = RenderNode("MgTopBlur")
+        private val pillNode = RenderNode("MgPillLiquidGlass")
         private var lastBlurPx = -1f
+        private var lastMaskH = -1f
+        private val maskPaint = AndroidPaint(AndroidPaint.ANTI_ALIAS_FLAG).apply {
+            xfermode = PorterDuffXfermode(PorterDuff.Mode.DST_IN)
+        }
+        private var lastPillW = -1
+        private var lastPillH = -1
+        private var lastPillBlur = -1f
+        private var lastPillIsLight: Boolean? = null
+        private val agslShader: Any? = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            RuntimeShader(
+                """
+                uniform shader backdrop;
+                uniform float2 resolution;
+                uniform float bezelPx;
+                uniform float refractPx;
+                uniform float aberrationPx;
+                uniform float isLight;
+
+                half4 main(float2 fragCoord) {
+                    float2 halfExtents = resolution * 0.5;
+                    float r = min(halfExtents.x, halfExtents.y);
+                    float2 p = fragCoord - halfExtents;
+                    float2 sgn = float2(p.x >= 0.0 ? 1.0 : -1.0, p.y >= 0.0 ? 1.0 : -1.0);
+                    float2 q = abs(p) - (halfExtents - float2(r));
+                    float2 rim = max(q, float2(0.0));
+                    float sdf = length(rim) + min(max(q.x, q.y), 0.0) - r;
+                    float distIn = max(-sdf, 0.0);
+
+                    float b = max(bezelPx, 1.0);
+                    float u = clamp(distIn / b, 0.0, 1.0);
+                    float edgeCurve = (1.0 - u) * (1.0 - u);
+
+                    float rimLen = length(rim);
+                    float2 n;
+                    if (rimLen > 0.001) {
+                        n = (rim / rimLen) * sgn;
+                    } else if (q.x > q.y) {
+                        n = float2(sgn.x, 0.0);
+                    } else {
+                        n = float2(0.0, sgn.y);
+                    }
+
+                    float2 refractedPos = fragCoord - n * (refractPx * edgeCurve);
+                    float2 mirrorPos = fragCoord - n * (max(b - distIn, 0.0) * 1.15);
+
+                    float2 safeMin = float2(1.0);
+                    float2 safeMax = max(resolution - float2(1.0), safeMin);
+                    float2 uvG = clamp(refractedPos, safeMin, safeMax);
+                    float2 uvR = clamp(refractedPos + n * (aberrationPx * edgeCurve), safeMin, safeMax);
+                    float2 uvB = clamp(refractedPos - n * (aberrationPx * edgeCurve), safeMin, safeMax);
+                    float2 uvM = clamp(mirrorPos, safeMin, safeMax);
+
+                    half3 refractedRgb = half3(
+                        backdrop.eval(uvR).r,
+                        backdrop.eval(uvG).g,
+                        backdrop.eval(uvB).b
+                    );
+                    half3 mirrorRgb = backdrop.eval(uvM).rgb;
+
+                    float mirrorMix = smoothstep(0.30, 1.0, edgeCurve) * 0.50;
+                    half3 glassRgb = mix(refractedRgb, mirrorRgb, half(mirrorMix));
+
+                    float diagHighlight = abs(n.x * 0.48 + n.y * 0.87);
+                    float cornerGlint = smoothstep(0.55, 1.0, edgeCurve) * (0.25 + 0.75 * diagHighlight);
+                    half rimAlpha = half(cornerGlint * (isLight > 0.5 ? 0.54 : 0.30));
+                    glassRgb = mix(glassRgb, half3(0.95, 0.98, 1.0), rimAlpha);
+
+                    return half4(glassRgb, 1.0);
+                }
+                """.trimIndent()
+            )
+        } else {
+            null
+        }
 
         fun captureAndDrawContent(scope: ContentDrawScope, blurRadiusPx: Float) {
             val w = scope.size.width.toInt()
@@ -1009,7 +1134,7 @@ private class FrostedBackdropController {
                         AndroidRenderEffect.createBlurEffect(
                             blurRadiusPx,
                             blurRadiusPx,
-                            Shader.TileMode.CLAMP
+                            Shader.TileMode.MIRROR
                         )
                     )
                     lastBlurPx = blurRadiusPx
@@ -1023,16 +1148,91 @@ private class FrostedBackdropController {
             }
         }
 
-        fun drawBlurred(
+        fun drawTopFadeBlurred(
             nativeCanvas: android.graphics.Canvas,
             dx: Float,
-            dy: Float
+            dy: Float,
+            w: Float,
+            h: Float
         ): Boolean {
-            if (!blurNode.hasDisplayList()) return false
-            nativeCanvas.save()
-            nativeCanvas.translate(dx, dy)
-            nativeCanvas.drawRenderNode(blurNode)
-            nativeCanvas.restore()
+            if (!blurNode.hasDisplayList() || w <= 0f || h <= 0f) return false
+            if (abs(lastMaskH - h) > 0.5f) {
+                maskPaint.shader = LinearGradient(
+                    0f, 0f, 0f, h,
+                    intArrayOf(
+                        0xFFFFFFFF.toInt(),
+                        0xF2FFFFFF.toInt(),
+                        0xBAFFFFFF.toInt(),
+                        0x00FFFFFF
+                    ),
+                    floatArrayOf(0.0f, 0.70f, 0.85f, 1.0f),
+                    Shader.TileMode.CLAMP
+                )
+                lastMaskH = h
+            }
+            val saveCount = nativeCanvas.saveLayer(0f, 0f, w, h, null)
+            try {
+                nativeCanvas.save()
+                nativeCanvas.translate(dx, dy)
+                nativeCanvas.drawRenderNode(blurNode)
+                nativeCanvas.restore()
+                nativeCanvas.drawRect(0f, 0f, w, h, maskPaint)
+            } finally {
+                nativeCanvas.restoreToCount(saveCount)
+            }
+            return true
+        }
+
+        fun drawBottomLiquidGlass(
+            nativeCanvas: android.graphics.Canvas,
+            dx: Float,
+            dy: Float,
+            w: Float,
+            h: Float,
+            blurPx: Float,
+            bezelPx: Float,
+            refractPx: Float,
+            aberrationPx: Float,
+            isLightTheme: Boolean
+        ): Boolean {
+            if (!contentNode.hasDisplayList()) return false
+            val pw = w.toInt()
+            val ph = h.toInt()
+            if (pw <= 0 || ph <= 0) return false
+
+            pillNode.setPosition(0, 0, pw, ph)
+            pillNode.setClipToBounds(true)
+            if (lastPillW != pw || lastPillH != ph || abs(lastPillBlur - blurPx) > 0.4f || lastPillIsLight != isLightTheme) {
+                val innerBlur = AndroidRenderEffect.createBlurEffect(
+                    blurPx,
+                    blurPx,
+                    Shader.TileMode.MIRROR
+                )
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && agslShader is RuntimeShader) {
+                    agslShader.setFloatUniform("resolution", pw.toFloat(), ph.toFloat())
+                    agslShader.setFloatUniform("bezelPx", bezelPx)
+                    agslShader.setFloatUniform("refractPx", refractPx)
+                    agslShader.setFloatUniform("aberrationPx", aberrationPx)
+                    agslShader.setFloatUniform("isLight", if (isLightTheme) 1f else 0f)
+                    val lensEffect = AndroidRenderEffect.createRuntimeShaderEffect(agslShader, "backdrop")
+                    pillNode.setRenderEffect(AndroidRenderEffect.createChainEffect(lensEffect, innerBlur))
+                } else {
+                    pillNode.setRenderEffect(innerBlur)
+                }
+                lastPillW = pw
+                lastPillH = ph
+                lastPillBlur = blurPx
+                lastPillIsLight = isLightTheme
+            }
+
+            val rec = pillNode.beginRecording(pw, ph)
+            try {
+                rec.translate(dx, dy)
+                rec.drawRenderNode(contentNode)
+            } finally {
+                pillNode.endRecording()
+            }
+            nativeCanvas.drawRenderNode(pillNode)
             return true
         }
     }
@@ -1104,15 +1304,17 @@ private fun MinerGrisContextualTopBar(
     val subtitleColor = palette.textMain.copy(alpha = if (isLightTheme) 0.66f else 0.72f)
     val headerBrush = if (isLightTheme) {
         Brush.verticalGradient(
-            0.0f to Color(0xFFF6FAFF).copy(alpha = if (hasBlur) 0.64f else 0.94f),
-            0.55f to Color.White.copy(alpha = if (hasBlur) 0.38f else 0.88f),
-            1.0f to Color.White.copy(alpha = if (hasBlur) 0.14f else 0.80f)
+            0.0f to Color(0xFFF6FAFF).copy(alpha = if (hasBlur) 0.90f else 0.96f),
+            0.64f to Color.White.copy(alpha = if (hasBlur) 0.72f else 0.90f),
+            0.86f to Color.White.copy(alpha = if (hasBlur) 0.28f else 0.52f),
+            1.0f to Color.Transparent
         )
     } else {
         Brush.verticalGradient(
-            0.0f to Color(0xFF0A111D).copy(alpha = if (hasBlur) 0.56f else 0.92f),
-            0.55f to Color(0xFF0F1929).copy(alpha = if (hasBlur) 0.32f else 0.84f),
-            1.0f to Color(0xFF0C1422).copy(alpha = if (hasBlur) 0.12f else 0.76f)
+            0.0f to Color(0xFF0A111D).copy(alpha = if (hasBlur) 0.88f else 0.95f),
+            0.64f to Color(0xFF0C1524).copy(alpha = if (hasBlur) 0.62f else 0.84f),
+            0.86f to Color(0xFF0A111D).copy(alpha = if (hasBlur) 0.22f else 0.42f),
+            1.0f to Color.Transparent
         )
     }
 
@@ -1124,7 +1326,12 @@ private fun MinerGrisContextualTopBar(
                 topOriginInRoot = coords.positionInRoot()
             }
             .drawBehind {
-                backdrop.drawBlurredBehind(drawContext.canvas.nativeCanvas, topOriginInRoot)
+                backdrop.drawBlurredTopFade(
+                    nativeCanvas = drawContext.canvas.nativeCanvas,
+                    overlayOriginInRoot = topOriginInRoot,
+                    widthPx = size.width,
+                    heightPx = size.height
+                )
             }
             .background(headerBrush)
             .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) {}
@@ -1526,21 +1733,8 @@ private fun MinerGrisContextualTopBar(
             }
         }
 
-        // Borde sutil tipo vidrio WhatsApp sin línea oscura rígida que corte el scroll
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(0.55.dp)
-                .background(
-                    Brush.horizontalGradient(
-                        listOf(
-                            Color.Transparent,
-                            if (isLightTheme) Color.White.copy(alpha = 0.65f) else Color.White.copy(alpha = 0.15f),
-                            Color.Transparent
-                        )
-                    )
-                )
-        )
+        // Sin línea o borde abajo (desvanece progresivamente como WhatsApp Liquid Glass)
+        Spacer(modifier = Modifier.height(12.dp))
     }
 }
 
@@ -1550,6 +1744,10 @@ private fun WhatsAppSlidingBottomBar(
     isLightTheme: Boolean,
     selectedTab: AppTab,
     alertBadgeCount: Int = 0,
+    pillBlurPx: Float,
+    pillBezelPx: Float,
+    pillRefractPx: Float,
+    pillAberrationPx: Float,
     backdrop: FrostedBackdropController,
     onSelectTab: (AppTab) -> Unit,
     modifier: Modifier = Modifier
@@ -1585,35 +1783,35 @@ private fun WhatsAppSlidingBottomBar(
 
     val hasBlur = backdrop.supportsRealtimeBlur
     var pillOriginInRoot by remember { mutableStateOf(Offset.Zero) }
-    // Nivel de transparencia cristalina estilo WhatsApp Liquid Glass (~28-40% Dark, ~32-46% Light)
+    // Nivel de transparencia cristalina WhatsApp (~14-22% Dark, ~20-28% Light para poder leer a través del vidrio)
     val glassSurfaceBrush = if (isLightTheme) {
         Brush.verticalGradient(
             listOf(
-                Color.White.copy(alpha = if (hasBlur) 0.32f else 0.88f),
-                Color(0xFFEAF2FC).copy(alpha = if (hasBlur) 0.46f else 0.94f)
+                Color.White.copy(alpha = if (hasBlur) 0.18f else 0.86f),
+                Color(0xFFEAF2FC).copy(alpha = if (hasBlur) 0.28f else 0.92f)
             )
         )
     } else {
         Brush.verticalGradient(
             listOf(
-                Color(0xFF1A283F).copy(alpha = if (hasBlur) 0.28f else 0.86f),
-                Color(0xFF0C1524).copy(alpha = if (hasBlur) 0.40f else 0.92f)
+                Color(0xFF141B26).copy(alpha = if (hasBlur) 0.15f else 0.82f),
+                Color(0xFF0A0F18).copy(alpha = if (hasBlur) 0.22f else 0.88f)
             )
         )
     }
     val glassRimBrush = if (isLightTheme) {
-        Brush.verticalGradient(
-            listOf(
-                Color.White.copy(alpha = 0.96f),
-                Color.White.copy(alpha = 0.52f)
-            )
+        Brush.linearGradient(
+            0.0f to Color.White.copy(alpha = 0.98f),
+            0.35f to Color.White.copy(alpha = 0.58f),
+            0.70f to palette.blue.copy(alpha = 0.22f),
+            1.0f to Color.White.copy(alpha = 0.90f)
         )
     } else {
-        Brush.verticalGradient(
-            listOf(
-                Color.White.copy(alpha = 0.38f),
-                palette.cyan.copy(alpha = 0.22f)
-            )
+        Brush.linearGradient(
+            0.0f to Color.White.copy(alpha = 0.44f),
+            0.35f to Color.White.copy(alpha = 0.12f),
+            0.68f to Color.White.copy(alpha = 0.08f),
+            1.0f to Color.White.copy(alpha = 0.34f)
         )
     }
 
@@ -1628,32 +1826,42 @@ private fun WhatsAppSlidingBottomBar(
             modifier = Modifier
                 .fillMaxWidth()
                 .shadow(
-                    elevation = if (isLightTheme) 12.dp else 16.dp,
+                    elevation = if (isLightTheme) 10.dp else 14.dp,
                     shape = CircleShape,
-                    ambientColor = Color.Black.copy(alpha = 0.24f),
-                    spotColor = palette.blue.copy(alpha = if (isLightTheme) 0.14f else 0.28f)
+                    ambientColor = Color.Black.copy(alpha = 0.22f),
+                    spotColor = Color.Black.copy(alpha = 0.20f)
                 )
                 .clip(CircleShape)
                 .onGloballyPositioned { coords ->
                     pillOriginInRoot = coords.positionInRoot()
                 }
                 .drawBehind {
-                    backdrop.drawBlurredBehind(drawContext.canvas.nativeCanvas, pillOriginInRoot)
+                    backdrop.drawPillLiquidGlass(
+                        nativeCanvas = drawContext.canvas.nativeCanvas,
+                        overlayOriginInRoot = pillOriginInRoot,
+                        widthPx = size.width,
+                        heightPx = size.height,
+                        blurPx = pillBlurPx,
+                        bezelPx = pillBezelPx,
+                        refractPx = pillRefractPx,
+                        aberrationPx = pillAberrationPx,
+                        isLightTheme = isLightTheme
+                    )
                 }
                 .background(glassSurfaceBrush)
-                .border(width = 1.05.dp, brush = glassRimBrush, shape = CircleShape)
+                .border(width = 1.dp, brush = glassRimBrush, shape = CircleShape)
                 .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) {}
         ) {
-            // Reflejo especular superior tipo vidrio curvo
+            // Reflejo especular sutil en arco superior/inferior tipo lente de vidrio curvo
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(20.dp)
+                    .height(14.dp)
                     .align(Alignment.TopCenter)
                     .background(
                         Brush.verticalGradient(
                             listOf(
-                                Color.White.copy(alpha = if (isLightTheme) 0.46f else 0.14f),
+                                Color.White.copy(alpha = if (isLightTheme) 0.34f else 0.08f),
                                 Color.Transparent
                             )
                         )
@@ -1707,7 +1915,7 @@ private fun WhatsAppSlidingBottomBar(
                 val slotW = maxWidth / tabs.size
                 val travelDist = abs(animTabIdx - activeIdx)
                 val bloom = lensBloom.value
-                val basePillW = (slotW - 8.dp).coerceAtLeast(46.dp)
+                val basePillW = (slotW - 6.dp).coerceAtLeast(48.dp)
                 val dynamicPillW = basePillW + (travelDist * 14f).coerceAtMost(24f).dp
                 val centerX = slotW * (animTabIdx + 0.5f)
                 val pillOffsetX = (centerX - dynamicPillW / 2f).coerceIn(
@@ -1717,34 +1925,36 @@ private fun WhatsAppSlidingBottomBar(
                 val scaleXAnim = 1f + bloom * 0.22f
                 val scaleYAnim = 1f + bloom * 0.25f
 
-                // Indicador activo estilo WhatsApp Liquid Glass: gota cristalina que se agranda y desliza
+                // Indicador activo estilo WhatsApp: cápsula esmerilada clara neutra que resalta y crece al deslizar
                 Box(
                     modifier = Modifier
                         .offset(x = pillOffsetX)
                         .width(dynamicPillW)
-                        .height(42.dp)
+                        .height(44.dp)
                         .scale(scaleX = scaleXAnim, scaleY = scaleYAnim)
                         .clip(CircleShape)
                         .background(
                             Brush.verticalGradient(
                                 listOf(
                                     if (isLightTheme) {
-                                        Color.White.copy(alpha = (0.64f + bloom * 0.22f).coerceAtMost(0.92f))
+                                        Color.White.copy(alpha = (0.82f + bloom * 0.14f).coerceAtMost(0.96f))
                                     } else {
-                                        Color.White.copy(alpha = (0.14f + bloom * 0.16f).coerceAtMost(0.36f))
+                                        Color.White.copy(alpha = (0.18f + bloom * 0.16f).coerceAtMost(0.36f))
                                     },
-                                    palette.cyan.copy(
-                                        alpha = if (isLightTheme) (0.14f + bloom * 0.16f) else (0.16f + bloom * 0.18f)
-                                    )
+                                    if (isLightTheme) {
+                                        palette.blue.copy(alpha = 0.10f + bloom * 0.12f)
+                                    } else {
+                                        Color.White.copy(alpha = 0.11f + bloom * 0.12f)
+                                    }
                                 )
                             )
                         )
                         .border(
-                            width = (1.dp + (bloom * 0.7f).dp),
+                            width = (0.85.dp + (bloom * 0.5f).dp),
                             brush = Brush.verticalGradient(
                                 listOf(
-                                    Color.White.copy(alpha = if (isLightTheme) 0.96f else (0.42f + bloom * 0.34f)),
-                                    palette.cyan.copy(alpha = if (isLightTheme) (0.38f + bloom * 0.32f) else (0.44f + bloom * 0.34f))
+                                    Color.White.copy(alpha = if (isLightTheme) 0.96f else (0.34f + bloom * 0.28f)),
+                                    if (isLightTheme) palette.blue.copy(alpha = 0.22f) else Color.White.copy(alpha = 0.10f)
                                 )
                             ),
                             shape = CircleShape
@@ -1756,16 +1966,17 @@ private fun WhatsAppSlidingBottomBar(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     val nearestHoverIdx = dragFloatIdx?.let { kotlin.math.round(it).toInt() }
-                    val inactiveTint = palette.textMain.copy(alpha = if (isLightTheme) 0.68f else 0.72f)
+                    val foregroundBright = if (isLightTheme) Color(0xFF0F172A) else Color.White
+                    val inactiveTint = foregroundBright.copy(alpha = if (isLightTheme) 0.82f else 0.88f)
                     tabs.forEachIndexed { idx, tab ->
                         val active = (nearestHoverIdx ?: activeIdx) == idx
                         val iconCol by animateColorAsState(
-                            targetValue = if (active) (if (isLightTheme) palette.blue else palette.cyan) else inactiveTint,
+                            targetValue = if (active) (if (isLightTheme) palette.blue else Color.White) else inactiveTint,
                             animationSpec = tween(180),
                             label = "tabIconCol"
                         )
                         val labelCol by animateColorAsState(
-                            targetValue = if (active) palette.textMain else inactiveTint,
+                            targetValue = if (active) (if (isLightTheme) palette.blue else Color.White) else inactiveTint,
                             animationSpec = tween(180),
                             label = "tabLblCol"
                         )
