@@ -29,6 +29,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
@@ -82,6 +83,8 @@ fun AuthPortalScreen(
     langMode: String = "auto",
     contextNotice: String? = null,
     embeddedInCuentaTab: Boolean = false,
+    topPaddingExtra: Dp = 0.dp,
+    bottomPaddingExtra: Dp = 0.dp,
     onSetThemeMode: (String) -> Unit = {},
     onSetLangMode: (String) -> Unit = {},
     onCheckUpdate: (() -> Unit)? = null,
@@ -238,8 +241,16 @@ fun AuthPortalScreen(
         Column(
             modifier = Modifier
                 .fillMaxSize()
+                .statusBarsPadding()
+                .then(if (bottomPaddingExtra == 0.dp) Modifier.navigationBarsPadding() else Modifier)
+                .imePadding()
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = 18.dp, vertical = 14.dp),
+                .padding(
+                    start = 18.dp,
+                    end = 18.dp,
+                    top = 14.dp + topPaddingExtra,
+                    bottom = 14.dp + bottomPaddingExtra
+                ),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             // Barra superior: Seguir explorando (si aplica) + Selector Tema y 16 Idiomas

@@ -46,6 +46,7 @@ import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
 import androidx.core.content.FileProvider
 import androidx.core.view.ViewCompat
+import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import kotlinx.coroutines.*
@@ -106,8 +107,7 @@ class MainActivity : AppCompatActivity() {
     private val nativeSelectedMinerState = mutableStateOf<MineroItem?>(null)
 
     // Contenedores temáticos
-    private lateinit var mainLayout: LinearLayout
-    private lateinit var statusBarSpacer: View
+    private lateinit var mainLayout: FrameLayout
     private lateinit var topNavAgente: LinearLayout
     private lateinit var btnVolverPanel: Button
     private lateinit var txtTopTitulo: TextView
@@ -1236,48 +1236,29 @@ class MainActivity : AppCompatActivity() {
         }
         splashOverlay = splash
 
+        WindowCompat.setDecorFitsSystemWindows(window, false)
+
         val contentFrame = FrameLayout(this).apply {
-            layoutParams = LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT,
-                LinearLayout.LayoutParams.MATCH_PARENT
+            setBackgroundColor(Color.parseColor("#06080F"))
+            layoutParams = FrameLayout.LayoutParams(
+                FrameLayout.LayoutParams.MATCH_PARENT,
+                FrameLayout.LayoutParams.MATCH_PARENT
             )
             addView(composeView)
             addView(panelLayout)
             addView(scrollAgente)
             addView(splash)
         }
-
-        statusBarSpacer = View(this).apply {
-            setBackgroundColor(Color.parseColor("#0E131E"))
-            layoutParams = LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT,
-                0
-            )
-        }
-
-        mainLayout = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            setBackgroundColor(Color.parseColor("#06080F"))
-            addView(statusBarSpacer)
-            addView(
-                contentFrame,
-                LinearLayout.LayoutParams(
-                    LinearLayout.LayoutParams.MATCH_PARENT,
-                    0,
-                    1f
-                )
-            )
-        }
+        mainLayout = contentFrame
 
         setContentView(mainLayout)
-        ViewCompat.setOnApplyWindowInsetsListener(mainLayout) { v, insets ->
+        ViewCompat.setOnApplyWindowInsetsListener(mainLayout) { _, insets ->
             val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout())
             val ime = insets.getInsets(WindowInsetsCompat.Type.ime())
-            statusBarSpacer.layoutParams = LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT,
-                bars.top
-            )
-            v.setPadding(bars.left, 0, bars.right, maxOf(bars.bottom, ime.bottom))
+            val bottomPad = maxOf(bars.bottom, ime.bottom)
+            panelLayout.setPadding(bars.left, bars.top, bars.right, bottomPad)
+            scrollAgente.setPadding(bars.left, bars.top, bars.right, bottomPad)
+            splashOverlay?.setPadding(bars.left, bars.top, bars.right, bars.bottom)
             insets
         }
         refrescarEstadoCompose()
@@ -1643,7 +1624,6 @@ class MainActivity : AppCompatActivity() {
         }
 
         val bgBody = if (esTemaClaro) "#F1F5F9" else "#06080F"
-        val bgHeaderBar = if (esTemaClaro) "#FFFFFF" else "#0E131E"
         val bgTop = if (esTemaClaro) "#FFFFFF" else "#0E131E"
         val bgCard = if (esTemaClaro) "#FFFFFF" else "#161926"
         val bgWell = if (esTemaClaro) "#F8FAFC" else "#0A0C12"
@@ -1656,9 +1636,14 @@ class MainActivity : AppCompatActivity() {
         val greenAccent = if (esTemaClaro) "#059669" else "#34D399"
 
         try {
-            window.statusBarColor = Color.parseColor(bgHeaderBar)
-            window.navigationBarColor = Color.parseColor(bgBody)
-            statusBarSpacer.setBackgroundColor(Color.parseColor(bgHeaderBar))
+            @Suppress("DEPRECATION")
+            window.statusBarColor = Color.TRANSPARENT
+            @Suppress("DEPRECATION")
+            window.navigationBarColor = Color.TRANSPARENT
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                window.isNavigationBarContrastEnforced = false
+                window.isStatusBarContrastEnforced = false
+            }
             WindowInsetsControllerCompat(window, window.decorView).apply {
                 isAppearanceLightStatusBars = esTemaClaro
                 isAppearanceLightNavigationBars = esTemaClaro

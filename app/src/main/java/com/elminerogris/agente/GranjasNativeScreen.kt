@@ -39,6 +39,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.launch
@@ -51,6 +52,9 @@ fun GranjasNativeScreen(
     apiKey: String,
     dash: AppDashboardData,
     refreshing: Boolean = false,
+    topContentPadding: Dp = 12.dp,
+    bottomContentPadding: Dp = 12.dp,
+    showInlineHeader: Boolean = true,
     onOpenScanner: () -> Unit,
     onOpenMiner: (MineroItem) -> Unit,
     onOpenAgenteLocal: () -> Unit,
@@ -249,14 +253,16 @@ fun GranjasNativeScreen(
                 refreshing = refreshing,
                 onRefresh = onRefresh,
                 palette = palette,
+                topOffsetDp = topContentPadding,
                 modifier = Modifier.fillMaxSize()
             ) {
                 LazyColumn(
                     state = granjasListState,
                     modifier = Modifier.fillMaxSize(),
-                    contentPadding = PaddingValues(12.dp),
+                    contentPadding = PaddingValues(start = 12.dp, end = 12.dp, top = topContentPadding, bottom = bottomContentPadding),
                     verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
+        if (showInlineHeader) {
         // Header idéntico a _header.html ("Mis Granjas" + "Escanear Red")
         item(key = "granjas_header") {
             Row(
@@ -306,6 +312,7 @@ fun GranjasNativeScreen(
                     onClick = onOpenScanner
                 )
             }
+        }
         }
 
         if (dash.granjas.isEmpty()) {

@@ -40,6 +40,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.TextUnit
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
@@ -54,6 +55,11 @@ fun AlertasWatchdogNativeScreen(
     palette: MgPalette,
     apiKey: String,
     initialAlertas: List<AlertaEventoItem>,
+    topContentPadding: Dp = 14.dp,
+    bottomContentPadding: Dp = 14.dp,
+    showInlineHeader: Boolean = true,
+    externalRefreshNonce: Int = 0,
+    onProtectedStateChange: ((Boolean) -> Unit)? = null,
     onUnauthorized: () -> Unit,
     onRequireAuth: ((String) -> Unit)? = null,
     onShowToast: (String) -> Unit
@@ -105,6 +111,12 @@ fun AlertasWatchdogNativeScreen(
     }
 
     LaunchedEffect(apiKey, isGuest) { load() }
+    LaunchedEffect(externalRefreshNonce) {
+        if (externalRefreshNonce > 0) load()
+    }
+    LaunchedEffect(config.wdActivo, config.protActivo) {
+        onProtectedStateChange?.invoke(config.wdActivo || config.protActivo)
+    }
 
     fun saveAll() {
         if (isGuest && onRequireAuth != null) {
@@ -129,14 +141,16 @@ fun AlertasWatchdogNativeScreen(
         refreshing = loading,
         onRefresh = { load() },
         palette = palette,
+        topOffsetDp = topContentPadding,
         modifier = Modifier.fillMaxSize()
     ) {
         LazyColumn(
             state = alertasListState,
             modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(14.dp),
+            contentPadding = PaddingValues(start = 14.dp, end = 14.dp, top = topContentPadding, bottom = bottomContentPadding),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
+        if (showInlineHeader) {
         item(key = "al_header") {
             PageHeaderBanner(
                 icon = MgIconType.SHIELD,
@@ -149,6 +163,7 @@ fun AlertasWatchdogNativeScreen(
                     VectorActionPill(icon = MgIconType.REFRESH, palette = palette) { load() }
                 }
             )
+        }
         }
 
         item(key = "al_subtabs") {

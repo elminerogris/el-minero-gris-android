@@ -2188,6 +2188,7 @@ fun MgPullToRefreshBox(
     onRefresh: () -> Unit,
     palette: MgPalette,
     modifier: Modifier = Modifier,
+    topOffsetDp: Dp = 0.dp,
     content: @Composable BoxScope.() -> Unit
 ) {
     val density = LocalDensity.current
@@ -2254,7 +2255,8 @@ fun MgPullToRefreshBox(
         val showPill = refreshing || pullPx > 8f
         if (showPill) {
             val ready = pullPx >= thresholdPx
-            val yOff = if (refreshing && animPull <= 0f) 10 else ((animPull * 0.55f).roundToInt().coerceIn(6, 52))
+            val baseTopPx = with(density) { topOffsetDp.roundToPx() }
+            val yOff = baseTopPx + (if (refreshing && animPull <= 0f) 10 else ((animPull * 0.55f).roundToInt().coerceIn(6, 52)))
             Box(
                 modifier = Modifier
                     .align(Alignment.TopCenter)

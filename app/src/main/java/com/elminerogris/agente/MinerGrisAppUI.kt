@@ -2,16 +2,25 @@ package com.elminerogris.agente
 
 import android.content.Intent
 import androidx.activity.compose.BackHandler
+import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -25,11 +34,15 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.scale
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.layout.positionInParent
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
@@ -41,6 +54,7 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.delay
@@ -168,6 +182,8 @@ fun MinerGrisAppRoot(
     var activeResumenSub by remember(effectiveApiKey) { mutableStateOf<ResumenSubRoute?>(null) }
     var lastResumenSub by remember(effectiveApiKey) { mutableStateOf<ResumenSubRoute?>(null) }
     var chartSubMiner by remember(effectiveApiKey) { mutableStateOf<MineroItem?>(null) }
+    var alertasRefreshNonce by remember { mutableIntStateOf(0) }
+    var alertasProtectedState by remember { mutableStateOf(agentSnapshot.running) }
     LaunchedEffect(activeResumenSub) {
         if (activeResumenSub != null) lastResumenSub = activeResumenSub
     }
@@ -280,8 +296,11 @@ fun MinerGrisAppRoot(
             anchorState = infoAnchorState,
             modifier = Modifier.fillMaxSize()
         ) {
-            Box(modifier = Modifier.fillMaxSize()) {
+            Box(modifier = Modifier.fillMaxSize().background(p.bg)) {
             if (selectedMiner != null) {
+                Column(modifier = Modifier.fillMaxSize().background(p.bg)) {
+                    Box(modifier = Modifier.fillMaxWidth().windowInsetsTopHeight(WindowInsets.statusBars).background(p.card))
+                    Box(modifier = Modifier.weight(1f).fillMaxWidth().navigationBarsPadding().imePadding()) {
                 key(effectiveApiKey, selectedMiner.agentId, selectedMiner.farmId, selectedMiner.ip) {
                     MinerDetailNativeScreen(
                         context = context,
@@ -316,440 +335,296 @@ fun MinerGrisAppRoot(
                         onShowToast = onShowToast
                     )
                 }
-            } else {
-                Scaffold(
-        containerColor = p.bg,
-        topBar = {
-            if (!(isGuest && selectedTab == AppTab.CUENTA)) {
-            Column(modifier = Modifier.fillMaxWidth().background(p.card)) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .background(p.card)
-                    .padding(horizontal = 12.dp, vertical = 9.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween
-            ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(9.dp),
-                    modifier = Modifier.weight(1f)
-                ) {
-                    Image(
-                        painter = painterResource(id = R.drawable.logo_minergris),
-                        contentDescription = "MinerGris",
-                        modifier = Modifier.size(30.dp)
-                    )
-                    Column(modifier = Modifier.weight(1f)) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(6.dp)
-                        ) {
-                            Text(
-                                text = "MinerGris",
-                                color = p.textMain,
-                                fontSize = 15.5.sp,
-                                fontWeight = FontWeight.ExtraBold,
-                                maxLines = 1,
-                                softWrap = false
-                            )
-                            val activeLang = LocalAppLang.current
-                            val planLabel = if (isGuest) tr("DEMO") else MgI18n.trPlanName(dashboard?.usuario?.plan, activeLang)
-                            val planCol = if (isGuest) p.cyan else if (dashboard?.usuario?.esPro == true) p.green else p.cyan
-                            Box(
-                                modifier = Modifier
-                                    .clip(RoundedCornerShape(6.dp))
-                                    .background(planCol.copy(alpha = 0.14f))
-                                    .padding(horizontal = 5.dp, vertical = 1.dp)
-                            ) {
-                                Text(planLabel, color = planCol, fontSize = 9.5.sp, fontWeight = FontWeight.Bold)
-                            }
-                        }
-                        val subLabel = when {
-                            isGuest -> "${tr("Modo Exploración")} · ${dashboard?.resumen?.online ?: 6}/${dashboard?.resumen?.total ?: 7} ${tr("demo")}"
-                            loadingDash && dashboard == null -> tr("Sincronizando flota...")
-                            networkError != null && dashboard != null -> tr("Caché local · Sin red")
-                            dashboard != null -> "@${dashboard!!.usuario.username.ifEmpty { effectiveUsername }} · ${dashboard!!.resumen.online}/${dashboard!!.resumen.total} ${tr("en línea")}"
-                            else -> "@$effectiveUsername"
-                        }
-                        Text(
-                            text = subLabel,
-                            color = if (networkError != null) p.amber else p.textMuted,
-                            fontSize = 10.5.sp,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
                     }
                 }
-                Row(horizontalArrangement = Arrangement.spacedBy(7.dp), verticalAlignment = Alignment.CenterVertically) {
-                    if (dashboard != null || selectedTab == AppTab.MINEROS) {
-                        val searchActiveMin = (selectedTab == AppTab.MINEROS && minerosSearchActive)
-                        VectorActionPill(
-                            icon = MgIconType.SEARCH,
-                            palette = p,
-                            tint = if (searchActiveMin) p.green else p.cyan,
-                            highlightBorder = if (searchActiveMin) p.green.copy(alpha = 0.7f) else null
-                        ) {
-                            if (selectedTab == AppTab.MINEROS) {
-                                minerosSearchActive = !minerosSearchActive
-                                if (!minerosSearchActive) minerosSearchQuery = ""
-                            } else {
-                                showQuickJump = true
+            } else {
+                val density = LocalDensity.current
+                val statusTopDp = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
+                val navBottomDp = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+                val imeVisible = WindowInsets.ime.getBottom(density) > 0
+                var topBarHeightPx by remember { mutableIntStateOf(0) }
+                var bottomBarHeightPx by remember { mutableIntStateOf(0) }
+                val showTopBar = !(isGuest && selectedTab == AppTab.CUENTA)
+                val effectiveTopBarDp = if (!showTopBar) 0.dp
+                else if (topBarHeightPx > 0) with(density) { topBarHeightPx.toDp() } else (statusTopDp + 62.dp)
+                val effectiveBottomBarDp = if (imeVisible) 0.dp
+                else if (bottomBarHeightPx > 0) with(density) { bottomBarHeightPx.toDp() } else (navBottomDp + 68.dp)
+
+                Box(modifier = Modifier.fillMaxSize().background(p.bg)) {
+                    Box(modifier = Modifier.fillMaxSize()) {
+                        if (dashboard == null && loadingDash) {
+                            Box(modifier = Modifier.fillMaxSize().padding(top = effectiveTopBarDp, bottom = effectiveBottomBarDp)) {
+                                MgShimmerDashboardSkeleton(palette = p)
                             }
-                        }
-                    }
-                    if (isGuest) {
-                        Row(
-                            modifier = Modifier
-                                .clip(RoundedCornerShape(999.dp))
-                                .background(p.blue.copy(alpha = 0.18f))
-                                .border(1.dp, p.cyan.copy(alpha = 0.6f), RoundedCornerShape(999.dp))
-                                .clickable {
-                                    authGateReason = mTr("Inicia sesión o crea tu cuenta gratis para vincular tus ASICs y activar el Agente 24/7.")
+                        } else if (dashboard == null && networkError != null) {
+                            Column(
+                                modifier = Modifier.fillMaxSize().padding(horizontal = 24.dp).padding(top = effectiveTopBarDp, bottom = effectiveBottomBarDp),
+                                verticalArrangement = Arrangement.Center,
+                                horizontalAlignment = Alignment.CenterHorizontally
+                            ) {
+                                MgVectorIcon(icon = MgIconType.WIFI, tint = p.amber, size = 40.dp)
+                                Spacer(modifier = Modifier.height(10.dp))
+                                Text(networkError ?: tr("Sin conexión"), color = p.textMain, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                                Spacer(modifier = Modifier.height(14.dp))
+                                Button(
+                                    onClick = { refreshTrigger++ },
+                                    colors = ButtonDefaults.buttonColors(containerColor = p.blue)
+                                ) {
+                                    Text(tr("Reintentar"), color = Color.White, fontWeight = FontWeight.Bold)
                                 }
-                                .padding(horizontal = 10.dp, vertical = 5.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(5.dp)
-                        ) {
-                            Box(
-                                modifier = Modifier
-                                    .size(6.dp)
-                                    .clip(CircleShape)
-                                    .background(p.cyan)
-                            )
-                            Text(
-                                text = tr("Entrar"),
-                                color = p.cyan,
-                                fontSize = 10.5.sp,
-                                fontWeight = FontWeight.ExtraBold
-                            )
-                        }
-                    } else {
-                        Row(
-                            modifier = Modifier
-                                .clip(RoundedCornerShape(999.dp))
-                                .background((if (agentSnapshot.running) p.green else p.amber).copy(alpha = 0.14f))
-                                .border(
-                                    1.dp,
-                                    (if (agentSnapshot.running) p.green else p.amber).copy(alpha = 0.45f),
-                                    RoundedCornerShape(999.dp)
-                                )
-                                .clickable { activeResumenSub = ResumenSubRoute.AGENTE }
-                                .padding(horizontal = 9.dp, vertical = 5.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(5.dp)
-                        ) {
-                            Box(
-                                modifier = Modifier
-                                    .size(6.dp)
-                                    .clip(CircleShape)
-                                    .background(if (agentSnapshot.running) p.green else p.amber)
-                            )
-                            Text(
-                                text = if (agentSnapshot.running) tr("Agente") else tr("Pausa"),
-                                color = if (agentSnapshot.running) p.green else p.amber,
-                                fontSize = 10.5.sp,
-                                fontWeight = FontWeight.Bold
-                            )
+                            }
+                        } else {
+                            val dash = dashboard ?: AppDashboardData()
+                            AnimatedContent(
+                                targetState = selectedTab,
+                                transitionSpec = {
+                                    val forward = targetState.ordinal >= initialState.ordinal
+                                    (slideInHorizontally(tween(190)) { if (forward) it / 12 else -it / 12 } + fadeIn(tween(180)))
+                                        .togetherWith(fadeOut(tween(120)))
+                                },
+                                modifier = Modifier.fillMaxSize(),
+                                label = "mainTabContent"
+                            ) { currentTab ->
+                                when (currentTab) {
+                                    AppTab.RESUMEN -> ResumenNativeScreen(
+                                        palette = p,
+                                        isLightTheme = isLightTheme,
+                                        apiKey = effectiveApiKey,
+                                        dash = dash,
+                                        refreshing = loadingDash,
+                                        agentSnapshot = agentSnapshot,
+                                        topContentPadding = effectiveTopBarDp + 10.dp,
+                                        bottomContentPadding = effectiveBottomBarDp + 14.dp,
+                                        onOpenMiner = {
+                                            pendingMinerSectionKey = null
+                                            onSelectMiner(it)
+                                        },
+                                        onOpenSubRoute = { route ->
+                                            if (route == ResumenSubRoute.GRAFICO) {
+                                                chartSubMiner = dash.mineros.firstOrNull { it.online } ?: dash.mineros.firstOrNull()
+                                            }
+                                            activeResumenSub = route
+                                        },
+                                        onGoToMineros = { onSelectTab(AppTab.MINEROS) },
+                                        onFilterToMineros = { filterKey ->
+                                            minerosFilterRequest = filterKey to ((minerosFilterRequest?.second ?: 0) + 1)
+                                            onSelectTab(AppTab.MINEROS)
+                                        },
+                                        onGoToAlertas = { onSelectTab(AppTab.ALERTAS) },
+                                        onOpenScanner = openScannerProtected,
+                                        onRefresh = { refreshTrigger++ },
+                                        onShowToast = onShowToast
+                                    )
+                                    AppTab.MINEROS -> MinerosNativeScreen(
+                                        palette = p,
+                                        apiKey = effectiveApiKey,
+                                        dash = dash,
+                                        refreshing = loadingDash,
+                                        topContentPadding = effectiveTopBarDp + 8.dp,
+                                        bottomContentPadding = effectiveBottomBarDp + 14.dp,
+                                        searchQuery = minerosSearchQuery,
+                                        searchVisible = minerosSearchActive,
+                                        onSearchQueryChange = { minerosSearchQuery = it },
+                                        onCloseSearch = {
+                                            minerosSearchActive = false
+                                            minerosSearchQuery = ""
+                                        },
+                                        externalFilterRequest = minerosFilterRequest,
+                                        onConsumeExternalFilter = { minerosFilterRequest = null },
+                                        onOpenMiner = { onSelectMiner(it) },
+                                        onOpenScanner = openScannerProtected,
+                                        onRefresh = { refreshTrigger++ },
+                                        onUnauthorized = {
+                                            if (supportTarget != null) {
+                                                supportTarget = null
+                                                onShowToast(mTr("Modo soporte finalizado"))
+                                            } else {
+                                                onShowToast(mTr("Sesión expirada"))
+                                                onLogout()
+                                            }
+                                        },
+                                        onRequireAuth = { reason -> authGateReason = reason },
+                                        onShowToast = onShowToast
+                                    )
+                                    AppTab.GRANJAS -> GranjasNativeScreen(
+                                        palette = p,
+                                        apiKey = effectiveApiKey,
+                                        dash = dash,
+                                        refreshing = loadingDash,
+                                        topContentPadding = effectiveTopBarDp + 10.dp,
+                                        bottomContentPadding = effectiveBottomBarDp + 14.dp,
+                                        showInlineHeader = false,
+                                        onOpenScanner = openScannerProtected,
+                                        onOpenMiner = { onSelectMiner(it) },
+                                        onOpenAgenteLocal = { activeResumenSub = ResumenSubRoute.AGENTE },
+                                        onOpenWebPage = onOpenWebPage,
+                                        onRefresh = { refreshTrigger++ },
+                                        onUnauthorized = {
+                                            if (supportTarget != null) {
+                                                supportTarget = null
+                                                onShowToast(mTr("Modo soporte finalizado"))
+                                            } else {
+                                                onShowToast(mTr("Sesión expirada"))
+                                                onLogout()
+                                            }
+                                        },
+                                        onRequireAuth = { reason -> authGateReason = reason },
+                                        onShowToast = onShowToast
+                                    )
+                                    AppTab.ALERTAS -> AlertasWatchdogNativeScreen(
+                                        palette = p,
+                                        apiKey = effectiveApiKey,
+                                        initialAlertas = dash.alertasRecientes,
+                                        topContentPadding = effectiveTopBarDp + 10.dp,
+                                        bottomContentPadding = effectiveBottomBarDp + 14.dp,
+                                        showInlineHeader = false,
+                                        externalRefreshNonce = alertasRefreshNonce,
+                                        onProtectedStateChange = { alertasProtectedState = it },
+                                        onUnauthorized = {
+                                            if (supportTarget != null) {
+                                                supportTarget = null
+                                                onShowToast(mTr("Modo soporte finalizado"))
+                                            } else {
+                                                onShowToast(mTr("Sesión expirada"))
+                                                onLogout()
+                                            }
+                                        },
+                                        onRequireAuth = { reason -> authGateReason = reason },
+                                        onShowToast = onShowToast
+                                    )
+                                    AppTab.CUENTA -> if (isGuest) {
+                                        AuthPortalScreen(
+                                            palette = p,
+                                            isLightTheme = isLightTheme,
+                                            themeMode = themeMode,
+                                            langMode = langMode,
+                                            contextNotice = mTr("Inicia sesión o crea tu cuenta gratis para vincular tus ASICs, activar tu Agente 24/7 y respaldar configuraciones en la nube."),
+                                            embeddedInCuentaTab = true,
+                                            bottomPaddingExtra = effectiveBottomBarDp,
+                                            onSetThemeMode = onSetThemeMode,
+                                            onSetLangMode = onSetLangMode,
+                                            onCheckUpdate = onCheckUpdate,
+                                            onContinueAsGuest = { onSelectTab(AppTab.RESUMEN) },
+                                            onLoginSuccess = { resObj ->
+                                                afterLogoutLogin = false
+                                                authGateReason = null
+                                                onLoginSuccess(resObj)
+                                            },
+                                            onShowToast = onShowToast
+                                        )
+                                    } else {
+                                        CuentaTabScreen(
+                                            palette = p,
+                                            isLightTheme = isLightTheme,
+                                            themeMode = themeMode,
+                                            langMode = langMode,
+                                            apiKey = effectiveApiKey,
+                                            usuario = dash.usuario,
+                                            minerosTotal = dash.resumen.total,
+                                            granjasUsadas = dash.granjas.size.coerceAtLeast(dash.usuario.granjasUsadas),
+                                            minerosList = dash.mineros,
+                                            supportModeUser = supportTarget?.first,
+                                            topContentPadding = effectiveTopBarDp + 10.dp,
+                                            bottomContentPadding = effectiveBottomBarDp + 14.dp,
+                                            showInlineHeader = false,
+                                            onSetThemeMode = onSetThemeMode,
+                                            onSetLangMode = onSetLangMode,
+                                            onSaved = { refreshTrigger++ },
+                                            onCredentialsUpdated = onCredentialsUpdated,
+                                            onOpenMiner = { onSelectMiner(it) },
+                                            onEnterSupportMode = { tUser, tKey ->
+                                                activeResumenSub = null
+                                                supportTarget = tUser to tKey
+                                                onSelectMiner(null)
+                                                onSelectTab(AppTab.RESUMEN)
+                                                refreshTrigger++
+                                            },
+                                            onExitSupportMode = {
+                                                activeResumenSub = null
+                                                supportTarget = null
+                                                onSelectMiner(null)
+                                                refreshTrigger++
+                                                onShowToast(mTr("Regresaste a tu cuenta @Admin"))
+                                            },
+                                            onCheckUpdate = onCheckUpdate,
+                                            onLogout = {
+                                                activeResumenSub = null
+                                                onSelectMiner(null)
+                                                onSelectTab(AppTab.RESUMEN)
+                                                afterLogoutLogin = true
+                                                onLogout()
+                                            },
+                                            onShowToast = onShowToast
+                                        )
+                                    }
+                                }
+                            }
                         }
                     }
 
-                    VectorActionPill(
-                        icon = MgIconType.REFRESH,
-                        palette = p,
-                        tint = if (loadingDash) p.cyan else p.textMain
-                    ) { if (!loadingDash) refreshTrigger++ }
-                }
-            }
-            if (supportTarget != null) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .background(p.amber.copy(alpha = 0.16f))
-                        .border(1.dp, p.amber.copy(alpha = 0.45f))
-                        .padding(horizontal = 12.dp, vertical = 6.dp),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.weight(1f)) {
-                        MgVectorIcon(icon = MgIconType.SHIELD_CHECK, tint = p.amber, size = 14.dp)
-                        AutoSizeSingleLineText(
-                            text = trf("Modo Soporte activo: viendo @%1\$s", supportTarget!!.first),
-                            color = p.amber,
-                            maxFontSize = 11.5.sp,
-                            minFontSize = 9.sp,
-                            fontWeight = FontWeight.Bold,
-                            modifier = Modifier.weight(1f, fill = false)
-                        )
-                    }
-                    Row(
-                        modifier = Modifier
-                            .clip(RoundedCornerShape(999.dp))
-                            .background(p.red.copy(alpha = 0.18f))
-                            .border(1.dp, p.red.copy(alpha = 0.55f), RoundedCornerShape(999.dp))
-                            .clickable {
+                    if (showTopBar) {
+                        MinerGrisContextualTopBar(
+                            palette = p,
+                            isLightTheme = isLightTheme,
+                            selectedTab = selectedTab,
+                            isGuest = isGuest,
+                            effectiveUsername = effectiveUsername,
+                            dashboard = dashboard,
+                            agentSnapshot = agentSnapshot,
+                            loadingDash = loadingDash,
+                            minerosSearchActive = minerosSearchActive,
+                            alertasProtected = alertasProtectedState,
+                            supportTargetUser = supportTarget?.first,
+                            onSearchResumen = { showQuickJump = true },
+                            onToggleMinerosSearch = {
+                                minerosSearchActive = !minerosSearchActive
+                                if (!minerosSearchActive) minerosSearchQuery = ""
+                            },
+                            onOpenAuthGate = {
+                                authGateReason = mTr("Inicia sesión o crea tu cuenta gratis para vincular tus ASICs y activar el Agente 24/7.")
+                            },
+                            onOpenAgente = { activeResumenSub = ResumenSubRoute.AGENTE },
+                            onOpenScanner = openScannerProtected,
+                            onOpenPlanes = { activeResumenSub = ResumenSubRoute.PLANES },
+                            onCycleTheme = {
+                                val nextT = when (themeMode) {
+                                    "auto" -> "dark"
+                                    "dark" -> "light"
+                                    else -> "auto"
+                                }
+                                onSetThemeMode(nextT)
+                            },
+                            onRefresh = {
+                                if (!loadingDash) refreshTrigger++
+                                if (selectedTab == AppTab.ALERTAS) alertasRefreshNonce++
+                            },
+                            onExitSupport = {
                                 supportTarget = null
                                 onSelectMiner(null)
                                 refreshTrigger++
                                 onShowToast(mTr("Saliste del Modo Soporte"))
-                            }
-                            .padding(horizontal = 9.dp, vertical = 3.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Text(tr("Salir ✕"), color = p.red, fontSize = 10.5.sp, fontWeight = FontWeight.ExtraBold)
-                    }
-                }
-            }
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(1.dp)
-                    .background(p.border)
-            )
-            }
-            }
-        },
-        bottomBar = {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .background(p.topBar)
-            ) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(1.dp)
-                        .background(p.borderSubtle)
-                )
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(vertical = 6.dp, horizontal = 6.dp),
-                    horizontalArrangement = Arrangement.SpaceEvenly
-                ) {
-                    AppTab.entries.forEach { tab ->
-                        val active = tab == selectedTab
-                        Column(
+                            },
                             modifier = Modifier
-                                .weight(1f)
-                                .clip(RoundedCornerShape(10.dp))
-                                .background(if (active) p.blue.copy(alpha = 0.14f) else Color.Transparent)
-                                .border(
-                                    width = 1.dp,
-                                    color = if (active) p.cyan.copy(alpha = 0.28f) else Color.Transparent,
-                                    shape = RoundedCornerShape(10.dp)
-                                )
-                                .clickable { onSelectTab(tab) }
-                                .padding(vertical = 6.dp),
-                            horizontalAlignment = Alignment.CenterHorizontally
-                        ) {
-                            MgVectorIcon(
-                                icon = tab.iconType,
-                                tint = if (active) p.cyan else p.textMuted,
-                                size = 18.dp
-                            )
-                            Spacer(modifier = Modifier.height(3.dp))
-                            AutoSizeSingleLineText(
-                                text = tr(tab.label),
-                                color = if (active) p.textMain else p.textMuted,
-                                maxFontSize = 10.5.sp,
-                                minFontSize = 8.sp,
-                                fontWeight = if (active) FontWeight.Bold else FontWeight.Medium,
-                                textAlign = TextAlign.Center
-                            )
-                        }
+                                .align(Alignment.TopCenter)
+                                .onSizeChanged { topBarHeightPx = it.height }
+                        )
                     }
-                }
-            }
-        }
-    ) { innerPadding ->
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(innerPadding)
-                .background(p.bg)
-        ) {
-            if (dashboard == null && loadingDash) {
-                MgShimmerDashboardSkeleton(palette = p)
-            } else if (dashboard == null && networkError != null) {
-                Column(
-                    modifier = Modifier.fillMaxSize().padding(24.dp),
-                    verticalArrangement = Arrangement.Center,
-                    horizontalAlignment = Alignment.CenterHorizontally
-                ) {
-                    MgVectorIcon(icon = MgIconType.WIFI, tint = p.amber, size = 40.dp)
-                    Spacer(modifier = Modifier.height(10.dp))
-                    Text(networkError ?: tr("Sin conexión"), color = p.textMain, fontSize = 16.sp, fontWeight = FontWeight.Bold)
-                    Spacer(modifier = Modifier.height(14.dp))
-                    Button(
-                        onClick = { refreshTrigger++ },
-                        colors = ButtonDefaults.buttonColors(containerColor = p.blue)
+
+                    AnimatedVisibility(
+                        visible = !imeVisible,
+                        enter = fadeIn(tween(150)),
+                        exit = fadeOut(tween(100)),
+                        modifier = Modifier.align(Alignment.BottomCenter)
                     ) {
-                        Text(tr("Reintentar"), color = Color.White, fontWeight = FontWeight.Bold)
-                    }
-                }
-            } else {
-                val dash = dashboard ?: AppDashboardData()
-                when (selectedTab) {
-                    AppTab.RESUMEN -> ResumenNativeScreen(
-                        palette = p,
-                        isLightTheme = isLightTheme,
-                        apiKey = effectiveApiKey,
-                        dash = dash,
-                        refreshing = loadingDash,
-                        agentSnapshot = agentSnapshot,
-                        onOpenMiner = {
-                            pendingMinerSectionKey = null
-                            onSelectMiner(it)
-                        },
-                        onOpenSubRoute = { route ->
-                            if (route == ResumenSubRoute.GRAFICO) {
-                                chartSubMiner = dash.mineros.firstOrNull { it.online } ?: dash.mineros.firstOrNull()
-                            }
-                            activeResumenSub = route
-                        },
-                        onGoToMineros = { onSelectTab(AppTab.MINEROS) },
-                        onFilterToMineros = { filterKey ->
-                            minerosFilterRequest = filterKey to ((minerosFilterRequest?.second ?: 0) + 1)
-                            onSelectTab(AppTab.MINEROS)
-                        },
-                        onGoToAlertas = { onSelectTab(AppTab.ALERTAS) },
-                        onOpenScanner = openScannerProtected,
-                        onRefresh = { refreshTrigger++ },
-                        onShowToast = onShowToast
-                    )
-                    AppTab.MINEROS -> MinerosNativeScreen(
-                        palette = p,
-                        apiKey = effectiveApiKey,
-                        dash = dash,
-                        refreshing = loadingDash,
-                        searchQuery = minerosSearchQuery,
-                        searchVisible = minerosSearchActive,
-                        onSearchQueryChange = { minerosSearchQuery = it },
-                        onCloseSearch = {
-                            minerosSearchActive = false
-                            minerosSearchQuery = ""
-                        },
-                        externalFilterRequest = minerosFilterRequest,
-                        onConsumeExternalFilter = { minerosFilterRequest = null },
-                        onOpenMiner = { onSelectMiner(it) },
-                        onOpenScanner = openScannerProtected,
-                        onRefresh = { refreshTrigger++ },
-                        onUnauthorized = {
-                            if (supportTarget != null) {
-                                supportTarget = null
-                                onShowToast(mTr("Modo soporte finalizado"))
-                            } else {
-                                onShowToast(mTr("Sesión expirada"))
-                                onLogout()
-                            }
-                        },
-                        onRequireAuth = { reason -> authGateReason = reason },
-                        onShowToast = onShowToast
-                    )
-                    AppTab.GRANJAS -> GranjasNativeScreen(
-                        palette = p,
-                        apiKey = effectiveApiKey,
-                        dash = dash,
-                        refreshing = loadingDash,
-                        onOpenScanner = openScannerProtected,
-                        onOpenMiner = { onSelectMiner(it) },
-                        onOpenAgenteLocal = { activeResumenSub = ResumenSubRoute.AGENTE },
-                        onOpenWebPage = onOpenWebPage,
-                        onRefresh = { refreshTrigger++ },
-                        onUnauthorized = {
-                            if (supportTarget != null) {
-                                supportTarget = null
-                                onShowToast(mTr("Modo soporte finalizado"))
-                            } else {
-                                onShowToast(mTr("Sesión expirada"))
-                                onLogout()
-                            }
-                        },
-                        onRequireAuth = { reason -> authGateReason = reason },
-                        onShowToast = onShowToast
-                    )
-                    AppTab.ALERTAS -> AlertasWatchdogNativeScreen(
-                        palette = p,
-                        apiKey = effectiveApiKey,
-                        initialAlertas = dash.alertasRecientes,
-                        onUnauthorized = {
-                            if (supportTarget != null) {
-                                supportTarget = null
-                                onShowToast(mTr("Modo soporte finalizado"))
-                            } else {
-                                onShowToast(mTr("Sesión expirada"))
-                                onLogout()
-                            }
-                        },
-                        onRequireAuth = { reason -> authGateReason = reason },
-                        onShowToast = onShowToast
-                    )
-                    AppTab.CUENTA -> if (isGuest) {
-                        AuthPortalScreen(
+                        WhatsAppSlidingBottomBar(
                             palette = p,
                             isLightTheme = isLightTheme,
-                            themeMode = themeMode,
-                            langMode = langMode,
-                            contextNotice = mTr("Inicia sesión o crea tu cuenta gratis para vincular tus ASICs, activar tu Agente 24/7 y respaldar configuraciones en la nube."),
-                            embeddedInCuentaTab = true,
-                            onSetThemeMode = onSetThemeMode,
-                            onSetLangMode = onSetLangMode,
-                            onCheckUpdate = onCheckUpdate,
-                            onContinueAsGuest = { onSelectTab(AppTab.RESUMEN) },
-                            onLoginSuccess = { resObj ->
-                                afterLogoutLogin = false
-                                authGateReason = null
-                                onLoginSuccess(resObj)
-                            },
-                            onShowToast = onShowToast
-                        )
-                    } else {
-                        CuentaTabScreen(
-                            palette = p,
-                            isLightTheme = isLightTheme,
-                            themeMode = themeMode,
-                            langMode = langMode,
-                            apiKey = effectiveApiKey,
-                            usuario = dash.usuario,
-                            minerosTotal = dash.resumen.total,
-                            granjasUsadas = dash.granjas.size.coerceAtLeast(dash.usuario.granjasUsadas),
-                            minerosList = dash.mineros,
-                            supportModeUser = supportTarget?.first,
-                            onSetThemeMode = onSetThemeMode,
-                            onSetLangMode = onSetLangMode,
-                            onSaved = { refreshTrigger++ },
-                            onCredentialsUpdated = onCredentialsUpdated,
-                            onOpenMiner = { onSelectMiner(it) },
-                            onEnterSupportMode = { tUser, tKey ->
-                                activeResumenSub = null
-                                supportTarget = tUser to tKey
-                                onSelectMiner(null)
-                                onSelectTab(AppTab.RESUMEN)
-                                refreshTrigger++
-                            },
-                            onExitSupportMode = {
-                                activeResumenSub = null
-                                supportTarget = null
-                                onSelectMiner(null)
-                                refreshTrigger++
-                                onShowToast(mTr("Regresaste a tu cuenta @Admin"))
-                            },
-                            onCheckUpdate = onCheckUpdate,
-                            onLogout = {
-                                activeResumenSub = null
-                                onSelectMiner(null)
-                                onSelectTab(AppTab.RESUMEN)
-                                afterLogoutLogin = true
-                                onLogout()
-                            },
-                            onShowToast = onShowToast
+                            selectedTab = selectedTab,
+                            onSelectTab = onSelectTab,
+                            modifier = Modifier.onSizeChanged { bottomBarHeightPx = it.height }
                         )
                     }
                 }
-            }
-        }
-        }
             }
 
             AnimatedVisibility(
@@ -765,6 +640,9 @@ fun MinerGrisAppRoot(
                 modifier = Modifier.fillMaxSize()
             ) {
                 Surface(modifier = Modifier.fillMaxSize(), color = p.bg) {
+                    Column(modifier = Modifier.fillMaxSize().background(p.bg)) {
+                        Box(modifier = Modifier.fillMaxWidth().windowInsetsTopHeight(WindowInsets.statusBars).background(p.card))
+                        Box(modifier = Modifier.weight(1f).fillMaxWidth().navigationBarsPadding().imePadding()) {
                     val dashNow = dashboard ?: AppDashboardData()
                     when (lastResumenSub) {
                         ResumenSubRoute.GRAFICO -> {
@@ -956,8 +834,561 @@ fun MinerGrisAppRoot(
                         )
                         null -> {}
                     }
+                        }
+                    }
                 }
             }
+            }
+        }
+    }
+}
+
+@Composable
+private fun MinerGrisContextualTopBar(
+    palette: MgPalette,
+    isLightTheme: Boolean,
+    selectedTab: AppTab,
+    isGuest: Boolean,
+    effectiveUsername: String,
+    dashboard: AppDashboardData?,
+    agentSnapshot: AgentLocalSnapshot,
+    loadingDash: Boolean,
+    minerosSearchActive: Boolean,
+    alertasProtected: Boolean,
+    supportTargetUser: String?,
+    onSearchResumen: () -> Unit,
+    onToggleMinerosSearch: () -> Unit,
+    onOpenAuthGate: () -> Unit,
+    onOpenAgente: () -> Unit,
+    onOpenScanner: () -> Unit,
+    onOpenPlanes: () -> Unit,
+    onCycleTheme: () -> Unit,
+    onRefresh: () -> Unit,
+    onExitSupport: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val activeLang = LocalAppLang.current
+    val r = dashboard?.resumen ?: ResumenFlota()
+    val headerBrush = if (isLightTheme) {
+        Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.93f), Color.White.copy(alpha = 0.81f)))
+    } else {
+        Brush.verticalGradient(listOf(palette.card.copy(alpha = 0.91f), palette.card.copy(alpha = 0.79f)))
+    }
+
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .background(headerBrush)
+            .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) {}
+            .statusBarsPadding()
+    ) {
+        AnimatedContent(
+            targetState = selectedTab,
+            transitionSpec = {
+                (fadeIn(tween(170)) + slideInVertically(tween(170)) { it / 6 })
+                    .togetherWith(fadeOut(tween(110)))
+            },
+            modifier = Modifier.fillMaxWidth(),
+            label = "contextualTopBar"
+        ) { tab ->
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 12.dp, vertical = 9.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                when (tab) {
+                    AppTab.RESUMEN -> {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(9.dp),
+                            modifier = Modifier.weight(1f)
+                        ) {
+                            Image(
+                                painter = painterResource(id = R.drawable.logo_minergris),
+                                contentDescription = "MinerGris",
+                                modifier = Modifier.size(30.dp)
+                            )
+                            Column(modifier = Modifier.weight(1f)) {
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                ) {
+                                    Text(
+                                        text = "MinerGris",
+                                        color = palette.textMain,
+                                        fontSize = 15.5.sp,
+                                        fontWeight = FontWeight.ExtraBold,
+                                        maxLines = 1,
+                                        softWrap = false
+                                    )
+                                    val planLabel = if (isGuest) tr("DEMO") else MgI18n.trPlanName(dashboard?.usuario?.plan, activeLang)
+                                    val planCol = if (isGuest) palette.cyan else if (dashboard?.usuario?.esPro == true) palette.green else palette.cyan
+                                    Box(
+                                        modifier = Modifier
+                                            .clip(RoundedCornerShape(6.dp))
+                                            .background(planCol.copy(alpha = 0.14f))
+                                            .clickable { onOpenPlanes() }
+                                            .padding(horizontal = 5.dp, vertical = 1.dp)
+                                    ) {
+                                        Text(planLabel, color = planCol, fontSize = 9.5.sp, fontWeight = FontWeight.Bold)
+                                    }
+                                }
+                                val subLabel = when {
+                                    isGuest -> "${tr("Modo Exploración")} · ${r.online}/${r.total} ${tr("demo")}"
+                                    loadingDash && dashboard == null -> tr("Sincronizando flota...")
+                                    dashboard != null -> "@${dashboard.usuario.username.ifEmpty { effectiveUsername }} · ${r.online}/${r.total} ${tr("en línea")}"
+                                    else -> "@$effectiveUsername"
+                                }
+                                Text(
+                                    text = subLabel,
+                                    color = palette.textMuted,
+                                    fontSize = 10.5.sp,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            }
+                        }
+                        Row(horizontalArrangement = Arrangement.spacedBy(7.dp), verticalAlignment = Alignment.CenterVertically) {
+                            if (dashboard != null) {
+                                VectorActionPill(icon = MgIconType.SEARCH, palette = palette, tint = palette.cyan) {
+                                    onSearchResumen()
+                                }
+                            }
+                            if (isGuest) {
+                                Row(
+                                    modifier = Modifier
+                                        .clip(RoundedCornerShape(999.dp))
+                                        .background(palette.blue.copy(alpha = 0.18f))
+                                        .border(1.dp, palette.cyan.copy(alpha = 0.6f), RoundedCornerShape(999.dp))
+                                        .clickable { onOpenAuthGate() }
+                                        .padding(horizontal = 10.dp, vertical = 5.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(5.dp)
+                                ) {
+                                    Box(modifier = Modifier.size(6.dp).clip(CircleShape).background(palette.cyan))
+                                    Text(text = tr("Entrar"), color = palette.cyan, fontSize = 10.5.sp, fontWeight = FontWeight.ExtraBold)
+                                }
+                            } else {
+                                Row(
+                                    modifier = Modifier
+                                        .clip(RoundedCornerShape(999.dp))
+                                        .background((if (agentSnapshot.running) palette.green else palette.amber).copy(alpha = 0.14f))
+                                        .border(
+                                            1.dp,
+                                            (if (agentSnapshot.running) palette.green else palette.amber).copy(alpha = 0.45f),
+                                            RoundedCornerShape(999.dp)
+                                        )
+                                        .clickable { onOpenAgente() }
+                                        .padding(horizontal = 9.dp, vertical = 5.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(5.dp)
+                                ) {
+                                    Box(modifier = Modifier.size(6.dp).clip(CircleShape).background(if (agentSnapshot.running) palette.green else palette.amber))
+                                    Text(
+                                        text = if (agentSnapshot.running) tr("Agente") else tr("Pausa"),
+                                        color = if (agentSnapshot.running) palette.green else palette.amber,
+                                        fontSize = 10.5.sp,
+                                        fontWeight = FontWeight.Bold
+                                    )
+                                }
+                            }
+                            VectorActionPill(icon = MgIconType.REFRESH, palette = palette, tint = if (loadingDash) palette.cyan else palette.textMain) {
+                                onRefresh()
+                            }
+                        }
+                    }
+
+                    AppTab.MINEROS -> {
+                        val hrSub = if (r.hashrateTh > 0) "${String.format(Locale.US, "%.1f", r.hashrateTh)} TH/s"
+                        else if (r.ksolTotal > 0) "${String.format(Locale.US, "%.1f", r.ksolTotal)} kSol/s"
+                        else "0.0 TH/s"
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(9.dp),
+                            modifier = Modifier.weight(1f)
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .size(30.dp)
+                                    .clip(RoundedCornerShape(8.dp))
+                                    .background(palette.blue.copy(alpha = 0.16f))
+                                    .border(1.dp, palette.cyan.copy(alpha = 0.35f), RoundedCornerShape(8.dp)),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                MgVectorIcon(icon = MgIconType.MINERS, tint = palette.cyan, size = 16.dp)
+                            }
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    text = tr("Mineros"),
+                                    color = palette.textMain,
+                                    fontSize = 17.sp,
+                                    fontWeight = FontWeight.ExtraBold,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                                Text(
+                                    text = "${r.minando}/${r.total} ${tr("en línea")} · $hrSub",
+                                    color = palette.textMuted,
+                                    fontSize = 10.5.sp,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            }
+                        }
+                        Row(horizontalArrangement = Arrangement.spacedBy(7.dp), verticalAlignment = Alignment.CenterVertically) {
+                            VectorActionPill(
+                                icon = MgIconType.SEARCH,
+                                palette = palette,
+                                tint = if (minerosSearchActive) palette.green else palette.cyan,
+                                highlightBorder = if (minerosSearchActive) palette.green.copy(alpha = 0.7f) else null
+                            ) { onToggleMinerosSearch() }
+                            VectorActionPill(icon = MgIconType.RADAR, palette = palette, tint = palette.cyan) {
+                                onOpenScanner()
+                            }
+                            VectorActionPill(icon = MgIconType.REFRESH, palette = palette, tint = if (loadingDash) palette.cyan else palette.textMain) {
+                                onRefresh()
+                            }
+                        }
+                    }
+
+                    AppTab.GRANJAS -> {
+                        val farmsCount = dashboard?.granjas?.size ?: 0
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(9.dp),
+                            modifier = Modifier.weight(1f)
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .size(30.dp)
+                                    .clip(RoundedCornerShape(8.dp))
+                                    .background(palette.blue.copy(alpha = 0.16f))
+                                    .border(1.dp, palette.cyan.copy(alpha = 0.35f), RoundedCornerShape(8.dp)),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                MgVectorIcon(icon = MgIconType.SERVER_RACKS, tint = palette.cyan, size = 16.dp)
+                            }
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    text = tr("Mis Granjas"),
+                                    color = palette.textMain,
+                                    fontSize = 17.sp,
+                                    fontWeight = FontWeight.ExtraBold,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                                Text(
+                                    text = "$farmsCount ${tr("Granjas")} · ${String.format(Locale.US, "%.2f", r.consumoKw)} kW",
+                                    color = palette.textMuted,
+                                    fontSize = 10.5.sp,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            }
+                        }
+                        Row(horizontalArrangement = Arrangement.spacedBy(7.dp), verticalAlignment = Alignment.CenterVertically) {
+                            GradientActionButton(
+                                icon = MgIconType.RADAR,
+                                label = tr("Escanear"),
+                                palette = palette,
+                                accent = palette.cyan,
+                                onClick = onOpenScanner
+                            )
+                            VectorActionPill(icon = MgIconType.REFRESH, palette = palette, tint = if (loadingDash) palette.cyan else palette.textMain) {
+                                onRefresh()
+                            }
+                        }
+                    }
+
+                    AppTab.ALERTAS -> {
+                        val badgeCol = if (alertasProtected) palette.green else palette.amber
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(9.dp),
+                            modifier = Modifier.weight(1f)
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .size(30.dp)
+                                    .clip(RoundedCornerShape(8.dp))
+                                    .background(badgeCol.copy(alpha = 0.15f))
+                                    .border(1.dp, badgeCol.copy(alpha = 0.35f), RoundedCornerShape(8.dp)),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                MgVectorIcon(icon = MgIconType.SHIELD, tint = badgeCol, size = 16.dp)
+                            }
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    text = tr("Alertas"),
+                                    color = palette.textMain,
+                                    fontSize = 17.sp,
+                                    fontWeight = FontWeight.ExtraBold,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                                Text(
+                                    text = tr("Watchdog 24/7, térmica y Telegram"),
+                                    color = palette.textMuted,
+                                    fontSize = 10.5.sp,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            }
+                        }
+                        Row(horizontalArrangement = Arrangement.spacedBy(7.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Row(
+                                modifier = Modifier
+                                    .clip(RoundedCornerShape(999.dp))
+                                    .background(badgeCol.copy(alpha = 0.14f))
+                                    .border(1.dp, badgeCol.copy(alpha = 0.45f), RoundedCornerShape(999.dp))
+                                    .padding(horizontal = 9.dp, vertical = 5.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(5.dp)
+                            ) {
+                                Box(modifier = Modifier.size(6.dp).clip(CircleShape).background(badgeCol))
+                                Text(
+                                    text = if (alertasProtected) tr("Protegido") else tr("En espera"),
+                                    color = badgeCol,
+                                    fontSize = 10.5.sp,
+                                    fontWeight = FontWeight.Bold
+                                )
+                            }
+                            VectorActionPill(icon = MgIconType.REFRESH, palette = palette, tint = if (loadingDash) palette.cyan else palette.textMain) {
+                                onRefresh()
+                            }
+                        }
+                    }
+
+                    AppTab.CUENTA -> {
+                        val u = dashboard?.usuario ?: UsuarioInfo()
+                        val planTitulo = MgI18n.trPlanName(u.planDetalle.ifEmpty { u.plan }, activeLang)
+                        val capLimitStr = if (u.limiteEfectivo <= 0) tr("Ilimitados") else u.limiteEfectivo.toString()
+                        val planCol = if (u.esPro) palette.green else palette.cyan
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(9.dp),
+                            modifier = Modifier.weight(1f)
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .size(30.dp)
+                                    .clip(RoundedCornerShape(8.dp))
+                                    .background(palette.blue.copy(alpha = 0.16f))
+                                    .border(1.dp, palette.cyan.copy(alpha = 0.35f), RoundedCornerShape(8.dp)),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                MgVectorIcon(icon = MgIconType.USER, tint = palette.cyan, size = 16.dp)
+                            }
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    text = "@${u.username.ifEmpty { effectiveUsername.ifEmpty { tr("Cuenta") } }}",
+                                    color = palette.textMain,
+                                    fontSize = 16.sp,
+                                    fontWeight = FontWeight.ExtraBold,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                                Text(
+                                    text = trf("Plan %1\$s · %2\$d/%3\$s equipos", planTitulo, r.total, capLimitStr),
+                                    color = palette.textMuted,
+                                    fontSize = 10.5.sp,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            }
+                        }
+                        Row(horizontalArrangement = Arrangement.spacedBy(7.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Row(
+                                modifier = Modifier
+                                    .clip(RoundedCornerShape(999.dp))
+                                    .background(planCol.copy(alpha = 0.15f))
+                                    .border(1.dp, planCol.copy(alpha = 0.48f), RoundedCornerShape(999.dp))
+                                    .clickable { onOpenPlanes() }
+                                    .padding(horizontal = 9.dp, vertical = 5.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(4.dp)
+                            ) {
+                                MgVectorIcon(icon = MgIconType.SHIELD_CHECK, tint = planCol, size = 12.dp)
+                                Text(text = planTitulo, color = planCol, fontSize = 10.5.sp, fontWeight = FontWeight.Bold)
+                            }
+                            VectorActionPill(
+                                icon = if (isLightTheme) MgIconType.SUN else MgIconType.MOON,
+                                palette = palette,
+                                tint = palette.gold
+                            ) { onCycleTheme() }
+                            VectorActionPill(icon = MgIconType.REFRESH, palette = palette, tint = if (loadingDash) palette.cyan else palette.textMain) {
+                                onRefresh()
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        if (supportTargetUser != null) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .background(palette.amber.copy(alpha = 0.16f))
+                    .border(1.dp, palette.amber.copy(alpha = 0.45f))
+                    .padding(horizontal = 12.dp, vertical = 6.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.weight(1f)) {
+                    MgVectorIcon(icon = MgIconType.SHIELD_CHECK, tint = palette.amber, size = 14.dp)
+                    AutoSizeSingleLineText(
+                        text = trf("Modo Soporte activo: viendo @%1\$s", supportTargetUser),
+                        color = palette.amber,
+                        maxFontSize = 11.5.sp,
+                        minFontSize = 9.sp,
+                        fontWeight = FontWeight.Bold,
+                        modifier = Modifier.weight(1f, fill = false)
+                    )
+                }
+                Row(
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(999.dp))
+                        .background(palette.red.copy(alpha = 0.18f))
+                        .border(1.dp, palette.red.copy(alpha = 0.55f), RoundedCornerShape(999.dp))
+                        .clickable { onExitSupport() }
+                        .padding(horizontal = 9.dp, vertical = 3.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(tr("Salir ✕"), color = palette.red, fontSize = 10.5.sp, fontWeight = FontWeight.ExtraBold)
+                }
+            }
+        }
+
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(0.8.dp)
+                .background(palette.border.copy(alpha = 0.72f))
+        )
+    }
+}
+
+@Composable
+private fun WhatsAppSlidingBottomBar(
+    palette: MgPalette,
+    isLightTheme: Boolean,
+    selectedTab: AppTab,
+    onSelectTab: (AppTab) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val tabs = AppTab.entries
+    val activeIdx = tabs.indexOf(selectedTab).coerceAtLeast(0)
+    val animTabIdx by animateFloatAsState(
+        targetValue = activeIdx.toFloat(),
+        animationSpec = spring(dampingRatio = 0.72f, stiffness = 420f),
+        label = "bottomPillSlide"
+    )
+    val footerBrush = if (isLightTheme) {
+        Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.81f), Color.White.copy(alpha = 0.94f)))
+    } else {
+        Brush.verticalGradient(listOf(palette.topBar.copy(alpha = 0.78f), palette.card.copy(alpha = 0.92f)))
+    }
+
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .background(footerBrush)
+            .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) {}
+            .navigationBarsPadding()
+    ) {
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(0.8.dp)
+                .background(palette.border.copy(alpha = 0.72f))
+        )
+        BoxWithConstraints(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 6.dp, vertical = 6.dp)
+        ) {
+            val slotW = maxWidth / tabs.size
+            val travelDist = abs(animTabIdx - activeIdx)
+            val basePillW = minOf(52.dp, slotW - 12.dp).coerceAtLeast(36.dp)
+            val dynamicPillW = basePillW + (travelDist * 16f).coerceAtMost(28f).dp
+            val centerX = slotW * (animTabIdx + 0.5f)
+            val pillOffsetX = (centerX - dynamicPillW / 2f).coerceIn(0.dp, (maxWidth - dynamicPillW).coerceAtLeast(0.dp))
+
+            // Indicador tipo WhatsApp: círculo/cápsula translúcida que se desliza suavemente al cambiar de pestaña
+            Box(
+                modifier = Modifier
+                    .offset(x = pillOffsetX, y = 1.dp)
+                    .width(dynamicPillW)
+                    .height(29.dp)
+                    .clip(CircleShape)
+                    .background(
+                        Brush.horizontalGradient(
+                            listOf(
+                                palette.blue.copy(alpha = if (isLightTheme) 0.16f else 0.25f),
+                                palette.cyan.copy(alpha = if (isLightTheme) 0.20f else 0.23f)
+                            )
+                        )
+                    )
+                    .border(
+                        width = 1.dp,
+                        color = palette.cyan.copy(alpha = if (isLightTheme) 0.42f else 0.50f),
+                        shape = CircleShape
+                    )
+            )
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceEvenly
+            ) {
+                tabs.forEach { tab ->
+                    val active = tab == selectedTab
+                    val iconCol by animateColorAsState(
+                        targetValue = if (active) palette.cyan else palette.textMuted,
+                        animationSpec = tween(200),
+                        label = "tabIconCol"
+                    )
+                    val labelCol by animateColorAsState(
+                        targetValue = if (active) palette.textMain else palette.textMuted,
+                        animationSpec = tween(200),
+                        label = "tabLblCol"
+                    )
+                    val iconScale by animateFloatAsState(
+                        targetValue = if (active) 1.12f else 1.0f,
+                        animationSpec = spring(dampingRatio = 0.55f, stiffness = 500f),
+                        label = "tabIconScale"
+                    )
+
+                    Column(
+                        modifier = Modifier
+                            .weight(1f)
+                            .clip(RoundedCornerShape(10.dp))
+                            .clickable(
+                                interactionSource = remember { MutableInteractionSource() },
+                                indication = null
+                            ) { onSelectTab(tab) }
+                            .padding(top = 6.dp, bottom = 4.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally
+                    ) {
+                        MgVectorIcon(
+                            icon = tab.iconType,
+                            tint = iconCol,
+                            size = 18.5.dp,
+                            modifier = Modifier.scale(iconScale)
+                        )
+                        Spacer(modifier = Modifier.height(7.5.dp))
+                        AutoSizeSingleLineText(
+                            text = tr(tab.label),
+                            color = labelCol,
+                            maxFontSize = 10.5.sp,
+                            minFontSize = 8.sp,
+                            fontWeight = if (active) FontWeight.Bold else FontWeight.Medium,
+                            textAlign = TextAlign.Center
+                        )
+                    }
+                }
             }
         }
     }
@@ -1075,6 +1506,8 @@ private fun ResumenNativeScreen(
     dash: AppDashboardData,
     refreshing: Boolean = false,
     agentSnapshot: AgentLocalSnapshot,
+    topContentPadding: Dp = 14.dp,
+    bottomContentPadding: Dp = 14.dp,
     onOpenMiner: (MineroItem) -> Unit,
     onOpenSubRoute: (ResumenSubRoute) -> Unit,
     onGoToMineros: () -> Unit,
@@ -1116,12 +1549,13 @@ private fun ResumenNativeScreen(
         refreshing = refreshing,
         onRefresh = onRefresh,
         palette = palette,
+        topOffsetDp = topContentPadding,
         modifier = Modifier.fillMaxSize()
     ) {
         LazyColumn(
             state = resumenListState,
             modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(14.dp),
+            contentPadding = PaddingValues(start = 14.dp, end = 14.dp, top = topContentPadding, bottom = bottomContentPadding),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
         item(key = "res_quick_grid") {
@@ -1379,7 +1813,8 @@ private fun ResumenNativeScreen(
                                 modifier = Modifier.weight(1f)
                             )
                             Spacer(modifier = Modifier.width(8.dp))
-                            Text(ev.fecha.takeLast(8), color = palette.textMuted, fontSize = 10.5.sp, fontFamily = FontFamily.Monospace)
+                            val fechaCorta = ev.fecha.trim().let { if (it.length > 12) it.takeLast(8) else it }
+                            Text(fechaCorta, color = palette.textMuted, fontSize = 10.5.sp, fontFamily = FontFamily.Monospace)
                         }
                     }
                 }
@@ -1406,6 +1841,8 @@ private fun MinerosNativeScreen(
     apiKey: String,
     dash: AppDashboardData,
     refreshing: Boolean = false,
+    topContentPadding: Dp = 8.dp,
+    bottomContentPadding: Dp = 8.dp,
     searchQuery: String = "",
     searchVisible: Boolean = false,
     onSearchQueryChange: (String) -> Unit = {},
@@ -1616,312 +2053,318 @@ private fun MinerosNativeScreen(
         )
     }
 
-    Column(modifier = Modifier.fillMaxSize()) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .background(palette.topBar)
-                .border(1.dp, palette.borderSubtle)
-                .padding(horizontal = 10.dp, vertical = 7.dp),
-            verticalArrangement = Arrangement.spacedBy(6.dp)
+    LaunchedEffect(searchVisible) {
+        if (searchVisible) {
+            listState.animateScrollToItem(0)
+        }
+    }
+
+    MgPullToRefreshBox(
+        refreshing = refreshing,
+        onRefresh = onRefresh,
+        palette = palette,
+        topOffsetDp = topContentPadding,
+        modifier = Modifier.fillMaxSize().imePadding()
+    ) {
+        LazyColumn(
+            state = listState,
+            modifier = Modifier.fillMaxSize(),
+            contentPadding = PaddingValues(start = 12.dp, end = 12.dp, top = topContentPadding, bottom = bottomContentPadding),
+            verticalArrangement = Arrangement.spacedBy(7.dp)
         ) {
-            val filterLabel = when (filterState) {
-                "online" -> tr("En línea")
-                "offline" -> tr("Sin conexión")
-                "alerta" -> tr("Alertas")
-                "sleep" -> tr("Reposo")
-                else -> tr("Todos")
-            }
-            val filterShortLabel = when (filterState) {
-                "online" -> tr("Línea")
-                "offline" -> tr("Sin red")
-                "alerta" -> tr("Alertas")
-                "sleep" -> tr("Reposo")
-                else -> tr("Todos")
-            }
-            val filterAccent = when (filterState) {
-                "online" -> palette.green
-                "offline" -> palette.red
-                "alerta", "sleep" -> palette.amber
-                else -> palette.blue
-            }
-            val sortLabelMap = mapOf(
-                "nombre" to tr("Nombre"),
-                "hr" to tr("Hashrate"),
-                "temp" to tr("Temp"),
-                "gan" to tr("Ganancia"),
-                "efi" to tr("Eficiencia")
-            )
-            val sortName = sortLabelMap[sortKey] ?: tr("Nombre")
-            val sortArrow = if (sortDesc) "↓" else "↑"
-
-            // Fila única ultra-compacta con ajuste de tamaño automático:
-            // [Todos ▾] [Contraer todos / Expandir] [Orden: Nombre] [Buscar ASIC]
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(5.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                // 1. Botón desplegable Todos (Todos, En línea, Sin conexión, Alertas...)
-                Box(modifier = Modifier.weight(0.92f)) {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(34.dp)
-                            .clip(RoundedCornerShape(8.dp))
-                            .background(filterAccent.copy(alpha = 0.16f))
-                            .border(1.dp, filterAccent.copy(alpha = 0.55f), RoundedCornerShape(8.dp))
-                            .clickable { showFilterMenu = true }
-                            .padding(horizontal = 6.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.Center
-                    ) {
-                        AdaptiveCandidateText(
-                            candidates = listOf("$filterLabel ▾", "$filterShortLabel ▾"),
-                            color = if (filterState == "all") palette.textMain else filterAccent,
-                            maxFontSize = 11.sp,
-                            minFontSize = 7.2.sp,
-                            fontWeight = FontWeight.Bold,
-                            textAlign = TextAlign.Center,
-                            modifier = Modifier.fillMaxWidth()
-                        )
-                    }
-                    DropdownMenu(
-                        expanded = showFilterMenu,
-                        onDismissRequest = { showFilterMenu = false },
-                        modifier = Modifier.background(palette.card)
-                    ) {
-                        val filterItems = buildList {
-                            add(Triple("all", "${tr("Todos")} (${dash.resumen.total})", palette.blue))
-                            add(Triple("online", "${tr("En línea")} (${dash.resumen.minando})", palette.green))
-                            add(Triple("offline", "${tr("Sin conexión")} (${dash.resumen.offline})", palette.red))
-                            add(Triple("alerta", "${tr("Alertas")} ($alertsBadgeCount)", palette.amber))
-                            if (dash.resumen.sleep > 0) {
-                                add(Triple("sleep", "${tr("Reposo")} (${dash.resumen.sleep})", palette.amber))
-                            }
-                        }
-                        filterItems.forEach { (k, lbl, col) ->
-                            val isSel = filterState == k
-                            DropdownMenuItem(
-                                text = {
-                                    Text(
-                                        text = lbl,
-                                        color = if (isSel) col else palette.textMain,
-                                        fontWeight = if (isSel) FontWeight.ExtraBold else FontWeight.Medium,
-                                        fontSize = 12.5.sp
-                                    )
-                                },
-                                onClick = { filterState = k; showFilterMenu = false }
-                            )
-                        }
-                    }
-                }
-
-                // 2. Botón Contraer todos / Expandir todos
-                val toggleExpBg = if (allExpandedNow) palette.blue.copy(alpha = 0.16f) else palette.well
-                val toggleExpBorder = if (allExpandedNow) palette.blue else palette.border
-                Row(
-                    modifier = Modifier
-                        .weight(1.08f)
-                        .height(34.dp)
-                        .clip(RoundedCornerShape(8.dp))
-                        .background(toggleExpBg)
-                        .border(1.dp, toggleExpBorder, RoundedCornerShape(8.dp))
-                        .clickable {
-                            if (forceAutoExpand) {
-                                filterState = "all"
-                                onCloseSearch()
-                            } else {
-                                val next = !allExpandedNow
-                                farmGroups.forEach { expandedFarms[it.key] = next }
-                            }
-                        }
-                        .padding(horizontal = 6.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.Center
-                ) {
-                    AdaptiveCandidateText(
-                        candidates = if (allExpandedNow) listOf(tr("Contraer todos"), tr("Contraer")) else listOf(tr("Expandir todos"), tr("Ver todos")),
-                        color = if (allExpandedNow) palette.blue else palette.textMain,
-                        maxFontSize = 11.sp,
-                        minFontSize = 7.2.sp,
-                        fontWeight = FontWeight.Bold,
-                        textAlign = TextAlign.Center,
-                        modifier = Modifier.fillMaxWidth()
-                    )
-                }
-
-                // 3. Botón Orden: Nombre (desplegable)
-                Box(modifier = Modifier.weight(1.06f)) {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(34.dp)
-                            .clip(RoundedCornerShape(8.dp))
-                            .background(if (sortKey != "nombre") palette.purple.copy(alpha = 0.16f) else palette.well)
-                            .border(1.dp, if (sortKey != "nombre") palette.purple else palette.border, RoundedCornerShape(8.dp))
-                            .clickable { showSortMenu = true }
-                            .padding(horizontal = 6.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.Center
-                    ) {
-                        AdaptiveCandidateText(
-                            candidates = listOf("${tr("Orden:")} $sortName $sortArrow", "$sortName $sortArrow"),
-                            color = if (sortKey != "nombre") palette.purple else palette.textMain,
-                            maxFontSize = 11.sp,
-                            minFontSize = 7.2.sp,
-                            fontWeight = FontWeight.Bold,
-                            textAlign = TextAlign.Center,
-                            modifier = Modifier.fillMaxWidth()
-                        )
-                    }
-                    DropdownMenu(
-                        expanded = showSortMenu,
-                        onDismissRequest = { showSortMenu = false },
-                        modifier = Modifier.background(palette.card)
-                    ) {
-                        listOf("nombre" to tr("Nombre"), "hr" to tr("Hashrate"), "temp" to tr("Temperatura"), "gan" to tr("Ganancia"), "efi" to tr("Eficiencia")).forEach { (k, lbl) ->
-                            val isCurr = sortKey == k
-                            DropdownMenuItem(
-                                text = {
-                                    Text(
-                                        text = if (isCurr) "$lbl (${if (sortDesc) tr("Mayor a menor ↓") else tr("Menor a mayor ↑")})" else lbl,
-                                        color = if (isCurr) palette.purple else palette.textMain,
-                                        fontSize = 12.5.sp,
-                                        fontWeight = if (isCurr) FontWeight.Bold else FontWeight.Medium
-                                    )
-                                },
-                                onClick = {
-                                    if (isCurr) sortDesc = !sortDesc else {
-                                        sortKey = k
-                                        sortDesc = (k != "nombre" && k != "efi")
-                                    }
-                                    showSortMenu = false
-                                }
-                            )
-                        }
-                    }
-                }
-
-                // 4. Botón Buscar ASIC (abre SmartScannerModal)
-                Row(
-                    modifier = Modifier
-                        .weight(0.94f)
-                        .height(34.dp)
-                        .clip(RoundedCornerShape(8.dp))
-                        .background(palette.cyan.copy(alpha = 0.16f))
-                        .border(1.dp, palette.cyan.copy(alpha = 0.55f), RoundedCornerShape(8.dp))
-                        .clickable { onOpenScanner() }
-                        .padding(horizontal = 6.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.Center
-                ) {
-                    MgVectorIcon(icon = MgIconType.RADAR, tint = palette.cyan, size = 12.5.dp)
-                    Spacer(modifier = Modifier.width(3.dp))
-                    AutoSizeSingleLineText(
-                        text = tr("Buscar ASIC"),
-                        color = palette.cyan,
-                        maxFontSize = 11.sp,
-                        minFontSize = 7.2.sp,
-                        fontWeight = FontWeight.Bold,
-                        modifier = Modifier.weight(1f, fill = false)
-                    )
-                }
-            }
-
-            // Buscador interno activado únicamente cuando se pulsa la lupa superior en Mineros
-            if (searchVisible || query.isNotEmpty()) {
-                ProInputField(
-                    value = query,
-                    onValueChange = onSearchQueryChange,
-                    placeholder = tr("Buscar ASIC por nombre, IP, modelo o granja..."),
-                    palette = palette,
-                    imeAction = ImeAction.Search,
-                    trailingContent = {
-                        Text(
-                            text = "✕",
-                            color = palette.textMuted,
-                            fontSize = 14.sp,
-                            modifier = Modifier
-                                .clickable { onCloseSearch() }
-                                .padding(horizontal = 4.dp, vertical = 2.dp)
-                        )
-                    }
-                )
-            }
-
-            if (selectionMode) {
-                Row(
+            item(key = "mineros_controls") {
+                Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .clip(RoundedCornerShape(10.dp))
-                        .background(palette.well)
-                        .border(1.dp, palette.blue.copy(alpha = 0.45f), RoundedCornerShape(10.dp))
-                        .horizontalScroll(rememberScrollState())
-                        .padding(horizontal = 8.dp, vertical = 6.dp),
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                    verticalAlignment = Alignment.CenterVertically
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(palette.topBar)
+                        .border(1.dp, palette.borderSubtle, RoundedCornerShape(12.dp))
+                        .padding(horizontal = 10.dp, vertical = 7.dp),
+                    verticalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
-                    FilterPill(
-                        label = if (selectedIps.size == filtered.size && filtered.isNotEmpty()) tr("Ninguno") else tr("Todos"),
-                        active = selectedIps.size == filtered.size && filtered.isNotEmpty(),
-                        palette = palette
+                    val filterLabel = when (filterState) {
+                        "online" -> tr("En línea")
+                        "offline" -> tr("Sin conexión")
+                        "alerta" -> tr("Alertas")
+                        "sleep" -> tr("Reposo")
+                        else -> tr("Todos")
+                    }
+                    val filterShortLabel = when (filterState) {
+                        "online" -> tr("Línea")
+                        "offline" -> tr("Sin red")
+                        "alerta" -> tr("Alertas")
+                        "sleep" -> tr("Reposo")
+                        else -> tr("Todos")
+                    }
+                    val filterAccent = when (filterState) {
+                        "online" -> palette.green
+                        "offline" -> palette.red
+                        "alerta", "sleep" -> palette.amber
+                        else -> palette.blue
+                    }
+                    val sortLabelMap = mapOf(
+                        "nombre" to tr("Nombre"),
+                        "hr" to tr("Hashrate"),
+                        "temp" to tr("Temp"),
+                        "gan" to tr("Ganancia"),
+                        "efi" to tr("Eficiencia")
+                    )
+                    val sortName = sortLabelMap[sortKey] ?: tr("Nombre")
+                    val sortArrow = if (sortDesc) "↓" else "↑"
+
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(5.dp),
+                        verticalAlignment = Alignment.CenterVertically
                     ) {
-                        selectedIps = if (selectedIps.size == filtered.size) emptySet() else filtered.map { "${it.agentId}|${it.ip}" }.toSet()
-                    }
-                    fun hasAnyOnlineSelected(): Boolean {
-                        val anyOn = dash.mineros.any { selectedIps.contains("${it.agentId}|${it.ip}") && it.online }
-                        if (!anyOn) {
-                            onShowToast(mTr("Todos los ASICs seleccionados están desconectados. Enciéndelos o revisa su cable Ethernet."))
+                        Box(modifier = Modifier.weight(0.92f)) {
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(34.dp)
+                                    .clip(RoundedCornerShape(8.dp))
+                                    .background(filterAccent.copy(alpha = 0.16f))
+                                    .border(1.dp, filterAccent.copy(alpha = 0.55f), RoundedCornerShape(8.dp))
+                                    .clickable { showFilterMenu = true }
+                                    .padding(horizontal = 6.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.Center
+                            ) {
+                                AdaptiveCandidateText(
+                                    candidates = listOf("$filterLabel ▾", "$filterShortLabel ▾"),
+                                    color = if (filterState == "all") palette.textMain else filterAccent,
+                                    maxFontSize = 11.sp,
+                                    minFontSize = 7.2.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    textAlign = TextAlign.Center,
+                                    modifier = Modifier.fillMaxWidth()
+                                )
+                            }
+                            DropdownMenu(
+                                expanded = showFilterMenu,
+                                onDismissRequest = { showFilterMenu = false },
+                                modifier = Modifier.background(palette.card)
+                            ) {
+                                val filterItems = buildList {
+                                    add(Triple("all", "${tr("Todos")} (${dash.resumen.total})", palette.blue))
+                                    add(Triple("online", "${tr("En línea")} (${dash.resumen.minando})", palette.green))
+                                    add(Triple("offline", "${tr("Sin conexión")} (${dash.resumen.offline})", palette.red))
+                                    add(Triple("alerta", "${tr("Alertas")} ($alertsBadgeCount)", palette.amber))
+                                    if (dash.resumen.sleep > 0) {
+                                        add(Triple("sleep", "${tr("Reposo")} (${dash.resumen.sleep})", palette.amber))
+                                    }
+                                }
+                                filterItems.forEach { (k, lbl, col) ->
+                                    val isSel = filterState == k
+                                    DropdownMenuItem(
+                                        text = {
+                                            Text(
+                                                text = lbl,
+                                                color = if (isSel) col else palette.textMain,
+                                                fontWeight = if (isSel) FontWeight.ExtraBold else FontWeight.Medium,
+                                                fontSize = 12.5.sp
+                                            )
+                                        },
+                                        onClick = { filterState = k; showFilterMenu = false }
+                                    )
+                                }
+                            }
                         }
-                        return anyOn
+
+                        val toggleExpBg = if (allExpandedNow) palette.blue.copy(alpha = 0.16f) else palette.well
+                        val toggleExpBorder = if (allExpandedNow) palette.blue else palette.border
+                        Row(
+                            modifier = Modifier
+                                .weight(1.08f)
+                                .height(34.dp)
+                                .clip(RoundedCornerShape(8.dp))
+                                .background(toggleExpBg)
+                                .border(1.dp, toggleExpBorder, RoundedCornerShape(8.dp))
+                                .clickable {
+                                    if (forceAutoExpand) {
+                                        filterState = "all"
+                                        onCloseSearch()
+                                    } else {
+                                        val next = !allExpandedNow
+                                        farmGroups.forEach { expandedFarms[it.key] = next }
+                                    }
+                                }
+                                .padding(horizontal = 6.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.Center
+                        ) {
+                            AdaptiveCandidateText(
+                                candidates = if (allExpandedNow) listOf(tr("Contraer todos"), tr("Contraer")) else listOf(tr("Expandir todos"), tr("Ver todos")),
+                                color = if (allExpandedNow) palette.blue else palette.textMain,
+                                maxFontSize = 11.sp,
+                                minFontSize = 7.2.sp,
+                                fontWeight = FontWeight.Bold,
+                                textAlign = TextAlign.Center,
+                                modifier = Modifier.fillMaxWidth()
+                            )
+                        }
+
+                        Box(modifier = Modifier.weight(1.06f)) {
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(34.dp)
+                                    .clip(RoundedCornerShape(8.dp))
+                                    .background(if (sortKey != "nombre") palette.purple.copy(alpha = 0.16f) else palette.well)
+                                    .border(1.dp, if (sortKey != "nombre") palette.purple else palette.border, RoundedCornerShape(8.dp))
+                                    .clickable { showSortMenu = true }
+                                    .padding(horizontal = 6.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.Center
+                            ) {
+                                AdaptiveCandidateText(
+                                    candidates = listOf("${tr("Orden:")} $sortName $sortArrow", "$sortName $sortArrow"),
+                                    color = if (sortKey != "nombre") palette.purple else palette.textMain,
+                                    maxFontSize = 11.sp,
+                                    minFontSize = 7.2.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    textAlign = TextAlign.Center,
+                                    modifier = Modifier.fillMaxWidth()
+                                )
+                            }
+                            DropdownMenu(
+                                expanded = showSortMenu,
+                                onDismissRequest = { showSortMenu = false },
+                                modifier = Modifier.background(palette.card)
+                            ) {
+                                listOf("nombre" to tr("Nombre"), "hr" to tr("Hashrate"), "temp" to tr("Temperatura"), "gan" to tr("Ganancia"), "efi" to tr("Eficiencia")).forEach { (k, lbl) ->
+                                    val isCurr = sortKey == k
+                                    DropdownMenuItem(
+                                        text = {
+                                            Text(
+                                                text = if (isCurr) "$lbl (${if (sortDesc) tr("Mayor a menor ↓") else tr("Menor a mayor ↑")})" else lbl,
+                                                color = if (isCurr) palette.purple else palette.textMain,
+                                                fontSize = 12.5.sp,
+                                                fontWeight = if (isCurr) FontWeight.Bold else FontWeight.Medium
+                                            )
+                                        },
+                                        onClick = {
+                                            if (isCurr) sortDesc = !sortDesc else {
+                                                sortKey = k
+                                                sortDesc = (k != "nombre" && k != "efi")
+                                            }
+                                            showSortMenu = false
+                                        }
+                                    )
+                                }
+                            }
+                        }
+
+                        Row(
+                            modifier = Modifier
+                                .weight(0.94f)
+                                .height(34.dp)
+                                .clip(RoundedCornerShape(8.dp))
+                                .background(palette.cyan.copy(alpha = 0.16f))
+                                .border(1.dp, palette.cyan.copy(alpha = 0.55f), RoundedCornerShape(8.dp))
+                                .clickable { onOpenScanner() }
+                                .padding(horizontal = 6.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.Center
+                        ) {
+                            MgVectorIcon(icon = MgIconType.RADAR, tint = palette.cyan, size = 12.5.dp)
+                            Spacer(modifier = Modifier.width(3.dp))
+                            AutoSizeSingleLineText(
+                                text = tr("Buscar ASIC"),
+                                color = palette.cyan,
+                                maxFontSize = 11.sp,
+                                minFontSize = 7.2.sp,
+                                fontWeight = FontWeight.Bold,
+                                modifier = Modifier.weight(1f, fill = false)
+                            )
+                        }
                     }
-                    FilterPill(tr("Pools"), selectedIps.isNotEmpty(), palette, palette.blue) {
-                        if (apiKey.isEmpty()) onRequireAuth?.invoke(mTr("Inicia sesión para aplicar configuraciones de pools."))
-                        else if (selectedIps.isNotEmpty() && hasAnyOnlineSelected()) showBulkPoolsModal = true
+
+                    if (searchVisible || query.isNotEmpty()) {
+                        ProInputField(
+                            value = query,
+                            onValueChange = onSearchQueryChange,
+                            placeholder = tr("Buscar ASIC por nombre, IP, modelo o granja..."),
+                            palette = palette,
+                            imeAction = ImeAction.Search,
+                            trailingContent = {
+                                Text(
+                                    text = "✕",
+                                    color = palette.textMuted,
+                                    fontSize = 14.sp,
+                                    modifier = Modifier
+                                        .clickable { onCloseSearch() }
+                                        .padding(horizontal = 4.dp, vertical = 2.dp)
+                                )
+                            }
+                        )
                     }
-                    FilterPill(tr("Reiniciar"), selectedIps.isNotEmpty(), palette, palette.amber) {
-                        if (apiKey.isEmpty()) onRequireAuth?.invoke(mTr("Inicia sesión para reiniciar ASICs."))
-                        else if (selectedIps.isNotEmpty() && hasAnyOnlineSelected()) pendingBulkConfirm = "restart" to mTr("Reiniciar Seleccionados")
-                    }
-                    FilterPill(tr("Reposo"), selectedIps.isNotEmpty(), palette, palette.amber) {
-                        if (apiKey.isEmpty()) onRequireAuth?.invoke(mTr("Inicia sesión para suspender equipos."))
-                        else if (selectedIps.isNotEmpty() && hasAnyOnlineSelected()) pendingBulkConfirm = "sleep" to mTr("Poner en Reposo")
-                    }
-                    FilterPill(tr("Reanudar"), selectedIps.isNotEmpty(), palette, palette.green) {
-                        if (apiKey.isEmpty()) onRequireAuth?.invoke(mTr("Inicia sesión para reanudar equipos."))
-                        else if (selectedIps.isNotEmpty() && hasAnyOnlineSelected()) pendingBulkConfirm = "normal" to mTr("Reanudar Minado")
-                    }
-                    FilterPill("LED", selectedIps.isNotEmpty(), palette, palette.cyan) {
-                        if (apiKey.isEmpty()) onRequireAuth?.invoke(mTr("Inicia sesión para activar el LED de tus ASICs."))
-                        else if (selectedIps.isNotEmpty() && hasAnyOnlineSelected()) execBulk("blink_on")
-                    }
-                    FilterPill(tr("Quitar"), selectedIps.isNotEmpty(), palette, palette.red) {
-                        if (apiKey.isEmpty()) onRequireAuth?.invoke(mTr("Inicia sesión para eliminar equipos del panel."))
-                        else if (selectedIps.isNotEmpty()) pendingBulkConfirm = "eliminar" to mTr("Quitar del Panel")
+
+                    if (selectionMode) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(RoundedCornerShape(10.dp))
+                                .background(palette.well)
+                                .border(1.dp, palette.blue.copy(alpha = 0.45f), RoundedCornerShape(10.dp))
+                                .horizontalScroll(rememberScrollState())
+                                .padding(horizontal = 8.dp, vertical = 6.dp),
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            FilterPill(
+                                label = if (selectedIps.size == filtered.size && filtered.isNotEmpty()) tr("Ninguno") else tr("Todos"),
+                                active = selectedIps.size == filtered.size && filtered.isNotEmpty(),
+                                palette = palette
+                            ) {
+                                selectedIps = if (selectedIps.size == filtered.size) emptySet() else filtered.map { "${it.agentId}|${it.ip}" }.toSet()
+                            }
+                            fun hasAnyOnlineSelected(): Boolean {
+                                val anyOn = dash.mineros.any { selectedIps.contains("${it.agentId}|${it.ip}") && it.online }
+                                if (!anyOn) {
+                                    onShowToast(mTr("Todos los ASICs seleccionados están desconectados. Enciéndelos o revisa su cable Ethernet."))
+                                }
+                                return anyOn
+                            }
+                            FilterPill(tr("Pools"), selectedIps.isNotEmpty(), palette, palette.blue) {
+                                if (apiKey.isEmpty()) onRequireAuth?.invoke(mTr("Inicia sesión para aplicar configuraciones de pools."))
+                                else if (selectedIps.isNotEmpty() && hasAnyOnlineSelected()) showBulkPoolsModal = true
+                            }
+                            FilterPill(tr("Reiniciar"), selectedIps.isNotEmpty(), palette, palette.amber) {
+                                if (apiKey.isEmpty()) onRequireAuth?.invoke(mTr("Inicia sesión para reiniciar ASICs."))
+                                else if (selectedIps.isNotEmpty() && hasAnyOnlineSelected()) pendingBulkConfirm = "restart" to mTr("Reiniciar Seleccionados")
+                            }
+                            FilterPill(tr("Reposo"), selectedIps.isNotEmpty(), palette, palette.amber) {
+                                if (apiKey.isEmpty()) onRequireAuth?.invoke(mTr("Inicia sesión para suspender equipos."))
+                                else if (selectedIps.isNotEmpty() && hasAnyOnlineSelected()) pendingBulkConfirm = "sleep" to mTr("Poner en Reposo")
+                            }
+                            FilterPill(tr("Reanudar"), selectedIps.isNotEmpty(), palette, palette.green) {
+                                if (apiKey.isEmpty()) onRequireAuth?.invoke(mTr("Inicia sesión para reanudar equipos."))
+                                else if (selectedIps.isNotEmpty() && hasAnyOnlineSelected()) pendingBulkConfirm = "normal" to mTr("Reanudar Minado")
+                            }
+                            FilterPill("LED", selectedIps.isNotEmpty(), palette, palette.cyan) {
+                                if (apiKey.isEmpty()) onRequireAuth?.invoke(mTr("Inicia sesión para activar el LED de tus ASICs."))
+                                else if (selectedIps.isNotEmpty() && hasAnyOnlineSelected()) execBulk("blink_on")
+                            }
+                            FilterPill(tr("Quitar"), selectedIps.isNotEmpty(), palette, palette.red) {
+                                if (apiKey.isEmpty()) onRequireAuth?.invoke(mTr("Inicia sesión para eliminar equipos del panel."))
+                                else if (selectedIps.isNotEmpty()) pendingBulkConfirm = "eliminar" to mTr("Quitar del Panel")
+                            }
+                        }
                     }
                 }
             }
-        }
 
-        MgPullToRefreshBox(
-            refreshing = refreshing,
-            onRefresh = onRefresh,
-            palette = palette,
-            modifier = Modifier.fillMaxSize()
-        ) {
             if (filtered.isEmpty()) {
-                Box(modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()), contentAlignment = Alignment.Center) {
-                    Text(tr("No hay mineros que coincidan"), color = palette.textMuted, fontSize = 13.5.sp)
+                item(key = "mineros_empty") {
+                    Box(
+                        modifier = Modifier.fillMaxWidth().padding(vertical = 48.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(tr("No hay mineros que coincidan"), color = palette.textMuted, fontSize = 13.5.sp)
+                    }
                 }
-            } else {
-                LazyColumn(
-                    state = listState,
-                    modifier = Modifier.fillMaxSize(),
-                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
-                    verticalArrangement = Arrangement.spacedBy(7.dp)
-                ) {
-                    if (farmGroups.isNotEmpty()) {
+            } else if (farmGroups.isNotEmpty()) {
                         farmGroups.forEach { fg ->
                             val isExp = forceAutoExpand || (expandedFarms[fg.key] ?: false)
                             val dotCol = when {
@@ -2036,8 +2479,6 @@ private fun MinerosNativeScreen(
                                 }
                             }
                         }
-                    }
-                }
             }
         }
     }
@@ -2206,6 +2647,9 @@ private fun CuentaTabScreen(
     granjasUsadas: Int,
     minerosList: List<MineroItem>,
     supportModeUser: String? = null,
+    topContentPadding: Dp = 14.dp,
+    bottomContentPadding: Dp = 14.dp,
+    showInlineHeader: Boolean = true,
     onSetThemeMode: (String) -> Unit,
     onSetLangMode: (String) -> Unit,
     onSaved: () -> Unit,
@@ -2346,8 +2790,9 @@ private fun CuentaTabScreen(
     Column(
         modifier = Modifier
             .fillMaxSize()
+            .imePadding()
             .verticalScroll(rememberScrollState())
-            .padding(14.dp),
+            .padding(start = 14.dp, end = 14.dp, top = topContentPadding, bottom = bottomContentPadding),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         if (supportModeUser != null) {
@@ -2369,14 +2814,16 @@ private fun CuentaTabScreen(
         val activeLang = LocalAppLang.current
         val planTitulo = MgI18n.trPlanName(usuario.planDetalle.ifEmpty { usuario.plan }, activeLang)
         val capLimitStr = if (usuario.limiteEfectivo <= 0) tr("Ilimitados") else usuario.limiteEfectivo.toString()
-        PageHeaderBanner(
-            icon = MgIconType.USER,
-            title = "@${usuario.username.ifEmpty { tr("Cuenta") }}",
-            subtitle = trf("Plan %1\$s · %2\$d/%3\$s equipos", planTitulo, minerosTotal, capLimitStr),
-            badgeText = planTitulo,
-            badgeColor = if (usuario.esPro) palette.green else palette.cyan,
-            palette = palette
-        )
+        if (showInlineHeader) {
+            PageHeaderBanner(
+                icon = MgIconType.USER,
+                title = "@${usuario.username.ifEmpty { tr("Cuenta") }}",
+                subtitle = trf("Plan %1\$s · %2\$d/%3\$s equipos", planTitulo, minerosTotal, capLimitStr),
+                badgeText = planTitulo,
+                badgeColor = if (usuario.esPro) palette.green else palette.cyan,
+                palette = palette
+            )
+        }
 
         // 1B. Mi Plan, Uso y Capacidad (nativo completo dentro de la app)
         SectionCard(palette = palette) {
