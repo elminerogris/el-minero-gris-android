@@ -396,7 +396,7 @@ fun MinerGrisAppRoot(
             } else {
                 val density = LocalDensity.current
                 val statusTopDp = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
-                val navBottomDp = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+                val adaptiveBottomOffsetDp = adaptiveFloatingNavBottomOffsetDp()
                 val imeVisible = WindowInsets.ime.getBottom(density) > 0
                 var topBarHeightPx by remember { mutableIntStateOf(0) }
                 var bottomBarHeightPx by remember { mutableIntStateOf(0) }
@@ -404,7 +404,7 @@ fun MinerGrisAppRoot(
                 val effectiveTopBarDp = if (!showTopBar) 0.dp
                 else if (topBarHeightPx > 0) with(density) { topBarHeightPx.toDp() } else (statusTopDp + 62.dp)
                 val effectiveBottomBarDp = if (imeVisible) 0.dp
-                else if (bottomBarHeightPx > 0) with(density) { bottomBarHeightPx.toDp() } else (navBottomDp + 74.dp)
+                else if (bottomBarHeightPx > 0) with(density) { bottomBarHeightPx.toDp() } else (adaptiveBottomOffsetDp + 58.dp)
 
                 val backdropController = remember { FrostedBackdropController() }
                 val topEdgeMaxBlurPx = remember(density) { with(density) { 2.6.dp.toPx().coerceIn(4f, 9f) } }
@@ -2135,6 +2135,29 @@ private fun MinerGrisContextualTopBar(
 }
 
 @Composable
+private fun adaptiveFloatingNavBottomOffsetDp(): Dp {
+    val density = LocalDensity.current
+    val navBottomPx = WindowInsets.navigationBars.getBottom(density)
+    val tappableBottomPx = WindowInsets.tappableElement.getBottom(density)
+    val gestureBottomPx = WindowInsets.mandatorySystemGestures.getBottom(density)
+    return remember(density, navBottomPx, tappableBottomPx, gestureBottomPx) {
+        with(density) {
+            when {
+                // Navegación de 3 botones / 2 botones (Samsung One UI, Xiaomi, etc.):
+                // evita doble margen y pega la cápsula limpiamente 2dp encima de la barra táctil del sistema
+                tappableBottomPx > 0 -> tappableBottomPx.toDp() + 2.dp
+                // Navegación por gestos (barra/píldora inferior transparente): margen fino estilo WhatsApp/Material 3
+                navBottomPx > 0 -> navBottomPx.toDp() + 3.dp
+                // Modo gestos sin barra visible en One UI: respeta mitad de zona de gesto + respiro seguro
+                gestureBottomPx > 0 -> (gestureBottomPx * 0.5f).toDp() + 6.dp
+                // Botones físicos externos / fullscreen sin insets inferiores
+                else -> 12.dp
+            }
+        }
+    }
+}
+
+@Composable
 private fun WhatsAppSlidingBottomBar(
     palette: MgPalette,
     isLightTheme: Boolean,
@@ -2219,12 +2242,12 @@ private fun WhatsAppSlidingBottomBar(
         )
     }
 
+    val adaptiveBottomDp = adaptiveFloatingNavBottomOffsetDp()
     Box(
         modifier = modifier
             .fillMaxWidth()
-            .navigationBarsPadding()
-            .padding(horizontal = 16.dp)
-            .padding(bottom = 10.dp)
+            .padding(horizontal = 14.dp)
+            .padding(bottom = adaptiveBottomDp)
     ) {
         Box(
             modifier = Modifier
@@ -2276,7 +2299,7 @@ private fun WhatsAppSlidingBottomBar(
             BoxWithConstraints(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(60.dp)
+                    .height(56.dp)
                     .padding(horizontal = 6.dp, vertical = 4.dp)
                     .pointerInput(tabs.size) {
                         var currentX = 0f
@@ -2322,13 +2345,13 @@ private fun WhatsAppSlidingBottomBar(
                 val bloom = lensBloom.value
                 val basePillW = (slotW - 6.dp).coerceAtLeast(48.dp)
                 val dynamicPillW = (basePillW + (travelDist * 14f).coerceAtMost(24f).dp + (bloom * 12f).dp).coerceAtMost(maxWidth)
-                val bloomPillH = (44f + bloom * 7f).dp
+                val bloomPillH = (42f + bloom * 6f).dp
                 val centerX = slotW * (animTabIdx + 0.5f)
                 val pillOffsetX = (centerX - dynamicPillW / 2f).coerceIn(
                     0.dp,
                     (maxWidth - dynamicPillW).coerceAtLeast(0.dp)
                 )
-                val pillOffsetY = ((52f - bloomPillH.value) / 2f).dp
+                val pillOffsetY = ((48f - bloomPillH.value) / 2f).dp
 
                 // Indicador activo estilo WhatsApp: mismo efecto espejo en bordes + gota expansiva al cambiar
                 Box(

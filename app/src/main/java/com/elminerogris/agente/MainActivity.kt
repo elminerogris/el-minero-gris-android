@@ -2044,7 +2044,7 @@ class MainActivity : AppCompatActivity() {
         if (mUser.isNotEmpty() && mPass.isNotEmpty()) {
             ed.putString("miner_user", mUser).putString("miner_pass", mPass)
         }
-        ed.apply()
+        ed.commit()
         mostrandoFormularioLogin = false
         AgentKeepAlive.marcarUsuarioQuiereActivo(this, true)
         iniciarServicio()

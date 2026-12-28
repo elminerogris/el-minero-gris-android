@@ -53,7 +53,15 @@ import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.focus.FocusDirection
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.nestedscroll.nestedScroll
@@ -73,6 +81,7 @@ import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.layout.positionInWindow
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.semantics.semantics
@@ -87,6 +96,7 @@ import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
@@ -1273,6 +1283,7 @@ fun InfoPairRow(label: String, value: String, palette: MgPalette, valueColor: Co
     }
 }
 
+@Suppress("DEPRECATION")
 @Composable
 fun ProInputField(
     value: String,
@@ -1284,11 +1295,26 @@ fun ProInputField(
     isError: Boolean = false,
     keyboardType: KeyboardType = KeyboardType.Text,
     imeAction: ImeAction = ImeAction.Next,
+    autoCorrect: Boolean? = null,
+    capitalization: KeyboardCapitalization = KeyboardCapitalization.None,
+    focusRequester: FocusRequester = remember { FocusRequester() },
+    onNext: (() -> Unit)? = null,
     onDone: (() -> Unit)? = null,
     modifier: Modifier = Modifier,
     leadingContent: (@Composable () -> Unit)? = null,
     trailingContent: (@Composable () -> Unit)? = null
 ) {
+    val focusManager = LocalFocusManager.current
+    val resolvedAutoCorrect = autoCorrect ?: (!isPassword &&
+        keyboardType != KeyboardType.Email &&
+        keyboardType != KeyboardType.Password &&
+        keyboardType != KeyboardType.Uri &&
+        keyboardType != KeyboardType.Number)
+    val effectiveKbType = if (isPassword) KeyboardType.Password else keyboardType
+    fun triggerNext() {
+        if (onNext != null) onNext() else focusManager.moveFocus(FocusDirection.Down)
+    }
+
     Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
         if (!label.isNullOrEmpty()) {
             Text(label, color = palette.textMuted, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
@@ -1299,6 +1325,12 @@ fun ProInputField(
                 .clip(RoundedCornerShape(10.dp))
                 .background(palette.well)
                 .border(1.dp, if (isError) palette.red.copy(alpha = 0.7f) else palette.border, RoundedCornerShape(10.dp))
+                .clickable(
+                    interactionSource = remember { MutableInteractionSource() },
+                    indication = null
+                ) {
+                    try { focusRequester.requestFocus() } catch (_: Exception) {}
+                }
                 .padding(horizontal = 12.dp, vertical = 10.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
@@ -1318,11 +1350,30 @@ fun ProInputField(
                     cursorBrush = SolidColor(palette.blue),
                     visualTransformation = if (isPassword) PasswordVisualTransformation() else VisualTransformation.None,
                     keyboardOptions = KeyboardOptions(
-                        keyboardType = if (isPassword) KeyboardType.Password else keyboardType,
+                        capitalization = capitalization,
+                        autoCorrect = resolvedAutoCorrect,
+                        keyboardType = effectiveKbType,
                         imeAction = imeAction
                     ),
-                    keyboardActions = KeyboardActions(onDone = { onDone?.invoke() }),
-                    modifier = Modifier.fillMaxWidth()
+                    keyboardActions = KeyboardActions(
+                        onNext = { triggerNext() },
+                        onDone = { onDone?.invoke() ?: focusManager.clearFocus() }
+                    ),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .focusRequester(focusRequester)
+                        .onPreviewKeyEvent { kev ->
+                            if (kev.type == KeyEventType.KeyUp && (kev.key == Key.Enter || kev.key == Key.NumPadEnter)) {
+                                if (imeAction == ImeAction.Done) {
+                                    onDone?.invoke()
+                                } else {
+                                    triggerNext()
+                                }
+                                true
+                            } else {
+                                false
+                            }
+                        }
                 )
             }
             if (trailingContent != null) {

@@ -4,6 +4,7 @@ import android.content.ContentResolver
 import android.net.Uri
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import okhttp3.Dns
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.MultipartBody
 import okhttp3.OkHttpClient
@@ -11,18 +12,40 @@ import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
 import org.json.JSONArray
 import org.json.JSONObject
+import java.net.Inet4Address
+import java.net.SocketTimeoutException
 import java.net.URLEncoder
+import java.net.UnknownHostException
 import java.util.concurrent.TimeUnit
+import javax.net.ssl.SSLException
 
 object AppApiClient {
     private const val BASE_URL = "https://elminerogris.com"
     private val JSON_TYPE = "application/json; charset=utf-8".toMediaType()
+    private val appUserAgent: String by lazy {
+        val playTag = if (BuildConfig.ES_GOOGLE_PLAY) " MinerGris-GooglePlay/1.0" else ""
+        "MinerGris-AndroidApp/${BuildConfig.VERSION_NAME} ElMineroGris-AndroidApp/1.0$playTag"
+    }
+
+    // Prioriza IPv4 antes de IPv6 para evitar bloqueos de handshake en emuladores/redes sin ruta IPv6
+    private val ipv4FirstDns = object : Dns {
+        override fun lookup(hostname: String) =
+            Dns.SYSTEM.lookup(hostname).sortedBy { if (it is Inet4Address) 0 else 1 }
+    }
 
     private val client = OkHttpClient.Builder()
-        .connectTimeout(8, TimeUnit.SECONDS)
+        .dns(ipv4FirstDns)
+        .connectTimeout(10, TimeUnit.SECONDS)
         .readTimeout(15, TimeUnit.SECONDS)
         .writeTimeout(10, TimeUnit.SECONDS)
         .retryOnConnectionFailure(true)
+        .addInterceptor { chain ->
+            val req = chain.request().newBuilder()
+                .header("User-Agent", appUserAgent)
+                .header("Accept", "application/json")
+                .build()
+            chain.proceed(req)
+        }
         .build()
 
     data class ApiResult<T>(
@@ -33,6 +56,15 @@ object AppApiClient {
         val unauthorized: Boolean = false,
         val requires2fa: Boolean = false
     )
+
+    private fun describeNetworkError(e: Exception): String {
+        return when (e) {
+            is UnknownHostException -> mTr("Sin conexión con el servidor")
+            is SocketTimeoutException -> mTr("Tiempo de espera agotado")
+            is SSLException -> mTr("Sin conexión con el servidor")
+            else -> mTr("Sin conexión con el servidor")
+        }
+    }
 
     private suspend fun postJson(
         path: String,
@@ -64,8 +96,8 @@ object AppApiClient {
                     )
                 }
             }
-        } catch (_: Exception) {
-            ApiResult(ok = false, errorMsg = mTr("Sin conexión con el servidor"))
+        } catch (e: Exception) {
+            ApiResult(ok = false, errorMsg = describeNetworkError(e))
         }
     }
 
@@ -94,8 +126,8 @@ object AppApiClient {
                     )
                 }
             }
-        } catch (_: Exception) {
-            ApiResult(ok = false, errorMsg = mTr("Sin conexión con el servidor"))
+        } catch (e: Exception) {
+            ApiResult(ok = false, errorMsg = describeNetworkError(e))
         }
     }
 

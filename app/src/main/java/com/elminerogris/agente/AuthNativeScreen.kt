@@ -16,15 +16,18 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -109,6 +112,10 @@ fun AuthPortalScreen(
 
     var showRecoverModal by remember { mutableStateOf(false) }
     var legalDocIsPrivacy by remember { mutableStateOf<Boolean?>(null) }
+    val loginPassFocus = remember { FocusRequester() }
+    val regEmailFocus = remember { FocusRequester() }
+    val regPassFocus = remember { FocusRequester() }
+    val regConfirmFocus = remember { FocusRequester() }
     val scope = rememberCoroutineScope()
 
     if (showRecoverModal) {
@@ -125,7 +132,8 @@ fun AuthPortalScreen(
 
     fun submitLogin(otp: String = "") {
         val uClean = userOrEmail.trim()
-        if (uClean.isEmpty() || pass.isEmpty()) {
+        val pClean = pass.replace("\r", "").replace("\n", "")
+        if (uClean.isEmpty() || pClean.isEmpty()) {
             errorMsg = mTr("Ingresa tu usuario/correo y contraseña")
             return
         }
@@ -136,7 +144,7 @@ fun AuthPortalScreen(
         loading = true
         errorMsg = null
         scope.launch {
-            val res = AppApiClient.login(uClean, pass, otp)
+            val res = AppApiClient.login(uClean, pClean, otp)
             loading = false
             if (res.ok && res.data != null) {
                 requires2fa = false
@@ -145,9 +153,9 @@ fun AuthPortalScreen(
             } else if (res.requires2fa) {
                 val firstPrompt = !requires2fa
                 requires2fa = true
-                errorMsg = if (firstPrompt) null else (res.errorMsg ?: mTr("Código 2FA incorrecto"))
+                errorMsg = if (firstPrompt) null else mTr(res.errorMsg ?: "Código 2FA incorrecto")
             } else {
-                errorMsg = res.errorMsg ?: mTr("Credenciales incorrectas")
+                errorMsg = mTr(res.errorMsg ?: "Credenciales incorrectas")
             }
         }
     }
@@ -318,20 +326,27 @@ fun AuthPortalScreen(
 
             Spacer(modifier = Modifier.height(14.dp))
 
-            // Hero Marca idéntica a El Minero Gris Web
+            // Hero Marca circular uniforme sin bordes recortados
             Box(
                 modifier = Modifier
-                    .size(72.dp)
-                    .shadow(16.dp, CircleShape, ambientColor = Color(0xFF3366FF), spotColor = Color(0xFF38BDF8))
-                    .clip(RoundedCornerShape(20.dp))
+                    .size(76.dp)
+                    .shadow(
+                        elevation = 14.dp,
+                        shape = CircleShape,
+                        clip = false,
+                        ambientColor = Color(0xFF3366FF),
+                        spotColor = Color(0xFF38BDF8)
+                    )
+                    .clip(CircleShape)
                     .background(palette.card)
-                    .border(1.dp, Color(0xFF38BDF8).copy(alpha = 0.42f), RoundedCornerShape(20.dp))
-                    .padding(8.dp),
+                    .border(1.2.dp, Color(0xFF38BDF8).copy(alpha = 0.42f), CircleShape)
+                    .padding(11.dp),
                 contentAlignment = Alignment.Center
             ) {
                 Image(
                     painter = painterResource(id = R.drawable.logo_minergris),
                     contentDescription = "El Minero Gris",
+                    contentScale = ContentScale.Fit,
                     modifier = Modifier.fillMaxSize()
                 )
             }
@@ -549,11 +564,18 @@ fun AuthPortalScreen(
                         // TAB 0: INICIAR SESIÓN
                         ProInputField(
                             value = userOrEmail,
-                            onValueChange = { userOrEmail = it },
+                            onValueChange = {
+                                userOrEmail = it.replace("\r", "").replace("\n", "")
+                                if (errorMsg != null) errorMsg = null
+                            },
                             placeholder = tr("Usuario o tu@correo.com"),
                             label = tr("USUARIO O CORREO ELECTRÓNICO"),
                             palette = palette,
+                            keyboardType = KeyboardType.Email,
+                            autoCorrect = false,
+                            capitalization = KeyboardCapitalization.None,
                             imeAction = ImeAction.Next,
+                            onNext = { loginPassFocus.requestFocus() },
                             leadingContent = {
                                 MgVectorIcon(icon = MgIconType.USER, tint = palette.cyan, size = 15.dp)
                             }
@@ -561,12 +583,19 @@ fun AuthPortalScreen(
 
                         ProInputField(
                             value = pass,
-                            onValueChange = { pass = it },
+                            onValueChange = {
+                                pass = it.replace("\r", "").replace("\n", "")
+                                if (errorMsg != null) errorMsg = null
+                            },
                             placeholder = "••••••••",
                             label = tr("CONTRASEÑA"),
                             palette = palette,
                             isPassword = !showPass,
+                            keyboardType = KeyboardType.Password,
+                            autoCorrect = false,
+                            capitalization = KeyboardCapitalization.None,
                             imeAction = ImeAction.Done,
+                            focusRequester = loginPassFocus,
                             onDone = { submitLogin() },
                             leadingContent = {
                                 MgVectorIcon(icon = MgIconType.LOCK, tint = palette.cyan, size = 15.dp)
@@ -632,11 +661,14 @@ fun AuthPortalScreen(
                         // TAB 1: CREAR CUENTA (PARIDAD WEB + FORTALEZA DE CLAVE)
                         ProInputField(
                             value = regUsername,
-                            onValueChange = { regUsername = it.replace(" ", "") },
+                            onValueChange = { regUsername = it.replace(" ", "").replace("\r", "").replace("\n", "") },
                             placeholder = tr("Ej: carlos_minero"),
                             label = tr("NOMBRE DE USUARIO"),
                             palette = palette,
+                            keyboardType = KeyboardType.Ascii,
+                            autoCorrect = false,
                             imeAction = ImeAction.Next,
+                            onNext = { regEmailFocus.requestFocus() },
                             leadingContent = {
                                 MgVectorIcon(icon = MgIconType.USER, tint = palette.green, size = 15.dp)
                             }
@@ -644,12 +676,15 @@ fun AuthPortalScreen(
 
                         ProInputField(
                             value = regEmail,
-                            onValueChange = { regEmail = it.trim() },
+                            onValueChange = { regEmail = it.trim().replace("\r", "").replace("\n", "") },
                             placeholder = "tu@correo.com",
                             label = tr("CORREO ELECTRÓNICO"),
                             palette = palette,
                             keyboardType = KeyboardType.Email,
+                            autoCorrect = false,
                             imeAction = ImeAction.Next,
+                            focusRequester = regEmailFocus,
+                            onNext = { regPassFocus.requestFocus() },
                             leadingContent = {
                                 MgVectorIcon(icon = MgIconType.GLOBE, tint = palette.green, size = 15.dp)
                             }
@@ -658,12 +693,16 @@ fun AuthPortalScreen(
                         Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
                             ProInputField(
                                 value = pass,
-                                onValueChange = { pass = it },
+                                onValueChange = { pass = it.replace("\r", "").replace("\n", "") },
                                 placeholder = tr("Mínimo 6 caracteres"),
                                 label = tr("CONTRASEÑA"),
                                 palette = palette,
                                 isPassword = !showPass,
+                                keyboardType = KeyboardType.Password,
+                                autoCorrect = false,
                                 imeAction = ImeAction.Next,
+                                focusRequester = regPassFocus,
+                                onNext = { regConfirmFocus.requestFocus() },
                                 leadingContent = {
                                     MgVectorIcon(icon = MgIconType.LOCK, tint = palette.green, size = 15.dp)
                                 },
@@ -714,13 +753,16 @@ fun AuthPortalScreen(
 
                         ProInputField(
                             value = passConfirm,
-                            onValueChange = { passConfirm = it },
+                            onValueChange = { passConfirm = it.replace("\r", "").replace("\n", "") },
                             placeholder = tr("Repite tu contraseña"),
                             label = tr("CONFIRMAR CONTRASEÑA"),
                             palette = palette,
                             isPassword = !showPass,
+                            keyboardType = KeyboardType.Password,
+                            autoCorrect = false,
                             isError = passConfirm.isNotEmpty() && passConfirm != pass,
                             imeAction = ImeAction.Done,
+                            focusRequester = regConfirmFocus,
                             onDone = { submitRegister() },
                             leadingContent = {
                                 MgVectorIcon(icon = MgIconType.SHIELD_CHECK, tint = palette.green, size = 15.dp)
