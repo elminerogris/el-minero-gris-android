@@ -29,6 +29,15 @@ object DemoFleetData {
         val tarifaDemo = 0.045
         val dayBtcPerTh = (red.recompensa * 86400.0) / ((if (red.dificultadT > 0.0) red.dificultadT else 113.76) * 4294967296.0)
         fun netFor(hr: Double, kw: Double): Double = (hr * dayBtcPerTh * red.precioBtc * 0.99) - (kw * 24.0 * tarifaDemo)
+        fun demoSpark(baseHr: Double, phaseShift: Double, driftDown: Boolean = false): List<Double> {
+            return List(14) { i ->
+                val t = i / 13.0
+                val wave = sin((i + phaseShift) * 0.65) * (baseHr * 0.012) + sin((i + phaseShift) * 1.4) * (baseHr * 0.006)
+                val bias = if (driftDown) ((0.5 - t) * (baseHr * 0.018)) else ((t - 0.5) * (baseHr * 0.008))
+                val valPt = if (i == 13) baseHr else (baseHr + wave + bias)
+                kotlin.math.round(valPt * 100.0) / 100.0
+            }
+        }
 
         val hydroMiners = listOf(
             MineroItem(
@@ -44,7 +53,8 @@ object DemoFleetData {
                 status1 = "Alive", acc1 = 9421, rej1 = 12, pctRej = 0.13,
                 gananciaDiaUsd = netFor(188.4, 5.56), mac = "B4:82:C5:10:01:11", firmware = "Antminer S19 Pro Hyd.",
                 corteActivo = true, corteTemp = 70, watchdogActivo = true, wdCuarentena = false,
-                hostname = "Hydro-101", netProto = "Static", netmask = "255.255.255.0", gateway = "10.99.1.1", dns = "8.8.8.8"
+                hostname = "Hydro-101", netProto = "Static", netmask = "255.255.255.0", gateway = "10.99.1.1", dns = "8.8.8.8",
+                sparkline = demoSpark(188.4, 0.2)
             ),
             MineroItem(
                 ip = "10.99.1.12", nombre = "Hydro-102", modelo = "Antminer S19 Pro Hyd.",
@@ -59,7 +69,8 @@ object DemoFleetData {
                 status1 = "Alive", acc1 = 9280, rej1 = 9, pctRej = 0.10,
                 gananciaDiaUsd = netFor(187.1, 5.52), mac = "B4:82:C5:10:01:12", firmware = "Antminer S19 Pro Hyd.",
                 corteActivo = true, corteTemp = 70, watchdogActivo = true, wdCuarentena = false,
-                hostname = "Hydro-102", netProto = "Static", netmask = "255.255.255.0", gateway = "10.99.1.1", dns = "8.8.8.8"
+                hostname = "Hydro-102", netProto = "Static", netmask = "255.255.255.0", gateway = "10.99.1.1", dns = "8.8.8.8",
+                sparkline = demoSpark(187.1, 1.5)
             ),
             MineroItem(
                 ip = "10.99.1.13", nombre = "Hydro-103", modelo = "Antminer S19 Pro Hyd.",
@@ -74,7 +85,8 @@ object DemoFleetData {
                 status1 = "Alive", acc1 = 6814, rej1 = 7, pctRej = 0.10,
                 gananciaDiaUsd = netFor(189.6, 5.59), mac = "B4:82:C5:10:01:13", firmware = "Antminer S19 Pro Hyd.",
                 corteActivo = true, corteTemp = 70, watchdogActivo = true, wdCuarentena = false,
-                hostname = "Hydro-103", netProto = "Static", netmask = "255.255.255.0", gateway = "10.99.1.1", dns = "8.8.8.8"
+                hostname = "Hydro-103", netProto = "Static", netmask = "255.255.255.0", gateway = "10.99.1.1", dns = "8.8.8.8",
+                sparkline = demoSpark(189.6, 2.8)
             ),
             MineroItem(
                 ip = "10.99.1.14", nombre = "Hydro-104", modelo = "Antminer S19 Pro Hyd.",
@@ -89,7 +101,8 @@ object DemoFleetData {
                 status1 = "Alive", acc1 = 15210, rej1 = 18, pctRej = 0.12,
                 gananciaDiaUsd = netFor(186.2, 5.49), mac = "B4:82:C5:10:01:14", firmware = "Antminer S19 Pro Hyd.",
                 corteActivo = true, corteTemp = 70, watchdogActivo = true, wdCuarentena = false,
-                hostname = "Hydro-104", netProto = "Static", netmask = "255.255.255.0", gateway = "10.99.1.1", dns = "8.8.8.8"
+                hostname = "Hydro-104", netProto = "Static", netmask = "255.255.255.0", gateway = "10.99.1.1", dns = "8.8.8.8",
+                sparkline = demoSpark(186.2, 4.1)
             )
         )
 
@@ -107,7 +120,8 @@ object DemoFleetData {
                 status1 = "Alive", acc1 = 12440, rej1 = 14, pctRej = 0.11,
                 gananciaDiaUsd = netFor(216.8, 3.58), mac = "02:A5:BF:D4:02:21", firmware = "FR-1.15(S21+)",
                 corteActivo = true, corteTemp = 85, watchdogActivo = true, wdCuarentena = false,
-                hostname = "S21-201", netProto = "Static", netmask = "255.255.255.0", gateway = "10.99.2.1", dns = "8.8.8.8"
+                hostname = "S21-201", netProto = "Static", netmask = "255.255.255.0", gateway = "10.99.2.1", dns = "8.8.8.8",
+                sparkline = demoSpark(216.8, 0.7)
             ),
             MineroItem(
                 ip = "10.99.2.22", nombre = "S21-202", modelo = "Antminer S21+",
@@ -122,7 +136,8 @@ object DemoFleetData {
                 status1 = "Alive", acc1 = 12390, rej1 = 17, pctRej = 0.14,
                 gananciaDiaUsd = netFor(214.9, 3.55), mac = "02:A5:BF:D4:02:22", firmware = "FR-1.15(S21+)",
                 corteActivo = true, corteTemp = 85, watchdogActivo = true, wdCuarentena = false,
-                hostname = "S21-202", netProto = "Static", netmask = "255.255.255.0", gateway = "10.99.2.1", dns = "8.8.8.8"
+                hostname = "S21-202", netProto = "Static", netmask = "255.255.255.0", gateway = "10.99.2.1", dns = "8.8.8.8",
+                sparkline = demoSpark(214.9, 2.3, driftDown = true)
             ),
             MineroItem(
                 ip = "10.99.2.23", nombre = "S21-203", modelo = "Antminer S21+",

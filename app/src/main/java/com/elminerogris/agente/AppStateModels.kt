@@ -145,7 +145,8 @@ data class MineroItem(
     val netProto: String = "Static",
     val netmask: String = "255.255.255.0",
     val gateway: String = "",
-    val dns: String = "8.8.8.8"
+    val dns: String = "8.8.8.8",
+    val sparkline: List<Double> = emptyList()
 )
 
 data class AlertaEventoItem(
@@ -507,7 +508,16 @@ object AppJsonParser {
                             netProto = m.optString("net_proto", "Static"),
                             netmask = m.optString("netmask", "255.255.255.0"),
                             gateway = m.optString("gateway", ""),
-                            dns = m.optString("dns", "8.8.8.8")
+                            dns = m.optString("dns", "8.8.8.8"),
+                            sparkline = buildList {
+                                val spArr = m.optJSONArray("sparkline")
+                                if (spArr != null) {
+                                    for (spIdx in 0 until spArr.length()) {
+                                        val v = spArr.optDouble(spIdx, -1.0)
+                                        if (!v.isNaN() && v >= 0.0) add(v)
+                                    }
+                                }
+                            }
                         )
                     )
                 }

@@ -38,6 +38,8 @@ object AppI18nData {
         return m
     }
     private fun fillEn_0(m: HashMap<String, String>) {
+        m["Fuera de línea"] = "Offline"
+        m["Sin responder en red local"] = "No response on local network"
         m["\$%1\$s/m"] = "\$%1\$s/mo"
         m["\$0 /mes"] = "\$0 /mo"
         m["%,.0f"] = "%,.0f"
@@ -1658,6 +1660,8 @@ object AppI18nData {
         return m
     }
     private fun fillZh_0(m: HashMap<String, String>) {
+        m["Fuera de línea"] = "离线"
+        m["Sin responder en red local"] = "局域网无响应"
         m["\$%1\$s/m"] = "\$%1\$s/月"
         m["\$0 /mes"] = "\$0 /月"
         m["%,.0f"] = "%,.0f"
@@ -3278,6 +3282,8 @@ object AppI18nData {
         return m
     }
     private fun fillRu_0(m: HashMap<String, String>) {
+        m["Fuera de línea"] = "Офлайн"
+        m["Sin responder en red local"] = "Нет ответа в локальной сети"
         m["\$%1\$s/m"] = "\$%1\$s/мес"
         m["\$0 /mes"] = "\$0 /мес"
         m["%,.0f"] = "%,.0f"
@@ -4898,6 +4904,8 @@ object AppI18nData {
         return m
     }
     private fun fillKk_0(m: HashMap<String, String>) {
+        m["Fuera de línea"] = "Офлайн"
+        m["Sin responder en red local"] = "Жергілікті желіде жауап жоқ"
         m["\$%1\$s/m"] = "\$%1\$s/ай"
         m["\$0 /mes"] = "\$0 /ай"
         m["%,.0f"] = "%,.0f"
@@ -6518,6 +6526,8 @@ object AppI18nData {
         return m
     }
     private fun fillAm_0(m: HashMap<String, String>) {
+        m["Fuera de línea"] = "ከመስመር ውጭ"
+        m["Sin responder en red local"] = "በአካባቢያዊ አውታረ መረብ ላይ ምላሽ የለም"
         m["\$%1\$s/m"] = "\$%1\$s/ወር"
         m["\$0 /mes"] = "\$0 /ወር"
         m["%,.0f"] = "%,.0f"
@@ -8138,6 +8148,8 @@ object AppI18nData {
         return m
     }
     private fun fillAr_0(m: HashMap<String, String>) {
+        m["Fuera de línea"] = "غير متصل"
+        m["Sin responder en red local"] = "لا استجابة على الشبكة المحلية"
         m["\$%1\$s/m"] = "\$%1\$s/ش"
         m["\$0 /mes"] = "\$0 /شهر"
         m["%,.0f"] = "%,.0f"
@@ -9758,6 +9770,8 @@ object AppI18nData {
         return m
     }
     private fun fillPt_0(m: HashMap<String, String>) {
+        m["Fuera de línea"] = "Offline"
+        m["Sin responder en red local"] = "Sem resposta na rede local"
         m["\$%1\$s/m"] = "\$%1\$s/m"
         m["\$0 /mes"] = "\$0 /mês"
         m["%,.0f"] = "%,.0f"
@@ -11378,6 +11392,8 @@ object AppI18nData {
         return m
     }
     private fun fillFr_0(m: HashMap<String, String>) {
+        m["Fuera de línea"] = "Hors ligne"
+        m["Sin responder en red local"] = "Aucune réponse sur le réseau local"
         m["\$%1\$s/m"] = "\$%1\$s/m"
         m["\$0 /mes"] = "\$0 /mois"
         m["%,.0f"] = "%,.0f"
@@ -12998,6 +13014,8 @@ object AppI18nData {
         return m
     }
     private fun fillDe_0(m: HashMap<String, String>) {
+        m["Fuera de línea"] = "Offline"
+        m["Sin responder en red local"] = "Keine Antwort im lokalen Netzwerk"
         m["\$%1\$s/m"] = "\$%1\$s/Mon."
         m["\$0 /mes"] = "\$0 /Mon."
         m["%,.0f"] = "%,.0f"
@@ -14618,6 +14636,8 @@ object AppI18nData {
         return m
     }
     private fun fillId_0(m: HashMap<String, String>) {
+        m["Fuera de línea"] = "Offline"
+        m["Sin responder en red local"] = "Tidak merespons di jaringan lokal"
         m["\$%1\$s/m"] = "\$%1\$s/bln"
         m["\$0 /mes"] = "\$0 /bln"
         m["%,.0f"] = "%,.0f"
@@ -16238,6 +16258,8 @@ object AppI18nData {
         return m
     }
     private fun fillMs_0(m: HashMap<String, String>) {
+        m["Fuera de línea"] = "Luar talian"
+        m["Sin responder en red local"] = "Tiada respons di rangkaian tempatan"
         m["\$%1\$s/m"] = "\$%1\$s/bln"
         m["\$0 /mes"] = "\$0 /bln"
         m["%,.0f"] = "%,.0f"
@@ -17858,6 +17880,8 @@ object AppI18nData {
         return m
     }
     private fun fillTr_0(m: HashMap<String, String>) {
+        m["Fuera de línea"] = "Çevrimdışı"
+        m["Sin responder en red local"] = "Yerel ağda yanıt yok"
         m["\$%1\$s/m"] = "\$%1\$s/ay"
         m["\$0 /mes"] = "\$0 /ay"
         m["%,.0f"] = "%,.0f"
@@ -19478,6 +19502,8 @@ object AppI18nData {
         return m
     }
     private fun fillVi_0(m: HashMap<String, String>) {
+        m["Fuera de línea"] = "Ngoại tuyến"
+        m["Sin responder en red local"] = "Không phản hồi trong mạng LAN"
         m["\$%1\$s/m"] = "\$%1\$s/tháng"
         m["\$0 /mes"] = "\$0 /tháng"
         m["%,.0f"] = "%,.0f"
@@ -21098,6 +21124,8 @@ object AppI18nData {
         return m
     }
     private fun fillHi_0(m: HashMap<String, String>) {
+        m["Fuera de línea"] = "ऑफ़लाइन"
+        m["Sin responder en red local"] = "लोकल नेटवर्क पर कोई प्रतिक्रिया नहीं"
         m["\$%1\$s/m"] = "\$%1\$s/माह"
         m["\$0 /mes"] = "\$0 /माह"
         m["%,.0f"] = "%,.0f"
@@ -22718,6 +22746,8 @@ object AppI18nData {
         return m
     }
     private fun fillJa_0(m: HashMap<String, String>) {
+        m["Fuera de línea"] = "オフライン"
+        m["Sin responder en red local"] = "ローカルネットワークで応答なし"
         m["\$%1\$s/m"] = "\$%1\$s/月"
         m["\$0 /mes"] = "\$0 /月"
         m["%,.0f"] = "%,.0f"

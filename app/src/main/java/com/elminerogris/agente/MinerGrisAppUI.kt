@@ -26,6 +26,7 @@ import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -51,9 +52,16 @@ import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.ContentDrawScope
+import androidx.compose.ui.graphics.drawscope.Fill
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
@@ -88,6 +96,9 @@ import kotlinx.coroutines.launch
 import org.json.JSONObject
 import java.util.Locale
 import kotlin.math.abs
+import kotlin.math.max
+import kotlin.math.min
+import kotlin.math.roundToInt
 
 enum class AppTab(val label: String, val iconType: MgIconType) {
     RESUMEN("Resumen", MgIconType.DASHBOARD),
@@ -209,6 +220,26 @@ fun MinerGrisAppRoot(
     var chartSubMiner by remember(effectiveApiKey) { mutableStateOf<MineroItem?>(null) }
     var alertasRefreshNonce by remember { mutableIntStateOf(0) }
     var alertasProtectedState by remember { mutableStateOf(agentSnapshot.running) }
+    val liveSparkHistory = remember(effectiveApiKey) { mutableStateMapOf<String, List<Double>>() }
+    LaunchedEffect(dashboard) {
+        dashboard?.mineros?.forEach { m ->
+            val key = "${m.agentId}|${m.ip}"
+            if (!m.online) {
+                liveSparkHistory[key] = emptyList()
+            } else if (m.sparkline.size >= 2) {
+                liveSparkHistory[key] = m.sparkline.takeLast(16)
+            } else if (m.hashrate > 0.0) {
+                val prev = liveSparkHistory[key].orEmpty().toMutableList()
+                if (prev.isEmpty() && m.hashrate30m > 0.0) {
+                    prev.add(m.hashrate30m)
+                }
+                if (prev.isEmpty() || prev.last() != m.hashrate || prev.size < 2) {
+                    prev.add(m.hashrate)
+                }
+                liveSparkHistory[key] = prev.takeLast(16)
+            }
+        }
+    }
     LaunchedEffect(activeResumenSub) {
         if (activeResumenSub != null) lastResumenSub = activeResumenSub
     }
@@ -376,7 +407,7 @@ fun MinerGrisAppRoot(
                 else if (bottomBarHeightPx > 0) with(density) { bottomBarHeightPx.toDp() } else (navBottomDp + 74.dp)
 
                 val backdropController = remember { FrostedBackdropController() }
-                val edgeMaxBlurPx = remember(density) { with(density) { 5.2.dp.toPx().coerceIn(8f, 18f) } }
+                val topEdgeMaxBlurPx = remember(density) { with(density) { 2.6.dp.toPx().coerceIn(4f, 9f) } }
                 val pillBlurPx = remember(density) { with(density) { 1.6.dp.toPx().coerceIn(3f, 6f) } }
                 val pillBezelPx = remember(density) { with(density) { 6.5.dp.toPx().coerceIn(12f, 22f) } }
                 val pillRefractPx = remember(density) { with(density) { 5.5.dp.toPx().coerceIn(8f, 18f) } }
@@ -423,7 +454,7 @@ fun MinerGrisAppRoot(
                                 }
                             }
                             .drawWithContent {
-                                backdropController.captureAndDrawContent(this, edgeMaxBlurPx)
+                                backdropController.captureAndDrawContent(this, topEdgeMaxBlurPx)
                             }
                             .background(p.bg)
                     ) {
@@ -466,6 +497,7 @@ fun MinerGrisAppRoot(
                                         isLightTheme = isLightTheme,
                                         apiKey = effectiveApiKey,
                                         dash = dash,
+                                        sparkHistoryMap = liveSparkHistory,
                                         refreshing = loadingDash,
                                         agentSnapshot = agentSnapshot,
                                         topContentPadding = effectiveTopBarDp + 10.dp,
@@ -492,8 +524,10 @@ fun MinerGrisAppRoot(
                                     )
                                     AppTab.MINEROS -> MinerosNativeScreen(
                                         palette = p,
+                                        isLightTheme = isLightTheme,
                                         apiKey = effectiveApiKey,
                                         dash = dash,
+                                        sparkHistoryMap = liveSparkHistory,
                                         refreshing = loadingDash,
                                         topContentPadding = effectiveTopBarDp + 8.dp,
                                         bottomContentPadding = effectiveBottomBarDp + 14.dp,
@@ -650,7 +684,7 @@ fun MinerGrisAppRoot(
                             minerosSearchActive = minerosSearchActive,
                             alertasProtected = alertasProtectedState,
                             supportTargetUser = supportTarget?.first,
-                            edgeMaxBlurPx = edgeMaxBlurPx,
+                            edgeMaxBlurPx = topEdgeMaxBlurPx,
                             backdrop = backdropController,
                             onSearchResumen = { showQuickJump = true },
                             onToggleMinerosSearch = {
@@ -693,44 +727,30 @@ fun MinerGrisAppRoot(
                         exit = fadeOut(tween(100)),
                         modifier = Modifier.align(Alignment.BottomCenter)
                     ) {
-                        var bottomEdgeOrigin by remember { mutableStateOf(Offset.Zero) }
                         Box(
                             modifier = Modifier.fillMaxWidth(),
                             contentAlignment = Alignment.BottomCenter
                         ) {
+                            // Debajo/fuera de la cápsula de 5 iconos no se difumina el fondo: solo viñeta sutil hacia el borde inferior
                             Box(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .height(effectiveBottomBarDp + 26.dp)
-                                    .onGloballyPositioned { coords ->
-                                        bottomEdgeOrigin = coords.positionInRoot()
-                                    }
-                                    .drawBehind {
-                                        val drewShader = backdropController.drawBlurredBottomEdge(
-                                            nativeCanvas = drawContext.canvas.nativeCanvas,
-                                            overlayOriginInRoot = bottomEdgeOrigin,
-                                            widthPx = size.width,
-                                            heightPx = size.height,
-                                            maxBlurPx = edgeMaxBlurPx,
-                                            isLightTheme = isLightTheme
-                                        )
-                                        if (!drewShader) {
-                                            val fallbackBrush = if (isLightTheme) {
-                                                Brush.verticalGradient(
-                                                    0.0f to Color.Transparent,
-                                                    0.55f to Color(0xFFF1F5F9).copy(alpha = 0.55f),
-                                                    1.0f to Color(0xFFF1F5F9).copy(alpha = 0.90f)
-                                                )
-                                            } else {
-                                                Brush.verticalGradient(
-                                                    0.0f to Color.Transparent,
-                                                    0.55f to Color(0xFF070B12).copy(alpha = 0.55f),
-                                                    1.0f to Color(0xFF070B12).copy(alpha = 0.90f)
-                                                )
-                                            }
-                                            drawRect(brush = fallbackBrush)
+                                    .height((effectiveBottomBarDp * 0.72f).coerceAtLeast(32.dp))
+                                    .background(
+                                        if (isLightTheme) {
+                                            Brush.verticalGradient(
+                                                0.0f to Color.Transparent,
+                                                0.55f to p.bg.copy(alpha = 0.44f),
+                                                1.0f to p.bg.copy(alpha = 0.84f)
+                                            )
+                                        } else {
+                                            Brush.verticalGradient(
+                                                0.0f to Color.Transparent,
+                                                0.55f to Color(0xFF06080F).copy(alpha = 0.48f),
+                                                1.0f to Color(0xFF06080F).copy(alpha = 0.86f)
+                                            )
                                         }
-                                    }
+                                    )
                             )
 
                             WhatsAppSlidingBottomBar(
@@ -967,6 +987,188 @@ fun MinerGrisAppRoot(
     }
 }
 
+private const val GLASS_MODE_OUTER_BAR = 0f
+private const val GLASS_MODE_INNER_ACTIVE = 1f
+private const val GLASS_MODE_TOP_BUBBLE = 2f
+
+private const val AGSL_LIQUID_BUBBLE_SRC = """
+    uniform shader backdrop;
+    uniform float2 resolution;
+    uniform float bezelPx;
+    uniform float refractPx;
+    uniform float aberrationPx;
+    uniform float isLight;
+    uniform float glassMode;
+
+    half4 main(float2 fragCoord) {
+        float2 halfExtents = resolution * 0.5;
+        float r = min(halfExtents.x, halfExtents.y);
+        float2 p = fragCoord - halfExtents;
+        float2 sgn = float2(p.x >= 0.0 ? 1.0 : -1.0, p.y >= 0.0 ? 1.0 : -1.0);
+        float2 q = abs(p) - (halfExtents - float2(r));
+        float2 rim = max(q, float2(0.0));
+        float sdf = length(rim) + min(max(q.x, q.y), 0.0) - r;
+        float distIn = max(-sdf, 0.0);
+
+        float b = max(bezelPx, 1.0);
+        float u = clamp(distIn / b, 0.0, 1.0);
+        float edgeCurve = (1.0 - u) * (1.0 - u);
+
+        float rimLen = length(rim);
+        float2 n;
+        if (rimLen > 0.001) {
+            n = (rim / rimLen) * sgn;
+        } else if (q.x > q.y) {
+            n = float2(sgn.x, 0.0);
+        } else {
+            n = float2(0.0, sgn.y);
+        }
+
+        float2 refractedPos = fragCoord - n * (refractPx * edgeCurve);
+        float2 mirrorPos = fragCoord - n * (max(b - distIn, 0.0) * 1.20);
+
+        float2 safeMin = float2(1.0);
+        float2 safeMax = max(resolution - float2(1.0), safeMin);
+        float2 uvG = clamp(refractedPos, safeMin, safeMax);
+        float2 uvR = clamp(refractedPos + n * (aberrationPx * edgeCurve), safeMin, safeMax);
+        float2 uvB = clamp(refractedPos - n * (aberrationPx * edgeCurve), safeMin, safeMax);
+        float2 uvM = clamp(mirrorPos, safeMin, safeMax);
+
+        half3 refractedRgb = half3(
+            backdrop.eval(uvR).r,
+            backdrop.eval(uvG).g,
+            backdrop.eval(uvB).b
+        );
+        half3 mirrorRgb = backdrop.eval(uvM).rgb;
+
+        float mirrorStrength = (glassMode > 0.5) ? 0.68 : 0.60;
+        float mirrorMix = smoothstep(0.32, 1.0, edgeCurve) * mirrorStrength;
+        half3 glassRgb = mix(refractedRgb, mirrorRgb, half(mirrorMix));
+
+        float yFrac = clamp(fragCoord.y / max(resolution.y, 1.0), 0.0, 1.0);
+        float interiorMask = 1.0 - edgeCurve;
+
+        if (glassMode > 0.5 && glassMode < 1.5) {
+            // Burbuja activa interior (misma refracción espejo en borde + destello cristalino interior)
+            if (isLight > 0.5) {
+                float mistAmt = (0.50 + 0.14 * yFrac) * interiorMask;
+                glassRgb = mix(glassRgb, half3(0.96, 0.98, 1.0), half(mistAmt));
+            } else {
+                float liftAmt = (0.15 + 0.05 * (1.0 - yFrac)) * interiorMask;
+                glassRgb = mix(glassRgb * half(0.86), half3(0.74, 0.84, 0.98), half(liftAmt));
+            }
+        } else if (glassMode >= 1.5) {
+            // Burbujas superiores (logo, MinerGris, lupa y botones superiores)
+            if (isLight > 0.5) {
+                float mistAmt = (0.42 + 0.16 * yFrac) * interiorMask;
+                glassRgb = mix(glassRgb, half3(0.96, 0.98, 1.0), half(mistAmt));
+            } else {
+                float dimMult = mix(0.68, 0.44, yFrac);
+                glassRgb = mix(glassRgb, mix(glassRgb * half(dimMult), half3(0.06, 0.10, 0.18), half(0.30)), half(interiorMask));
+            }
+        } else {
+            // Cápsula exterior de barra inferior: deja leer el texto que pasa detrás
+            if (isLight > 0.5) {
+                float mistAmt = (0.18 + 0.16 * yFrac) * interiorMask;
+                glassRgb = mix(glassRgb, half3(0.95, 0.97, 1.0), half(mistAmt));
+            } else {
+                float dimMult = mix(0.76, 0.44, yFrac);
+                glassRgb = mix(glassRgb, glassRgb * half(dimMult), half(interiorMask));
+            }
+        }
+
+        float diagHighlight = abs(n.x * 0.48 + n.y * 0.87);
+        float cornerGlint = smoothstep(0.50, 1.0, edgeCurve) * (0.30 + 0.70 * diagHighlight);
+        float rimScale = (glassMode > 0.5) ? (isLight > 0.5 ? 0.64 : 0.48) : (isLight > 0.5 ? 0.58 : 0.36);
+        glassRgb = mix(glassRgb, half3(0.96, 0.98, 1.0), half(cornerGlint * rimScale));
+
+        return half4(glassRgb, 1.0);
+    }
+"""
+
+private class LiquidGlassBubbleRenderer(
+    private val backdrop: FrostedBackdropController
+) {
+    private val pillNode: Any? = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+        RenderNode("MgLiquidGlassBubble")
+    } else null
+
+    private val agslShader: Any? = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+        RuntimeShader(AGSL_LIQUID_BUBBLE_SRC)
+    } else null
+
+    private var lastW = -1
+    private var lastH = -1
+    private var lastBlur = -1f
+    private var lastBezel = -1f
+    private var lastLight: Boolean? = null
+    private var lastMode = -1f
+
+    fun draw(
+        nativeCanvas: android.graphics.Canvas,
+        overlayOriginInRoot: Offset,
+        widthPx: Float,
+        heightPx: Float,
+        blurPx: Float,
+        bezelPx: Float,
+        refractPx: Float,
+        aberrationPx: Float,
+        isLightTheme: Boolean,
+        glassMode: Float
+    ): Boolean {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S || !nativeCanvas.isHardwareAccelerated) return false
+        val _tick = backdrop.epoch
+        if (_tick < 0L) return false
+        val node = pillNode as? RenderNode ?: return false
+        val sourceNode = backdrop.sourceRenderNodeOrNull() ?: return false
+        val pw = widthPx.toInt()
+        val ph = heightPx.toInt()
+        if (pw <= 0 || ph <= 0) return false
+
+        node.setPosition(0, 0, pw, ph)
+        node.setClipToBounds(true)
+        if (lastW != pw || lastH != ph || abs(lastBlur - blurPx) > 0.3f ||
+            abs(lastBezel - bezelPx) > 0.3f || lastLight != isLightTheme || abs(lastMode - glassMode) > 0.1f
+        ) {
+            val innerBlur = AndroidRenderEffect.createBlurEffect(
+                blurPx.coerceAtLeast(0.8f),
+                blurPx.coerceAtLeast(0.8f),
+                Shader.TileMode.MIRROR
+            )
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && agslShader is RuntimeShader) {
+                agslShader.setFloatUniform("resolution", pw.toFloat(), ph.toFloat())
+                agslShader.setFloatUniform("bezelPx", bezelPx)
+                agslShader.setFloatUniform("refractPx", refractPx)
+                agslShader.setFloatUniform("aberrationPx", aberrationPx)
+                agslShader.setFloatUniform("isLight", if (isLightTheme) 1f else 0f)
+                agslShader.setFloatUniform("glassMode", glassMode)
+                val lensEffect = AndroidRenderEffect.createRuntimeShaderEffect(agslShader, "backdrop")
+                node.setRenderEffect(AndroidRenderEffect.createChainEffect(lensEffect, innerBlur))
+            } else {
+                node.setRenderEffect(innerBlur)
+            }
+            lastW = pw
+            lastH = ph
+            lastBlur = blurPx
+            lastBezel = bezelPx
+            lastLight = isLightTheme
+            lastMode = glassMode
+        }
+
+        val dx = backdrop.contentRootOrigin.x - overlayOriginInRoot.x
+        val dy = backdrop.contentRootOrigin.y - overlayOriginInRoot.y
+        val rec = node.beginRecording(pw, ph)
+        try {
+            rec.translate(dx, dy)
+            rec.drawRenderNode(sourceNode)
+        } finally {
+            node.endRecording()
+        }
+        nativeCanvas.drawRenderNode(node)
+        return true
+    }
+}
+
 private class FrostedBackdropController {
     var epoch by mutableLongStateOf(0L)
         private set
@@ -996,6 +1198,11 @@ private class FrostedBackdropController {
     fun bump() {
         epoch++
     }
+
+    fun createBubbleRenderer(): LiquidGlassBubbleRenderer = LiquidGlassBubbleRenderer(this)
+
+    @RequiresApi(Build.VERSION_CODES.S)
+    fun sourceRenderNodeOrNull(): RenderNode? = (holder as? Api31BackdropHolder)?.sourceNodeIfReady()
 
     fun captureAndDrawContent(scope: ContentDrawScope, blurRadiusPx: Float) {
         val tick = epoch
@@ -1037,73 +1244,11 @@ private class FrostedBackdropController {
         return false
     }
 
-    fun drawBlurredBottomEdge(
-        nativeCanvas: android.graphics.Canvas,
-        overlayOriginInRoot: Offset,
-        widthPx: Float,
-        heightPx: Float,
-        maxBlurPx: Float,
-        isLightTheme: Boolean
-    ): Boolean {
-        val tick = epoch
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S &&
-            nativeCanvas.isHardwareAccelerated &&
-            tick >= 0L
-        ) {
-            val apiHolder = holder as? Api31BackdropHolder ?: return false
-            return apiHolder.drawBottomEdgeBlurred(
-                nativeCanvas = nativeCanvas,
-                dx = contentRootOrigin.x - overlayOriginInRoot.x,
-                dy = contentRootOrigin.y - overlayOriginInRoot.y,
-                w = widthPx,
-                h = heightPx,
-                maxBlurPx = maxBlurPx,
-                isLightTheme = isLightTheme
-            )
-        }
-        return false
-    }
-
-    fun drawPillLiquidGlass(
-        nativeCanvas: android.graphics.Canvas,
-        overlayOriginInRoot: Offset,
-        widthPx: Float,
-        heightPx: Float,
-        blurPx: Float,
-        bezelPx: Float,
-        refractPx: Float,
-        aberrationPx: Float,
-        isLightTheme: Boolean
-    ): Boolean {
-        val tick = epoch
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S &&
-            nativeCanvas.isHardwareAccelerated &&
-            tick >= 0L
-        ) {
-            val apiHolder = holder as? Api31BackdropHolder ?: return false
-            return apiHolder.drawBottomLiquidGlass(
-                nativeCanvas = nativeCanvas,
-                dx = contentRootOrigin.x - overlayOriginInRoot.x,
-                dy = contentRootOrigin.y - overlayOriginInRoot.y,
-                w = widthPx,
-                h = heightPx,
-                blurPx = blurPx,
-                bezelPx = bezelPx,
-                refractPx = refractPx,
-                aberrationPx = aberrationPx,
-                isLightTheme = isLightTheme
-            )
-        }
-        return false
-    }
-
     @RequiresApi(Build.VERSION_CODES.S)
     private class Api31BackdropHolder {
         private val contentNode = RenderNode("MgFrostedContent")
         private val blurNode = RenderNode("MgTopBlur")
         private val topEdgeNode = RenderNode("MgTopEdgeScroll")
-        private val bottomEdgeNode = RenderNode("MgBottomEdgeScroll")
-        private val pillNode = RenderNode("MgPillLiquidGlass")
         private var lastBlurPx = -1f
         private var lastMaskH = -1f
         private val maskPaint = AndroidPaint(AndroidPaint.ANTI_ALIAS_FLAG).apply {
@@ -1111,14 +1256,8 @@ private class FrostedBackdropController {
         }
         private var lastTopW = -1
         private var lastTopH = -1
+        private var lastTopMaxBlur = -1f
         private var lastTopLight: Boolean? = null
-        private var lastBotW = -1
-        private var lastBotH = -1
-        private var lastBotLight: Boolean? = null
-        private var lastPillW = -1
-        private var lastPillH = -1
-        private var lastPillBlur = -1f
-        private var lastPillIsLight: Boolean? = null
 
         private val edgeShaderSrc = """
             uniform shader content;
@@ -1133,27 +1272,26 @@ private class FrostedBackdropController {
                     ? (1.0 - clamp(fragCoord.y / res.y, 0.0, 1.0))
                     : clamp(fragCoord.y / res.y, 0.0, 1.0);
 
-                // Desenfoque progresivo que sube gradualmente y hace meseta en ~50% (maxBlurPx)
-                float blurT = smoothstep(0.02, 0.58, raw);
+                // Desenfoque progresivo superior (reducido un 50% en su máximo)
+                float blurT = smoothstep(0.02, 0.62, raw);
                 float radius = maxBlurPx * blurT;
 
                 half3 acc = content.eval(clamp(fragCoord, float2(1.0), res - float2(1.0))).rgb;
-                if (radius > 0.5) {
+                if (radius > 0.4) {
                     half3 sum = half3(0.0);
                     float2 safeMin = float2(1.0);
                     float2 safeMax = res - float2(1.0);
-                    const int TAPS = 20;
+                    const int TAPS = 16;
                     for (int i = 0; i < TAPS; i++) {
                         float fi = float(i);
                         float angle = fi * 2.3999632;
-                        float r = sqrt((fi + 0.5) / 20.0) * radius;
+                        float r = sqrt((fi + 0.5) / 16.0) * radius;
                         float2 off = float2(cos(angle), sin(angle)) * r;
                         sum += content.eval(clamp(fragCoord + off, safeMin, safeMax)).rgb;
                     }
-                    acc = sum / half(20.0);
+                    acc = sum / half(16.0);
                 }
 
-                // A medida que sube (arriba) o baja (abajo), se oscurece progresivamente hasta el borde
                 float tintCurve = smoothstep(0.01, 0.90, raw);
                 half3 edgeBg = (isLight > 0.5)
                     ? half3(0.945, 0.965, 0.990)
@@ -1169,89 +1307,8 @@ private class FrostedBackdropController {
         } else {
             null
         }
-        private val bottomEdgeShader: Any? = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            RuntimeShader(edgeShaderSrc)
-        } else {
-            null
-        }
 
-        private val agslShader: Any? = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            RuntimeShader(
-                """
-                uniform shader backdrop;
-                uniform float2 resolution;
-                uniform float bezelPx;
-                uniform float refractPx;
-                uniform float aberrationPx;
-                uniform float isLight;
-
-                half4 main(float2 fragCoord) {
-                    float2 halfExtents = resolution * 0.5;
-                    float r = min(halfExtents.x, halfExtents.y);
-                    float2 p = fragCoord - halfExtents;
-                    float2 sgn = float2(p.x >= 0.0 ? 1.0 : -1.0, p.y >= 0.0 ? 1.0 : -1.0);
-                    float2 q = abs(p) - (halfExtents - float2(r));
-                    float2 rim = max(q, float2(0.0));
-                    float sdf = length(rim) + min(max(q.x, q.y), 0.0) - r;
-                    float distIn = max(-sdf, 0.0);
-
-                    float b = max(bezelPx, 1.0);
-                    float u = clamp(distIn / b, 0.0, 1.0);
-                    float edgeCurve = (1.0 - u) * (1.0 - u);
-
-                    float rimLen = length(rim);
-                    float2 n;
-                    if (rimLen > 0.001) {
-                        n = (rim / rimLen) * sgn;
-                    } else if (q.x > q.y) {
-                        n = float2(sgn.x, 0.0);
-                    } else {
-                        n = float2(0.0, sgn.y);
-                    }
-
-                    float2 refractedPos = fragCoord - n * (refractPx * edgeCurve);
-                    float2 mirrorPos = fragCoord - n * (max(b - distIn, 0.0) * 1.15);
-
-                    float2 safeMin = float2(1.0);
-                    float2 safeMax = max(resolution - float2(1.0), safeMin);
-                    float2 uvG = clamp(refractedPos, safeMin, safeMax);
-                    float2 uvR = clamp(refractedPos + n * (aberrationPx * edgeCurve), safeMin, safeMax);
-                    float2 uvB = clamp(refractedPos - n * (aberrationPx * edgeCurve), safeMin, safeMax);
-                    float2 uvM = clamp(mirrorPos, safeMin, safeMax);
-
-                    half3 refractedRgb = half3(
-                        backdrop.eval(uvR).r,
-                        backdrop.eval(uvG).g,
-                        backdrop.eval(uvB).b
-                    );
-                    half3 mirrorRgb = backdrop.eval(uvM).rgb;
-
-                    float mirrorMix = smoothstep(0.38, 1.0, edgeCurve) * 0.58;
-                    half3 glassRgb = mix(refractedRgb, mirrorRgb, half(mirrorMix));
-
-                    // En el centro deja leer el texto y oscurece suavemente hacia abajo igual que WhatsApp
-                    float yFrac = clamp(fragCoord.y / max(resolution.y, 1.0), 0.0, 1.0);
-                    float interiorMask = 1.0 - edgeCurve;
-                    if (isLight > 0.5) {
-                        float mistAmt = (0.18 + 0.16 * yFrac) * interiorMask;
-                        glassRgb = mix(glassRgb, half3(0.95, 0.97, 1.0), half(mistAmt));
-                    } else {
-                        float dimMult = mix(0.76, 0.44, yFrac);
-                        glassRgb = mix(glassRgb, glassRgb * half(dimMult), half(interiorMask));
-                    }
-
-                    float diagHighlight = abs(n.x * 0.48 + n.y * 0.87);
-                    float cornerGlint = smoothstep(0.55, 1.0, edgeCurve) * (0.28 + 0.72 * diagHighlight);
-                    half rimAlpha = half(cornerGlint * (isLight > 0.5 ? 0.58 : 0.36));
-                    glassRgb = mix(glassRgb, half3(0.96, 0.98, 1.0), rimAlpha);
-
-                    return half4(glassRgb, 1.0);
-                }
-                """.trimIndent()
-            )
-        } else {
-            null
-        }
+        fun sourceNodeIfReady(): RenderNode? = if (contentNode.hasDisplayList()) contentNode else null
 
         fun captureAndDrawContent(scope: ContentDrawScope, blurRadiusPx: Float) {
             val w = scope.size.width.toInt()
@@ -1281,8 +1338,8 @@ private class FrostedBackdropController {
                     if (abs(lastBlurPx - blurRadiusPx) > 0.5f) {
                         blurNode.setRenderEffect(
                             AndroidRenderEffect.createBlurEffect(
-                                blurRadiusPx,
-                                blurRadiusPx,
+                                blurRadiusPx.coerceAtLeast(1f),
+                                blurRadiusPx.coerceAtLeast(1f),
                                 Shader.TileMode.MIRROR
                             )
                         )
@@ -1314,7 +1371,7 @@ private class FrostedBackdropController {
                 if (tw <= 0 || th <= 0) return false
                 topEdgeNode.setPosition(0, 0, tw, th)
                 topEdgeNode.setClipToBounds(true)
-                if (lastTopW != tw || lastTopH != th || lastTopLight != isLightTheme) {
+                if (lastTopW != tw || lastTopH != th || abs(lastTopMaxBlur - maxBlurPx) > 0.2f || lastTopLight != isLightTheme) {
                     topEdgeShader.setFloatUniform("resolution", tw.toFloat(), th.toFloat())
                     topEdgeShader.setFloatUniform("maxBlurPx", maxBlurPx)
                     topEdgeShader.setFloatUniform("isTop", 1f)
@@ -1324,6 +1381,7 @@ private class FrostedBackdropController {
                     )
                     lastTopW = tw
                     lastTopH = th
+                    lastTopMaxBlur = maxBlurPx
                     lastTopLight = isLightTheme
                 }
                 val rec = topEdgeNode.beginRecording(tw, th)
@@ -1364,101 +1422,94 @@ private class FrostedBackdropController {
             }
             return true
         }
-
-        fun drawBottomEdgeBlurred(
-            nativeCanvas: android.graphics.Canvas,
-            dx: Float,
-            dy: Float,
-            w: Float,
-            h: Float,
-            maxBlurPx: Float,
-            isLightTheme: Boolean
-        ): Boolean {
-            if (!contentNode.hasDisplayList() || w <= 0f || h <= 0f) return false
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && bottomEdgeShader is RuntimeShader) {
-                val bw = w.toInt()
-                val bh = h.toInt()
-                if (bw <= 0 || bh <= 0) return false
-                bottomEdgeNode.setPosition(0, 0, bw, bh)
-                bottomEdgeNode.setClipToBounds(true)
-                if (lastBotW != bw || lastBotH != bh || lastBotLight != isLightTheme) {
-                    bottomEdgeShader.setFloatUniform("resolution", bw.toFloat(), bh.toFloat())
-                    bottomEdgeShader.setFloatUniform("maxBlurPx", maxBlurPx)
-                    bottomEdgeShader.setFloatUniform("isTop", 0f)
-                    bottomEdgeShader.setFloatUniform("isLight", if (isLightTheme) 1f else 0f)
-                    bottomEdgeNode.setRenderEffect(
-                        AndroidRenderEffect.createRuntimeShaderEffect(bottomEdgeShader, "content")
-                    )
-                    lastBotW = bw
-                    lastBotH = bh
-                    lastBotLight = isLightTheme
-                }
-                val rec = bottomEdgeNode.beginRecording(bw, bh)
-                try {
-                    rec.translate(dx, dy)
-                    rec.drawRenderNode(contentNode)
-                } finally {
-                    bottomEdgeNode.endRecording()
-                }
-                nativeCanvas.drawRenderNode(bottomEdgeNode)
-                return true
-            }
-            return false
-        }
-
-        fun drawBottomLiquidGlass(
-            nativeCanvas: android.graphics.Canvas,
-            dx: Float,
-            dy: Float,
-            w: Float,
-            h: Float,
-            blurPx: Float,
-            bezelPx: Float,
-            refractPx: Float,
-            aberrationPx: Float,
-            isLightTheme: Boolean
-        ): Boolean {
-            if (!contentNode.hasDisplayList()) return false
-            val pw = w.toInt()
-            val ph = h.toInt()
-            if (pw <= 0 || ph <= 0) return false
-
-            pillNode.setPosition(0, 0, pw, ph)
-            pillNode.setClipToBounds(true)
-            if (lastPillW != pw || lastPillH != ph || abs(lastPillBlur - blurPx) > 0.4f || lastPillIsLight != isLightTheme) {
-                val innerBlur = AndroidRenderEffect.createBlurEffect(
-                    blurPx,
-                    blurPx,
-                    Shader.TileMode.MIRROR
-                )
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && agslShader is RuntimeShader) {
-                    agslShader.setFloatUniform("resolution", pw.toFloat(), ph.toFloat())
-                    agslShader.setFloatUniform("bezelPx", bezelPx)
-                    agslShader.setFloatUniform("refractPx", refractPx)
-                    agslShader.setFloatUniform("aberrationPx", aberrationPx)
-                    agslShader.setFloatUniform("isLight", if (isLightTheme) 1f else 0f)
-                    val lensEffect = AndroidRenderEffect.createRuntimeShaderEffect(agslShader, "backdrop")
-                    pillNode.setRenderEffect(AndroidRenderEffect.createChainEffect(lensEffect, innerBlur))
-                } else {
-                    pillNode.setRenderEffect(innerBlur)
-                }
-                lastPillW = pw
-                lastPillH = ph
-                lastPillBlur = blurPx
-                lastPillIsLight = isLightTheme
-            }
-
-            val rec = pillNode.beginRecording(pw, ph)
-            try {
-                rec.translate(dx, dy)
-                rec.drawRenderNode(contentNode)
-            } finally {
-                pillNode.endRecording()
-            }
-            nativeCanvas.drawRenderNode(pillNode)
-            return true
-        }
     }
+}
+
+@Composable
+private fun LiquidGlassBubbleBox(
+    backdrop: FrostedBackdropController,
+    isLightTheme: Boolean,
+    palette: MgPalette,
+    glassMode: Float = GLASS_MODE_TOP_BUBBLE,
+    shape: Shape = CircleShape,
+    highlightBorder: Color? = null,
+    tintOverlay: Color? = null,
+    blurDp: Dp = 2.0.dp,
+    bezelDp: Dp = 4.5.dp,
+    refractDp: Dp = 4.2.dp,
+    aberrationDp: Dp = 1.0.dp,
+    onClick: (() -> Unit)? = null,
+    modifier: Modifier = Modifier,
+    contentAlignment: Alignment = Alignment.Center,
+    content: @Composable BoxScope.() -> Unit
+) {
+    val density = LocalDensity.current
+    val renderer = remember(backdrop) { backdrop.createBubbleRenderer() }
+    var originInRoot by remember { mutableStateOf(Offset.Zero) }
+    val blurPx = remember(density, blurDp) { with(density) { blurDp.toPx() } }
+    val bezelPx = remember(density, bezelDp) { with(density) { bezelDp.toPx() } }
+    val refractPx = remember(density, refractDp) { with(density) { refractDp.toPx() } }
+    val aberrationPx = remember(density, aberrationDp) { with(density) { aberrationDp.toPx() } }
+    val hasAgsl = Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
+
+    val fallbackBrush = if (isLightTheme) {
+        Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.78f), Color(0xFFEAF2FE).copy(alpha = 0.56f)))
+    } else {
+        Brush.verticalGradient(listOf(Color(0xFF151E2E).copy(alpha = 0.76f), Color(0xFF0B111C).copy(alpha = 0.64f)))
+    }
+    val rimBrush = if (highlightBorder != null) {
+        Brush.linearGradient(
+            0.0f to highlightBorder.copy(alpha = 0.92f),
+            0.45f to Color.White.copy(alpha = if (isLightTheme) 0.75f else 0.34f),
+            1.0f to highlightBorder.copy(alpha = 0.80f)
+        )
+    } else if (isLightTheme) {
+        Brush.linearGradient(
+            0.0f to Color.White.copy(alpha = 0.98f),
+            0.40f to Color.White.copy(alpha = 0.58f),
+            0.72f to palette.blue.copy(alpha = 0.22f),
+            1.0f to Color.White.copy(alpha = 0.92f)
+        )
+    } else {
+        Brush.linearGradient(
+            0.0f to Color.White.copy(alpha = 0.44f),
+            0.35f to Color.White.copy(alpha = 0.14f),
+            0.68f to palette.cyan.copy(alpha = 0.12f),
+            1.0f to Color.White.copy(alpha = 0.36f)
+        )
+    }
+
+    Box(
+        modifier = modifier
+            .clip(shape)
+            .onGloballyPositioned { originInRoot = it.positionInRoot() }
+            .drawBehind {
+                val drew = renderer.draw(
+                    nativeCanvas = drawContext.canvas.nativeCanvas,
+                    overlayOriginInRoot = originInRoot,
+                    widthPx = size.width,
+                    heightPx = size.height,
+                    blurPx = blurPx,
+                    bezelPx = bezelPx,
+                    refractPx = refractPx,
+                    aberrationPx = aberrationPx,
+                    isLightTheme = isLightTheme,
+                    glassMode = glassMode
+                )
+                if (!drew) {
+                    drawRect(brush = fallbackBrush)
+                }
+            }
+            .then(
+                if (tintOverlay != null) Modifier.background(tintOverlay)
+                else if (!hasAgsl) Modifier.background(fallbackBrush)
+                else Modifier
+            )
+            .border(1.dp, rimBrush, shape)
+            .then(if (onClick != null) Modifier.clickable { onClick() } else Modifier),
+        contentAlignment = contentAlignment,
+        content = content
+    )
 }
 
 @Composable
@@ -1466,30 +1517,25 @@ private fun GlassCircleActionButton(
     icon: MgIconType,
     isLightTheme: Boolean,
     palette: MgPalette,
+    backdrop: FrostedBackdropController,
     tint: Color = palette.textMain,
     highlightBorder: Color? = null,
     onClick: () -> Unit
 ) {
-    val fillBrush = if (isLightTheme) {
-        Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.72f), Color(0xFFEAF2FE).copy(alpha = 0.50f)))
-    } else {
-        Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.13f), Color.White.copy(alpha = 0.05f)))
-    }
-    val rimBrush = if (highlightBorder != null) {
-        Brush.verticalGradient(listOf(highlightBorder, highlightBorder.copy(alpha = 0.6f)))
-    } else if (isLightTheme) {
-        Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.96f), palette.blue.copy(alpha = 0.22f)))
-    } else {
-        Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.28f), palette.cyan.copy(alpha = 0.18f)))
-    }
-    Box(
-        modifier = Modifier
-            .size(34.dp)
-            .clip(CircleShape)
-            .background(fillBrush)
-            .border(1.dp, rimBrush, CircleShape)
-            .clickable { onClick() },
-        contentAlignment = Alignment.Center
+    LiquidGlassBubbleBox(
+        backdrop = backdrop,
+        isLightTheme = isLightTheme,
+        palette = palette,
+        glassMode = GLASS_MODE_TOP_BUBBLE,
+        shape = CircleShape,
+        highlightBorder = highlightBorder,
+        tintOverlay = tint.copy(alpha = if (highlightBorder != null) 0.14f else 0.04f),
+        blurDp = 1.8.dp,
+        bezelDp = 4.4.dp,
+        refractDp = 4.2.dp,
+        aberrationDp = 1.0.dp,
+        onClick = onClick,
+        modifier = Modifier.size(34.dp)
     ) {
         MgVectorIcon(icon = icon, tint = tint, size = 16.5.dp)
     }
@@ -1584,100 +1630,143 @@ private fun MinerGrisContextualTopBar(
                     AppTab.RESUMEN -> {
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(9.dp),
-                            modifier = Modifier.weight(1f)
+                            horizontalArrangement = Arrangement.spacedBy(7.dp),
+                            modifier = Modifier.weight(1f).padding(end = 6.dp)
                         ) {
-                            Image(
-                                painter = painterResource(id = R.drawable.logo_minergris),
-                                contentDescription = "MinerGris",
-                                modifier = Modifier.size(30.dp)
-                            )
-                            Column(modifier = Modifier.weight(1f)) {
-                                Row(
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(6.dp)
-                                ) {
-                                    Text(
-                                        text = "MinerGris",
-                                        color = palette.textMain,
-                                        fontSize = 15.5.sp,
-                                        fontWeight = FontWeight.ExtraBold,
-                                        maxLines = 1,
-                                        softWrap = false
-                                    )
-                                    val planLabel = if (isGuest) tr("DEMO") else MgI18n.trPlanName(dashboard?.usuario?.plan, activeLang)
-                                    val planCol = if (isGuest) palette.cyan else if (dashboard?.usuario?.esPro == true) palette.green else palette.cyan
-                                    Box(
-                                        modifier = Modifier
-                                            .clip(CircleShape)
-                                            .background(planCol.copy(alpha = 0.16f))
-                                            .border(0.8.dp, planCol.copy(alpha = 0.35f), CircleShape)
-                                            .clickable { onOpenPlanes() }
-                                            .padding(horizontal = 6.dp, vertical = 1.dp)
-                                    ) {
-                                        Text(planLabel, color = planCol, fontSize = 9.5.sp, fontWeight = FontWeight.Bold)
-                                    }
-                                }
-                                val subLabel = when {
-                                    isGuest -> "${tr("Modo Exploración")} · ${r.online}/${r.total} ${tr("demo")}"
-                                    loadingDash && dashboard == null -> tr("Sincronizando flota...")
-                                    dashboard != null -> "@${dashboard.usuario.username.ifEmpty { effectiveUsername }} · ${r.online}/${r.total} ${tr("en línea")}"
-                                    else -> "@$effectiveUsername"
-                                }
-                                Text(
-                                    text = subLabel,
-                                    color = subtitleColor,
-                                    fontSize = 10.5.sp,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis
+                            LiquidGlassBubbleBox(
+                                backdrop = backdrop,
+                                isLightTheme = isLightTheme,
+                                palette = palette,
+                                shape = CircleShape,
+                                blurDp = 1.8.dp,
+                                bezelDp = 4.4.dp,
+                                refractDp = 4.0.dp,
+                                modifier = Modifier.size(36.dp)
+                            ) {
+                                Image(
+                                    painter = painterResource(id = R.drawable.logo_minergris),
+                                    contentDescription = "MinerGris",
+                                    modifier = Modifier.size(23.dp)
                                 )
                             }
+                            val planLabel = if (isGuest) tr("DEMO") else MgI18n.trPlanName(dashboard?.usuario?.plan, activeLang)
+                            val planCol = if (isGuest) palette.cyan else if (dashboard?.usuario?.esPro == true) palette.green else palette.cyan
+                            val subLabel = when {
+                                isGuest -> "${tr("Modo Exploración")} · ${r.online}/${r.total} ${tr("demo")}"
+                                loadingDash && dashboard == null -> tr("Sincronizando flota...")
+                                dashboard != null -> "@${dashboard.usuario.username.ifEmpty { effectiveUsername }} · ${r.online}/${r.total} ${tr("en línea")}"
+                                else -> "@$effectiveUsername"
+                            }
+                            LiquidGlassBubbleBox(
+                                backdrop = backdrop,
+                                isLightTheme = isLightTheme,
+                                palette = palette,
+                                shape = CircleShape,
+                                blurDp = 2.6.dp,
+                                bezelDp = 4.8.dp,
+                                refractDp = 4.4.dp,
+                                contentAlignment = Alignment.CenterStart,
+                                modifier = Modifier.weight(1f, fill = false)
+                            ) {
+                                Column(
+                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+                                ) {
+                                    Row(
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(5.dp)
+                                    ) {
+                                        Text(
+                                            text = "MinerGris",
+                                            color = palette.textMain,
+                                            fontSize = 14.sp,
+                                            fontWeight = FontWeight.ExtraBold,
+                                            maxLines = 1,
+                                            softWrap = false
+                                        )
+                                        Box(
+                                            modifier = Modifier
+                                                .clip(CircleShape)
+                                                .background(planCol.copy(alpha = 0.16f))
+                                                .border(0.8.dp, planCol.copy(alpha = 0.42f), CircleShape)
+                                                .clickable { onOpenPlanes() }
+                                                .padding(horizontal = 5.5.dp, vertical = 1.dp)
+                                        ) {
+                                            Text(planLabel, color = planCol, fontSize = 8.8.sp, fontWeight = FontWeight.Bold)
+                                        }
+                                    }
+                                    AutoSizeSingleLineText(
+                                        text = subLabel,
+                                        color = subtitleColor,
+                                        maxFontSize = 10.sp,
+                                        minFontSize = 7.4.sp
+                                    )
+                                }
+                            }
                         }
-                        Row(horizontalArrangement = Arrangement.spacedBy(7.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
                             if (dashboard != null) {
-                                GlassCircleActionButton(icon = MgIconType.SEARCH, isLightTheme = isLightTheme, palette = palette, tint = palette.cyan) {
+                                GlassCircleActionButton(
+                                    icon = MgIconType.SEARCH,
+                                    isLightTheme = isLightTheme,
+                                    palette = palette,
+                                    backdrop = backdrop,
+                                    tint = palette.cyan
+                                ) {
                                     onSearchResumen()
                                 }
                             }
                             if (isGuest) {
-                                Row(
-                                    modifier = Modifier
-                                        .clip(CircleShape)
-                                        .background(palette.blue.copy(alpha = if (isLightTheme) 0.15f else 0.24f))
-                                        .border(1.dp, palette.cyan.copy(alpha = 0.58f), CircleShape)
-                                        .clickable { onOpenAuthGate() }
-                                        .padding(horizontal = 10.dp, vertical = 5.5.dp),
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(5.dp)
+                                LiquidGlassBubbleBox(
+                                    backdrop = backdrop,
+                                    isLightTheme = isLightTheme,
+                                    palette = palette,
+                                    shape = CircleShape,
+                                    highlightBorder = palette.cyan.copy(alpha = 0.65f),
+                                    tintOverlay = palette.blue.copy(alpha = if (isLightTheme) 0.14f else 0.22f),
+                                    onClick = onOpenAuthGate
                                 ) {
-                                    Box(modifier = Modifier.size(6.dp).clip(CircleShape).background(palette.cyan))
-                                    Text(text = tr("Entrar"), color = if (isLightTheme) palette.blue else palette.cyan, fontSize = 10.5.sp, fontWeight = FontWeight.ExtraBold)
+                                    Row(
+                                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.5.dp),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(5.dp)
+                                    ) {
+                                        Box(modifier = Modifier.size(6.dp).clip(CircleShape).background(palette.cyan))
+                                        Text(text = tr("Entrar"), color = if (isLightTheme) palette.blue else palette.cyan, fontSize = 10.5.sp, fontWeight = FontWeight.ExtraBold)
+                                    }
                                 }
                             } else {
-                                Row(
-                                    modifier = Modifier
-                                        .clip(CircleShape)
-                                        .background((if (agentSnapshot.running) palette.green else palette.amber).copy(alpha = 0.16f))
-                                        .border(
-                                            1.dp,
-                                            (if (agentSnapshot.running) palette.green else palette.amber).copy(alpha = 0.45f),
-                                            CircleShape
-                                        )
-                                        .clickable { onOpenAgente() }
-                                        .padding(horizontal = 9.dp, vertical = 5.5.dp),
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(5.dp)
+                                val agTint = if (agentSnapshot.running) palette.green else palette.amber
+                                LiquidGlassBubbleBox(
+                                    backdrop = backdrop,
+                                    isLightTheme = isLightTheme,
+                                    palette = palette,
+                                    shape = CircleShape,
+                                    highlightBorder = agTint.copy(alpha = 0.55f),
+                                    tintOverlay = agTint.copy(alpha = 0.14f),
+                                    onClick = onOpenAgente
                                 ) {
-                                    Box(modifier = Modifier.size(6.dp).clip(CircleShape).background(if (agentSnapshot.running) palette.green else palette.amber))
-                                    Text(
-                                        text = if (agentSnapshot.running) tr("Agente") else tr("Pausa"),
-                                        color = if (agentSnapshot.running) palette.green else palette.amber,
-                                        fontSize = 10.5.sp,
-                                        fontWeight = FontWeight.Bold
-                                    )
+                                    Row(
+                                        modifier = Modifier.padding(horizontal = 9.dp, vertical = 5.5.dp),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(5.dp)
+                                    ) {
+                                        Box(modifier = Modifier.size(6.dp).clip(CircleShape).background(agTint))
+                                        Text(
+                                            text = if (agentSnapshot.running) tr("Agente") else tr("Pausa"),
+                                            color = agTint,
+                                            fontSize = 10.5.sp,
+                                            fontWeight = FontWeight.Bold
+                                        )
+                                    }
                                 }
                             }
-                            GlassCircleActionButton(icon = MgIconType.REFRESH, isLightTheme = isLightTheme, palette = palette, tint = if (loadingDash) palette.cyan else palette.textMain) {
+                            GlassCircleActionButton(
+                                icon = MgIconType.REFRESH,
+                                isLightTheme = isLightTheme,
+                                palette = palette,
+                                backdrop = backdrop,
+                                tint = if (loadingDash) palette.cyan else palette.textMain
+                            ) {
                                 onRefresh()
                             }
                         }
@@ -1689,49 +1778,72 @@ private fun MinerGrisContextualTopBar(
                         else "0.0 TH/s"
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(9.dp),
-                            modifier = Modifier.weight(1f)
+                            horizontalArrangement = Arrangement.spacedBy(7.dp),
+                            modifier = Modifier.weight(1f).padding(end = 6.dp)
                         ) {
-                            Box(
-                                modifier = Modifier
-                                    .size(30.dp)
-                                    .clip(CircleShape)
-                                    .background(palette.blue.copy(alpha = 0.18f))
-                                    .border(1.dp, palette.cyan.copy(alpha = 0.38f), CircleShape),
-                                contentAlignment = Alignment.Center
+                            LiquidGlassBubbleBox(
+                                backdrop = backdrop,
+                                isLightTheme = isLightTheme,
+                                palette = palette,
+                                shape = CircleShape,
+                                highlightBorder = palette.cyan.copy(alpha = 0.45f),
+                                tintOverlay = palette.blue.copy(alpha = 0.14f),
+                                modifier = Modifier.size(34.dp)
                             ) {
                                 MgVectorIcon(icon = MgIconType.MINERS, tint = palette.cyan, size = 16.dp)
                             }
-                            Column(modifier = Modifier.weight(1f)) {
-                                Text(
-                                    text = tr("Mineros"),
-                                    color = palette.textMain,
-                                    fontSize = 17.sp,
-                                    fontWeight = FontWeight.ExtraBold,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis
-                                )
-                                Text(
-                                    text = "${r.minando}/${r.total} ${tr("en línea")} · $hrSub",
-                                    color = subtitleColor,
-                                    fontSize = 10.5.sp,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis
-                                )
+                            LiquidGlassBubbleBox(
+                                backdrop = backdrop,
+                                isLightTheme = isLightTheme,
+                                palette = palette,
+                                shape = CircleShape,
+                                blurDp = 2.6.dp,
+                                contentAlignment = Alignment.CenterStart,
+                                modifier = Modifier.weight(1f, fill = false)
+                            ) {
+                                Column(modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)) {
+                                    Text(
+                                        text = tr("Mineros"),
+                                        color = palette.textMain,
+                                        fontSize = 15.sp,
+                                        fontWeight = FontWeight.ExtraBold,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                    AutoSizeSingleLineText(
+                                        text = "${r.minando}/${r.total} ${tr("en línea")} · $hrSub",
+                                        color = subtitleColor,
+                                        maxFontSize = 10.sp,
+                                        minFontSize = 7.4.sp
+                                    )
+                                }
                             }
                         }
-                        Row(horizontalArrangement = Arrangement.spacedBy(7.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
                             GlassCircleActionButton(
                                 icon = MgIconType.SEARCH,
                                 isLightTheme = isLightTheme,
                                 palette = palette,
+                                backdrop = backdrop,
                                 tint = if (minerosSearchActive) palette.green else palette.cyan,
                                 highlightBorder = if (minerosSearchActive) palette.green.copy(alpha = 0.72f) else null
                             ) { onToggleMinerosSearch() }
-                            GlassCircleActionButton(icon = MgIconType.RADAR, isLightTheme = isLightTheme, palette = palette, tint = palette.cyan) {
+                            GlassCircleActionButton(
+                                icon = MgIconType.RADAR,
+                                isLightTheme = isLightTheme,
+                                palette = palette,
+                                backdrop = backdrop,
+                                tint = palette.cyan
+                            ) {
                                 onOpenScanner()
                             }
-                            GlassCircleActionButton(icon = MgIconType.REFRESH, isLightTheme = isLightTheme, palette = palette, tint = if (loadingDash) palette.cyan else palette.textMain) {
+                            GlassCircleActionButton(
+                                icon = MgIconType.REFRESH,
+                                isLightTheme = isLightTheme,
+                                palette = palette,
+                                backdrop = backdrop,
+                                tint = if (loadingDash) palette.cyan else palette.textMain
+                            ) {
                                 onRefresh()
                             }
                         }
@@ -1741,59 +1853,73 @@ private fun MinerGrisContextualTopBar(
                         val farmsCount = dashboard?.granjas?.size ?: 0
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(9.dp),
-                            modifier = Modifier.weight(1f)
+                            horizontalArrangement = Arrangement.spacedBy(7.dp),
+                            modifier = Modifier.weight(1f).padding(end = 6.dp)
                         ) {
-                            Box(
-                                modifier = Modifier
-                                    .size(30.dp)
-                                    .clip(CircleShape)
-                                    .background(palette.blue.copy(alpha = 0.18f))
-                                    .border(1.dp, palette.cyan.copy(alpha = 0.38f), CircleShape),
-                                contentAlignment = Alignment.Center
+                            LiquidGlassBubbleBox(
+                                backdrop = backdrop,
+                                isLightTheme = isLightTheme,
+                                palette = palette,
+                                shape = CircleShape,
+                                highlightBorder = palette.cyan.copy(alpha = 0.45f),
+                                tintOverlay = palette.blue.copy(alpha = 0.14f),
+                                modifier = Modifier.size(34.dp)
                             ) {
                                 MgVectorIcon(icon = MgIconType.SERVER_RACKS, tint = palette.cyan, size = 16.dp)
                             }
-                            Column(modifier = Modifier.weight(1f)) {
-                                Text(
-                                    text = tr("Mis Granjas"),
-                                    color = palette.textMain,
-                                    fontSize = 17.sp,
-                                    fontWeight = FontWeight.ExtraBold,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis
-                                )
-                                Text(
-                                    text = "$farmsCount ${tr("Granjas")} · ${String.format(Locale.US, "%.2f", r.consumoKw)} kW",
-                                    color = subtitleColor,
-                                    fontSize = 10.5.sp,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis
-                                )
+                            LiquidGlassBubbleBox(
+                                backdrop = backdrop,
+                                isLightTheme = isLightTheme,
+                                palette = palette,
+                                shape = CircleShape,
+                                blurDp = 2.6.dp,
+                                contentAlignment = Alignment.CenterStart,
+                                modifier = Modifier.weight(1f, fill = false)
+                            ) {
+                                Column(modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)) {
+                                    Text(
+                                        text = tr("Mis Granjas"),
+                                        color = palette.textMain,
+                                        fontSize = 15.sp,
+                                        fontWeight = FontWeight.ExtraBold,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                    AutoSizeSingleLineText(
+                                        text = "$farmsCount ${tr("Granjas")} · ${String.format(Locale.US, "%.2f", r.consumoKw)} kW",
+                                        color = subtitleColor,
+                                        maxFontSize = 10.sp,
+                                        minFontSize = 7.4.sp
+                                    )
+                                }
                             }
                         }
-                        Row(horizontalArrangement = Arrangement.spacedBy(7.dp), verticalAlignment = Alignment.CenterVertically) {
-                            Row(
-                                modifier = Modifier
-                                    .clip(CircleShape)
-                                    .background(
-                                        Brush.linearGradient(
-                                            listOf(
-                                                palette.cyan.copy(alpha = if (isLightTheme) 0.18f else 0.24f),
-                                                palette.blue.copy(alpha = if (isLightTheme) 0.12f else 0.18f)
-                                            )
-                                        )
-                                    )
-                                    .border(1.dp, palette.cyan.copy(alpha = 0.52f), CircleShape)
-                                    .clickable { onOpenScanner() }
-                                    .padding(horizontal = 10.dp, vertical = 6.5.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(5.dp)
+                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                            LiquidGlassBubbleBox(
+                                backdrop = backdrop,
+                                isLightTheme = isLightTheme,
+                                palette = palette,
+                                shape = CircleShape,
+                                highlightBorder = palette.cyan.copy(alpha = 0.56f),
+                                tintOverlay = palette.cyan.copy(alpha = if (isLightTheme) 0.14f else 0.20f),
+                                onClick = onOpenScanner
                             ) {
-                                MgVectorIcon(icon = MgIconType.RADAR, tint = palette.cyan, size = 14.dp)
-                                Text(tr("Escanear"), color = palette.textMain, fontSize = 11.2.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+                                Row(
+                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.5.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(5.dp)
+                                ) {
+                                    MgVectorIcon(icon = MgIconType.RADAR, tint = palette.cyan, size = 14.dp)
+                                    Text(tr("Escanear"), color = palette.textMain, fontSize = 11.2.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+                                }
                             }
-                            GlassCircleActionButton(icon = MgIconType.REFRESH, isLightTheme = isLightTheme, palette = palette, tint = if (loadingDash) palette.cyan else palette.textMain) {
+                            GlassCircleActionButton(
+                                icon = MgIconType.REFRESH,
+                                isLightTheme = isLightTheme,
+                                palette = palette,
+                                backdrop = backdrop,
+                                tint = if (loadingDash) palette.cyan else palette.textMain
+                            ) {
                                 onRefresh()
                             }
                         }
@@ -1803,56 +1929,77 @@ private fun MinerGrisContextualTopBar(
                         val badgeCol = if (alertasProtected) palette.green else palette.amber
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(9.dp),
-                            modifier = Modifier.weight(1f)
+                            horizontalArrangement = Arrangement.spacedBy(7.dp),
+                            modifier = Modifier.weight(1f).padding(end = 6.dp)
                         ) {
-                            Box(
-                                modifier = Modifier
-                                    .size(30.dp)
-                                    .clip(CircleShape)
-                                    .background(badgeCol.copy(alpha = 0.16f))
-                                    .border(1.dp, badgeCol.copy(alpha = 0.38f), CircleShape),
-                                contentAlignment = Alignment.Center
+                            LiquidGlassBubbleBox(
+                                backdrop = backdrop,
+                                isLightTheme = isLightTheme,
+                                palette = palette,
+                                shape = CircleShape,
+                                highlightBorder = badgeCol.copy(alpha = 0.45f),
+                                tintOverlay = badgeCol.copy(alpha = 0.14f),
+                                modifier = Modifier.size(34.dp)
                             ) {
                                 MgVectorIcon(icon = MgIconType.SHIELD, tint = badgeCol, size = 16.dp)
                             }
-                            Column(modifier = Modifier.weight(1f)) {
-                                Text(
-                                    text = tr("Alertas"),
-                                    color = palette.textMain,
-                                    fontSize = 17.sp,
-                                    fontWeight = FontWeight.ExtraBold,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis
-                                )
-                                Text(
-                                    text = tr("Watchdog 24/7, térmica y Telegram"),
-                                    color = subtitleColor,
-                                    fontSize = 10.5.sp,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis
-                                )
+                            LiquidGlassBubbleBox(
+                                backdrop = backdrop,
+                                isLightTheme = isLightTheme,
+                                palette = palette,
+                                shape = CircleShape,
+                                blurDp = 2.6.dp,
+                                contentAlignment = Alignment.CenterStart,
+                                modifier = Modifier.weight(1f, fill = false)
+                            ) {
+                                Column(modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)) {
+                                    Text(
+                                        text = tr("Alertas"),
+                                        color = palette.textMain,
+                                        fontSize = 15.sp,
+                                        fontWeight = FontWeight.ExtraBold,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                    AutoSizeSingleLineText(
+                                        text = tr("Watchdog 24/7, térmica y Telegram"),
+                                        color = subtitleColor,
+                                        maxFontSize = 10.sp,
+                                        minFontSize = 7.4.sp
+                                    )
+                                }
                             }
                         }
-                        Row(horizontalArrangement = Arrangement.spacedBy(7.dp), verticalAlignment = Alignment.CenterVertically) {
-                            Row(
-                                modifier = Modifier
-                                    .clip(CircleShape)
-                                    .background(badgeCol.copy(alpha = 0.16f))
-                                    .border(1.dp, badgeCol.copy(alpha = 0.45f), CircleShape)
-                                    .padding(horizontal = 9.dp, vertical = 5.5.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(5.dp)
+                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                            LiquidGlassBubbleBox(
+                                backdrop = backdrop,
+                                isLightTheme = isLightTheme,
+                                palette = palette,
+                                shape = CircleShape,
+                                highlightBorder = badgeCol.copy(alpha = 0.50f),
+                                tintOverlay = badgeCol.copy(alpha = 0.14f)
                             ) {
-                                Box(modifier = Modifier.size(6.dp).clip(CircleShape).background(badgeCol))
-                                Text(
-                                    text = if (alertasProtected) tr("Protegido") else tr("En espera"),
-                                    color = badgeCol,
-                                    fontSize = 10.5.sp,
-                                    fontWeight = FontWeight.Bold
-                                )
+                                Row(
+                                    modifier = Modifier.padding(horizontal = 9.dp, vertical = 5.5.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(5.dp)
+                                ) {
+                                    Box(modifier = Modifier.size(6.dp).clip(CircleShape).background(badgeCol))
+                                    Text(
+                                        text = if (alertasProtected) tr("Protegido") else tr("En espera"),
+                                        color = badgeCol,
+                                        fontSize = 10.5.sp,
+                                        fontWeight = FontWeight.Bold
+                                    )
+                                }
                             }
-                            GlassCircleActionButton(icon = MgIconType.REFRESH, isLightTheme = isLightTheme, palette = palette, tint = if (loadingDash) palette.cyan else palette.textMain) {
+                            GlassCircleActionButton(
+                                icon = MgIconType.REFRESH,
+                                isLightTheme = isLightTheme,
+                                palette = palette,
+                                backdrop = backdrop,
+                                tint = if (loadingDash) palette.cyan else palette.textMain
+                            ) {
                                 onRefresh()
                             }
                         }
@@ -1865,58 +2012,80 @@ private fun MinerGrisContextualTopBar(
                         val planCol = if (u.esPro) palette.green else palette.cyan
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(9.dp),
-                            modifier = Modifier.weight(1f)
+                            horizontalArrangement = Arrangement.spacedBy(7.dp),
+                            modifier = Modifier.weight(1f).padding(end = 6.dp)
                         ) {
-                            Box(
-                                modifier = Modifier
-                                    .size(30.dp)
-                                    .clip(CircleShape)
-                                    .background(palette.blue.copy(alpha = 0.18f))
-                                    .border(1.dp, palette.cyan.copy(alpha = 0.38f), CircleShape),
-                                contentAlignment = Alignment.Center
+                            LiquidGlassBubbleBox(
+                                backdrop = backdrop,
+                                isLightTheme = isLightTheme,
+                                palette = palette,
+                                shape = CircleShape,
+                                highlightBorder = palette.cyan.copy(alpha = 0.45f),
+                                tintOverlay = palette.blue.copy(alpha = 0.14f),
+                                modifier = Modifier.size(34.dp)
                             ) {
                                 MgVectorIcon(icon = MgIconType.USER, tint = palette.cyan, size = 16.dp)
                             }
-                            Column(modifier = Modifier.weight(1f)) {
-                                Text(
-                                    text = "@${u.username.ifEmpty { effectiveUsername.ifEmpty { tr("Cuenta") } }}",
-                                    color = palette.textMain,
-                                    fontSize = 16.sp,
-                                    fontWeight = FontWeight.ExtraBold,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis
-                                )
-                                Text(
-                                    text = trf("Plan %1\$s · %2\$d/%3\$s equipos", planTitulo, r.total, capLimitStr),
-                                    color = subtitleColor,
-                                    fontSize = 10.5.sp,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis
-                                )
+                            LiquidGlassBubbleBox(
+                                backdrop = backdrop,
+                                isLightTheme = isLightTheme,
+                                palette = palette,
+                                shape = CircleShape,
+                                blurDp = 2.6.dp,
+                                contentAlignment = Alignment.CenterStart,
+                                modifier = Modifier.weight(1f, fill = false)
+                            ) {
+                                Column(modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)) {
+                                    Text(
+                                        text = "@${u.username.ifEmpty { effectiveUsername.ifEmpty { tr("Cuenta") } }}",
+                                        color = palette.textMain,
+                                        fontSize = 14.5.sp,
+                                        fontWeight = FontWeight.ExtraBold,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                    AutoSizeSingleLineText(
+                                        text = trf("Plan %1\$s · %2\$d/%3\$s equipos", planTitulo, r.total, capLimitStr),
+                                        color = subtitleColor,
+                                        maxFontSize = 10.sp,
+                                        minFontSize = 7.4.sp
+                                    )
+                                }
                             }
                         }
-                        Row(horizontalArrangement = Arrangement.spacedBy(7.dp), verticalAlignment = Alignment.CenterVertically) {
-                            Row(
-                                modifier = Modifier
-                                    .clip(CircleShape)
-                                    .background(planCol.copy(alpha = 0.16f))
-                                    .border(1.dp, planCol.copy(alpha = 0.48f), CircleShape)
-                                    .clickable { onOpenPlanes() }
-                                    .padding(horizontal = 9.dp, vertical = 5.5.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(4.dp)
+                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                            LiquidGlassBubbleBox(
+                                backdrop = backdrop,
+                                isLightTheme = isLightTheme,
+                                palette = palette,
+                                shape = CircleShape,
+                                highlightBorder = planCol.copy(alpha = 0.54f),
+                                tintOverlay = planCol.copy(alpha = 0.14f),
+                                onClick = onOpenPlanes
                             ) {
-                                MgVectorIcon(icon = MgIconType.SHIELD_CHECK, tint = planCol, size = 12.dp)
-                                Text(text = planTitulo, color = planCol, fontSize = 10.5.sp, fontWeight = FontWeight.Bold)
+                                Row(
+                                    modifier = Modifier.padding(horizontal = 9.dp, vertical = 5.5.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(4.dp)
+                                ) {
+                                    MgVectorIcon(icon = MgIconType.SHIELD_CHECK, tint = planCol, size = 12.dp)
+                                    Text(text = planTitulo, color = planCol, fontSize = 10.5.sp, fontWeight = FontWeight.Bold)
+                                }
                             }
                             GlassCircleActionButton(
                                 icon = if (isLightTheme) MgIconType.SUN else MgIconType.MOON,
                                 isLightTheme = isLightTheme,
                                 palette = palette,
+                                backdrop = backdrop,
                                 tint = palette.gold
                             ) { onCycleTheme() }
-                            GlassCircleActionButton(icon = MgIconType.REFRESH, isLightTheme = isLightTheme, palette = palette, tint = if (loadingDash) palette.cyan else palette.textMain) {
+                            GlassCircleActionButton(
+                                icon = MgIconType.REFRESH,
+                                isLightTheme = isLightTheme,
+                                palette = palette,
+                                backdrop = backdrop,
+                                tint = if (loadingDash) palette.cyan else palette.textMain
+                            ) {
                                 onRefresh()
                             }
                         }
@@ -2009,7 +2178,15 @@ private fun WhatsAppSlidingBottomBar(
     }
 
     val hasBlur = backdrop.supportsRealtimeBlur
+    val outerRenderer = remember(backdrop) { backdrop.createBubbleRenderer() }
+    val innerRenderer = remember(backdrop) { backdrop.createBubbleRenderer() }
+    val density = LocalDensity.current
+    val innerBlurPx = remember(density) { with(density) { 1.4.dp.toPx().coerceIn(2.5f, 5f) } }
+    val innerBezelPx = remember(density) { with(density) { 5.2.dp.toPx().coerceIn(10f, 18f) } }
+    val innerRefractPx = remember(density) { with(density) { 4.8.dp.toPx().coerceIn(7f, 15f) } }
+    val innerAberrationPx = remember(density) { with(density) { 1.1.dp.toPx().coerceIn(1.1f, 3.0f) } }
     var pillOriginInRoot by remember { mutableStateOf(Offset.Zero) }
+    var innerOriginInRoot by remember { mutableStateOf(Offset.Zero) }
     // Nivel de transparencia cristalina WhatsApp (~6-10% Dark, ~8-14% Light para leer el texto detrás)
     val glassSurfaceBrush = if (isLightTheme) {
         Brush.verticalGradient(
@@ -2063,7 +2240,7 @@ private fun WhatsAppSlidingBottomBar(
                     pillOriginInRoot = coords.positionInRoot()
                 }
                 .drawBehind {
-                    backdrop.drawPillLiquidGlass(
+                    outerRenderer.draw(
                         nativeCanvas = drawContext.canvas.nativeCanvas,
                         overlayOriginInRoot = pillOriginInRoot,
                         widthPx = size.width,
@@ -2072,7 +2249,8 @@ private fun WhatsAppSlidingBottomBar(
                         bezelPx = pillBezelPx,
                         refractPx = pillRefractPx,
                         aberrationPx = pillAberrationPx,
-                        isLightTheme = isLightTheme
+                        isLightTheme = isLightTheme,
+                        glassMode = GLASS_MODE_OUTER_BAR
                     )
                 }
                 .background(glassSurfaceBrush)
@@ -2143,46 +2321,64 @@ private fun WhatsAppSlidingBottomBar(
                 val travelDist = abs(animTabIdx - activeIdx)
                 val bloom = lensBloom.value
                 val basePillW = (slotW - 6.dp).coerceAtLeast(48.dp)
-                val dynamicPillW = basePillW + (travelDist * 14f).coerceAtMost(24f).dp
+                val dynamicPillW = (basePillW + (travelDist * 14f).coerceAtMost(24f).dp + (bloom * 12f).dp).coerceAtMost(maxWidth)
+                val bloomPillH = (44f + bloom * 7f).dp
                 val centerX = slotW * (animTabIdx + 0.5f)
                 val pillOffsetX = (centerX - dynamicPillW / 2f).coerceIn(
                     0.dp,
                     (maxWidth - dynamicPillW).coerceAtLeast(0.dp)
                 )
-                val scaleXAnim = 1f + bloom * 0.22f
-                val scaleYAnim = 1f + bloom * 0.25f
+                val pillOffsetY = ((52f - bloomPillH.value) / 2f).dp
 
-                // Indicador activo estilo WhatsApp: cápsula esmerilada clara neutra que resalta y crece al deslizar
+                // Indicador activo estilo WhatsApp: mismo efecto espejo en bordes + gota expansiva al cambiar
                 Box(
                     modifier = Modifier
-                        .offset(x = pillOffsetX)
+                        .offset(x = pillOffsetX, y = pillOffsetY)
                         .width(dynamicPillW)
-                        .height(44.dp)
-                        .scale(scaleX = scaleXAnim, scaleY = scaleYAnim)
+                        .height(bloomPillH)
                         .clip(CircleShape)
+                        .onGloballyPositioned { coords ->
+                            innerOriginInRoot = coords.positionInRoot()
+                        }
+                        .drawBehind {
+                            val drew = innerRenderer.draw(
+                                nativeCanvas = drawContext.canvas.nativeCanvas,
+                                overlayOriginInRoot = innerOriginInRoot,
+                                widthPx = size.width,
+                                heightPx = size.height,
+                                blurPx = innerBlurPx,
+                                bezelPx = innerBezelPx,
+                                refractPx = innerRefractPx,
+                                aberrationPx = innerAberrationPx,
+                                isLightTheme = isLightTheme,
+                                glassMode = GLASS_MODE_INNER_ACTIVE
+                            )
+                            if (!drew) {
+                                drawRect(
+                                    brush = Brush.verticalGradient(
+                                        listOf(
+                                            if (isLightTheme) Color.White.copy(alpha = 0.88f) else Color.White.copy(alpha = 0.22f),
+                                            if (isLightTheme) palette.blue.copy(alpha = 0.14f) else Color.White.copy(alpha = 0.11f)
+                                        )
+                                    )
+                                )
+                            }
+                        }
                         .background(
                             Brush.verticalGradient(
                                 listOf(
-                                    if (isLightTheme) {
-                                        Color.White.copy(alpha = (0.82f + bloom * 0.14f).coerceAtMost(0.96f))
-                                    } else {
-                                        Color.White.copy(alpha = (0.18f + bloom * 0.16f).coerceAtMost(0.36f))
-                                    },
-                                    if (isLightTheme) {
-                                        palette.blue.copy(alpha = 0.10f + bloom * 0.12f)
-                                    } else {
-                                        Color.White.copy(alpha = 0.11f + bloom * 0.12f)
-                                    }
+                                    Color.White.copy(alpha = if (isLightTheme) 0.22f else (0.10f + bloom * 0.10f)),
+                                    Color.White.copy(alpha = if (isLightTheme) 0.08f else 0.03f)
                                 )
                             )
                         )
                         .border(
-                            width = (0.85.dp + (bloom * 0.5f).dp),
-                            brush = Brush.verticalGradient(
-                                listOf(
-                                    Color.White.copy(alpha = if (isLightTheme) 0.96f else (0.34f + bloom * 0.28f)),
-                                    if (isLightTheme) palette.blue.copy(alpha = 0.22f) else Color.White.copy(alpha = 0.10f)
-                                )
+                            width = (1.dp + (bloom * 0.45f).dp),
+                            brush = Brush.linearGradient(
+                                0.0f to Color.White.copy(alpha = if (isLightTheme) 0.98f else (0.48f + bloom * 0.24f)),
+                                0.38f to Color.White.copy(alpha = if (isLightTheme) 0.52f else 0.16f),
+                                0.72f to palette.cyan.copy(alpha = if (isLightTheme) 0.26f else 0.14f),
+                                1.0f to Color.White.copy(alpha = if (isLightTheme) 0.90f else (0.38f + bloom * 0.22f))
                             ),
                             shape = CircleShape
                         )
@@ -2383,6 +2579,7 @@ private fun ResumenNativeScreen(
     isLightTheme: Boolean,
     apiKey: String,
     dash: AppDashboardData,
+    sparkHistoryMap: Map<String, List<Double>> = emptyMap(),
     refreshing: Boolean = false,
     agentSnapshot: AgentLocalSnapshot,
     topContentPadding: Dp = 14.dp,
@@ -2652,7 +2849,16 @@ private fun ResumenNativeScreen(
             }
             val mostrarLista = if (vistaResumenLista == "online" && onlineActivos.isNotEmpty()) onlineActivos.take(5) else alertas.ifEmpty { dash.mineros.take(5) }
             items(mostrarLista, key = { "res_${vistaResumenLista}_${it.agentId}_${it.ip}" }) { m ->
-                MinerProRowCard(palette = palette, m = m, selectionMode = false, selected = false, onClick = { onOpenMiner(m) }, onToggleSelect = {})
+                MinerProRowCard(
+                    palette = palette,
+                    isLightTheme = isLightTheme,
+                    m = m,
+                    sparklinePoints = sparkHistoryMap["${m.agentId}|${m.ip}"].orEmpty(),
+                    selectionMode = false,
+                    selected = false,
+                    onClick = { onOpenMiner(m) },
+                    onToggleSelect = {}
+                )
             }
         }
 
@@ -2717,8 +2923,10 @@ private fun minerHasActiveAlert(m: MineroItem): Boolean = m.online && (
 @Composable
 private fun MinerosNativeScreen(
     palette: MgPalette,
+    isLightTheme: Boolean = false,
     apiKey: String,
     dash: AppDashboardData,
+    sparkHistoryMap: Map<String, List<Double>> = emptyMap(),
     refreshing: Boolean = false,
     topContentPadding: Dp = 8.dp,
     bottomContentPadding: Dp = 8.dp,
@@ -3246,11 +3454,6 @@ private fun MinerosNativeScreen(
             } else if (farmGroups.isNotEmpty()) {
                         farmGroups.forEach { fg ->
                             val isExp = forceAutoExpand || (expandedFarms[fg.key] ?: false)
-                            val dotCol = when {
-                                fg.onlineCount == fg.miners.size && fg.miners.isNotEmpty() -> palette.green
-                                fg.onlineCount > 0 -> palette.amber
-                                else -> palette.red
-                            }
                             val farmKeysSet = fg.miners.map { "${it.agentId}|${it.ip}" }.toSet()
                             val allFarmSelected = selectionMode && farmKeysSet.isNotEmpty() && farmKeysSet.all { it in selectedIps }
 
@@ -3258,21 +3461,14 @@ private fun MinerosNativeScreen(
                                 Row(
                                     modifier = Modifier
                                         .fillMaxWidth()
-                                        .clip(RoundedCornerShape(10.dp))
-                                        .background(if (isExp) palette.blue.copy(alpha = 0.12f) else palette.card)
-                                        .border(
-                                            width = if (isExp) 1.2.dp else 1.dp,
-                                            color = if (isExp) palette.cyan.copy(alpha = 0.55f) else palette.border,
-                                            shape = RoundedCornerShape(10.dp)
-                                        )
                                         .clickable {
                                             if (!forceAutoExpand) {
                                                 expandedFarms[fg.key] = !isExp
                                             }
                                         }
-                                        .padding(horizontal = 10.dp, vertical = 7.dp),
+                                        .padding(horizontal = 4.dp, vertical = 6.dp),
                                     verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                    horizontalArrangement = Arrangement.spacedBy(6.dp)
                                 ) {
                                     if (selectionMode) {
                                         Checkbox(
@@ -3288,43 +3484,58 @@ private fun MinerosNativeScreen(
                                             )
                                         )
                                     } else {
-                                        Box(modifier = Modifier.size(8.dp).clip(CircleShape).background(dotCol))
+                                        Canvas(modifier = Modifier.size(9.dp)) {
+                                            val p = Path()
+                                            if (isExp) {
+                                                p.moveTo(size.width * 0.1f, size.height * 0.25f)
+                                                p.lineTo(size.width * 0.9f, size.height * 0.25f)
+                                                p.lineTo(size.width * 0.5f, size.height * 0.80f)
+                                            } else {
+                                                p.moveTo(size.width * 0.25f, size.height * 0.1f)
+                                                p.lineTo(size.width * 0.82f, size.height * 0.5f)
+                                                p.lineTo(size.width * 0.25f, size.height * 0.9f)
+                                            }
+                                            p.close()
+                                            drawPath(p, color = palette.textMain)
+                                        }
                                     }
                                     Row(
                                         modifier = Modifier.weight(1f),
                                         verticalAlignment = Alignment.CenterVertically,
-                                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                        horizontalArrangement = Arrangement.spacedBy(4.dp)
                                     ) {
-                                        MgVectorIcon(icon = MgIconType.FARMS, tint = if (isExp) palette.cyan else palette.textMuted, size = 13.dp)
                                         AutoSizeSingleLineText(
-                                            text = fg.name,
-                                            color = if (isExp) palette.textMain else palette.textSec,
-                                            maxFontSize = 13.sp,
+                                            text = "${fg.name} (${fg.miners.size})",
+                                            color = palette.textMain,
+                                            maxFontSize = 13.5.sp,
                                             minFontSize = 10.sp,
                                             fontWeight = FontWeight.ExtraBold,
                                             modifier = Modifier.weight(1f, fill = false)
                                         )
                                     }
-                                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                                    Row(horizontalArrangement = Arrangement.spacedBy(5.dp), verticalAlignment = Alignment.CenterVertically) {
                                         Text(
-                                            text = MgI18n.trOnCountBadge(fg.onlineCount, fg.miners.size, LocalAppLang.current),
-                                            color = dotCol,
-                                            fontSize = 10.sp,
+                                            text = "${String.format(Locale.US, "%.1f", fg.hashrateTh)} TH/s",
+                                            color = palette.cyan,
+                                            fontSize = 10.8.sp,
                                             fontWeight = FontWeight.Bold,
                                             fontFamily = FontFamily.Monospace
                                         )
-                                        if (fg.hashrateTh > 0.0) {
-                                            Text(
-                                                text = "${String.format(Locale.US, "%.0f", fg.hashrateTh)}T",
-                                                color = palette.blue,
-                                                fontSize = 10.sp,
-                                                fontWeight = FontWeight.Bold,
-                                                fontFamily = FontFamily.Monospace
-                                            )
-                                        }
+                                        Text(
+                                            text = "·",
+                                            color = palette.textMuted,
+                                            fontSize = 10.8.sp,
+                                            fontWeight = FontWeight.Bold
+                                        )
+                                        Text(
+                                            text = "${fg.onlineCount}/${fg.miners.size} ${tr("en línea")}",
+                                            color = palette.textMuted,
+                                            fontSize = 10.8.sp,
+                                            fontWeight = FontWeight.Medium
+                                        )
                                         MgVectorIcon(
-                                            icon = if (isExp) MgIconType.CHEVRON_UP else MgIconType.CHEVRON_DOWN,
-                                            tint = if (isExp) palette.cyan else palette.textMuted,
+                                            icon = if (isExp) MgIconType.CHEVRON_DOWN else MgIconType.CHEVRON_UP,
+                                            tint = palette.textMuted,
                                             size = 13.dp
                                         )
                                     }
@@ -3340,7 +3551,9 @@ private fun MinerosNativeScreen(
                                     val isSel = selectedIps.contains(selKey)
                                     MinerProRowCard(
                                         palette = palette,
+                                        isLightTheme = isLightTheme,
                                         m = m,
+                                        sparklinePoints = sparkHistoryMap[selKey].orEmpty(),
                                         selectionMode = selectionMode,
                                         selected = isSel,
                                         compact = true,
@@ -3364,23 +3577,160 @@ private fun MinerosNativeScreen(
 }
 
 @Composable
+private fun MinerSparklineGraph(
+    points: List<Double>,
+    online: Boolean,
+    lineColor: Color,
+    mutedColor: Color,
+    modifier: Modifier = Modifier
+) {
+    if (!online) {
+        Column(
+            modifier = modifier,
+            horizontalAlignment = Alignment.End,
+            verticalArrangement = Arrangement.spacedBy(3.dp)
+        ) {
+            Canvas(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(start = 8.dp)
+                    .height(14.dp)
+            ) {
+                val yMid = size.height * 0.52f
+                drawRect(
+                    brush = Brush.verticalGradient(
+                        0.0f to lineColor.copy(alpha = 0.24f),
+                        1.0f to Color.Transparent,
+                        startY = yMid,
+                        endY = size.height
+                    ),
+                    topLeft = Offset(0f, yMid),
+                    size = Size(size.width, size.height - yMid)
+                )
+                drawLine(
+                    color = lineColor.copy(alpha = 0.90f),
+                    start = Offset(0f, yMid),
+                    end = Offset(size.width, yMid),
+                    strokeWidth = 2.dp.toPx(),
+                    cap = StrokeCap.Round
+                )
+            }
+            AutoSizeSingleLineText(
+                text = tr("Sin responder en red local"),
+                color = mutedColor,
+                maxFontSize = 7.4.sp,
+                minFontSize = 5.4.sp,
+                textAlign = TextAlign.End,
+                modifier = Modifier.fillMaxWidth()
+            )
+        }
+        return
+    }
+
+    Canvas(
+        modifier = modifier
+            .padding(start = 4.dp)
+            .height(28.dp)
+    ) {
+        val pts = if (points.size >= 2) points else listOf(points.firstOrNull() ?: 1.0, points.lastOrNull() ?: 1.0)
+        val w = size.width
+        val h = size.height
+        val padTop = 3.dp.toPx()
+        val padBot = 3.dp.toPx()
+        val plotH = (h - padTop - padBot).coerceAtLeast(4f)
+
+        val minV = pts.min()
+        val maxV = pts.max()
+        val avgV = pts.average().coerceAtLeast(1.0)
+        val rawSpan = maxV - minV
+        // Mantener escala proporcional al rendimiento real (ni plana ni ruido exagerado)
+        val span = max(rawSpan, avgV * 0.042)
+        val center = (minV + maxV) * 0.5
+        val lo = center - span * 0.55
+        val hi = center + span * 0.55
+        val range = (hi - lo).coerceAtLeast(0.01)
+
+        val coords = pts.mapIndexed { idx, v ->
+            val x = if (pts.size <= 1) w else (idx.toFloat() / (pts.size - 1).toFloat()) * w
+            val frac = ((v - lo) / range).toFloat().coerceIn(0f, 1f)
+            val y = padTop + (1f - frac) * plotH
+            Offset(x, y)
+        }
+
+        val linePath = Path().apply {
+            moveTo(coords.first().x, coords.first().y)
+            for (i in 1 until coords.size) {
+                val p0 = coords[i - 1]
+                val p1 = coords[i]
+                val cx = (p0.x + p1.x) * 0.5f
+                cubicTo(cx, p0.y, cx, p1.y, p1.x, p1.y)
+            }
+        }
+        val fillPath = Path().apply {
+            addPath(linePath)
+            lineTo(coords.last().x, h)
+            lineTo(coords.first().x, h)
+            close()
+        }
+
+        drawPath(
+            path = fillPath,
+            brush = Brush.verticalGradient(
+                colors = listOf(lineColor.copy(alpha = 0.28f), lineColor.copy(alpha = 0.02f)),
+                startY = padTop,
+                endY = h
+            ),
+            style = Fill
+        )
+        drawPath(
+            path = linePath,
+            color = lineColor,
+            style = Stroke(
+                width = 1.9.dp.toPx(),
+                cap = StrokeCap.Round,
+                join = StrokeJoin.Round
+            )
+        )
+    }
+}
+
+@Composable
 private fun MinerProRowCard(
     palette: MgPalette,
+    isLightTheme: Boolean = false,
     m: MineroItem,
+    sparklinePoints: List<Double> = emptyList(),
     selectionMode: Boolean,
     selected: Boolean,
     compact: Boolean = false,
     onClick: () -> Unit,
     onToggleSelect: () -> Unit
 ) {
-    val isHydroM = remember(m.modelo, m.algoritmo) { isHydroMinerModel(m.modelo, m.algoritmo) }
+    val isHydroM = remember(m.modelo, m.algoritmo, m.fans) { isHydroMinerModel(m.modelo, m.algoritmo, m.fans) }
+    val isWarnTemp = remember(m) { isMinerThermalWarning(m) }
+    val isCritTemp = remember(m) { isMinerThermalCritical(m) }
     val tempColorM = thermalTempColor(m.tempMax, isHydroM, palette, online = m.online)
+    val greenAccent = if (isLightTheme) palette.green else Color(0xFF22C55E)
+    val redAccent = if (isLightTheme) palette.red else Color(0xFFEF4444)
+    val amberAccent = if (isLightTheme) palette.amber else Color(0xFFF59E0B)
+    val cyanHrColor = if (isLightTheme) palette.blue else Color(0xFF38BDF8)
+
     val statusDotCol = when {
-        !m.online -> palette.red
-        m.esSleep -> palette.amber
-        else -> palette.green
+        !m.online -> redAccent
+        m.esSleep -> amberAccent
+        else -> greenAccent
     }
     val statusLbl = MgI18n.trMinerStateBadge(m.online, m.esSleep, LocalAppLang.current)
+
+    val cardBg = when {
+        !m.online -> if (isLightTheme) Color(0xFFFEF2F2) else Color(0xFF231317)
+        else -> if (isLightTheme) palette.card else Color(0xFF121A24)
+    }
+    val cardBorder = when {
+        selected -> palette.blue
+        !m.online -> if (isLightTheme) Color(0xFFFCA5A5) else Color(0xFF5D292F)
+        else -> if (isLightTheme) palette.border else Color(0xFF233041)
+    }
     val singleLineHeader = remember(m.nombre, m.modelo, palette) {
         buildAnnotatedString {
             withStyle(SpanStyle(color = palette.textMain, fontWeight = FontWeight.Bold)) {
@@ -3393,19 +3743,35 @@ private fun MinerProRowCard(
             }
         }
     }
+
+    val effSparkPoints = remember(m.sparkline, sparklinePoints, m.hashrate30m, m.hashrate, m.online) {
+        when {
+            !m.online -> emptyList()
+            m.sparkline.size >= 2 -> m.sparkline
+            sparklinePoints.size >= 2 -> sparklinePoints
+            m.hashrate > 0.0 -> {
+                val basePrev = if (m.hashrate30m > 0.0) m.hashrate30m else m.hashrate
+                listOf(basePrev, m.hashrate)
+            }
+            else -> listOf(0.0, 0.0)
+        }
+    }
+    val sparkColor = when {
+        !m.online -> redAccent
+        isCritTemp || (m.hashrate <= 0.0 && !m.esSleep) -> redAccent
+        isWarnTemp || m.esSleep || (m.hashrate30m > 0.0 && m.hashrate < m.hashrate30m * 0.88) -> amberAccent
+        else -> greenAccent
+    }
+
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(if (compact) 10.dp else 13.dp))
-            .background(palette.card)
-            .border(
-                1.dp,
-                if (selected) palette.blue else if (!m.online) palette.red.copy(alpha = 0.35f) else palette.border,
-                RoundedCornerShape(if (compact) 10.dp else 13.dp)
-            )
+            .clip(RoundedCornerShape(if (compact) 11.dp else 12.dp))
+            .background(cardBg)
+            .border(1.dp, cardBorder, RoundedCornerShape(if (compact) 11.dp else 12.dp))
             .clickable { onClick() }
-            .padding(horizontal = if (compact) 10.dp else 12.dp, vertical = if (compact) 6.dp else 12.dp),
-        verticalArrangement = Arrangement.spacedBy(if (compact) 4.dp else 8.dp)
+            .padding(horizontal = if (compact) 11.dp else 12.dp, vertical = if (compact) 8.5.dp else 10.dp),
+        verticalArrangement = Arrangement.spacedBy(if (compact) 6.5.dp else 8.dp)
     ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -3414,7 +3780,7 @@ private fun MinerProRowCard(
         ) {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(if (compact) 6.dp else 8.dp),
+                horizontalArrangement = Arrangement.spacedBy(if (compact) 6.5.dp else 8.dp),
                 modifier = Modifier.weight(1f).padding(end = 6.dp)
             ) {
                 if (selectionMode) {
@@ -3429,11 +3795,11 @@ private fun MinerProRowCard(
                         )
                     )
                 } else {
-                    Box(modifier = Modifier.size(if (compact) 8.dp else 9.dp).clip(CircleShape).background(statusDotCol))
+                    Box(modifier = Modifier.size(8.dp).clip(CircleShape).background(statusDotCol))
                 }
                 AutoSizeSingleLineAnnotatedText(
                     text = singleLineHeader,
-                    maxFontSize = if (compact) 12.5.sp else 13.5.sp,
+                    maxFontSize = if (compact) 13.sp else 13.5.sp,
                     minFontSize = 9.sp,
                     modifier = Modifier.weight(1f)
                 )
@@ -3442,72 +3808,134 @@ private fun MinerProRowCard(
         }
 
         Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .clip(RoundedCornerShape(if (compact) 7.dp else 9.dp))
-                .background(palette.well)
-                .padding(horizontal = if (compact) 8.dp else 10.dp, vertical = if (compact) 4.dp else 7.dp),
+            modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(4.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Column(modifier = Modifier.weight(1.12f)) {
-                AutoSizeSingleLineText(tr("HASHRATE"), color = palette.textMuted, maxFontSize = if (compact) 8.sp else 9.sp, minFontSize = 6.5.sp, fontWeight = FontWeight.Bold)
+            Column(modifier = Modifier.weight(1.06f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 AutoSizeSingleLineText(
-                    text = if (m.online) "${String.format(Locale.US, "%.1f", m.hashrate)} ${m.unidad}" else "0 ${m.unidad}",
-                    color = if (m.online) palette.blue else palette.textMuted,
-                    maxFontSize = if (compact) 11.5.sp else 12.5.sp,
-                    minFontSize = 8.5.sp,
+                    text = tr("HASHRATE"),
+                    color = palette.textMuted,
+                    maxFontSize = 8.2.sp,
+                    minFontSize = 6.2.sp,
+                    fontWeight = FontWeight.SemiBold
+                )
+                AutoSizeSingleLineText(
+                    text = if (m.online) "${String.format(Locale.US, "%.1f", m.hashrate)} ${m.unidad}" else "0.0 ${m.unidad}",
+                    color = if (m.online) cyanHrColor else palette.textMuted,
+                    maxFontSize = 12.2.sp,
+                    minFontSize = 8.6.sp,
                     fontWeight = FontWeight.Bold,
                     fontFamily = FontFamily.Monospace
                 )
             }
-            Column(modifier = Modifier.weight(1.03f), horizontalAlignment = Alignment.CenterHorizontally) {
-                AdaptiveCandidateText(
-                    candidates = listOf(tr("TEMPERATURA"), tr("TEMP."), tr("TEMP")),
+            Column(modifier = Modifier.weight(0.76f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                AutoSizeSingleLineText(
+                    text = tr("TEMP"),
                     color = palette.textMuted,
-                    maxFontSize = if (compact) 8.sp else 9.sp,
-                    minFontSize = 6.4.sp,
-                    fontWeight = FontWeight.Bold,
-                    textAlign = TextAlign.Center,
-                    modifier = Modifier.fillMaxWidth()
+                    maxFontSize = 8.2.sp,
+                    minFontSize = 6.2.sp,
+                    fontWeight = FontWeight.SemiBold
                 )
-                AutoSizeSingleLineText(
-                    text = if (m.online) "${m.tempMax}°C" else "-",
-                    color = tempColorM,
-                    maxFontSize = if (compact) 11.5.sp else 12.5.sp,
-                    minFontSize = 8.5.sp,
-                    fontWeight = FontWeight.Bold,
-                    fontFamily = FontFamily.Monospace,
-                    textAlign = TextAlign.Center,
-                    modifier = Modifier.fillMaxWidth()
-                )
+                if (!m.online) {
+                    AutoSizeSingleLineText(
+                        text = "--°C",
+                        color = palette.textMuted,
+                        maxFontSize = 12.2.sp,
+                        minFontSize = 8.6.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        fontFamily = FontFamily.Monospace
+                    )
+                } else if (isWarnTemp || isCritTemp || m.wdCuarentena) {
+                    Row(
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(5.dp))
+                            .background(tempColorM.copy(alpha = 0.16f))
+                            .border(0.9.dp, tempColorM.copy(alpha = 0.48f), RoundedCornerShape(5.dp))
+                            .padding(horizontal = 5.dp, vertical = 1.5.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(3.dp)
+                    ) {
+                        Canvas(modifier = Modifier.size(9.5.dp)) {
+                            val tri = Path().apply {
+                                moveTo(size.width * 0.5f, size.height * 0.08f)
+                                lineTo(size.width * 0.94f, size.height * 0.92f)
+                                lineTo(size.width * 0.06f, size.height * 0.92f)
+                                close()
+                            }
+                            drawPath(tri, color = tempColorM)
+                        }
+                        AutoSizeSingleLineText(
+                            text = "${m.tempMax}°C",
+                            color = tempColorM,
+                            maxFontSize = 11.2.sp,
+                            minFontSize = 8.2.sp,
+                            fontWeight = FontWeight.Bold,
+                            fontFamily = FontFamily.Monospace
+                        )
+                    }
+                } else {
+                    AutoSizeSingleLineText(
+                        text = "${m.tempMax}°C",
+                        color = greenAccent,
+                        maxFontSize = 12.2.sp,
+                        minFontSize = 8.6.sp,
+                        fontWeight = FontWeight.Bold,
+                        fontFamily = FontFamily.Monospace
+                    )
+                }
             }
-            Column(modifier = Modifier.weight(0.92f), horizontalAlignment = Alignment.CenterHorizontally) {
-                AutoSizeSingleLineText(tr("CONSUMO"), color = palette.textMuted, maxFontSize = if (compact) 8.sp else 9.sp, minFontSize = 6.5.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
+            Column(modifier = Modifier.weight(0.84f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 AutoSizeSingleLineText(
-                    text = if (m.online && m.consumoKw > 0) "${m.consumoKw} kW" else "-",
-                    color = palette.cyan,
-                    maxFontSize = if (compact) 11.2.sp else 12.sp,
-                    minFontSize = 8.5.sp,
+                    text = tr("CONSUMO"),
+                    color = palette.textMuted,
+                    maxFontSize = 8.2.sp,
+                    minFontSize = 6.2.sp,
+                    fontWeight = FontWeight.SemiBold
+                )
+                AutoSizeSingleLineText(
+                    text = if (m.online && m.consumoKw > 0) "${String.format(Locale.US, "%.2f", m.consumoKw)} kW" else "0.00 kW",
+                    color = if (m.online) palette.textMain else palette.textMuted,
+                    maxFontSize = 11.8.sp,
+                    minFontSize = 8.4.sp,
                     fontWeight = FontWeight.SemiBold,
-                    fontFamily = FontFamily.Monospace,
-                    textAlign = TextAlign.Center,
-                    modifier = Modifier.fillMaxWidth()
+                    fontFamily = FontFamily.Monospace
                 )
             }
-            Column(modifier = Modifier.weight(0.93f), horizontalAlignment = Alignment.End) {
-                AutoSizeSingleLineText(tr("GANANCIA"), color = palette.textMuted, maxFontSize = if (compact) 8.sp else 9.sp, minFontSize = 6.5.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.End, modifier = Modifier.fillMaxWidth())
+            Column(modifier = Modifier.weight(0.82f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 AutoSizeSingleLineText(
-                    text = if (m.online && m.gananciaDiaUsd > 0) "$${String.format(Locale.US, "%.2f", m.gananciaDiaUsd)}/d" else "$0.00",
-                    color = if (m.online && m.gananciaDiaUsd > 0) palette.green else palette.textMuted,
-                    maxFontSize = if (compact) 11.2.sp else 12.sp,
-                    minFontSize = 8.5.sp,
-                    fontWeight = FontWeight.Bold,
-                    fontFamily = FontFamily.Monospace,
-                    textAlign = TextAlign.End,
-                    modifier = Modifier.fillMaxWidth()
+                    text = tr("GANANCIA"),
+                    color = palette.textMuted,
+                    maxFontSize = 8.2.sp,
+                    minFontSize = 6.2.sp,
+                    fontWeight = FontWeight.SemiBold
+                )
+                val profitTxt = when {
+                    !m.online -> "$0.00"
+                    m.gananciaDiaUsd < 0.0 -> "-$${String.format(Locale.US, "%.2f", abs(m.gananciaDiaUsd))}/d"
+                    else -> "$${String.format(Locale.US, "%.2f", m.gananciaDiaUsd)}/d"
+                }
+                val profitCol = when {
+                    !m.online -> palette.textMuted
+                    m.gananciaDiaUsd < 0.0 -> redAccent
+                    else -> palette.textMain
+                }
+                AutoSizeSingleLineText(
+                    text = profitTxt,
+                    color = profitCol,
+                    maxFontSize = 11.8.sp,
+                    minFontSize = 8.4.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    fontFamily = FontFamily.Monospace
                 )
             }
+            MinerSparklineGraph(
+                points = effSparkPoints,
+                online = m.online,
+                lineColor = sparkColor,
+                mutedColor = palette.textMuted,
+                modifier = Modifier.weight(1.12f)
+            )
         }
     }
 }

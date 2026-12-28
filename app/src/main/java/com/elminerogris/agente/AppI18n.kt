@@ -133,7 +133,7 @@ object MgI18n {
     fun trfCtx(esTemplate: String, vararg args: Any?): String = format(activeLang, esTemplate, *args)
 
     fun trMinerStateBadge(online: Boolean, esSleep: Boolean, lang: MgLang = activeLang): String = when {
-        !online -> translate(lang, "Sin conexión")
+        !online -> translate(lang, "Fuera de línea")
         esSleep -> translate(lang, "Reposo")
         else -> translate(lang, "En línea")
     }

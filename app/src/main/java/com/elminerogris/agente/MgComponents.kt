@@ -2304,19 +2304,19 @@ fun effectiveCorteTemp(rawCorte: Int, isHydro: Boolean, corteActivo: Boolean): I
     if (isHydro && !corteActivo && rawCorte >= 80) 70 else rawCorte
 
 fun isMinerThermalWarning(m: MineroItem): Boolean {
-    val warn = if (isHydroMinerModel(m.modelo, m.algoritmo)) 62 else 75
+    val warn = if (isHydroMinerModel(m.modelo, m.algoritmo, m.fans)) 68 else 72
     return m.online && (m.tempMax >= warn || m.wdCuarentena)
 }
 
 fun isMinerThermalCritical(m: MineroItem): Boolean {
-    val crit = if (isHydroMinerModel(m.modelo, m.algoritmo)) 70 else 85
+    val crit = if (isHydroMinerModel(m.modelo, m.algoritmo, m.fans)) 74 else 85
     return m.online && (m.tempMax >= crit || m.wdCuarentena)
 }
 
 fun thermalTempColor(temp: Int, isHydro: Boolean, palette: MgPalette, online: Boolean = true): Color {
     if (!online) return palette.textMuted
-    val crit = if (isHydro) 70 else 85
-    val warn = if (isHydro) 62 else 75
+    val crit = if (isHydro) 74 else 85
+    val warn = if (isHydro) 68 else 72
     return when {
         temp >= crit -> palette.red
         temp >= warn -> palette.amber
@@ -2325,8 +2325,8 @@ fun thermalTempColor(temp: Int, isHydro: Boolean, palette: MgPalette, online: Bo
 }
 
 fun thermalStatusLabel(temp: Int, isHydro: Boolean): String {
-    val crit = if (isHydro) 70 else 85
-    val warn = if (isHydro) 62 else 75
+    val crit = if (isHydro) 74 else 85
+    val warn = if (isHydro) 68 else 72
     return when {
         temp >= crit -> mTr("Nivel Crítico")
         temp >= warn -> mTr("Advertencia")
