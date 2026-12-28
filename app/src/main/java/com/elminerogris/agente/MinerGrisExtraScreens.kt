@@ -1315,7 +1315,8 @@ private fun ScanCompactField(
     modifier: Modifier = Modifier,
     isError: Boolean = false,
     prefixTag: String? = null,
-    fontSize: TextUnit = 11.sp
+    fontSize: TextUnit = 11.sp,
+    letterSpacing: TextUnit = TextUnit.Unspecified
 ) {
     Row(
         modifier = modifier
@@ -1348,7 +1349,7 @@ private fun ScanCompactField(
             modifier = Modifier
                 .weight(1f)
                 .fillMaxHeight()
-                .padding(horizontal = 7.dp),
+                .padding(horizontal = 6.dp),
             contentAlignment = Alignment.CenterStart
         ) {
             if (value.isEmpty()) {
@@ -1361,6 +1362,7 @@ private fun ScanCompactField(
                 textStyle = TextStyle(
                     color = palette.textMain,
                     fontSize = fontSize,
+                    letterSpacing = letterSpacing,
                     fontFamily = FontFamily.Monospace,
                     fontWeight = FontWeight.Medium
                 ),
@@ -1895,33 +1897,54 @@ fun FarmPoolsEditorScreen(
                             val poolDensity = LocalDensity.current
                             BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
                                 val fieldAvailPx = with(poolDensity) {
-                                    (maxWidth - 48.dp - 6.dp - 16.dp).coerceAtLeast(110.dp).toPx().toInt()
+                                    // Ancho exacto interior: fila total - etiqueta(44.dp) - gap(5.dp) - padding interno(6.dp*2) - bordes/cursor(3.dp)
+                                    (constraints.maxWidth.toFloat() - (44.dp + 5.dp + 12.dp + 3.dp).toPx())
+                                        .coerceAtLeast(110.dp.toPx())
                                 }
-                                val nonEmptyUrls = remember(s1, s2, s3) {
-                                    listOf(s1.trim(), s2.trim(), s3.trim()).filter { it.isNotEmpty() }
-                                }
-                                val uniformPoolFontSp = remember(nonEmptyUrls, fieldAvailPx) {
-                                    val candidates = listOf(11f, 10.2f, 9.5f, 8.8f, 8.2f, 7.6f, 7.0f)
-                                    var picked = 7.0f
-                                    for (spVal in candidates) {
-                                        val fitsAll = nonEmptyUrls.all { urlItem ->
-                                            poolUrlMeasurer.measure(
-                                                text = AnnotatedString(urlItem),
-                                                style = TextStyle(
-                                                    fontSize = spVal.sp,
-                                                    fontFamily = FontFamily.Monospace,
-                                                    fontWeight = FontWeight.Medium
-                                                ),
-                                                maxLines = 1,
-                                                softWrap = false
-                                            ).size.width <= fieldAvailPx
-                                        }
-                                        if (fitsAll) {
-                                            picked = spVal
-                                            break
+                                fun fitPoolRowTypography(rawUrl: String): Pair<TextUnit, TextUnit> {
+                                    if (rawUrl.isEmpty()) return 11f.sp to TextUnit.Unspecified
+                                    val maxSp = 11f
+                                    fun measureW(spVal: Float, lsVal: Float = 0f): Int {
+                                        return poolUrlMeasurer.measure(
+                                            text = AnnotatedString(rawUrl),
+                                            style = TextStyle(
+                                                fontSize = spVal.sp,
+                                                letterSpacing = if (lsVal == 0f) TextUnit.Unspecified else lsVal.sp,
+                                                fontFamily = FontFamily.Monospace,
+                                                fontWeight = FontWeight.Medium
+                                            ),
+                                            maxLines = 1,
+                                            softWrap = false
+                                        ).size.width
+                                    }
+                                    if (measureW(maxSp) <= fieldAvailPx) return maxSp.sp to TextUnit.Unspecified
+                                    var lo = 6.5f
+                                    var hi = maxSp
+                                    repeat(18) {
+                                        val mid = (lo + hi) * 0.5f
+                                        if (measureW(mid) <= fieldAvailPx) lo = mid else hi = mid
+                                    }
+                                    var bestSp = lo
+                                    var bestLs = 0f
+                                    var bestW = measureW(bestSp, 0f)
+                                    // Si el ajuste por píxel entero de la fuente dejó margen vacío (>10px), microajustar letterSpacing con la talla siguiente
+                                    if (fieldAvailPx - bestW > 10f) {
+                                        val stepSp = (bestSp + 0.55f).coerceAtMost(maxSp)
+                                        var lsTry = -0.05f
+                                        while (lsTry >= -0.40f) {
+                                            val wTry = measureW(stepSp, lsTry)
+                                            if (wTry <= fieldAvailPx) {
+                                                if (wTry > bestW) {
+                                                    bestSp = stepSp
+                                                    bestLs = lsTry
+                                                    bestW = wTry
+                                                }
+                                                break
+                                            }
+                                            lsTry -= 0.05f
                                         }
                                     }
-                                    picked.sp
+                                    return bestSp.sp to (if (bestLs == 0f) TextUnit.Unspecified else bestLs.sp)
                                 }
                                 Column(verticalArrangement = Arrangement.spacedBy(9.dp)) {
                                     listOf(
@@ -1929,7 +1952,10 @@ fun FarmPoolsEditorScreen(
                                         Triple("Pool 2", s2) { v: String -> s2 = v; userEditedPoolTable = true },
                                         Triple("Pool 3", s3) { v: String -> s3 = v; userEditedPoolTable = true }
                                     ).forEach { (tag, valStr, onChg) ->
-                                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                        val (rowFontSp, rowLsSp) = remember(valStr, fieldAvailPx) {
+                                            fitPoolRowTypography(valStr)
+                                        }
+                                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
                                             Text(
                                                 tr(tag),
                                                 color = Color(0xFF94A3B8),
@@ -1937,7 +1963,7 @@ fun FarmPoolsEditorScreen(
                                                 fontWeight = FontWeight.Bold,
                                                 textAlign = TextAlign.Center,
                                                 modifier = Modifier
-                                                    .width(48.dp)
+                                                    .width(44.dp)
                                                     .clip(RoundedCornerShape(6.dp))
                                                     .background(Color(0xFF1E293B))
                                                     .padding(vertical = 5.dp)
@@ -1947,7 +1973,8 @@ fun FarmPoolsEditorScreen(
                                                 onValueChange = onChg,
                                                 placeholder = if (tag == "Pool 3") tr("Opcional") else "stratum+tcp://...",
                                                 palette = palette,
-                                                fontSize = uniformPoolFontSp,
+                                                fontSize = rowFontSp,
+                                                letterSpacing = rowLsSp,
                                                 modifier = Modifier.weight(1f)
                                             )
                                         }
