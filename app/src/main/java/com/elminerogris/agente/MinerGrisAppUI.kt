@@ -376,8 +376,8 @@ fun MinerGrisAppRoot(
                 else if (bottomBarHeightPx > 0) with(density) { bottomBarHeightPx.toDp() } else (navBottomDp + 74.dp)
 
                 val backdropController = remember { FrostedBackdropController() }
-                val topBlurPx = remember(density) { with(density) { 10.5.dp.toPx().coerceIn(15f, 36f) } }
-                val pillBlurPx = remember(density) { with(density) { 1.7.dp.toPx().coerceIn(3.5f, 6.5f) } }
+                val edgeMaxBlurPx = remember(density) { with(density) { 5.2.dp.toPx().coerceIn(8f, 18f) } }
+                val pillBlurPx = remember(density) { with(density) { 1.6.dp.toPx().coerceIn(3f, 6f) } }
                 val pillBezelPx = remember(density) { with(density) { 6.5.dp.toPx().coerceIn(12f, 22f) } }
                 val pillRefractPx = remember(density) { with(density) { 5.5.dp.toPx().coerceIn(8f, 18f) } }
                 val pillAberrationPx = remember(density) { with(density) { 1.2.dp.toPx().coerceIn(1.2f, 3.5f) } }
@@ -423,7 +423,7 @@ fun MinerGrisAppRoot(
                                 }
                             }
                             .drawWithContent {
-                                backdropController.captureAndDrawContent(this, topBlurPx)
+                                backdropController.captureAndDrawContent(this, edgeMaxBlurPx)
                             }
                             .background(p.bg)
                     ) {
@@ -650,6 +650,7 @@ fun MinerGrisAppRoot(
                             minerosSearchActive = minerosSearchActive,
                             alertasProtected = alertasProtectedState,
                             supportTargetUser = supportTarget?.first,
+                            edgeMaxBlurPx = edgeMaxBlurPx,
                             backdrop = backdropController,
                             onSearchResumen = { showQuickJump = true },
                             onToggleMinerosSearch = {
@@ -692,19 +693,60 @@ fun MinerGrisAppRoot(
                         exit = fadeOut(tween(100)),
                         modifier = Modifier.align(Alignment.BottomCenter)
                     ) {
-                        WhatsAppSlidingBottomBar(
-                            palette = p,
-                            isLightTheme = isLightTheme,
-                            selectedTab = selectedTab,
-                            alertBadgeCount = alertBadgeCount,
-                            pillBlurPx = pillBlurPx,
-                            pillBezelPx = pillBezelPx,
-                            pillRefractPx = pillRefractPx,
-                            pillAberrationPx = pillAberrationPx,
-                            backdrop = backdropController,
-                            onSelectTab = onSelectTab,
-                            modifier = Modifier.onSizeChanged { bottomBarHeightPx = it.height }
-                        )
+                        var bottomEdgeOrigin by remember { mutableStateOf(Offset.Zero) }
+                        Box(
+                            modifier = Modifier.fillMaxWidth(),
+                            contentAlignment = Alignment.BottomCenter
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(effectiveBottomBarDp + 26.dp)
+                                    .onGloballyPositioned { coords ->
+                                        bottomEdgeOrigin = coords.positionInRoot()
+                                    }
+                                    .drawBehind {
+                                        val drewShader = backdropController.drawBlurredBottomEdge(
+                                            nativeCanvas = drawContext.canvas.nativeCanvas,
+                                            overlayOriginInRoot = bottomEdgeOrigin,
+                                            widthPx = size.width,
+                                            heightPx = size.height,
+                                            maxBlurPx = edgeMaxBlurPx,
+                                            isLightTheme = isLightTheme
+                                        )
+                                        if (!drewShader) {
+                                            val fallbackBrush = if (isLightTheme) {
+                                                Brush.verticalGradient(
+                                                    0.0f to Color.Transparent,
+                                                    0.55f to Color(0xFFF1F5F9).copy(alpha = 0.55f),
+                                                    1.0f to Color(0xFFF1F5F9).copy(alpha = 0.90f)
+                                                )
+                                            } else {
+                                                Brush.verticalGradient(
+                                                    0.0f to Color.Transparent,
+                                                    0.55f to Color(0xFF070B12).copy(alpha = 0.55f),
+                                                    1.0f to Color(0xFF070B12).copy(alpha = 0.90f)
+                                                )
+                                            }
+                                            drawRect(brush = fallbackBrush)
+                                        }
+                                    }
+                            )
+
+                            WhatsAppSlidingBottomBar(
+                                palette = p,
+                                isLightTheme = isLightTheme,
+                                selectedTab = selectedTab,
+                                alertBadgeCount = alertBadgeCount,
+                                pillBlurPx = pillBlurPx,
+                                pillBezelPx = pillBezelPx,
+                                pillRefractPx = pillRefractPx,
+                                pillAberrationPx = pillAberrationPx,
+                                backdrop = backdropController,
+                                onSelectTab = onSelectTab,
+                                modifier = Modifier.onSizeChanged { bottomBarHeightPx = it.height }
+                            )
+                        }
                     }
                 }
             }
@@ -972,7 +1014,9 @@ private class FrostedBackdropController {
         nativeCanvas: android.graphics.Canvas,
         overlayOriginInRoot: Offset,
         widthPx: Float,
-        heightPx: Float
+        heightPx: Float,
+        maxBlurPx: Float,
+        isLightTheme: Boolean
     ): Boolean {
         val tick = epoch
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S &&
@@ -985,7 +1029,36 @@ private class FrostedBackdropController {
                 dx = contentRootOrigin.x - overlayOriginInRoot.x,
                 dy = contentRootOrigin.y - overlayOriginInRoot.y,
                 w = widthPx,
-                h = heightPx
+                h = heightPx,
+                maxBlurPx = maxBlurPx,
+                isLightTheme = isLightTheme
+            )
+        }
+        return false
+    }
+
+    fun drawBlurredBottomEdge(
+        nativeCanvas: android.graphics.Canvas,
+        overlayOriginInRoot: Offset,
+        widthPx: Float,
+        heightPx: Float,
+        maxBlurPx: Float,
+        isLightTheme: Boolean
+    ): Boolean {
+        val tick = epoch
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S &&
+            nativeCanvas.isHardwareAccelerated &&
+            tick >= 0L
+        ) {
+            val apiHolder = holder as? Api31BackdropHolder ?: return false
+            return apiHolder.drawBottomEdgeBlurred(
+                nativeCanvas = nativeCanvas,
+                dx = contentRootOrigin.x - overlayOriginInRoot.x,
+                dy = contentRootOrigin.y - overlayOriginInRoot.y,
+                w = widthPx,
+                h = heightPx,
+                maxBlurPx = maxBlurPx,
+                isLightTheme = isLightTheme
             )
         }
         return false
@@ -1028,16 +1101,80 @@ private class FrostedBackdropController {
     private class Api31BackdropHolder {
         private val contentNode = RenderNode("MgFrostedContent")
         private val blurNode = RenderNode("MgTopBlur")
+        private val topEdgeNode = RenderNode("MgTopEdgeScroll")
+        private val bottomEdgeNode = RenderNode("MgBottomEdgeScroll")
         private val pillNode = RenderNode("MgPillLiquidGlass")
         private var lastBlurPx = -1f
         private var lastMaskH = -1f
         private val maskPaint = AndroidPaint(AndroidPaint.ANTI_ALIAS_FLAG).apply {
             xfermode = PorterDuffXfermode(PorterDuff.Mode.DST_IN)
         }
+        private var lastTopW = -1
+        private var lastTopH = -1
+        private var lastTopLight: Boolean? = null
+        private var lastBotW = -1
+        private var lastBotH = -1
+        private var lastBotLight: Boolean? = null
         private var lastPillW = -1
         private var lastPillH = -1
         private var lastPillBlur = -1f
         private var lastPillIsLight: Boolean? = null
+
+        private val edgeShaderSrc = """
+            uniform shader content;
+            uniform float2 resolution;
+            uniform float maxBlurPx;
+            uniform float isTop;
+            uniform float isLight;
+
+            half4 main(float2 fragCoord) {
+                float2 res = max(resolution, float2(1.0));
+                float raw = (isTop > 0.5)
+                    ? (1.0 - clamp(fragCoord.y / res.y, 0.0, 1.0))
+                    : clamp(fragCoord.y / res.y, 0.0, 1.0);
+
+                // Desenfoque progresivo que sube gradualmente y hace meseta en ~50% (maxBlurPx)
+                float blurT = smoothstep(0.02, 0.58, raw);
+                float radius = maxBlurPx * blurT;
+
+                half3 acc = content.eval(clamp(fragCoord, float2(1.0), res - float2(1.0))).rgb;
+                if (radius > 0.5) {
+                    half3 sum = half3(0.0);
+                    float2 safeMin = float2(1.0);
+                    float2 safeMax = res - float2(1.0);
+                    const int TAPS = 20;
+                    for (int i = 0; i < TAPS; i++) {
+                        float fi = float(i);
+                        float angle = fi * 2.3999632;
+                        float r = sqrt((fi + 0.5) / 20.0) * radius;
+                        float2 off = float2(cos(angle), sin(angle)) * r;
+                        sum += content.eval(clamp(fragCoord + off, safeMin, safeMax)).rgb;
+                    }
+                    acc = sum / half(20.0);
+                }
+
+                // A medida que sube (arriba) o baja (abajo), se oscurece progresivamente hasta el borde
+                float tintCurve = smoothstep(0.01, 0.90, raw);
+                half3 edgeBg = (isLight > 0.5)
+                    ? half3(0.945, 0.965, 0.990)
+                    : half3(0.026, 0.040, 0.070);
+                float maxFade = (isLight > 0.5) ? 0.92 : 0.90;
+                half3 outRgb = mix(acc, edgeBg, half(tintCurve * maxFade));
+                return half4(outRgb, 1.0);
+            }
+        """.trimIndent()
+
+        private val topEdgeShader: Any? = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            RuntimeShader(edgeShaderSrc)
+        } else {
+            null
+        }
+        private val bottomEdgeShader: Any? = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            RuntimeShader(edgeShaderSrc)
+        } else {
+            null
+        }
+
         private val agslShader: Any? = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             RuntimeShader(
                 """
@@ -1092,11 +1229,15 @@ private class FrostedBackdropController {
                     float mirrorMix = smoothstep(0.38, 1.0, edgeCurve) * 0.58;
                     half3 glassRgb = mix(refractedRgb, mirrorRgb, half(mirrorMix));
 
-                    // En el centro deja leer el texto suavizado y atenua sutilmente el contraste (igual que WhatsApp)
+                    // En el centro deja leer el texto y oscurece suavemente hacia abajo igual que WhatsApp
+                    float yFrac = clamp(fragCoord.y / max(resolution.y, 1.0), 0.0, 1.0);
+                    float interiorMask = 1.0 - edgeCurve;
                     if (isLight > 0.5) {
-                        glassRgb = mix(glassRgb, half3(0.95, 0.97, 1.0), half(0.24 * (1.0 - edgeCurve)));
+                        float mistAmt = (0.18 + 0.16 * yFrac) * interiorMask;
+                        glassRgb = mix(glassRgb, half3(0.95, 0.97, 1.0), half(mistAmt));
                     } else {
-                        glassRgb = mix(glassRgb * half(0.64), half3(0.06, 0.08, 0.12), half(0.14 * (1.0 - edgeCurve)));
+                        float dimMult = mix(0.76, 0.44, yFrac);
+                        glassRgb = mix(glassRgb, glassRgb * half(dimMult), half(interiorMask));
                     }
 
                     float diagHighlight = abs(n.x * 0.48 + n.y * 0.87);
@@ -1135,22 +1276,24 @@ private class FrostedBackdropController {
             }
             if (drewOk) {
                 origCanvas.nativeCanvas.drawRenderNode(contentNode)
-                blurNode.setPosition(0, 0, w, h)
-                if (abs(lastBlurPx - blurRadiusPx) > 0.5f) {
-                    blurNode.setRenderEffect(
-                        AndroidRenderEffect.createBlurEffect(
-                            blurRadiusPx,
-                            blurRadiusPx,
-                            Shader.TileMode.MIRROR
+                if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) {
+                    blurNode.setPosition(0, 0, w, h)
+                    if (abs(lastBlurPx - blurRadiusPx) > 0.5f) {
+                        blurNode.setRenderEffect(
+                            AndroidRenderEffect.createBlurEffect(
+                                blurRadiusPx,
+                                blurRadiusPx,
+                                Shader.TileMode.MIRROR
+                            )
                         )
-                    )
-                    lastBlurPx = blurRadiusPx
-                }
-                val blurRec = blurNode.beginRecording(w, h)
-                try {
-                    blurRec.drawRenderNode(contentNode)
-                } finally {
-                    blurNode.endRecording()
+                        lastBlurPx = blurRadiusPx
+                    }
+                    val blurRec = blurNode.beginRecording(w, h)
+                    try {
+                        blurRec.drawRenderNode(contentNode)
+                    } finally {
+                        blurNode.endRecording()
+                    }
                 }
             }
         }
@@ -1160,9 +1303,41 @@ private class FrostedBackdropController {
             dx: Float,
             dy: Float,
             w: Float,
-            h: Float
+            h: Float,
+            maxBlurPx: Float,
+            isLightTheme: Boolean
         ): Boolean {
-            if (!blurNode.hasDisplayList() || w <= 0f || h <= 0f) return false
+            if (!contentNode.hasDisplayList() || w <= 0f || h <= 0f) return false
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && topEdgeShader is RuntimeShader) {
+                val tw = w.toInt()
+                val th = h.toInt()
+                if (tw <= 0 || th <= 0) return false
+                topEdgeNode.setPosition(0, 0, tw, th)
+                topEdgeNode.setClipToBounds(true)
+                if (lastTopW != tw || lastTopH != th || lastTopLight != isLightTheme) {
+                    topEdgeShader.setFloatUniform("resolution", tw.toFloat(), th.toFloat())
+                    topEdgeShader.setFloatUniform("maxBlurPx", maxBlurPx)
+                    topEdgeShader.setFloatUniform("isTop", 1f)
+                    topEdgeShader.setFloatUniform("isLight", if (isLightTheme) 1f else 0f)
+                    topEdgeNode.setRenderEffect(
+                        AndroidRenderEffect.createRuntimeShaderEffect(topEdgeShader, "content")
+                    )
+                    lastTopW = tw
+                    lastTopH = th
+                    lastTopLight = isLightTheme
+                }
+                val rec = topEdgeNode.beginRecording(tw, th)
+                try {
+                    rec.translate(dx, dy)
+                    rec.drawRenderNode(contentNode)
+                } finally {
+                    topEdgeNode.endRecording()
+                }
+                nativeCanvas.drawRenderNode(topEdgeNode)
+                return true
+            }
+
+            if (!blurNode.hasDisplayList()) return false
             if (abs(lastMaskH - h) > 0.5f) {
                 maskPaint.shader = LinearGradient(
                     0f, 0f, 0f, h,
@@ -1188,6 +1363,47 @@ private class FrostedBackdropController {
                 nativeCanvas.restoreToCount(saveCount)
             }
             return true
+        }
+
+        fun drawBottomEdgeBlurred(
+            nativeCanvas: android.graphics.Canvas,
+            dx: Float,
+            dy: Float,
+            w: Float,
+            h: Float,
+            maxBlurPx: Float,
+            isLightTheme: Boolean
+        ): Boolean {
+            if (!contentNode.hasDisplayList() || w <= 0f || h <= 0f) return false
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && bottomEdgeShader is RuntimeShader) {
+                val bw = w.toInt()
+                val bh = h.toInt()
+                if (bw <= 0 || bh <= 0) return false
+                bottomEdgeNode.setPosition(0, 0, bw, bh)
+                bottomEdgeNode.setClipToBounds(true)
+                if (lastBotW != bw || lastBotH != bh || lastBotLight != isLightTheme) {
+                    bottomEdgeShader.setFloatUniform("resolution", bw.toFloat(), bh.toFloat())
+                    bottomEdgeShader.setFloatUniform("maxBlurPx", maxBlurPx)
+                    bottomEdgeShader.setFloatUniform("isTop", 0f)
+                    bottomEdgeShader.setFloatUniform("isLight", if (isLightTheme) 1f else 0f)
+                    bottomEdgeNode.setRenderEffect(
+                        AndroidRenderEffect.createRuntimeShaderEffect(bottomEdgeShader, "content")
+                    )
+                    lastBotW = bw
+                    lastBotH = bh
+                    lastBotLight = isLightTheme
+                }
+                val rec = bottomEdgeNode.beginRecording(bw, bh)
+                try {
+                    rec.translate(dx, dy)
+                    rec.drawRenderNode(contentNode)
+                } finally {
+                    bottomEdgeNode.endRecording()
+                }
+                nativeCanvas.drawRenderNode(bottomEdgeNode)
+                return true
+            }
+            return false
         }
 
         fun drawBottomLiquidGlass(
@@ -1292,6 +1508,7 @@ private fun MinerGrisContextualTopBar(
     minerosSearchActive: Boolean,
     alertasProtected: Boolean,
     supportTargetUser: String?,
+    edgeMaxBlurPx: Float,
     backdrop: FrostedBackdropController,
     onSearchResumen: () -> Unit,
     onToggleMinerosSearch: () -> Unit,
@@ -1307,9 +1524,10 @@ private fun MinerGrisContextualTopBar(
     val activeLang = LocalAppLang.current
     val r = dashboard?.resumen ?: ResumenFlota()
     val hasBlur = backdrop.supportsRealtimeBlur
+    val hasAgslEdge = Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
     var topOriginInRoot by remember { mutableStateOf(Offset.Zero) }
-    val subtitleColor = palette.textMain.copy(alpha = if (isLightTheme) 0.66f else 0.72f)
-    val headerBrush = if (isLightTheme) {
+    val subtitleColor = palette.textMain.copy(alpha = if (isLightTheme) 0.74f else 0.78f)
+    val fallbackBrush = if (isLightTheme) {
         Brush.verticalGradient(
             0.0f to Color(0xFFF6FAFF).copy(alpha = if (hasBlur) 0.90f else 0.96f),
             0.64f to Color.White.copy(alpha = if (hasBlur) 0.72f else 0.90f),
@@ -1337,10 +1555,12 @@ private fun MinerGrisContextualTopBar(
                     nativeCanvas = drawContext.canvas.nativeCanvas,
                     overlayOriginInRoot = topOriginInRoot,
                     widthPx = size.width,
-                    heightPx = size.height
+                    heightPx = size.height,
+                    maxBlurPx = edgeMaxBlurPx,
+                    isLightTheme = isLightTheme
                 )
             }
-            .background(headerBrush)
+            .then(if (hasAgslEdge) Modifier else Modifier.background(fallbackBrush))
             .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) {}
             .statusBarsPadding()
     ) {
