@@ -85,7 +85,8 @@ internal fun ModuleTopBar(
     accent: Color,
     palette: MgPalette,
     onBack: () -> Unit,
-    onRefresh: (() -> Unit)? = null
+    onRefresh: (() -> Unit)? = null,
+    trailingContent: (@Composable RowScope.() -> Unit)? = null
 ) {
     Column(modifier = Modifier.fillMaxWidth().background(palette.card)) {
     Row(
@@ -122,19 +123,27 @@ internal fun ModuleTopBar(
                 AutoSizeSingleLineText(subtitle, palette.textMuted, maxFontSize = 10.sp, minFontSize = 8.2.sp)
             }
         }
-        if (onRefresh != null) {
-            Box(
-                modifier = Modifier
-                    .height(34.dp)
-                    .widthIn(min = 34.dp)
-                    .clip(RoundedCornerShape(8.dp))
-                    .background(palette.well)
-                    .border(1.dp, palette.border, RoundedCornerShape(8.dp))
-                    .clickable { onRefresh() }
-                    .padding(horizontal = 9.dp),
-                contentAlignment = Alignment.Center
+        if (trailingContent != null || onRefresh != null) {
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                verticalAlignment = Alignment.CenterVertically
             ) {
-                MgVectorIcon(icon = MgIconType.REFRESH, tint = palette.cyan, size = 15.dp)
+                trailingContent?.invoke(this)
+                if (onRefresh != null) {
+                    Box(
+                        modifier = Modifier
+                            .height(34.dp)
+                            .widthIn(min = 34.dp)
+                            .clip(RoundedCornerShape(8.dp))
+                            .background(palette.well)
+                            .border(1.dp, palette.border, RoundedCornerShape(8.dp))
+                            .clickable { onRefresh() }
+                            .padding(horizontal = 9.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        MgVectorIcon(icon = MgIconType.REFRESH, tint = palette.cyan, size = 15.dp)
+                    }
+                }
             }
         }
     }
@@ -2364,7 +2373,7 @@ fun NativeLegalDocumentDialog(
                         LegalSection(palette, tr("Compromiso de seguridad"), tr("El Minero Gris nunca solicita ni almacena claves privadas de billeteras cripto, frases semilla ni modifica tus pools sin tu orden explícita."))
                         LegalSection(palette, tr("1. Información que recopilamos"), tr("• Cuenta: usuario, correo opcional, contraseña cifrada y API Key privada.\n• Telemetría ASIC: hashrate, temperaturas, ventiladores, consumo, pools e IP local.\n• Agente: tipo de dispositivo, IP local y estado de batería.\n• Ubicación opcional: solo si activas GPS para clima de granja."))
                         LegalSection(palette, tr("2. Cómo funciona el Túnel"), tr("La app solo abre conexiones salientes cifradas (HTTPS/WSS). No requiere abrir puertos en tu router."))
-                        LegalSection(palette, tr("3. Eliminación de cuenta"), tr("Puedes eliminar permanentemente tu cuenta y datos desde Cuenta > Eliminar cuenta y datos o escribiendo a soporte@elminerogris.com."))
+                        LegalSection(palette, tr("3. Eliminación de cuenta"), tr("Puedes eliminar permanentemente tu cuenta y datos desde Cuenta > Zona de Peligro > Eliminar cuenta y datos o escribiendo a soporte@elminerogris.com."))
                     } else {
                         LegalSection(palette, tr("1. Descripción del servicio"), tr("El Minero Gris es una plataforma de monitoreo y gestión remota ASIC (Antminer, WhatsMiner y otros firmwares) con plan base y niveles escalables."))
                         LegalSection(palette, tr("2. Responsabilidad del usuario"), tr("Eres responsable de tu clave y API Key. El Watchdog y corte térmico son herramientas de apoyo; la seguridad eléctrica y ventilación siguen bajo tu cuidado."))
@@ -2503,4 +2512,240 @@ fun NativeRecoverDialog(
         },
         dismissButton = { TextButton(enabled = !busy, onClick = onDismiss) { Text(tr("Cerrar"), color = palette.textMuted) } }
     )
+}
+
+// ==================== 8. CONFIGURACIÓN DE LA APP (SEPARADA DE PERFIL) ====================
+@Composable
+fun ConfiguracionFullScreen(
+    palette: MgPalette,
+    isLightTheme: Boolean,
+    themeMode: String,
+    langMode: String,
+    apiKey: String,
+    usuario: UsuarioInfo,
+    isGuest: Boolean = false,
+    onBack: () -> Unit,
+    onSetThemeMode: (String) -> Unit,
+    onSetLangMode: (String) -> Unit,
+    onSaved: () -> Unit,
+    onCheckUpdate: () -> Unit,
+    onShowToast: (String) -> Unit
+) {
+    val scope = rememberCoroutineScope()
+    val esTecnico = remember(usuario.rol) { usuario.rol.equals("tecnico", ignoreCase = true) }
+    val initTarifaStr = remember(usuario.tarifaKwh) {
+        String.format(Locale.US, "%.4f", usuario.tarifaKwh).trimEnd('0').trimEnd('.').ifEmpty { "0" }
+    }
+    val initPoolStr = remember(usuario.comisionPool) {
+        String.format(Locale.US, "%.2f", usuario.comisionPool).trimEnd('0').trimEnd('.').ifEmpty { "0" }
+    }
+    val initMinerUserStr = remember(usuario.minerUser) { usuario.minerUser.ifEmpty { "root" } }
+    var tarifaTxt by remember(initTarifaStr) { mutableStateOf(initTarifaStr) }
+    var poolTxt by remember(initPoolStr) { mutableStateOf(initPoolStr) }
+    var minerUserTxt by remember(initMinerUserStr) { mutableStateOf(initMinerUserStr) }
+    var minerPassTxt by remember { mutableStateOf("") }
+    var showMinerPass by remember { mutableStateOf(false) }
+    var savingParams by remember { mutableStateOf(false) }
+    val paramsDirty = remember(tarifaTxt, poolTxt, minerUserTxt, minerPassTxt, initTarifaStr, initPoolStr, initMinerUserStr) {
+        tarifaTxt.trim() != initTarifaStr.trim() ||
+            poolTxt.trim() != initPoolStr.trim() ||
+            minerUserTxt.trim() != initMinerUserStr.trim() ||
+            minerPassTxt.isNotEmpty()
+    }
+
+    Column(modifier = Modifier.fillMaxSize().background(palette.bg)) {
+        ModuleTopBar(
+            title = tr("Configuración"),
+            subtitle = tr("Apariencia, idioma y preferencias ASIC"),
+            icon = MgIconType.SETTINGS,
+            accent = palette.cyan,
+            palette = palette,
+            onBack = onBack
+        )
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .verticalScroll(rememberScrollState())
+                .padding(14.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            SectionCard(palette = palette) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(tr("APARIENCIA E IDIOMA"), color = palette.textMuted, fontSize = 10.5.sp, fontWeight = FontWeight.Bold)
+                    Text(
+                        text = when (themeMode) {
+                            "auto" -> if (isLightTheme) tr("Sistema (Claro)") else tr("Sistema (Oscuro)")
+                            "light" -> tr("Modo Claro")
+                            else -> tr("Obsidiana Oscuro")
+                        },
+                        color = palette.cyan,
+                        fontSize = 10.5.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        fontFamily = FontFamily.Monospace
+                    )
+                }
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(IntrinsicSize.Min)
+                        .clip(RoundedCornerShape(10.dp))
+                        .background(palette.well)
+                        .border(1.dp, palette.borderSubtle, RoundedCornerShape(10.dp))
+                ) {
+                    listOf(
+                        Triple("auto", tr("Automático"), MgIconType.SETTINGS),
+                        Triple("dark", tr("Oscuro"), MgIconType.MOON),
+                        Triple("light", tr("Claro"), MgIconType.SUN)
+                    ).forEachIndexed { idx, (id, lbl, ico) ->
+                        val active = themeMode == id
+                        if (idx > 0) {
+                            Box(modifier = Modifier.width(1.dp).fillMaxHeight().background(palette.borderSubtle))
+                        }
+                        Row(
+                            modifier = Modifier
+                                .weight(1f)
+                                .background(if (active) palette.blue.copy(alpha = 0.18f) else Color.Transparent)
+                                .clickable { onSetThemeMode(id) }
+                                .padding(vertical = 10.dp, horizontal = 6.dp),
+                            horizontalArrangement = Arrangement.Center,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            MgVectorIcon(icon = ico, tint = if (active) palette.cyan else palette.textMuted, size = 13.dp)
+                            Spacer(modifier = Modifier.width(5.dp))
+                            AutoSizeSingleLineText(
+                                text = lbl,
+                                color = if (active) palette.textMain else palette.textMuted,
+                                maxFontSize = 11.5.sp,
+                                minFontSize = 8.5.sp,
+                                fontWeight = if (active) FontWeight.Bold else FontWeight.Medium,
+                                modifier = Modifier.weight(1f, fill = false)
+                            )
+                        }
+                    }
+                }
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(tr("Idioma de la App"), color = palette.textSec, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                    LanguagePickerDropdownChip(palette = palette, langMode = langMode, onSelectLangMode = onSetLangMode)
+                }
+            }
+
+            if (!isGuest && !esTecnico) {
+                SectionCard(palette = palette) {
+                    Text(tr("PARÁMETROS DE FLOTA & ACCESO ASIC"), color = palette.textMuted, fontSize = 10.5.sp, fontWeight = FontWeight.Bold)
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        ProInputField(
+                            modifier = Modifier.weight(1f),
+                            value = tarifaTxt,
+                            onValueChange = { tarifaTxt = it },
+                            placeholder = "0.06",
+                            label = tr("Tarifa USD/kWh"),
+                            keyboardType = KeyboardType.Decimal,
+                            palette = palette
+                        )
+                        ProInputField(
+                            modifier = Modifier.weight(1f),
+                            value = poolTxt,
+                            onValueChange = { poolTxt = it },
+                            placeholder = "1.0",
+                            label = tr("Comisión Pool %"),
+                            keyboardType = KeyboardType.Decimal,
+                            palette = palette
+                        )
+                    }
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        ProInputField(
+                            modifier = Modifier.weight(1f),
+                            value = minerUserTxt,
+                            onValueChange = { minerUserTxt = it },
+                            placeholder = "root",
+                            label = tr("Usuario ASIC"),
+                            palette = palette
+                        )
+                        ProInputField(
+                            modifier = Modifier.weight(1f),
+                            value = minerPassTxt,
+                            onValueChange = { minerPassTxt = it },
+                            placeholder = tr("(sin cambio)"),
+                            label = tr("Clave ASIC"),
+                            isPassword = !showMinerPass,
+                            keyboardType = KeyboardType.Password,
+                            palette = palette,
+                            trailingContent = {
+                                Box(
+                                    modifier = Modifier
+                                        .clip(RoundedCornerShape(6.dp))
+                                        .clickable { showMinerPass = !showMinerPass }
+                                        .padding(2.dp)
+                                ) {
+                                    MgVectorIcon(
+                                        icon = if (showMinerPass) MgIconType.EYE_OFF else MgIconType.EYE,
+                                        tint = palette.cyan,
+                                        size = 15.dp
+                                    )
+                                }
+                            }
+                        )
+                    }
+                    Button(
+                        onClick = {
+                            if (savingParams || !paramsDirty) return@Button
+                            scope.launch {
+                                savingParams = true
+                                val res = AppApiClient.saveTarifaAndSettings(
+                                    apiKey = apiKey,
+                                    tarifaKwh = tarifaTxt.replace(',', '.').toDoubleOrNull(),
+                                    comisionPool = poolTxt.replace(',', '.').toDoubleOrNull(),
+                                    minerUser = minerUserTxt.trim(),
+                                    minerPass = minerPassTxt.trim()
+                                )
+                                savingParams = false
+                                onShowToast(if (res.ok) mTr(res.data ?: "Parámetros guardados") else mTr(res.errorMsg ?: "Error"))
+                                if (res.ok) {
+                                    minerPassTxt = ""
+                                    onSaved()
+                                }
+                            }
+                        },
+                        enabled = !savingParams && paramsDirty,
+                        modifier = Modifier.fillMaxWidth().height(42.dp),
+                        shape = RoundedCornerShape(9.dp),
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = if (paramsDirty) palette.blue else palette.well,
+                            disabledContainerColor = palette.well
+                        )
+                    ) {
+                        val fgParams = if (paramsDirty && !savingParams) Color.White else palette.textMuted
+                        MgVectorIcon(icon = MgIconType.SAVE, tint = fgParams, size = 14.dp)
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text(if (savingParams) tr("Guardando...") else tr("Guardar Parámetros"), color = fgParams, fontSize = 12.5.sp, fontWeight = FontWeight.Bold)
+                    }
+                }
+            }
+
+            SectionCard(palette = palette) {
+                Text(tr("VERSIÓN Y ACTUALIZACIONES"), color = palette.textMuted, fontSize = 10.5.sp, fontWeight = FontWeight.Bold)
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(9.dp))
+                        .background(palette.blue.copy(alpha = 0.14f))
+                        .clickable { onCheckUpdate() }
+                        .padding(horizontal = 12.dp, vertical = 10.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(trf("Buscar actualización (v%1\$s)", BuildConfig.VERSION_NAME), color = palette.cyan, fontSize = 12.5.sp, fontWeight = FontWeight.Bold)
+                    MgVectorIcon(icon = MgIconType.REFRESH, tint = palette.cyan, size = 15.dp)
+                }
+            }
+        }
+    }
 }

@@ -57,6 +57,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.ContentDrawScope
@@ -217,6 +218,7 @@ fun MinerGrisAppRoot(
     var pendingMinerSectionKey by remember { mutableStateOf<String?>(null) }
     var activeResumenSub by remember(effectiveApiKey) { mutableStateOf<ResumenSubRoute?>(null) }
     var lastResumenSub by remember(effectiveApiKey) { mutableStateOf<ResumenSubRoute?>(null) }
+    var showConfiguracion by remember(effectiveApiKey) { mutableStateOf(false) }
     var chartSubMiner by remember(effectiveApiKey) { mutableStateOf<MineroItem?>(null) }
     var alertasRefreshNonce by remember { mutableIntStateOf(0) }
     var alertasProtectedState by remember { mutableStateOf(agentSnapshot.running) }
@@ -243,8 +245,12 @@ fun MinerGrisAppRoot(
     LaunchedEffect(activeResumenSub) {
         if (activeResumenSub != null) lastResumenSub = activeResumenSub
     }
-    BackHandler(enabled = activeResumenSub != null) {
-        activeResumenSub = null
+    BackHandler(enabled = activeResumenSub != null || showConfiguracion) {
+        if (activeResumenSub != null) {
+            activeResumenSub = null
+        } else {
+            showConfiguracion = false
+        }
     }
     val infoAnchorState = remember { InfoAnchorState() }
 
@@ -629,15 +635,12 @@ fun MinerGrisAppRoot(
                                             langMode = langMode,
                                             apiKey = effectiveApiKey,
                                             usuario = dash.usuario,
-                                            minerosTotal = dash.resumen.total,
-                                            granjasUsadas = dash.granjas.size.coerceAtLeast(dash.usuario.granjasUsadas),
                                             minerosList = dash.mineros,
                                             supportModeUser = supportTarget?.first,
                                             topContentPadding = effectiveTopBarDp + 10.dp,
                                             bottomContentPadding = effectiveBottomBarDp + 14.dp,
                                             showInlineHeader = false,
-                                            onSetThemeMode = onSetThemeMode,
-                                            onSetLangMode = onSetLangMode,
+                                            onOpenConfiguracion = { showConfiguracion = true },
                                             onSaved = { refreshTrigger++ },
                                             onCredentialsUpdated = onCredentialsUpdated,
                                             onOpenMiner = { onSelectMiner(it) },
@@ -655,9 +658,9 @@ fun MinerGrisAppRoot(
                                                 refreshTrigger++
                                                 onShowToast(mTr("Regresaste a tu cuenta @Admin"))
                                             },
-                                            onCheckUpdate = onCheckUpdate,
                                             onLogout = {
                                                 activeResumenSub = null
+                                                showConfiguracion = false
                                                 onSelectMiner(null)
                                                 onSelectTab(AppTab.RESUMEN)
                                                 afterLogoutLogin = true
@@ -697,14 +700,7 @@ fun MinerGrisAppRoot(
                             onOpenAgente = { activeResumenSub = ResumenSubRoute.AGENTE },
                             onOpenScanner = openScannerProtected,
                             onOpenPlanes = { activeResumenSub = ResumenSubRoute.PLANES },
-                            onCycleTheme = {
-                                val nextT = when (themeMode) {
-                                    "auto" -> "dark"
-                                    "dark" -> "light"
-                                    else -> "auto"
-                                }
-                                onSetThemeMode(nextT)
-                            },
+                            onOpenConfiguracion = { showConfiguracion = true },
                             onRefresh = {
                                 if (!loadingDash) refreshTrigger++
                                 if (selectedTab == AppTab.ALERTAS) alertasRefreshNonce++
@@ -978,6 +974,42 @@ fun MinerGrisAppRoot(
                         )
                         null -> {}
                     }
+                        }
+                    }
+                }
+            }
+
+            AnimatedVisibility(
+                visible = showConfiguracion,
+                enter = slideInHorizontally(
+                    initialOffsetX = { it },
+                    animationSpec = tween(durationMillis = 260, easing = FastOutSlowInEasing)
+                ),
+                exit = slideOutHorizontally(
+                    targetOffsetX = { it },
+                    animationSpec = tween(durationMillis = 240, easing = FastOutSlowInEasing)
+                ),
+                modifier = Modifier.fillMaxSize()
+            ) {
+                Surface(modifier = Modifier.fillMaxSize(), color = p.bg) {
+                    Column(modifier = Modifier.fillMaxSize().background(p.bg)) {
+                        Box(modifier = Modifier.fillMaxWidth().windowInsetsTopHeight(WindowInsets.statusBars).background(p.card))
+                        Box(modifier = Modifier.weight(1f).fillMaxWidth().navigationBarsPadding().imePadding()) {
+                            ConfiguracionFullScreen(
+                                palette = p,
+                                isLightTheme = isLightTheme,
+                                themeMode = themeMode,
+                                langMode = langMode,
+                                apiKey = effectiveApiKey,
+                                usuario = dashboard?.usuario ?: UsuarioInfo(),
+                                isGuest = isGuest,
+                                onBack = { showConfiguracion = false },
+                                onSetThemeMode = onSetThemeMode,
+                                onSetLangMode = onSetLangMode,
+                                onSaved = { refreshTrigger++ },
+                                onCheckUpdate = onCheckUpdate,
+                                onShowToast = onShowToast
+                            )
                         }
                     }
                 }
@@ -1562,7 +1594,7 @@ private fun MinerGrisContextualTopBar(
     onOpenAgente: () -> Unit,
     onOpenScanner: () -> Unit,
     onOpenPlanes: () -> Unit,
-    onCycleTheme: () -> Unit,
+    onOpenConfiguracion: () -> Unit,
     onRefresh: () -> Unit,
     onExitSupport: () -> Unit,
     modifier: Modifier = Modifier
@@ -2007,9 +2039,15 @@ private fun MinerGrisContextualTopBar(
 
                     AppTab.CUENTA -> {
                         val u = dashboard?.usuario ?: UsuarioInfo()
-                        val planTitulo = MgI18n.trPlanName(u.planDetalle.ifEmpty { u.plan }, activeLang)
-                        val capLimitStr = if (u.limiteEfectivo <= 0) tr("Ilimitados") else u.limiteEfectivo.toString()
-                        val planCol = if (u.esPro) palette.green else palette.cyan
+                        val displayUser = u.username.ifEmpty { effectiveUsername.ifEmpty { tr("Cuenta") } }
+                        val initialLetter = displayUser.firstOrNull()?.uppercaseChar()?.toString() ?: ""
+                        val roleSubtitle = u.email.takeIf { it.isNotBlank() } ?: if (u.rol.equals("tecnico", ignoreCase = true)) {
+                            tr("Cuenta Técnico")
+                        } else if (u.esAdmin || displayUser.equals("Admin", ignoreCase = true)) {
+                            tr("Administrador del Sistema")
+                        } else {
+                            tr("Cuenta Propietario")
+                        }
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(7.dp),
@@ -2020,11 +2058,20 @@ private fun MinerGrisContextualTopBar(
                                 isLightTheme = isLightTheme,
                                 palette = palette,
                                 shape = CircleShape,
-                                highlightBorder = palette.cyan.copy(alpha = 0.45f),
-                                tintOverlay = palette.blue.copy(alpha = 0.14f),
+                                highlightBorder = palette.cyan.copy(alpha = 0.48f),
+                                tintOverlay = palette.blue.copy(alpha = 0.16f),
                                 modifier = Modifier.size(34.dp)
                             ) {
-                                MgVectorIcon(icon = MgIconType.USER, tint = palette.cyan, size = 16.dp)
+                                if (initialLetter.isNotEmpty()) {
+                                    Text(
+                                        text = initialLetter,
+                                        color = palette.cyan,
+                                        fontSize = 14.5.sp,
+                                        fontWeight = FontWeight.ExtraBold
+                                    )
+                                } else {
+                                    MgVectorIcon(icon = MgIconType.USER, tint = palette.cyan, size = 16.dp)
+                                }
                             }
                             LiquidGlassBubbleBox(
                                 backdrop = backdrop,
@@ -2037,7 +2084,7 @@ private fun MinerGrisContextualTopBar(
                             ) {
                                 Column(modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)) {
                                     Text(
-                                        text = "@${u.username.ifEmpty { effectiveUsername.ifEmpty { tr("Cuenta") } }}",
+                                        text = "@$displayUser",
                                         color = palette.textMain,
                                         fontSize = 14.5.sp,
                                         fontWeight = FontWeight.ExtraBold,
@@ -2045,7 +2092,7 @@ private fun MinerGrisContextualTopBar(
                                         overflow = TextOverflow.Ellipsis
                                     )
                                     AutoSizeSingleLineText(
-                                        text = trf("Plan %1\$s · %2\$d/%3\$s equipos", planTitulo, r.total, capLimitStr),
+                                        text = roleSubtitle,
                                         color = subtitleColor,
                                         maxFontSize = 10.sp,
                                         minFontSize = 7.4.sp
@@ -2054,31 +2101,15 @@ private fun MinerGrisContextualTopBar(
                             }
                         }
                         Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-                            LiquidGlassBubbleBox(
-                                backdrop = backdrop,
-                                isLightTheme = isLightTheme,
-                                palette = palette,
-                                shape = CircleShape,
-                                highlightBorder = planCol.copy(alpha = 0.54f),
-                                tintOverlay = planCol.copy(alpha = 0.14f),
-                                onClick = onOpenPlanes
-                            ) {
-                                Row(
-                                    modifier = Modifier.padding(horizontal = 9.dp, vertical = 5.5.dp),
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(4.dp)
-                                ) {
-                                    MgVectorIcon(icon = MgIconType.SHIELD_CHECK, tint = planCol, size = 12.dp)
-                                    Text(text = planTitulo, color = planCol, fontSize = 10.5.sp, fontWeight = FontWeight.Bold)
-                                }
-                            }
                             GlassCircleActionButton(
-                                icon = if (isLightTheme) MgIconType.SUN else MgIconType.MOON,
+                                icon = MgIconType.SETTINGS,
                                 isLightTheme = isLightTheme,
                                 palette = palette,
                                 backdrop = backdrop,
-                                tint = palette.gold
-                            ) { onCycleTheme() }
+                                tint = palette.cyan
+                            ) {
+                                onOpenConfiguracion()
+                            }
                             GlassCircleActionButton(
                                 icon = MgIconType.REFRESH,
                                 isLightTheme = isLightTheme,
@@ -2664,7 +2695,7 @@ private fun ResumenNativeScreen(
                         QuickGridShortcutItem("chart", tr("Gráfico"), MgIconType.LINE_CHART) {
                             onOpenSubRoute(ResumenSubRoute.GRAFICO)
                         },
-                        QuickGridShortcutItem("pools", tr("Pools"), MgIconType.POOLS_DB) {
+                        QuickGridShortcutItem("pools", tr("Pool de Minería"), MgIconType.POOLS_DB) {
                             onOpenSubRoute(ResumenSubRoute.POOLS)
                         },
                         QuickGridShortcutItem("calc", tr("Calculadora de Ganancias"), MgIconType.CALC) {
@@ -3973,55 +4004,380 @@ private fun CuentaTabScreen(
     langMode: String,
     apiKey: String,
     usuario: UsuarioInfo,
-    minerosTotal: Int,
-    granjasUsadas: Int,
     minerosList: List<MineroItem>,
     supportModeUser: String? = null,
     topContentPadding: Dp = 14.dp,
     bottomContentPadding: Dp = 14.dp,
     showInlineHeader: Boolean = true,
-    onSetThemeMode: (String) -> Unit,
-    onSetLangMode: (String) -> Unit,
+    onOpenConfiguracion: () -> Unit,
     onSaved: () -> Unit,
     onCredentialsUpdated: (String?, String?) -> Unit,
     onOpenMiner: (MineroItem) -> Unit,
     onEnterSupportMode: (String, String) -> Unit = { _, _ -> },
     onExitSupportMode: () -> Unit = {},
-    onCheckUpdate: () -> Unit = {},
     onLogout: () -> Unit,
     onShowToast: (String) -> Unit
 ) {
     val scope = rememberCoroutineScope()
-    var showPlanesModal by remember { mutableStateOf(false) }
+    val ctx = LocalContext.current
+    val activeLang = LocalAppLang.current
     var activeModule by remember { mutableStateOf<CuentaModuleType?>(null) }
     var legalDocIsPrivacy by remember { mutableStateOf<Boolean?>(null) }
     val esTecnico = remember(usuario.rol) { usuario.rol.equals("tecnico", ignoreCase = true) }
     val esAdminReal = remember(usuario.esAdmin, usuario.username, esTecnico) {
         !esTecnico && (usuario.esAdmin || usuario.username.equals("Admin", ignoreCase = true))
     }
-    val initTarifaStr = remember(usuario.tarifaKwh) {
-        String.format(Locale.US, "%.4f", usuario.tarifaKwh).trimEnd('0').trimEnd('.').ifEmpty { "0" }
-    }
-    val initPoolStr = remember(usuario.comisionPool) {
-        String.format(Locale.US, "%.2f", usuario.comisionPool).trimEnd('0').trimEnd('.').ifEmpty { "0" }
-    }
-    val initMinerUserStr = remember(usuario.minerUser) { usuario.minerUser.ifEmpty { "root" } }
-    var tarifaTxt by remember(initTarifaStr) { mutableStateOf(initTarifaStr) }
-    var poolTxt by remember(initPoolStr) { mutableStateOf(initPoolStr) }
-    var minerUserTxt by remember(initMinerUserStr) { mutableStateOf(initMinerUserStr) }
-    var minerPassTxt by remember { mutableStateOf("") }
-    var savingParams by remember { mutableStateOf(false) }
-    val paramsDirty = remember(tarifaTxt, poolTxt, minerUserTxt, minerPassTxt, initTarifaStr, initPoolStr, initMinerUserStr) {
-        tarifaTxt.trim() != initTarifaStr.trim() ||
-            poolTxt.trim() != initPoolStr.trim() ||
-            minerUserTxt.trim() != initMinerUserStr.trim() ||
-            minerPassTxt.isNotEmpty()
-    }
+    val isSystemAdminAccount = usuario.username.equals("Admin", ignoreCase = true)
+
+    // Modales directos de Perfil y Seguridad (Nombre, Correo, Contraseña, Eliminar cuenta)
+    var showEditNameModal by remember { mutableStateOf(false) }
+    var editNameTxt by remember(usuario.username) { mutableStateOf(usuario.username) }
+    var busyEditName by remember { mutableStateOf(false) }
+    var errEditName by remember { mutableStateOf<String?>(null) }
+
+    var showEditEmailModal by remember { mutableStateOf(false) }
+    var editEmailTxt by remember(usuario.email) { mutableStateOf(usuario.email) }
+    var editEmailPassTxt by remember { mutableStateOf("") }
+    var showEditEmailPass by remember { mutableStateOf(false) }
+    var busyEditEmail by remember { mutableStateOf(false) }
+    var errEditEmail by remember { mutableStateOf<String?>(null) }
+    val editEmailPassFocus = remember { FocusRequester() }
+
+    var showEditPassModal by remember { mutableStateOf(false) }
+    var curPassTxt by remember { mutableStateOf("") }
+    var newPassTxt by remember { mutableStateOf("") }
+    var confPassTxt by remember { mutableStateOf("") }
+    var showPwdFields by remember { mutableStateOf(false) }
+    var busyEditPass by remember { mutableStateOf(false) }
+    var errEditPass by remember { mutableStateOf<String?>(null) }
+    val newPassFocus = remember { FocusRequester() }
+    val confPassFocus = remember { FocusRequester() }
+
     var showDeleteAccountModal by remember { mutableStateOf(false) }
     var deletePassTxt by remember { mutableStateOf("") }
+    var showDeletePass by remember { mutableStateOf(false) }
     var deletingAccount by remember { mutableStateOf(false) }
+    var errDeleteAccount by remember { mutableStateOf<String?>(null) }
+
+    if (showEditNameModal) {
+        fun submitNameChange() {
+            val clean = editNameTxt.trim()
+            if (clean.length < 3 || clean.length > 30 || clean.contains(' ')) {
+                errEditName = mTr("El usuario debe tener entre 3 y 30 caracteres sin espacios.")
+                return
+            }
+            if (clean == usuario.username) {
+                errEditName = mTr("El nombre de usuario no tuvo cambios.")
+                return
+            }
+            scope.launch {
+                busyEditName = true
+                errEditName = null
+                val res = AppApiClient.postSeguridadAction(
+                    apiKey,
+                    JSONObject().put("accion", "cambiar_username").put("nuevo_username", clean)
+                )
+                busyEditName = false
+                if (res.ok && res.data != null) {
+                    val nu = res.data.optString("username", clean)
+                    onCredentialsUpdated(nu, null)
+                    onSaved()
+                    showEditNameModal = false
+                    onShowToast(res.data.optString("msg", mTr("Usuario actualizado")))
+                } else {
+                    errEditName = mTr(res.errorMsg ?: "Error actualizando usuario")
+                }
+            }
+        }
+        AlertDialog(
+            onDismissRequest = { if (!busyEditName) showEditNameModal = false },
+            containerColor = palette.card,
+            title = { Text(tr("Cambiar Nombre de usuario"), color = palette.textMain, fontWeight = FontWeight.ExtraBold) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Text(
+                        text = tr("Se actualizará tu identificador en el inicio de sesión y en toda tu flota."),
+                        color = palette.textSec,
+                        fontSize = 12.sp
+                    )
+                    ProInputField(
+                        value = editNameTxt,
+                        onValueChange = {
+                            editNameTxt = it.replace(" ", "").replace("\r", "").replace("\n", "")
+                            if (errEditName != null) errEditName = null
+                        },
+                        placeholder = tr("Ej: carlos_minero"),
+                        label = tr("Nuevo nombre de usuario"),
+                        keyboardType = KeyboardType.Ascii,
+                        autoCorrect = false,
+                        imeAction = ImeAction.Done,
+                        onDone = { submitNameChange() },
+                        palette = palette
+                    )
+                    errEditName?.let { Text(it, color = palette.red, fontSize = 11.5.sp, fontWeight = FontWeight.SemiBold) }
+                }
+            },
+            confirmButton = {
+                Button(
+                    enabled = !busyEditName,
+                    onClick = { submitNameChange() },
+                    colors = ButtonDefaults.buttonColors(containerColor = palette.blue)
+                ) {
+                    Text(if (busyEditName) tr("Guardando...") else tr("Guardar"), color = Color.White, fontWeight = FontWeight.Bold)
+                }
+            },
+            dismissButton = {
+                TextButton(enabled = !busyEditName, onClick = { showEditNameModal = false }) {
+                    Text(tr("Cancelar"), color = palette.textMuted)
+                }
+            }
+        )
+    }
+
+    if (showEditEmailModal) {
+        fun submitEmailChange() {
+            val cleanEm = editEmailTxt.trim().lowercase()
+            val curPw = editEmailPassTxt.replace("\r", "").replace("\n", "")
+            if (!cleanEm.contains("@") || !cleanEm.contains(".")) {
+                errEditEmail = mTr("Ingresa un correo electrónico válido.")
+                return
+            }
+            if (curPw.isEmpty()) {
+                errEditEmail = mTr("Ingresa tu contraseña actual para autorizar el cambio.")
+                return
+            }
+            scope.launch {
+                busyEditEmail = true
+                errEditEmail = null
+                val res = AppApiClient.postSeguridadAction(
+                    apiKey,
+                    JSONObject()
+                        .put("accion", "cambiar_email")
+                        .put("nuevo_email", cleanEm)
+                        .put("actual_pass", curPw)
+                )
+                busyEditEmail = false
+                if (res.ok) {
+                    editEmailPassTxt = ""
+                    showEditEmailModal = false
+                    onSaved()
+                    onShowToast(res.data?.optString("msg") ?: mTr("Correo actualizado correctamente"))
+                } else {
+                    errEditEmail = mTr(res.errorMsg ?: "No se pudo actualizar el correo")
+                }
+            }
+        }
+        AlertDialog(
+            onDismissRequest = { if (!busyEditEmail) showEditEmailModal = false },
+            containerColor = palette.card,
+            title = { Text(tr("Correo electrónico"), color = palette.textMain, fontWeight = FontWeight.ExtraBold) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Text(
+                        text = if (usuario.email.isNotBlank()) trf("Correo actual: %1\$s", usuario.email)
+                        else tr("Agrega un correo electrónico para recuperación y avisos de seguridad."),
+                        color = palette.textSec,
+                        fontSize = 12.sp
+                    )
+                    ProInputField(
+                        value = editEmailTxt,
+                        onValueChange = {
+                            editEmailTxt = it.replace(" ", "").replace("\r", "").replace("\n", "")
+                            if (errEditEmail != null) errEditEmail = null
+                        },
+                        placeholder = "tu@correo.com",
+                        label = tr("Nuevo correo electrónico"),
+                        keyboardType = KeyboardType.Email,
+                        autoCorrect = false,
+                        imeAction = ImeAction.Next,
+                        onNext = { editEmailPassFocus.requestFocus() },
+                        palette = palette
+                    )
+                    ProInputField(
+                        value = editEmailPassTxt,
+                        onValueChange = {
+                            editEmailPassTxt = it.replace("\r", "").replace("\n", "")
+                            if (errEditEmail != null) errEditEmail = null
+                        },
+                        placeholder = tr("Tu contraseña actual"),
+                        label = tr("Contraseña actual"),
+                        isPassword = !showEditEmailPass,
+                        keyboardType = KeyboardType.Password,
+                        autoCorrect = false,
+                        imeAction = ImeAction.Done,
+                        focusRequester = editEmailPassFocus,
+                        onDone = { submitEmailChange() },
+                        palette = palette,
+                        trailingContent = {
+                            Box(
+                                modifier = Modifier
+                                    .clip(RoundedCornerShape(6.dp))
+                                    .clickable { showEditEmailPass = !showEditEmailPass }
+                                    .padding(2.dp)
+                            ) {
+                                MgVectorIcon(
+                                    icon = if (showEditEmailPass) MgIconType.EYE_OFF else MgIconType.EYE,
+                                    tint = palette.cyan,
+                                    size = 15.dp
+                                )
+                            }
+                        }
+                    )
+                    errEditEmail?.let { Text(it, color = palette.red, fontSize = 11.5.sp, fontWeight = FontWeight.SemiBold) }
+                }
+            },
+            confirmButton = {
+                Button(
+                    enabled = !busyEditEmail,
+                    onClick = { submitEmailChange() },
+                    colors = ButtonDefaults.buttonColors(containerColor = palette.blue)
+                ) {
+                    Text(if (busyEditEmail) tr("Guardando...") else tr("Actualizar Correo"), color = Color.White, fontWeight = FontWeight.Bold)
+                }
+            },
+            dismissButton = {
+                TextButton(enabled = !busyEditEmail, onClick = { showEditEmailModal = false }) {
+                    Text(tr("Cancelar"), color = palette.textMuted)
+                }
+            }
+        )
+    }
+
+    if (showEditPassModal) {
+        fun submitPasswordChange() {
+            val cP = curPassTxt.replace("\r", "").replace("\n", "")
+            val nP = newPassTxt.replace("\r", "").replace("\n", "")
+            val fP = confPassTxt.replace("\r", "").replace("\n", "")
+            if (cP.isEmpty() || nP.length < 6 || nP != fP) {
+                errEditPass = mTr("Verifica tu clave actual y que las nuevas coincidan (min. 6)")
+                return
+            }
+            scope.launch {
+                busyEditPass = true
+                errEditPass = null
+                val res = AppApiClient.postSeguridadAction(
+                    apiKey,
+                    JSONObject()
+                        .put("accion", "cambiar_password")
+                        .put("actual_pass", cP)
+                        .put("nueva_pass", nP)
+                        .put("confirm_pass", fP)
+                )
+                busyEditPass = false
+                if (res.ok) {
+                    curPassTxt = ""; newPassTxt = ""; confPassTxt = ""
+                    showEditPassModal = false
+                    onShowToast(res.data?.optString("msg") ?: mTr("Contraseña cambiada"))
+                } else {
+                    errEditPass = mTr(res.errorMsg ?: "Error actualizando contraseña")
+                }
+            }
+        }
+        AlertDialog(
+            onDismissRequest = { if (!busyEditPass) showEditPassModal = false },
+            containerColor = palette.card,
+            title = { Text(tr("Cambiar Contraseña"), color = palette.textMain, fontWeight = FontWeight.ExtraBold) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(9.dp)) {
+                    ProInputField(
+                        value = curPassTxt,
+                        onValueChange = {
+                            curPassTxt = it.replace("\r", "").replace("\n", "")
+                            if (errEditPass != null) errEditPass = null
+                        },
+                        placeholder = tr("Tu clave actual"),
+                        label = tr("Contraseña actual"),
+                        isPassword = !showPwdFields,
+                        keyboardType = KeyboardType.Password,
+                        autoCorrect = false,
+                        imeAction = ImeAction.Next,
+                        onNext = { newPassFocus.requestFocus() },
+                        palette = palette,
+                        trailingContent = {
+                            Box(
+                                modifier = Modifier
+                                    .clip(RoundedCornerShape(6.dp))
+                                    .clickable { showPwdFields = !showPwdFields }
+                                    .padding(2.dp)
+                            ) {
+                                MgVectorIcon(icon = if (showPwdFields) MgIconType.EYE_OFF else MgIconType.EYE, tint = palette.cyan, size = 15.dp)
+                            }
+                        }
+                    )
+                    ProInputField(
+                        value = newPassTxt,
+                        onValueChange = {
+                            newPassTxt = it.replace("\r", "").replace("\n", "")
+                            if (errEditPass != null) errEditPass = null
+                        },
+                        placeholder = tr("Mínimo 6 caracteres"),
+                        label = tr("Nueva contraseña"),
+                        isPassword = !showPwdFields,
+                        keyboardType = KeyboardType.Password,
+                        autoCorrect = false,
+                        imeAction = ImeAction.Next,
+                        focusRequester = newPassFocus,
+                        onNext = { confPassFocus.requestFocus() },
+                        palette = palette
+                    )
+                    ProInputField(
+                        value = confPassTxt,
+                        onValueChange = {
+                            confPassTxt = it.replace("\r", "").replace("\n", "")
+                            if (errEditPass != null) errEditPass = null
+                        },
+                        placeholder = tr("Repite la nueva contraseña"),
+                        label = tr("Confirmar nueva contraseña"),
+                        isPassword = !showPwdFields,
+                        isError = confPassTxt.isNotEmpty() && confPassTxt != newPassTxt,
+                        keyboardType = KeyboardType.Password,
+                        autoCorrect = false,
+                        imeAction = ImeAction.Done,
+                        focusRequester = confPassFocus,
+                        onDone = { submitPasswordChange() },
+                        palette = palette
+                    )
+                    errEditPass?.let { Text(it, color = palette.red, fontSize = 11.5.sp, fontWeight = FontWeight.SemiBold) }
+                }
+            },
+            confirmButton = {
+                Button(
+                    enabled = !busyEditPass,
+                    onClick = { submitPasswordChange() },
+                    colors = ButtonDefaults.buttonColors(containerColor = palette.blue)
+                ) {
+                    Text(if (busyEditPass) tr("Guardando...") else tr("Actualizar Contraseña"), color = Color.White, fontWeight = FontWeight.Bold)
+                }
+            },
+            dismissButton = {
+                TextButton(enabled = !busyEditPass, onClick = { showEditPassModal = false }) {
+                    Text(tr("Cancelar"), color = palette.textMuted)
+                }
+            }
+        )
+    }
 
     if (showDeleteAccountModal) {
+        fun submitDeleteAccount() {
+            val cleanPw = deletePassTxt.replace("\r", "").replace("\n", "")
+            if (deletingAccount || cleanPw.isBlank()) {
+                if (cleanPw.isBlank()) errDeleteAccount = mTr("Ingresa tu contraseña actual")
+                return
+            }
+            scope.launch {
+                deletingAccount = true
+                errDeleteAccount = null
+                val res = AppApiClient.deleteAccount(apiKey, cleanPw)
+                deletingAccount = false
+                if (res.ok) {
+                    showDeleteAccountModal = false
+                    onShowToast(mTr(res.data ?: "Cuenta eliminada permanentemente"))
+                    onLogout()
+                } else {
+                    errDeleteAccount = mTr(res.errorMsg ?: "No se pudo eliminar la cuenta")
+                }
+            }
+        }
         AlertDialog(
             onDismissRequest = { if (!deletingAccount) showDeleteAccountModal = false },
             containerColor = palette.card,
@@ -4033,38 +4389,40 @@ private fun CuentaTabScreen(
                     Text(
                         text = tr("Esta acción es irreversible. Eliminará tu usuario, clave API, granjas, mineros ASIC vinculados e historial de telemetría de nuestros servidores."),
                         color = palette.textSec,
-                        fontSize = 12.5.sp
+                        fontSize = 12.sp,
+                        lineHeight = 16.sp
                     )
                     ProInputField(
                         value = deletePassTxt,
-                        onValueChange = { deletePassTxt = it },
+                        onValueChange = {
+                            deletePassTxt = it.replace("\r", "").replace("\n", "")
+                            if (errDeleteAccount != null) errDeleteAccount = null
+                        },
                         placeholder = tr("Tu contraseña actual"),
                         label = tr("Confirma con tu contraseña"),
-                        isPassword = true,
-                        palette = palette
+                        isPassword = !showDeletePass,
+                        keyboardType = KeyboardType.Password,
+                        autoCorrect = false,
+                        imeAction = ImeAction.Done,
+                        onDone = { submitDeleteAccount() },
+                        palette = palette,
+                        trailingContent = {
+                            Box(
+                                modifier = Modifier
+                                    .clip(RoundedCornerShape(6.dp))
+                                    .clickable { showDeletePass = !showDeletePass }
+                                    .padding(2.dp)
+                            ) {
+                                MgVectorIcon(icon = if (showDeletePass) MgIconType.EYE_OFF else MgIconType.EYE, tint = palette.cyan, size = 15.dp)
+                            }
+                        }
                     )
+                    errDeleteAccount?.let { Text(it, color = palette.red, fontSize = 11.5.sp, fontWeight = FontWeight.SemiBold) }
                 }
             },
             confirmButton = {
                 Button(
-                    onClick = {
-                        if (deletingAccount || deletePassTxt.isBlank()) {
-                            if (deletePassTxt.isBlank()) onShowToast(mTr("Ingresa tu contraseña actual"))
-                            return@Button
-                        }
-                        scope.launch {
-                            deletingAccount = true
-                            val res = AppApiClient.deleteAccount(apiKey, deletePassTxt)
-                            deletingAccount = false
-                            if (res.ok) {
-                                showDeleteAccountModal = false
-                                onShowToast(mTr(res.data ?: "Cuenta eliminada permanentemente"))
-                                onLogout()
-                            } else {
-                                onShowToast(mTr(res.errorMsg ?: "No se pudo eliminar la cuenta"))
-                            }
-                        }
-                    },
+                    onClick = { submitDeleteAccount() },
                     enabled = !deletingAccount,
                     colors = ButtonDefaults.buttonColors(containerColor = palette.red)
                 ) {
@@ -4076,21 +4434,6 @@ private fun CuentaTabScreen(
                     Text(tr("Cancelar"), color = palette.textSec)
                 }
             }
-        )
-    }
-
-    if (showPlanesModal) {
-        PlanesSuscripcionDialog(
-            palette = palette,
-            apiKey = apiKey,
-            usuario = usuario,
-            minerosUsados = minerosTotal,
-            granjasUsadas = granjasUsadas,
-            onDismiss = { showPlanesModal = false },
-            onPlanUpdated = {
-                onSaved()
-            },
-            onShowToast = onShowToast
         )
     }
 
@@ -4117,6 +4460,23 @@ private fun CuentaTabScreen(
         NativeLegalDocumentDialog(isPrivacy = isPriv, palette = palette) { legalDocIsPrivacy = null }
     }
 
+    val safeUser = usuario.username.ifEmpty { tr("Cuenta") }
+    val avatarInitial = safeUser.firstOrNull()?.uppercaseChar()?.toString() ?: "U"
+    val roleLabel = when {
+        esAdminReal -> tr("Administrador")
+        esTecnico -> tr("Técnico")
+        else -> tr("Propietario")
+    }
+    val themeSummary = when (themeMode) {
+        "auto" -> if (isLightTheme) tr("Auto (Claro)") else tr("Auto (Oscuro)")
+        "light" -> tr("Claro")
+        else -> tr("Oscuro")
+    }
+    val langSummary = if (langMode == "auto") "${tr("Auto")} (${MgI18n.resolveSystemLang(ctx).nativeName})" else activeLang.nativeName
+    val tarifaSummary = remember(usuario.tarifaKwh) {
+        String.format(Locale.US, "%.4f", usuario.tarifaKwh).trimEnd('0').trimEnd('.').ifEmpty { "0" }
+    }
+
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -4140,351 +4500,205 @@ private fun CuentaTabScreen(
             }
         }
 
-        // 1. Perfil y Estado del Plan
-        val activeLang = LocalAppLang.current
-        val planTitulo = MgI18n.trPlanName(usuario.planDetalle.ifEmpty { usuario.plan }, activeLang)
-        val capLimitStr = if (usuario.limiteEfectivo <= 0) tr("Ilimitados") else usuario.limiteEfectivo.toString()
         if (showInlineHeader) {
             PageHeaderBanner(
                 icon = MgIconType.USER,
-                title = "@${usuario.username.ifEmpty { tr("Cuenta") }}",
-                subtitle = trf("Plan %1\$s · %2\$d/%3\$s equipos", planTitulo, minerosTotal, capLimitStr),
-                badgeText = planTitulo,
-                badgeColor = if (usuario.esPro) palette.green else palette.cyan,
+                title = "@$safeUser",
+                subtitle = usuario.email.ifBlank { roleLabel },
+                badgeText = roleLabel,
+                badgeColor = palette.cyan,
                 palette = palette
             )
         }
 
-        // 1B. Mi Plan, Uso y Capacidad (nativo completo dentro de la app)
+        // 1. Tarjeta de Identidad y Perfil (Estilo Binance / Coinbase / Material 3)
         SectionCard(palette = palette) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                Column {
+                Box(
+                    modifier = Modifier
+                        .size(52.dp)
+                        .clip(CircleShape)
+                        .background(
+                            Brush.linearGradient(
+                                listOf(palette.blue.copy(alpha = 0.28f), palette.cyan.copy(alpha = 0.18f))
+                            )
+                        )
+                        .border(1.2.dp, palette.cyan.copy(alpha = 0.55f), CircleShape),
+                    contentAlignment = Alignment.Center
+                ) {
                     Text(
-                        text = if (BuildConfig.ES_GOOGLE_PLAY) tr("CAPACIDAD DE CUENTA") else tr("MI PLAN Y CAPACIDAD"),
+                        text = avatarInitial,
                         color = palette.cyan,
-                        fontSize = 10.sp,
-                        fontWeight = FontWeight.Bold,
-                        fontFamily = FontFamily.Monospace
-                    )
-                    Text(
-                        text = planTitulo,
-                        color = palette.textMain,
-                        fontSize = 15.5.sp,
+                        fontSize = 21.sp,
                         fontWeight = FontWeight.ExtraBold
                     )
-                    if (!usuario.proHasta.isNullOrEmpty() && (usuario.proDias ?: 0) > 0) {
-                        Text(
-                            text = trf("%1\$d días activos · Hasta %2\$s", usuario.proDias ?: 0, usuario.proHasta.orEmpty()),
-                            color = palette.green,
-                            fontSize = 11.sp,
-                            fontWeight = FontWeight.SemiBold
-                        )
-                    }
                 }
-                if (!BuildConfig.ES_GOOGLE_PLAY) {
-                    Column(
-                        horizontalAlignment = Alignment.End,
-                        modifier = Modifier
-                            .clip(RoundedCornerShape(9.dp))
-                            .background(palette.well)
-                            .border(1.dp, palette.borderSubtle, RoundedCornerShape(9.dp))
-                            .padding(horizontal = 10.dp, vertical = 6.dp)
-                    ) {
-                        Text(tr("SALDO USDT"), color = palette.textMuted, fontSize = 8.5.sp, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Monospace)
-                        Text(
-                            text = "$${String.format(Locale.US, "%.2f", usuario.saldoUsdt)}",
-                            color = palette.green,
-                            fontSize = 13.sp,
-                            fontWeight = FontWeight.ExtraBold,
-                            fontFamily = FontFamily.Monospace
-                        )
-                    }
-                }
-            }
-
-            // Barras de uso compacto (Granjas y Mineros)
-            val safeGMax = usuario.granjasMax.coerceAtLeast(1)
-            val safeMMax = usuario.limiteEfectivo.coerceAtLeast(3)
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(IntrinsicSize.Min)
-                    .clip(RoundedCornerShape(10.dp))
-                    .background(palette.well)
-                    .border(1.dp, palette.borderSubtle, RoundedCornerShape(10.dp))
-            ) {
-                Column(modifier = Modifier.weight(1f).padding(10.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text(tr("GRANJAS"), color = palette.textMuted, fontSize = 9.sp, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Monospace)
+                Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                     Text(
-                        text = "$granjasUsadas / ${if (safeGMax >= 999) "∞" else safeGMax}",
-                        color = palette.cyan,
-                        fontSize = 13.sp,
+                        text = "@$safeUser",
+                        color = palette.textMain,
+                        fontSize = 16.sp,
                         fontWeight = FontWeight.ExtraBold,
-                        fontFamily = FontFamily.Monospace
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
                     )
-                }
-                Box(modifier = Modifier.width(1.dp).fillMaxHeight().background(palette.borderSubtle))
-                Column(modifier = Modifier.weight(1f).padding(10.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text(tr("MINEROS ASIC"), color = palette.textMuted, fontSize = 9.sp, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Monospace)
                     Text(
-                        text = "$minerosTotal / $safeMMax",
-                        color = palette.blue,
-                        fontSize = 13.sp,
-                        fontWeight = FontWeight.ExtraBold,
-                        fontFamily = FontFamily.Monospace
+                        text = usuario.email.ifBlank { tr("Sin correo electrónico vinculado") },
+                        color = if (usuario.email.isNotBlank()) palette.textSec else palette.amber,
+                        fontSize = 12.sp,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
                     )
-                }
-            }
-
-            ProMetallicButton(
-                text = if (BuildConfig.ES_GOOGLE_PLAY) tr("★ Ver Niveles y Capacidad") else tr("★ Planes, Cupón y USDT"),
-                onClick = { showPlanesModal = true },
-                palette = palette
-            )
-        }
-
-        // 1C. Apariencia e Idioma (Automático / Oscuro / Claro + Idioma)
-        SectionCard(palette = palette) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text(tr("APARIENCIA E IDIOMA"), color = palette.textMuted, fontSize = 10.5.sp, fontWeight = FontWeight.Bold)
-                Text(
-                    text = when (themeMode) {
-                        "auto" -> if (isLightTheme) tr("Sistema (Claro)") else tr("Sistema (Oscuro)")
-                        "light" -> tr("Modo Claro")
-                        else -> tr("Obsidiana Oscuro")
-                    },
-                    color = palette.cyan,
-                    fontSize = 10.5.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    fontFamily = FontFamily.Monospace
-                )
-            }
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(IntrinsicSize.Min)
-                    .clip(RoundedCornerShape(10.dp))
-                    .background(palette.well)
-                    .border(1.dp, palette.borderSubtle, RoundedCornerShape(10.dp))
-            ) {
-                listOf(
-                    Triple("auto", tr("Automático"), MgIconType.SETTINGS),
-                    Triple("dark", tr("Oscuro"), MgIconType.MOON),
-                    Triple("light", tr("Claro"), MgIconType.SUN)
-                ).forEachIndexed { idx, (id, lbl, ico) ->
-                    val active = themeMode == id
-                    if (idx > 0) {
-                        Box(modifier = Modifier.width(1.dp).fillMaxHeight().background(palette.borderSubtle))
-                    }
-                    Row(
-                        modifier = Modifier
-                            .weight(1f)
-                            .background(if (active) palette.blue.copy(alpha = 0.18f) else Color.Transparent)
-                            .clickable { onSetThemeMode(id) }
-                            .padding(vertical = 10.dp, horizontal = 6.dp),
-                        horizontalArrangement = Arrangement.Center,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        MgVectorIcon(icon = ico, tint = if (active) palette.cyan else palette.textMuted, size = 13.dp)
-                        Spacer(modifier = Modifier.width(5.dp))
-                        AutoSizeSingleLineText(
-                            text = lbl,
-                            color = if (active) palette.textMain else palette.textMuted,
-                            maxFontSize = 11.5.sp,
-                            minFontSize = 8.5.sp,
-                            fontWeight = if (active) FontWeight.Bold else FontWeight.Medium,
-                            modifier = Modifier.weight(1f, fill = false)
-                        )
-                    }
-                }
-            }
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text(tr("Idioma de la App"), color = palette.textSec, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
-                LanguagePickerDropdownChip(palette = palette, langMode = langMode, onSelectLangMode = onSetLangMode)
-            }
-        }
-
-        // 2. Parámetros de Rentabilidad y Credenciales ASIC (solo Propietario)
-        if (!esTecnico) {
-            SectionCard(palette = palette) {
-                Text(tr("RENTABILIDAD & ACCESO ASIC"), color = palette.textMuted, fontSize = 10.5.sp, fontWeight = FontWeight.Bold)
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    ProInputField(
-                        modifier = Modifier.weight(1f),
-                        value = tarifaTxt,
-                        onValueChange = { tarifaTxt = it },
-                        placeholder = "0.06",
-                        label = tr("Tarifa USD/kWh"),
-                        keyboardType = KeyboardType.Decimal,
-                        palette = palette
-                    )
-                    ProInputField(
-                        modifier = Modifier.weight(1f),
-                        value = poolTxt,
-                        onValueChange = { poolTxt = it },
-                        placeholder = "1.0",
-                        label = tr("Comisión Pool %"),
-                        keyboardType = KeyboardType.Decimal,
-                        palette = palette
-                    )
-                }
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    ProInputField(
-                        modifier = Modifier.weight(1f),
-                        value = minerUserTxt,
-                        onValueChange = { minerUserTxt = it },
-                        placeholder = "root",
-                        label = tr("Usuario ASIC"),
-                        palette = palette
-                    )
-                    ProInputField(
-                        modifier = Modifier.weight(1f),
-                        value = minerPassTxt,
-                        onValueChange = { minerPassTxt = it },
-                        placeholder = tr("(sin cambio)"),
-                        label = tr("Clave ASIC"),
-                        isPassword = true,
-                        palette = palette
-                    )
-                }
-                Button(
-                    onClick = {
-                        if (savingParams || !paramsDirty) return@Button
-                        scope.launch {
-                            savingParams = true
-                            val res = AppApiClient.saveTarifaAndSettings(
-                                apiKey = apiKey,
-                                tarifaKwh = tarifaTxt.replace(',', '.').toDoubleOrNull(),
-                                comisionPool = poolTxt.replace(',', '.').toDoubleOrNull(),
-                                minerUser = minerUserTxt.trim(),
-                                minerPass = minerPassTxt.trim()
+                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.padding(top = 2.dp)) {
+                        StatusPillBadge(roleLabel, palette.cyan, showDot = false)
+                        if (!esTecnico) {
+                            StatusPillBadge(
+                                text = if (usuario.totpActivo) tr("2FA Activa") else tr("2FA Inactiva"),
+                                color = if (usuario.totpActivo) palette.green else palette.amber,
+                                showDot = true
                             )
-                            savingParams = false
-                            onShowToast(if (res.ok) mTr(res.data ?: "Parámetros guardados") else mTr(res.errorMsg ?: "Error"))
-                            if (res.ok) {
-                                minerPassTxt = ""
-                                onSaved()
-                            }
                         }
-                    },
-                    enabled = !savingParams && paramsDirty,
-                    modifier = Modifier.fillMaxWidth().height(42.dp),
-                    shape = RoundedCornerShape(9.dp),
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = if (paramsDirty) palette.blue else palette.well,
-                        disabledContainerColor = palette.well
-                    )
-                ) {
-                    val fgParams = if (paramsDirty && !savingParams) Color.White else palette.textMuted
-                    MgVectorIcon(icon = MgIconType.SAVE, tint = fgParams, size = 14.dp)
-                    Spacer(modifier = Modifier.width(6.dp))
-                    Text(if (savingParams) tr("Guardando...") else tr("Guardar Parámetros"), color = fgParams, fontSize = 12.5.sp, fontWeight = FontWeight.Bold)
+                    }
                 }
             }
         }
 
-        // 4. Módulos y Seguridad de Granja (100% nativo dentro de la app, sin salir al navegador)
+        // 2. Datos de Acceso y Credenciales ("Quién eres")
+        SectionCard(palette = palette) {
+            Text(tr("CUENTA Y CREDENCIALES"), color = palette.textMuted, fontSize = 10.5.sp, fontWeight = FontWeight.Bold)
+            if (esTecnico) {
+                Text(
+                    text = tr("Subcuenta de técnico operativo. Nombre, correo y eliminación son administrados por tu propietario."),
+                    color = palette.textMuted,
+                    fontSize = 11.5.sp,
+                    lineHeight = 15.sp
+                )
+            } else {
+                CuentaActionRow(
+                    icon = MgIconType.USER,
+                    tint = palette.cyan,
+                    title = tr("Nombre de usuario"),
+                    valueText = if (isSystemAdminAccount) "@$safeUser · ${tr("Protegido")}" else "@$safeUser",
+                    palette = palette
+                ) {
+                    if (isSystemAdminAccount) {
+                        onShowToast(mTr("La cuenta principal Admin está protegida contra cambios de nombre."))
+                    } else {
+                        editNameTxt = usuario.username
+                        errEditName = null
+                        showEditNameModal = true
+                    }
+                }
+
+                CuentaActionRow(
+                    icon = MgIconType.GLOBE,
+                    tint = palette.green,
+                    title = tr("Correo electrónico"),
+                    valueText = usuario.email.ifBlank { tr("Agregar") },
+                    valueColor = if (usuario.email.isNotBlank()) palette.textSec else palette.amber,
+                    palette = palette
+                ) {
+                    editEmailTxt = usuario.email
+                    editEmailPassTxt = ""
+                    showEditEmailPass = false
+                    errEditEmail = null
+                    showEditEmailModal = true
+                }
+
+                CuentaActionRow(
+                    icon = MgIconType.LOCK,
+                    tint = palette.blue,
+                    title = tr("Contraseña"),
+                    valueText = "••••••••",
+                    palette = palette
+                ) {
+                    curPassTxt = ""; newPassTxt = ""; confPassTxt = ""
+                    showPwdFields = false
+                    errEditPass = null
+                    showEditPassModal = true
+                }
+
+                CuentaActionRow(
+                    icon = MgIconType.SHIELD_CHECK,
+                    tint = palette.purple,
+                    title = tr("Seguridad 2FA, API Key y Dispositivos"),
+                    valueText = if (usuario.totpActivo) tr("2FA Activa") else tr("Configurar"),
+                    valueColor = if (usuario.totpActivo) palette.green else palette.cyan,
+                    palette = palette
+                ) {
+                    activeModule = CuentaModuleType.SEGURIDAD
+                }
+            }
+        }
+
+        // 3. Configuración de la App ("Cómo funciona la app" - acceso directo y por ⚙️ arriba)
+        SectionCard(palette = palette) {
+            Text(tr("CONFIGURACIÓN"), color = palette.textMuted, fontSize = 10.5.sp, fontWeight = FontWeight.Bold)
+            CuentaModuleCardRow(
+                icon = MgIconType.SETTINGS,
+                tint = palette.cyan,
+                title = tr("Configuración y Preferencias"),
+                subtitle = if (!esTecnico) "$themeSummary · $langSummary · $$tarifaSummary/kWh" else "$themeSummary · $langSummary",
+                palette = palette
+            ) {
+                onOpenConfiguracion()
+            }
+        }
+
+        // 4. Gestión de Equipo (solo herramientas que NO están en los 8 iconos de Resumen)
         if (!esTecnico) {
             SectionCard(palette = palette) {
-                Text(tr("HERRAMIENTAS Y SEGURIDAD"), color = palette.textMuted, fontSize = 10.5.sp, fontWeight = FontWeight.Bold)
+                Text(tr("ADMINISTRACIÓN"), color = palette.textMuted, fontSize = 10.5.sp, fontWeight = FontWeight.Bold)
                 data class AccountModuleItem(val moduleType: CuentaModuleType, val tint: Color)
                 val itemsNative = buildList {
-                    add(AccountModuleItem(CuentaModuleType.RACKS, palette.cyan))
-                    add(AccountModuleItem(CuentaModuleType.HOSTING, palette.green))
-                    add(AccountModuleItem(CuentaModuleType.FIRMWARE, palette.blue))
                     add(AccountModuleItem(CuentaModuleType.TECNICOS, palette.amber))
-                    add(AccountModuleItem(CuentaModuleType.SEGURIDAD, palette.purple))
+                    add(AccountModuleItem(CuentaModuleType.FIRMWARE, palette.blue))
                     if (esAdminReal) {
                         add(AccountModuleItem(CuentaModuleType.ADMIN, palette.red))
                     }
                 }
                 itemsNative.forEach { mod ->
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clip(RoundedCornerShape(10.dp))
-                            .background(palette.well)
-                            .border(1.dp, palette.borderSubtle, RoundedCornerShape(10.dp))
-                            .clickable { activeModule = mod.moduleType }
-                            .padding(horizontal = 11.dp, vertical = 10.dp),
-                        horizontalArrangement = Arrangement.spacedBy(10.dp),
-                        verticalAlignment = Alignment.CenterVertically
+                    CuentaModuleCardRow(
+                        icon = mod.moduleType.icon,
+                        tint = mod.tint,
+                        title = tr(mod.moduleType.title),
+                        subtitle = tr(mod.moduleType.subtitle),
+                        palette = palette
                     ) {
-                        Box(
-                            modifier = Modifier
-                                .size(30.dp)
-                                .clip(RoundedCornerShape(8.dp))
-                                .background(mod.tint.copy(alpha = 0.14f))
-                                .border(1.dp, mod.tint.copy(alpha = 0.30f), RoundedCornerShape(8.dp)),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            MgVectorIcon(icon = mod.moduleType.icon, tint = mod.tint, size = 15.dp)
-                        }
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(tr(mod.moduleType.title), color = palette.textMain, fontSize = 12.5.sp, fontWeight = FontWeight.Bold)
-                            Text(tr(mod.moduleType.subtitle), color = palette.textMuted, fontSize = 10.5.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        }
-                        MgVectorIcon(icon = MgIconType.CHEVRON_RIGHT, tint = palette.cyan, size = 15.dp)
+                        activeModule = mod.moduleType
                     }
                 }
             }
         }
 
-        // 5. Actualizaciones, Legal y Sesión
+        // 5. Legal y Privacidad
         SectionCard(palette = palette) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clip(RoundedCornerShape(9.dp))
-                    .background(palette.blue.copy(alpha = 0.14f))
-                    .clickable { onCheckUpdate() }
-                    .padding(horizontal = 12.dp, vertical = 10.dp),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
+            Text(tr("LEGAL Y PRIVACIDAD"), color = palette.textMuted, fontSize = 10.5.sp, fontWeight = FontWeight.Bold)
+            CuentaActionRow(
+                icon = MgIconType.SHIELD_CHECK,
+                tint = palette.cyan,
+                title = tr("Política de Privacidad"),
+                valueText = "",
+                palette = palette
             ) {
-                Text(trf("Buscar actualización (v%1\$s)", BuildConfig.VERSION_NAME), color = palette.cyan, fontSize = 12.5.sp, fontWeight = FontWeight.Bold)
-                MgVectorIcon(icon = MgIconType.REFRESH, tint = palette.cyan, size = 15.dp)
+                legalDocIsPrivacy = true
             }
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clip(RoundedCornerShape(9.dp))
-                    .background(palette.well)
-                    .clickable { legalDocIsPrivacy = true }
-                    .padding(horizontal = 12.dp, vertical = 10.dp),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
+            CuentaActionRow(
+                icon = MgIconType.CHIP_SPEC,
+                tint = palette.textSec,
+                title = tr("Términos de Uso"),
+                valueText = "",
+                palette = palette
             ) {
-                Text(tr("Política de Privacidad"), color = palette.textMain, fontSize = 12.5.sp, fontWeight = FontWeight.Medium)
-                MgVectorIcon(icon = MgIconType.CHEVRON_RIGHT, tint = palette.cyan, size = 15.dp)
-            }
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clip(RoundedCornerShape(9.dp))
-                    .background(palette.well)
-                    .clickable { legalDocIsPrivacy = false }
-                    .padding(horizontal = 12.dp, vertical = 10.dp),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text(tr("Términos de Uso"), color = palette.textMain, fontSize = 12.5.sp, fontWeight = FontWeight.Medium)
-                MgVectorIcon(icon = MgIconType.CHEVRON_RIGHT, tint = palette.cyan, size = 15.dp)
+                legalDocIsPrivacy = false
             }
         }
 
+        // 6. Sesión y Eliminación de Cuenta (Zona de Peligro - Cumplimiento Google Play)
         OutlinedButton(
             onClick = onLogout,
             modifier = Modifier.fillMaxWidth().height(44.dp),
@@ -4493,17 +4707,135 @@ private fun CuentaTabScreen(
             Text(tr("Cerrar sesión"), color = palette.red, fontWeight = FontWeight.Bold)
         }
 
-        if (!usuario.username.equals("Admin", ignoreCase = true)) {
-            TextButton(
-                onClick = {
-                    deletePassTxt = ""
-                    showDeleteAccountModal = true
-                },
-                modifier = Modifier.fillMaxWidth()
+        if (!esTecnico && !isSystemAdminAccount) {
+            SectionCard(
+                palette = palette,
+                borderColor = palette.red.copy(alpha = 0.38f)
             ) {
-                Text(tr("Eliminar mi cuenta y datos permanentemente"), color = palette.textMuted, fontSize = 11.5.sp)
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(34.dp)
+                            .clip(RoundedCornerShape(8.dp))
+                            .background(palette.red.copy(alpha = 0.14f))
+                            .border(1.dp, palette.red.copy(alpha = 0.35f), RoundedCornerShape(8.dp)),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        MgVectorIcon(icon = MgIconType.TRASH, tint = palette.red, size = 16.dp)
+                    }
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(tr("Eliminar cuenta y datos"), color = palette.red, fontSize = 13.sp, fontWeight = FontWeight.ExtraBold)
+                        Text(
+                            text = tr("Borrado permanente de tu usuario, granjas, ASICs e historial."),
+                            color = palette.textMuted,
+                            fontSize = 10.8.sp,
+                            lineHeight = 14.sp
+                        )
+                    }
+                }
+                OutlinedButton(
+                    onClick = {
+                        deletePassTxt = ""
+                        showDeletePass = false
+                        errDeleteAccount = null
+                        showDeleteAccountModal = true
+                    },
+                    modifier = Modifier.fillMaxWidth().height(40.dp),
+                    shape = RoundedCornerShape(9.dp),
+                    border = androidx.compose.foundation.BorderStroke(1.dp, palette.red.copy(alpha = 0.45f))
+                ) {
+                    Text(tr("Eliminar mi cuenta permanentemente"), color = palette.red, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                }
             }
         }
+    }
+}
+
+@Composable
+private fun CuentaActionRow(
+    icon: MgIconType,
+    tint: Color,
+    title: String,
+    valueText: String,
+    palette: MgPalette,
+    valueColor: Color = palette.textMuted,
+    onClick: () -> Unit
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(9.dp))
+            .background(palette.well)
+            .border(1.dp, palette.borderSubtle, RoundedCornerShape(9.dp))
+            .clickable { onClick() }
+            .padding(horizontal = 11.dp, vertical = 10.dp),
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        MgVectorIcon(icon = icon, tint = tint, size = 16.dp)
+        Text(
+            text = title,
+            color = palette.textMain,
+            fontSize = 12.5.sp,
+            fontWeight = FontWeight.SemiBold,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f)
+        )
+        if (valueText.isNotEmpty()) {
+            Text(
+                text = valueText,
+                color = valueColor,
+                fontSize = 11.5.sp,
+                fontWeight = FontWeight.Medium,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.widthIn(max = 145.dp)
+            )
+        }
+        MgVectorIcon(icon = MgIconType.CHEVRON_RIGHT, tint = palette.cyan, size = 14.dp)
+    }
+}
+
+@Composable
+private fun CuentaModuleCardRow(
+    icon: MgIconType,
+    tint: Color,
+    title: String,
+    subtitle: String,
+    palette: MgPalette,
+    onClick: () -> Unit
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(10.dp))
+            .background(palette.well)
+            .border(1.dp, palette.borderSubtle, RoundedCornerShape(10.dp))
+            .clickable { onClick() }
+            .padding(horizontal = 11.dp, vertical = 10.dp),
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Box(
+            modifier = Modifier
+                .size(30.dp)
+                .clip(RoundedCornerShape(8.dp))
+                .background(tint.copy(alpha = 0.14f))
+                .border(1.dp, tint.copy(alpha = 0.30f), RoundedCornerShape(8.dp)),
+            contentAlignment = Alignment.Center
+        ) {
+            MgVectorIcon(icon = icon, tint = tint, size = 15.dp)
+        }
+        Column(modifier = Modifier.weight(1f)) {
+            Text(title, color = palette.textMain, fontSize = 12.5.sp, fontWeight = FontWeight.Bold)
+            Text(subtitle, color = palette.textMuted, fontSize = 10.5.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
+        MgVectorIcon(icon = MgIconType.CHEVRON_RIGHT, tint = palette.cyan, size = 15.dp)
     }
 }
 

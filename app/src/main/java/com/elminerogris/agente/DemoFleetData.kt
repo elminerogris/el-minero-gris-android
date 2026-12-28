@@ -254,6 +254,7 @@ object DemoFleetData {
             ts = System.currentTimeMillis() / 1000L,
             usuario = UsuarioInfo(
                 username = "Invitado",
+                email = "demo@elminerogris.com",
                 rol = "owner",
                 esAdmin = false,
                 totpActivo = false,

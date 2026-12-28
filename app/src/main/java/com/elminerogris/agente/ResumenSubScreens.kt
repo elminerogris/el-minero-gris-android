@@ -74,7 +74,7 @@ fun PoolsFullScreen(
     if (effInitial == null) {
         Column(modifier = Modifier.fillMaxSize().background(palette.bg)) {
             ModuleTopBar(
-                title = tr("Configurar Pools"),
+                title = tr("Pool de Minería"),
                 subtitle = tr("Configuración por granja o flota"),
                 icon = MgIconType.POOLS_DB,
                 accent = palette.cyan,

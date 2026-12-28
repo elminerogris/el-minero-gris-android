@@ -590,12 +590,27 @@ fun MinerDetailNativeScreen(
     val hasSwitcherRow = (orderedSiblings.size > 1 && curSibIdx >= 0 && onSelectSiblingMiner != null)
     Scaffold(
         containerColor = palette.bg,
+        contentWindowInsets = WindowInsets(0, 0, 0, 0),
         topBar = {
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .background(palette.card)
+                    .background(if (chartFocusOnly && hasSwitcherRow) palette.wellDeep else palette.card)
             ) {
+                if (chartFocusOnly) {
+                    ModuleTopBar(
+                        title = tr("Gráfico"),
+                        subtitle = "${nom.ifEmpty { initialMiner.ip }} · $badgeStatusTxt",
+                        icon = MgIconType.LINE_CHART,
+                        accent = palette.cyan,
+                        palette = palette,
+                        onBack = onBack,
+                        onRefresh = {
+                            manualPullRefresh = true
+                            refreshTick++
+                        }
+                    )
+                }
                 if (hasSwitcherRow) {
                     val switcherDensity = LocalDensity.current
                     val rootView = LocalView.current
@@ -607,7 +622,10 @@ fun MinerDetailNativeScreen(
                     Box(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(horizontal = 12.dp, vertical = 11.dp)
+                            .padding(
+                                horizontal = 12.dp,
+                                vertical = if (chartFocusOnly) 8.dp else 11.dp
+                            )
                     ) {
                         Row(
                             modifier = Modifier
@@ -620,16 +638,18 @@ fun MinerDetailNativeScreen(
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(6.dp)
                         ) {
-                            Box(
-                                modifier = Modifier
-                                    .size(34.dp)
-                                    .clip(RoundedCornerShape(8.dp))
-                                    .background(palette.well)
-                                    .border(1.dp, palette.cyan.copy(alpha = 0.45f), RoundedCornerShape(8.dp))
-                                    .clickable { onBack() },
-                                contentAlignment = Alignment.Center
-                            ) {
-                                MgVectorIcon(icon = MgIconType.BACK, tint = palette.cyan, size = 16.dp)
+                            if (!chartFocusOnly) {
+                                Box(
+                                    modifier = Modifier
+                                        .size(34.dp)
+                                        .clip(RoundedCornerShape(8.dp))
+                                        .background(palette.well)
+                                        .border(1.dp, palette.cyan.copy(alpha = 0.45f), RoundedCornerShape(8.dp))
+                                        .clickable { onBack() },
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    MgVectorIcon(icon = MgIconType.BACK, tint = palette.cyan, size = 16.dp)
+                                }
                             }
 
                             val onlineSibCnt = remember(orderedSiblings) { orderedSiblings.count { it.online } }
@@ -1051,7 +1071,7 @@ fun MinerDetailNativeScreen(
                                 }
                             }
                         }
-                    } else {
+                    } else if (!chartFocusOnly) {
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
@@ -1084,7 +1104,9 @@ fun MinerDetailNativeScreen(
                             )
                         }
                     }
-                    Box(modifier = Modifier.fillMaxWidth().height(1.dp).background(palette.borderSubtle))
+                    if (!chartFocusOnly || hasSwitcherRow) {
+                        Box(modifier = Modifier.fillMaxWidth().height(1.dp).background(palette.borderSubtle))
+                    }
                 }
             }
         ) { innerPadding ->

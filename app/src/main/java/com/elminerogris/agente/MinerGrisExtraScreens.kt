@@ -1662,104 +1662,99 @@ fun FarmPoolsEditorScreen(
         )
     }
 
-    Column(modifier = Modifier.fillMaxSize().background(Color(0xFF090E17))) {
-        // Header (.cp-header) con botón Volver arriba a la izquierda en modo pantalla completa
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .background(palette.card)
-                .padding(horizontal = 12.dp, vertical = 11.dp),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Row(
-                modifier = Modifier.weight(1f),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                if (fullScreen) {
-                    Box(
-                        modifier = Modifier
-                            .size(34.dp)
-                            .clip(RoundedCornerShape(8.dp))
-                            .background(palette.well)
-                            .border(1.dp, palette.cyan.copy(alpha = 0.45f), RoundedCornerShape(8.dp))
-                            .clickable { onBack() },
-                        contentAlignment = Alignment.Center
-                    ) {
-                        MgVectorIcon(MgIconType.BACK, tint = palette.cyan, size = 16.dp)
+    Column(modifier = Modifier.fillMaxSize().background(palette.bg)) {
+        val canApplyPools = !saving && onlineMiners.isNotEmpty() && farmPoolsDirty
+        val applyPoolsBtn: @Composable () -> Unit = {
+            Box(
+                modifier = Modifier
+                    .height(34.dp)
+                    .alpha(if (canApplyPools) 1f else 0.48f)
+                    .clip(RoundedCornerShape(8.dp))
+                    .background(if (canApplyPools) palette.green else palette.well)
+                    .border(1.dp, if (canApplyPools) palette.green else palette.border, RoundedCornerShape(8.dp))
+                    .clickable(enabled = !saving && (farmPoolsDirty || onlineMiners.isEmpty())) {
+                        if (onlineMiners.isEmpty()) {
+                            onShowToast(mTr("Todos los ASICs de esta granja están desconectados. Conecta al menos uno primero."))
+                        } else if (farmPoolsDirty) {
+                            showConfirmSave = true
+                        }
                     }
-                }
-                Box(
-                    modifier = Modifier
-                        .size(30.dp)
-                        .clip(RoundedCornerShape(8.dp))
-                        .background(
-                            Brush.linearGradient(listOf(Color(0x3810B981), Color(0x2E38BDF8)))
-                        )
-                        .border(1.dp, Color(0x7310B981), RoundedCornerShape(8.dp)),
-                    contentAlignment = Alignment.Center
-                ) {
-                    MgVectorIcon(MgIconType.POOLS_DB, tint = Color(0xFF34D399), size = 15.dp)
-                }
-                AutoSizeSingleLineText(
-                    text = tr("Configurar Pools"),
-                    color = Color(0xFFF8FAFC),
-                    maxFontSize = 14.5.sp,
-                    minFontSize = 11.sp,
-                    fontWeight = FontWeight.Bold
-                )
+                    .padding(horizontal = 12.dp),
+                contentAlignment = Alignment.Center
+            ) {
                 Text(
-                    if (isAllFarms) tr("Todas") else farm.nombre,
-                    color = Color(0xFF38BDF8),
-                    fontSize = 10.sp,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(999.dp))
-                        .background(Color(0x1F38BDF8))
-                        .border(1.dp, Color(0x5938BDF8), RoundedCornerShape(999.dp))
-                        .padding(horizontal = 7.dp, vertical = 2.dp)
+                    text = if (saving) "..." else tr("Aplicar"),
+                    color = if (canApplyPools) Color(0xFF042F2E) else palette.textMuted,
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.ExtraBold
                 )
             }
-            Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-                val canApplyPools = !saving && onlineMiners.isNotEmpty() && farmPoolsDirty
-                Box(
-                    modifier = Modifier
-                        .height(34.dp)
-                        .alpha(if (canApplyPools) 1f else 0.45f)
-                        .clip(RoundedCornerShape(9.dp))
-                        .background(if (canApplyPools) Color(0xFF10B981) else Color(0xFF1E293B))
-                        .border(1.dp, if (canApplyPools) Color(0xFF34D399) else Color(0x33FFFFFF), RoundedCornerShape(9.dp))
-                        .clickable(enabled = !saving && (farmPoolsDirty || onlineMiners.isEmpty())) {
-                            if (onlineMiners.isEmpty()) {
-                                onShowToast(mTr("Todos los ASICs de esta granja están desconectados. Conecta al menos uno primero."))
-                            } else if (farmPoolsDirty) {
-                                showConfirmSave = true
-                            }
-                        }
-                        .padding(horizontal = 12.dp),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Text(
-                        text = if (saving) "..." else tr("Aplicar"),
-                        color = if (canApplyPools) Color(0xFF062814) else Color(0xFF94A3B8),
-                        fontSize = 12.sp,
-                        fontWeight = FontWeight.ExtraBold
-                    )
+        }
+        if (fullScreen) {
+            ModuleTopBar(
+                title = tr("Pool de Minería"),
+                subtitle = if (isAllFarms) tr("Todas las granjas") else farm.nombre,
+                icon = MgIconType.POOLS_DB,
+                accent = palette.green,
+                palette = palette,
+                onBack = onBack,
+                trailingContent = {
+                    applyPoolsBtn()
                 }
-                if (!fullScreen) {
+            )
+        } else {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .background(palette.card)
+                    .padding(horizontal = 12.dp, vertical = 11.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Row(
+                    modifier = Modifier.weight(1f),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(30.dp)
+                            .clip(RoundedCornerShape(8.dp))
+                            .background(palette.green.copy(alpha = 0.14f))
+                            .border(1.dp, palette.green.copy(alpha = 0.35f), RoundedCornerShape(8.dp)),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        MgVectorIcon(MgIconType.POOLS_DB, tint = palette.green, size = 15.dp)
+                    }
+                    Column(modifier = Modifier.weight(1f)) {
+                        AutoSizeSingleLineText(
+                            text = tr("Pool de Minería"),
+                            color = palette.textMain,
+                            maxFontSize = 14.5.sp,
+                            minFontSize = 11.sp,
+                            fontWeight = FontWeight.Bold
+                        )
+                        AutoSizeSingleLineText(
+                            text = if (isAllFarms) tr("Todas las granjas") else farm.nombre,
+                            color = palette.textMuted,
+                            maxFontSize = 10.sp,
+                            minFontSize = 8.2.sp
+                        )
+                    }
+                }
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                    applyPoolsBtn()
                     MgCloseIconButton(palette = palette, onClick = onBack, size = 34.dp)
                 }
             }
+            Box(modifier = Modifier.fillMaxWidth().height(1.dp).background(palette.borderSubtle))
         }
-        Box(modifier = Modifier.fillMaxWidth().height(1.dp).background(Color(0x14FFFFFF)))
 
         if (farms.size > 1 || defaultAllFarms) {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .background(Color(0xFF0D1526))
+                    .background(palette.wellDeep)
                     .horizontalScroll(rememberScrollState())
                     .padding(horizontal = 12.dp, vertical = 8.dp),
                 horizontalArrangement = Arrangement.spacedBy(7.dp),
@@ -1770,17 +1765,17 @@ fun FarmPoolsEditorScreen(
                 Row(
                     modifier = Modifier
                         .clip(RoundedCornerShape(999.dp))
-                        .background(if (allAct) Color(0xFF2563EB).copy(alpha = 0.25f) else Color(0xB31E293B))
-                        .border(1.dp, if (allAct) Color(0xFF38BDF8) else Color(0x1FFFFFFF), RoundedCornerShape(999.dp))
+                        .background(if (allAct) palette.blue.copy(alpha = 0.18f) else palette.well)
+                        .border(1.dp, if (allAct) palette.cyan else palette.borderSubtle, RoundedCornerShape(999.dp))
                         .clickable { selectedFarmId = POOLS_ALL_FARMS_ID }
                         .padding(horizontal = 10.dp, vertical = 5.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(5.dp)
                 ) {
-                    Box(modifier = Modifier.size(6.dp).clip(CircleShape).background(if (allOnCnt > 0) Color(0xFF10B981) else Color(0xFFEF4444)))
+                    Box(modifier = Modifier.size(6.dp).clip(CircleShape).background(if (allOnCnt > 0) palette.green else palette.red))
                     Text(
                         "${tr("Todos")} (${allMiners.size})",
-                        color = if (allAct) Color(0xFFF8FAFC) else Color(0xFF94A3B8),
+                        color = if (allAct) palette.textMain else palette.textMuted,
                         fontSize = 11.sp,
                         fontWeight = if (allAct) FontWeight.ExtraBold else FontWeight.SemiBold
                     )
@@ -1790,24 +1785,24 @@ fun FarmPoolsEditorScreen(
                     Row(
                         modifier = Modifier
                             .clip(RoundedCornerShape(999.dp))
-                            .background(if (act) Color(0xFF2563EB).copy(alpha = 0.25f) else Color(0xB31E293B))
-                            .border(1.dp, if (act) Color(0xFF38BDF8) else Color(0x1FFFFFFF), RoundedCornerShape(999.dp))
+                            .background(if (act) palette.blue.copy(alpha = 0.18f) else palette.well)
+                            .border(1.dp, if (act) palette.cyan else palette.borderSubtle, RoundedCornerShape(999.dp))
                             .clickable { selectedFarmId = g.farmId }
                             .padding(horizontal = 10.dp, vertical = 5.dp),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(5.dp)
                     ) {
-                        Box(modifier = Modifier.size(6.dp).clip(CircleShape).background(if (g.online > 0) Color(0xFF10B981) else Color(0xFFEF4444)))
+                        Box(modifier = Modifier.size(6.dp).clip(CircleShape).background(if (g.online > 0) palette.green else palette.red))
                         Text(
                             "${g.nombre} (${g.total})",
-                            color = if (act) Color(0xFFF8FAFC) else Color(0xFF94A3B8),
+                            color = if (act) palette.textMain else palette.textMuted,
                             fontSize = 11.sp,
                             fontWeight = if (act) FontWeight.ExtraBold else FontWeight.SemiBold
                         )
                     }
                 }
             }
-            Box(modifier = Modifier.fillMaxWidth().height(1.dp).background(Color(0x14FFFFFF)))
+            Box(modifier = Modifier.fillMaxWidth().height(1.dp).background(palette.borderSubtle))
         }
 
                 // Cuerpo scrollable (.cp-body)
@@ -1822,20 +1817,20 @@ fun FarmPoolsEditorScreen(
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .clip(RoundedCornerShape(10.dp))
-                                    .background(Color(0x1FF59E0B))
-                                    .border(1.dp, Color(0x66F59E0B), RoundedCornerShape(10.dp))
+                                    .background(palette.amber.copy(alpha = 0.12f))
+                                    .border(1.dp, palette.amber.copy(alpha = 0.42f), RoundedCornerShape(10.dp))
                                     .padding(horizontal = 11.dp, vertical = 8.dp),
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.spacedBy(8.dp)
                             ) {
-                                MgVectorIcon(icon = MgIconType.ALERT_TRIANGLE, tint = Color(0xFFFBBF24), size = 15.dp)
+                                MgVectorIcon(icon = MgIconType.ALERT_TRIANGLE, tint = palette.amber, size = 15.dp)
                                 Text(
                                     text = if (onlineMiners.isEmpty()) {
                                         tr("Todos los ASICs de esta granja están desconectados. No se pueden aplicar Pools hasta que vuelvan a estar en línea.")
                                     } else {
                                         trf("%1\$d ASIC(s) sin conexión se omitirán al guardar (%2\$d en línea).", offlineCount, onlineMiners.size)
                                     },
-                                    color = Color(0xFFFDE68A),
+                                    color = palette.amber,
                                     fontSize = 11.5.sp,
                                     lineHeight = 15.sp
                                 )
@@ -1849,12 +1844,12 @@ fun FarmPoolsEditorScreen(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .clip(RoundedCornerShape(12.dp))
-                                .background(Color(0xA60F172A))
-                                .border(1.dp, Color(0x3838BDF8), RoundedCornerShape(12.dp))
+                                .background(palette.card)
+                                .border(1.dp, palette.cyan.copy(alpha = 0.30f), RoundedCornerShape(12.dp))
                                 .padding(12.dp),
                             verticalArrangement = Arrangement.spacedBy(9.dp)
                         ) {
-                            Text(tr("PLANTILLAS DE POOLS RÁPIDAS"), color = Color(0xFF38BDF8), fontSize = 10.5.sp, fontWeight = FontWeight.Bold)
+                            Text(tr("PLANTILLAS DE POOLS RÁPIDAS"), color = palette.cyan, fontSize = 10.5.sp, fontWeight = FontWeight.Bold)
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
                                 horizontalArrangement = Arrangement.spacedBy(5.dp)
@@ -1865,8 +1860,8 @@ fun FarmPoolsEditorScreen(
                                         modifier = Modifier
                                             .weight(1f)
                                             .clip(RoundedCornerShape(7.dp))
-                                            .background(if (isAct) Color(0x382563EB) else Color(0xB31E293B))
-                                            .border(1.dp, if (isAct) Color(0xFF38BDF8) else Color(0x1AFFFFFF), RoundedCornerShape(7.dp))
+                                            .background(if (isAct) palette.blue.copy(alpha = 0.20f) else palette.well)
+                                            .border(1.dp, if (isAct) palette.cyan else palette.borderSubtle, RoundedCornerShape(7.dp))
                                             .clickable {
                                                 activePreset = key
                                                 if (key.equals(baselinePresetKey, ignoreCase = true) && !userEditedPoolTable) {
@@ -1884,7 +1879,7 @@ fun FarmPoolsEditorScreen(
                                     ) {
                                         Text(
                                             label,
-                                            color = if (isAct) Color(0xFFE0F2FE) else Color(0xFFCBD5E1),
+                                            color = if (isAct) palette.cyan else palette.textSec,
                                             fontSize = 10.5.sp,
                                             fontWeight = FontWeight.Bold,
                                             maxLines = 1
@@ -1958,14 +1953,15 @@ fun FarmPoolsEditorScreen(
                                         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
                                             Text(
                                                 tr(tag),
-                                                color = Color(0xFF94A3B8),
+                                                color = palette.textSec,
                                                 fontSize = 10.sp,
                                                 fontWeight = FontWeight.Bold,
                                                 textAlign = TextAlign.Center,
                                                 modifier = Modifier
                                                     .width(44.dp)
                                                     .clip(RoundedCornerShape(6.dp))
-                                                    .background(Color(0xFF1E293B))
+                                                    .background(palette.well)
+                                                    .border(1.dp, palette.borderSubtle, RoundedCornerShape(6.dp))
                                                     .padding(vertical = 5.dp)
                                             )
                                             ScanCompactField(
@@ -1990,15 +1986,15 @@ fun FarmPoolsEditorScreen(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .clip(RoundedCornerShape(10.dp))
-                                .background(Color(0x801E293B))
-                                .border(1.dp, Color(0x2E38BDF8), RoundedCornerShape(10.dp))
+                                .background(palette.card)
+                                .border(1.dp, palette.border, RoundedCornerShape(10.dp))
                                 .padding(10.dp),
                             verticalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
                             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                                 AutoSizeSingleLineText(
                                     text = "${tr("Usuario Base")} (Worker):",
-                                    color = Color(0xFFCBD5E1),
+                                    color = palette.textSec,
                                     maxFontSize = 10.5.sp,
                                     minFontSize = 7.2.sp,
                                     fontWeight = FontWeight.SemiBold,
@@ -2019,7 +2015,7 @@ fun FarmPoolsEditorScreen(
                             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                                 AutoSizeSingleLineText(
                                     text = tr("Contraseña:"),
-                                    color = Color(0xFFCBD5E1),
+                                    color = palette.textSec,
                                     maxFontSize = 10.5.sp,
                                     minFontSize = 7.5.sp,
                                     fontWeight = FontWeight.SemiBold,
@@ -2041,8 +2037,8 @@ fun FarmPoolsEditorScreen(
                                 Row(
                                     modifier = Modifier
                                         .clip(RoundedCornerShape(7.dp))
-                                        .background(if (autoNum) Color(0x2910B981) else Color(0x14FFFFFF))
-                                        .border(1.dp, if (autoNum) Color(0x8010B981) else Color(0x26FFFFFF), RoundedCornerShape(7.dp))
+                                        .background(if (autoNum) palette.green.copy(alpha = 0.16f) else palette.well)
+                                        .border(1.dp, if (autoNum) palette.green.copy(alpha = 0.50f) else palette.borderSubtle, RoundedCornerShape(7.dp))
                                         .clickable {
                                             autoNum = !autoNum
                                             if (autoNum) applyAutoSeq(baseWorker)
@@ -2055,11 +2051,11 @@ fun FarmPoolsEditorScreen(
                                         modifier = Modifier
                                             .size(6.dp)
                                             .clip(CircleShape)
-                                            .background(if (autoNum) Color(0xFF10B981) else Color(0xFF64748B))
+                                            .background(if (autoNum) palette.green else palette.textMuted)
                                     )
                                     Text(
                                         if (autoNum) tr("Auto-Num: Act.") else tr("Auto-Num: Apag."),
-                                        color = if (autoNum) Color(0xFF34D399) else Color(0xFF94A3B8),
+                                        color = if (autoNum) palette.green else palette.textMuted,
                                         fontSize = 10.sp,
                                         fontWeight = FontWeight.Bold
                                     )
@@ -2074,22 +2070,22 @@ fun FarmPoolsEditorScreen(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .clip(RoundedCornerShape(10.dp))
-                                .background(Color(0xA60F172A))
-                                .border(1.dp, Color(0x1AFFFFFF), RoundedCornerShape(10.dp))
+                                .background(palette.card)
+                                .border(1.dp, palette.border, RoundedCornerShape(10.dp))
                         ) {
                             Row(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .background(Color(0xFF161F33))
+                                    .background(palette.well)
                                     .padding(horizontal = 8.dp, vertical = 7.dp),
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
-                                Text(tr("Ver"), color = Color(0xFF94A3B8), fontSize = 9.5.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center, modifier = Modifier.width(24.dp))
-                                Text(tr("ASIC / IP"), color = Color(0xFF94A3B8), fontSize = 9.5.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(0.95f))
-                                Text(tr("Worker"), color = Color(0xFF94A3B8), fontSize = 9.5.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1.75f).padding(start = 4.dp))
-                                Text(tr("Clave"), color = Color(0xFF94A3B8), fontSize = 9.5.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center, modifier = Modifier.width(50.dp).padding(start = 4.dp))
+                                Text(tr("Ver"), color = palette.textMuted, fontSize = 9.5.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center, modifier = Modifier.width(24.dp))
+                                Text(tr("ASIC / IP"), color = palette.textMuted, fontSize = 9.5.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(0.95f))
+                                Text(tr("Worker"), color = palette.textMuted, fontSize = 9.5.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1.75f).padding(start = 4.dp))
+                                Text(tr("Clave"), color = palette.textMuted, fontSize = 9.5.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center, modifier = Modifier.width(50.dp).padding(start = 4.dp))
                             }
-                            Box(modifier = Modifier.fillMaxWidth().height(1.dp).background(Color(0x14FFFFFF)))
+                            Box(modifier = Modifier.fillMaxWidth().height(1.dp).background(palette.borderSubtle))
 
                             sortedMiners.forEach { m ->
                                 val mk = minerKey(m)
@@ -2101,7 +2097,7 @@ fun FarmPoolsEditorScreen(
                                     Row(
                                         modifier = Modifier
                                             .fillMaxWidth()
-                                            .background(if (isOpen) Color(0x1438BDF8) else Color.Transparent)
+                                            .background(if (isOpen) palette.cyan.copy(alpha = 0.08f) else Color.Transparent)
                                             .padding(horizontal = 8.dp, vertical = 7.dp),
                                         verticalAlignment = Alignment.CenterVertically
                                     ) {
@@ -2110,26 +2106,26 @@ fun FarmPoolsEditorScreen(
                                                 .width(24.dp)
                                                 .height(26.dp)
                                                 .clip(RoundedCornerShape(5.dp))
-                                                .background(Color(0x1438BDF8))
+                                                .background(palette.cyan.copy(alpha = 0.10f))
                                                 .clickable { openDrawerKey = if (isOpen) null else mk },
                                             contentAlignment = Alignment.Center
                                         ) {
-                                            Text(if (isOpen) "▾" else "▸", color = Color(0xFF38BDF8), fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                                            Text(if (isOpen) "▾" else "▸", color = palette.cyan, fontSize = 11.sp, fontWeight = FontWeight.Bold)
                                         }
                                         Column(modifier = Modifier.weight(0.95f).padding(start = 4.dp)) {
-                                            Text(m.nombre, color = Color(0xFFF8FAFC), fontSize = 11.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                            Text(m.nombre, color = palette.textMain, fontSize = 11.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                                             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                                                Text(m.ip, color = if (m.online) Color(0xFF38BDF8) else Color(0xFFF87171), fontSize = 9.5.sp, fontFamily = FontFamily.Monospace, maxLines = 1)
+                                                Text(m.ip, color = if (m.online) palette.cyan else palette.red, fontSize = 9.5.sp, fontFamily = FontFamily.Monospace, maxLines = 1)
                                                 if (!m.online) {
                                                     Text(
                                                         text = tr("Sin red"),
-                                                        color = Color(0xFFFBBF24),
+                                                        color = palette.amber,
                                                         fontSize = 8.sp,
                                                         fontWeight = FontWeight.Bold,
                                                         modifier = Modifier
                                                             .clip(RoundedCornerShape(4.dp))
-                                                            .background(Color(0x26F59E0B))
-                                                            .border(0.6.dp, Color(0x73F59E0B), RoundedCornerShape(4.dp))
+                                                            .background(palette.amber.copy(alpha = 0.14f))
+                                                            .border(0.6.dp, palette.amber.copy(alpha = 0.45f), RoundedCornerShape(4.dp))
                                                             .padding(horizontal = 4.dp, vertical = 1.dp)
                                                     )
                                                 }
@@ -2155,7 +2151,7 @@ fun FarmPoolsEditorScreen(
                                         Column(
                                             modifier = Modifier
                                                 .fillMaxWidth()
-                                                .background(Color(0xFF060A11))
+                                                .background(palette.wellDeep)
                                                 .padding(horizontal = 10.dp, vertical = 8.dp),
                                             verticalArrangement = Arrangement.spacedBy(5.dp)
                                         ) {
@@ -2163,28 +2159,28 @@ fun FarmPoolsEditorScreen(
                                                 modifier = Modifier
                                                     .fillMaxWidth()
                                                     .clip(RoundedCornerShape(5.dp))
-                                                    .background(Color(0xFF101829))
+                                                    .background(palette.well)
                                                     .padding(horizontal = 6.dp, vertical = 4.dp),
                                                 verticalAlignment = Alignment.CenterVertically,
                                                 horizontalArrangement = Arrangement.spacedBy(8.dp)
                                             ) {
                                                 Text(
                                                     tr("Pool / URL"),
-                                                    color = Color(0xFF94A3B8),
+                                                    color = palette.textMuted,
                                                     fontSize = 9.sp,
                                                     fontWeight = FontWeight.Bold,
                                                     modifier = Modifier.weight(1.9f)
                                                 )
                                                 Text(
                                                     tr("Worker"),
-                                                    color = Color(0xFF94A3B8),
+                                                    color = palette.textMuted,
                                                     fontSize = 9.sp,
                                                     fontWeight = FontWeight.Bold,
                                                     modifier = Modifier.weight(1.05f)
                                                 )
                                                 Text(
                                                     tr("Clave"),
-                                                    color = Color(0xFF94A3B8),
+                                                    color = palette.textMuted,
                                                     fontSize = 9.sp,
                                                     fontWeight = FontWeight.Bold,
                                                     textAlign = TextAlign.Center,
@@ -2204,13 +2200,13 @@ fun FarmPoolsEditorScreen(
                                                 ) {
                                                     PoolUrlMarqueeText(
                                                         text = "P$idxP: ${if (hasUrl) urlP.trim() else "-"}",
-                                                        color = if (hasUrl) Color(0xFFCBD5E1) else Color(0xFF64748B),
+                                                        color = if (hasUrl) palette.textSec else palette.textMuted,
                                                         fontSize = 9.5.sp,
                                                         modifier = Modifier.weight(1.9f)
                                                     )
                                                     Text(
                                                         text = workerDisplay,
-                                                        color = if (hasUrl) Color(0xFF34D399) else Color(0xFF64748B),
+                                                        color = if (hasUrl) palette.green else palette.textMuted,
                                                         fontSize = 9.5.sp,
                                                         fontFamily = FontFamily.Monospace,
                                                         maxLines = 1,
@@ -2219,7 +2215,7 @@ fun FarmPoolsEditorScreen(
                                                     )
                                                     Text(
                                                         text = passDisplay,
-                                                        color = if (hasUrl) Color(0xFF38BDF8) else Color(0xFF64748B),
+                                                        color = if (hasUrl) palette.cyan else palette.textMuted,
                                                         fontSize = 9.5.sp,
                                                         fontFamily = FontFamily.Monospace,
                                                         fontWeight = FontWeight.SemiBold,
@@ -2232,7 +2228,7 @@ fun FarmPoolsEditorScreen(
                                             }
                                         }
                                     }
-                                    Box(modifier = Modifier.fillMaxWidth().height(1.dp).background(Color(0x0DFFFFFF)))
+                                    Box(modifier = Modifier.fillMaxWidth().height(1.dp).background(palette.borderSubtle))
                                 }
                             }
                         }
@@ -2549,106 +2545,122 @@ fun PlanesSuscripcionScreenContent(
                 .border(1.5.dp, goldAccent.copy(alpha = 0.45f), RoundedCornerShape(18.dp))
         }
     ) {
-        // Cabecera modal/pantalla completa estilo Tinder Gold / TradingView
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .then(
-                    if (fullScreen) {
-                        Modifier.background(palette.card)
-                    } else {
-                        Modifier.background(
-                            Brush.horizontalGradient(
-                                listOf(
-                                    palette.card,
-                                    goldAccent.copy(alpha = 0.14f),
-                                    palette.card
-                                )
+        if (fullScreen) {
+            ModuleTopBar(
+                title = if (isPlayStore) tr("Niveles y Capacidad") else tr("Planes"),
+                subtitle = buildString {
+                    append(trf("Nivel actual: %1\$s", MgI18n.trPlanName(planActual, LocalAppLang.current)))
+                    if (!usuario.proHasta.isNullOrEmpty() && (usuario.proDias ?: 0) > 0) {
+                        append(" · ${usuario.proDias}d")
+                    }
+                },
+                icon = MgIconType.SHIELD_CHECK,
+                accent = goldAccent,
+                palette = palette,
+                onBack = onBack,
+                trailingContent = if (!isPlayStore) {
+                    {
+                        Column(
+                            horizontalAlignment = Alignment.End,
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(8.dp))
+                                .background(palette.well)
+                                .border(1.dp, palette.borderSubtle, RoundedCornerShape(8.dp))
+                                .clickable { showRechargeBox = !showRechargeBox }
+                                .padding(horizontal = 8.dp, vertical = 3.dp)
+                        ) {
+                            Text(tr("USDT"), color = palette.textMuted, fontSize = 7.5.sp, fontWeight = FontWeight.Bold)
+                            Text(
+                                text = "$${String.format(Locale.US, "%.2f", usuario.saldoUsdt)}",
+                                color = palette.green,
+                                fontSize = 11.sp,
+                                fontWeight = FontWeight.ExtraBold,
+                                style = TextStyle(fontFeatureSettings = "tnum")
+                            )
+                        }
+                    }
+                } else null
+            )
+        } else {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .background(
+                        Brush.horizontalGradient(
+                            listOf(
+                                palette.card,
+                                goldAccent.copy(alpha = 0.14f),
+                                palette.card
                             )
                         )
-                    }
-                )
-                .padding(horizontal = 12.dp, vertical = 11.dp),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Row(
-                modifier = Modifier.weight(1f),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    )
+                    .padding(horizontal = 12.dp, vertical = 11.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
             ) {
-                if (fullScreen) {
+                Row(
+                    modifier = Modifier.weight(1f),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
                     Box(
                         modifier = Modifier
-                            .size(34.dp)
+                            .size(30.dp)
                             .clip(RoundedCornerShape(8.dp))
-                            .background(palette.well)
-                            .border(1.dp, palette.cyan.copy(alpha = 0.45f), RoundedCornerShape(8.dp))
-                            .clickable { onBack() },
+                            .background(goldAccent.copy(alpha = 0.14f))
+                            .border(1.dp, goldAccent.copy(alpha = 0.35f), RoundedCornerShape(8.dp)),
                         contentAlignment = Alignment.Center
                     ) {
-                        MgVectorIcon(icon = MgIconType.BACK, tint = palette.cyan, size = 16.dp)
+                        MgVectorIcon(icon = MgIconType.SHIELD_CHECK, tint = goldAccent, size = 15.dp)
+                    }
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = if (isPlayStore) tr("NIVELES Y CAPACIDAD DE FLOTA") else tr("PLANES Y CAPACIDAD DE FLOTA"),
+                            color = goldAccent,
+                            fontSize = 10.sp,
+                            fontWeight = FontWeight.ExtraBold
+                        )
+                        Text(
+                            text = trf("Nivel actual: %1\$s", MgI18n.trPlanName(planActual, LocalAppLang.current)),
+                            color = palette.textMain,
+                            fontSize = 14.5.sp,
+                            fontWeight = FontWeight.ExtraBold
+                        )
+                        if (!usuario.proHasta.isNullOrEmpty() && (usuario.proDias ?: 0) > 0) {
+                            Text(
+                                text = trf("%1\$d días activos · vence %2\$s", usuario.proDias, usuario.proHasta),
+                                color = palette.green,
+                                fontSize = 10.5.sp,
+                                fontWeight = FontWeight.SemiBold
+                            )
+                        }
                     }
                 }
-                Box(
-                    modifier = Modifier
-                        .size(30.dp)
-                        .clip(RoundedCornerShape(8.dp))
-                        .background(goldAccent.copy(alpha = 0.14f))
-                        .border(1.dp, goldAccent.copy(alpha = 0.35f), RoundedCornerShape(8.dp)),
-                    contentAlignment = Alignment.Center
-                ) {
-                    MgVectorIcon(icon = MgIconType.SHIELD_CHECK, tint = goldAccent, size = 15.dp)
-                }
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = if (isPlayStore) tr("NIVELES Y CAPACIDAD DE FLOTA") else tr("PLANES Y CAPACIDAD DE FLOTA"),
-                        color = goldAccent,
-                        fontSize = 10.sp,
-                        fontWeight = FontWeight.ExtraBold
-                    )
-                    Text(
-                        text = trf("Nivel actual: %1\$s", MgI18n.trPlanName(planActual, LocalAppLang.current)),
-                        color = palette.textMain,
-                        fontSize = 14.5.sp,
-                        fontWeight = FontWeight.ExtraBold
-                    )
-                    if (!usuario.proHasta.isNullOrEmpty() && (usuario.proDias ?: 0) > 0) {
+                if (!isPlayStore) {
+                    Column(
+                        horizontalAlignment = Alignment.End,
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(10.dp))
+                            .background(palette.well)
+                            .border(1.dp, palette.borderSubtle, RoundedCornerShape(10.dp))
+                            .clickable { showRechargeBox = !showRechargeBox }
+                            .padding(horizontal = 10.dp, vertical = 6.dp)
+                    ) {
+                        Text(tr("SALDO USDT"), color = palette.textMuted, fontSize = 8.5.sp, fontWeight = FontWeight.Bold)
                         Text(
-                            text = trf("%1\$d días activos · vence %2\$s", usuario.proDias, usuario.proHasta),
+                            text = "$${String.format(Locale.US, "%.2f", usuario.saldoUsdt)}",
                             color = palette.green,
-                            fontSize = 10.5.sp,
-                            fontWeight = FontWeight.SemiBold
+                            fontSize = 13.sp,
+                            fontWeight = FontWeight.ExtraBold,
+                            style = TextStyle(fontFeatureSettings = "tnum")
                         )
                     }
                 }
-            }
-            if (!isPlayStore) {
-                Column(
-                    horizontalAlignment = Alignment.End,
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(10.dp))
-                        .background(palette.well)
-                        .border(1.dp, palette.borderSubtle, RoundedCornerShape(10.dp))
-                        .clickable { showRechargeBox = !showRechargeBox }
-                        .padding(horizontal = 10.dp, vertical = 6.dp)
-                ) {
-                    Text(tr("SALDO USDT"), color = palette.textMuted, fontSize = 8.5.sp, fontWeight = FontWeight.Bold)
-                    Text(
-                        text = "$${String.format(Locale.US, "%.2f", usuario.saldoUsdt)}",
-                        color = palette.green,
-                        fontSize = 13.sp,
-                        fontWeight = FontWeight.ExtraBold,
-                        style = TextStyle(fontFeatureSettings = "tnum")
-                    )
-                }
-            }
-            if (!fullScreen) {
                 Spacer(modifier = Modifier.width(8.dp))
                 MgCloseIconButton(palette = palette, onClick = onBack, size = 34.dp)
             }
-        }
             Box(modifier = Modifier.fillMaxWidth().height(1.dp).background(palette.border))
+        }
 
             Column(
                 modifier = Modifier

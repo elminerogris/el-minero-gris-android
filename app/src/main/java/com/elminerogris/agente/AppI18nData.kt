@@ -30,7 +30,7 @@ object AppI18nData {
     }
 
     private fun buildEn(): Map<String, String> {
-        val m = HashMap<String, String>(1635)
+        val m = HashMap<String, String>(1700)
         fillEn_0(m)
         fillEn_1(m)
         fillEn_2(m)
@@ -38,6 +38,54 @@ object AppI18nData {
         return m
     }
     private fun fillEn_0(m: HashMap<String, String>) {
+        m["2FA Activa"] = "2FA Active"
+        m["2FA Inactiva"] = "2FA Inactive"
+        m["ADMINISTRACIÓN"] = "ADMINISTRATION"
+        m["Actualizar Correo"] = "Update Email"
+        m["Administrador"] = "Administrator"
+        m["Administrador del Sistema"] = "System Administrator"
+        m["Agrega un correo electrónico para recuperación y avisos de seguridad."] = "Add an email address for recovery and security alerts."
+        m["Agregar"] = "Add"
+        m["Apariencia, idioma y preferencias ASIC"] = "Appearance, language & ASIC preferences"
+        m["Auto (Claro)"] = "Auto (Light)"
+        m["Auto (Oscuro)"] = "Auto (Dark)"
+        m["Borrado permanente de tu usuario, granjas, ASICs e historial."] = "Permanently deletes your user, farms, ASICs, and history."
+        m["CONFIGURACIÓN"] = "SETTINGS"
+        m["CUENTA Y CREDENCIALES"] = "ACCOUNT & CREDENTIALS"
+        m["Cambiar Contraseña"] = "Change Password"
+        m["Cambiar Nombre de usuario"] = "Change Username"
+        m["Configuración"] = "Settings"
+        m["Configuración y Preferencias"] = "Settings & Preferences"
+        m["Configurar"] = "Configure"
+        m["Correo actual: %1\$s"] = "Current email: %1\$s"
+        m["Correo actualizado correctamente"] = "Email updated successfully"
+        m["Cuenta Propietario"] = "Owner Account"
+        m["Cuenta Técnico"] = "Technician Account"
+        m["El nombre de usuario no tuvo cambios."] = "Username has not changed."
+        m["Eliminar mi cuenta permanentemente"] = "Permanently delete my account"
+        m["Ingresa tu contraseña actual para autorizar el cambio."] = "Enter your current password to authorize this change."
+        m["LEGAL Y PRIVACIDAD"] = "LEGAL & PRIVACY"
+        m["La cuenta principal Admin está protegida contra cambios de nombre."] = "The main Admin account is protected against username changes."
+        m["Niveles y Capacidad"] = "Tiers & Capacity"
+        m["Nuevo correo electrónico"] = "New email address"
+        m["Nuevo nombre de usuario"] = "New username"
+        m["PARÁMETROS DE FLOTA & ACCESO ASIC"] = "FLEET PARAMETERS & ASIC ACCESS"
+        m["Pool de Minería"] = "Mining Pool"
+        m["Propietario"] = "Owner"
+        m["Puedes eliminar permanentemente tu cuenta y datos desde Cuenta > Zona de Peligro > Eliminar cuenta y datos o escribiendo a soporte@elminerogris.com."] = "You can permanently delete your account and data from Account > Danger Zone > Delete Account & Data or by emailing soporte@elminerogris.com."
+        m["Se actualizará tu identificador en el inicio de sesión y en toda tu flota."] = "Your login identifier and fleet ownership will be updated across all miners."
+        m["Seguridad 2FA, API Key y Dispositivos"] = "2FA Security, API Key & Devices"
+        m["Sin correo electrónico vinculado"] = "No email linked"
+        m["Subcuenta de técnico operativo. Nombre, correo y eliminación son administrados por tu propietario."] = "Field technician sub-account. Username, email, and deletion are managed by your owner."
+        m["Técnico"] = "Technician"
+        m["USDT"] = "USDT"
+        m["VERSIÓN Y ACTUALIZACIONES"] = "VERSION & UPDATES"
+        m["La contraseña actual no es correcta."] = "Current password is incorrect."
+        m["Este correo electrónico ya está registrado en otra cuenta."] = "This email address is already registered to another account."
+        m["El correo electrónico no tuvo cambios."] = "Email address has not changed."
+        m["Error actualizando usuario"] = "Error updating username"
+        m["Error actualizando contraseña"] = "Error updating password"
+        m["No se pudo actualizar el correo"] = "Could not update email address"
         m["Tiempo de espera agotado"] = "Request timed out"
         m["Fuera de línea"] = "Offline"
         m["Sin responder en red local"] = "No response on local network"
@@ -1653,7 +1701,7 @@ object AppI18nData {
     }
 
     private fun buildZh(): Map<String, String> {
-        val m = HashMap<String, String>(1635)
+        val m = HashMap<String, String>(1700)
         fillZh_0(m)
         fillZh_1(m)
         fillZh_2(m)
@@ -1661,6 +1709,54 @@ object AppI18nData {
         return m
     }
     private fun fillZh_0(m: HashMap<String, String>) {
+        m["2FA Activa"] = "2FA 已启用"
+        m["2FA Inactiva"] = "2FA 未启用"
+        m["ADMINISTRACIÓN"] = "管理"
+        m["Actualizar Correo"] = "更新邮箱"
+        m["Administrador"] = "管理员"
+        m["Administrador del Sistema"] = "系统管理员"
+        m["Agrega un correo electrónico para recuperación y avisos de seguridad."] = "添加邮箱以便找回账号及接收安全通知。"
+        m["Agregar"] = "添加"
+        m["Apariencia, idioma y preferencias ASIC"] = "外观、语言与 ASIC 偏好设置"
+        m["Auto (Claro)"] = "自动 (浅色)"
+        m["Auto (Oscuro)"] = "自动 (深色)"
+        m["Borrado permanente de tu usuario, granjas, ASICs e historial."] = "永久删除您的账号、矿场、ASIC 矿机及历史记录。"
+        m["CONFIGURACIÓN"] = "设置"
+        m["CUENTA Y CREDENCIALES"] = "账号与凭据"
+        m["Cambiar Contraseña"] = "修改密码"
+        m["Cambiar Nombre de usuario"] = "修改用户名"
+        m["Configuración"] = "设置"
+        m["Configuración y Preferencias"] = "设置与偏好"
+        m["Configurar"] = "配置"
+        m["Correo actual: %1\$s"] = "当前邮箱：%1\$s"
+        m["Correo actualizado correctamente"] = "邮箱更新成功"
+        m["Cuenta Propietario"] = "所有者账号"
+        m["Cuenta Técnico"] = "技术员账号"
+        m["El nombre de usuario no tuvo cambios."] = "用户名未做修改。"
+        m["Eliminar mi cuenta permanentemente"] = "永久删除我的账号"
+        m["Ingresa tu contraseña actual para autorizar el cambio."] = "请输入当前密码以授权此更改。"
+        m["LEGAL Y PRIVACIDAD"] = "法律与隐私"
+        m["La cuenta principal Admin está protegida contra cambios de nombre."] = "主 Admin 管理员账号受保护，无法更改用户名。"
+        m["Niveles y Capacidad"] = "等级与容量"
+        m["Nuevo correo electrónico"] = "新邮箱地址"
+        m["Nuevo nombre de usuario"] = "新用户名"
+        m["PARÁMETROS DE FLOTA & ACCESO ASIC"] = "矿场参数与 ASIC 登录"
+        m["Pool de Minería"] = "矿池"
+        m["Propietario"] = "所有者"
+        m["Puedes eliminar permanentemente tu cuenta y datos desde Cuenta > Zona de Peligro > Eliminar cuenta y datos o escribiendo a soporte@elminerogris.com."] = "您可在 账号 > 危险区域 > 删除账号与数据 中永久删除您的账号和数据，或发送邮件至 soporte@elminerogris.com。"
+        m["Se actualizará tu identificador en el inicio de sesión y en toda tu flota."] = "您的登录账号及整个矿场集群的归属标识将同步更新。"
+        m["Seguridad 2FA, API Key y Dispositivos"] = "2FA 安全、API 密钥与设备"
+        m["Sin correo electrónico vinculado"] = "未绑定邮箱"
+        m["Subcuenta de técnico operativo. Nombre, correo y eliminación son administrados por tu propietario."] = "运维技术员子账号。用户名、邮箱及删除操作由所有者账号管理。"
+        m["Técnico"] = "技术员"
+        m["USDT"] = "USDT"
+        m["VERSIÓN Y ACTUALIZACIONES"] = "版本与更新"
+        m["La contraseña actual no es correcta."] = "当前密码不正确。"
+        m["Este correo electrónico ya está registrado en otra cuenta."] = "该邮箱已被其他账号注册。"
+        m["El correo electrónico no tuvo cambios."] = "邮箱未做更改。"
+        m["Error actualizando usuario"] = "更新用户名失败"
+        m["Error actualizando contraseña"] = "更新密码失败"
+        m["No se pudo actualizar el correo"] = "无法更新邮箱地址"
         m["Tiempo de espera agotado"] = "请求超时"
         m["Fuera de línea"] = "离线"
         m["Sin responder en red local"] = "局域网无响应"
@@ -3276,7 +3372,7 @@ object AppI18nData {
     }
 
     private fun buildRu(): Map<String, String> {
-        val m = HashMap<String, String>(1635)
+        val m = HashMap<String, String>(1700)
         fillRu_0(m)
         fillRu_1(m)
         fillRu_2(m)
@@ -3284,6 +3380,54 @@ object AppI18nData {
         return m
     }
     private fun fillRu_0(m: HashMap<String, String>) {
+        m["2FA Activa"] = "2FA активна"
+        m["2FA Inactiva"] = "2FA отключена"
+        m["ADMINISTRACIÓN"] = "АДМИНИСТРИРОВАНИЕ"
+        m["Actualizar Correo"] = "Обновить e-mail"
+        m["Administrador"] = "Администратор"
+        m["Administrador del Sistema"] = "Системный администратор"
+        m["Agrega un correo electrónico para recuperación y avisos de seguridad."] = "Добавьте e-mail для восстановления и уведомлений безопасности."
+        m["Agregar"] = "Добавить"
+        m["Apariencia, idioma y preferencias ASIC"] = "Внешний вид, язык и настройки ASIC"
+        m["Auto (Claro)"] = "Авто (светлая)"
+        m["Auto (Oscuro)"] = "Авто (тёмная)"
+        m["Borrado permanente de tu usuario, granjas, ASICs e historial."] = "Безвозвратно удаляет ваш аккаунт, фермы, ASIC и историю."
+        m["CONFIGURACIÓN"] = "НАСТРОЙКИ"
+        m["CUENTA Y CREDENCIALES"] = "АККАУНТ И ДАННЫЕ ВХОДА"
+        m["Cambiar Contraseña"] = "Сменить пароль"
+        m["Cambiar Nombre de usuario"] = "Сменить имя пользователя"
+        m["Configuración"] = "Настройки"
+        m["Configuración y Preferencias"] = "Настройки и параметры"
+        m["Configurar"] = "Настроить"
+        m["Correo actual: %1\$s"] = "Текущий e-mail: %1\$s"
+        m["Correo actualizado correctamente"] = "E-mail успешно обновлён"
+        m["Cuenta Propietario"] = "Аккаунт владельца"
+        m["Cuenta Técnico"] = "Аккаунт техника"
+        m["El nombre de usuario no tuvo cambios."] = "Имя пользователя не изменилось."
+        m["Eliminar mi cuenta permanentemente"] = "Удалить аккаунт навсегда"
+        m["Ingresa tu contraseña actual para autorizar el cambio."] = "Введите текущий пароль для подтверждения изменения."
+        m["LEGAL Y PRIVACIDAD"] = "ПРАВО И КОНФИДЕНЦИАЛЬНОСТЬ"
+        m["La cuenta principal Admin está protegida contra cambios de nombre."] = "Основной аккаунт Admin защищён от смены имени."
+        m["Niveles y Capacidad"] = "Уровни и лимиты"
+        m["Nuevo correo electrónico"] = "Новый адрес e-mail"
+        m["Nuevo nombre de usuario"] = "Новое имя пользователя"
+        m["PARÁMETROS DE FLOTA & ACCESO ASIC"] = "ПАРАМЕТРЫ ФЕРМЫ И ДОСТУП К ASIC"
+        m["Pool de Minería"] = "Майнинг-пул"
+        m["Propietario"] = "Владелец"
+        m["Puedes eliminar permanentemente tu cuenta y datos desde Cuenta > Zona de Peligro > Eliminar cuenta y datos o escribiendo a soporte@elminerogris.com."] = "Вы можете навсегда удалить аккаунт и данные в разделе Аккаунт > Опасная зона > Удалить аккаунт и данные или написав на soporte@elminerogris.com."
+        m["Se actualizará tu identificador en el inicio de sesión y en toda tu flota."] = "Ваш логин будет обновлён для входа и для всего вашего парка ASIC."
+        m["Seguridad 2FA, API Key y Dispositivos"] = "2FA, API-ключ и устройства"
+        m["Sin correo electrónico vinculado"] = "E-mail не привязан"
+        m["Subcuenta de técnico operativo. Nombre, correo y eliminación son administrados por tu propietario."] = "Субаккаунт техника. Имя, e-mail и удаление управляются владельцем."
+        m["Técnico"] = "Техник"
+        m["USDT"] = "USDT"
+        m["VERSIÓN Y ACTUALIZACIONES"] = "ВЕРСИЯ И ОБНОВЛЕНИЯ"
+        m["La contraseña actual no es correcta."] = "Неверный текущий пароль."
+        m["Este correo electrónico ya está registrado en otra cuenta."] = "Этот адрес e-mail уже используется в другом аккаунте."
+        m["El correo electrónico no tuvo cambios."] = "Адрес e-mail не изменился."
+        m["Error actualizando usuario"] = "Ошибка обновления имени пользователя"
+        m["Error actualizando contraseña"] = "Ошибка обновления пароля"
+        m["No se pudo actualizar el correo"] = "Не удалось обновить e-mail"
         m["Tiempo de espera agotado"] = "Превышено время ожидания"
         m["Fuera de línea"] = "Офлайн"
         m["Sin responder en red local"] = "Нет ответа в локальной сети"
@@ -4899,7 +5043,7 @@ object AppI18nData {
     }
 
     private fun buildKk(): Map<String, String> {
-        val m = HashMap<String, String>(1635)
+        val m = HashMap<String, String>(1700)
         fillKk_0(m)
         fillKk_1(m)
         fillKk_2(m)
@@ -4907,6 +5051,54 @@ object AppI18nData {
         return m
     }
     private fun fillKk_0(m: HashMap<String, String>) {
+        m["2FA Activa"] = "2FA қосулы"
+        m["2FA Inactiva"] = "2FA өшірулі"
+        m["ADMINISTRACIÓN"] = "ӘКІМШІЛІК"
+        m["Actualizar Correo"] = "Поштаны жаңарту"
+        m["Administrador"] = "Әкімші"
+        m["Administrador del Sistema"] = "Жүйе әкімшісі"
+        m["Agrega un correo electrónico para recuperación y avisos de seguridad."] = "Қалпына келтіру және қауіпсіздік хабарламалары үшін пошта қосыңыз."
+        m["Agregar"] = "Қосу"
+        m["Apariencia, idioma y preferencias ASIC"] = "Көрініс, тіл және ASIC баптаулары"
+        m["Auto (Claro)"] = "Авто (Ашық)"
+        m["Auto (Oscuro)"] = "Авто (Күңгірт)"
+        m["Borrado permanente de tu usuario, granjas, ASICs e historial."] = "Пайдаланушыңызды, фермаларды, ASIC-терді және тарихты біржола жояды."
+        m["CONFIGURACIÓN"] = "БАПТАУЛАР"
+        m["CUENTA Y CREDENCIALES"] = "ТІРКЕЛГІ ЖӘНЕ ДЕРЕКТЕР"
+        m["Cambiar Contraseña"] = "Құпиясөзді өзгерту"
+        m["Cambiar Nombre de usuario"] = "Пайдаланушы атын өзгерту"
+        m["Configuración"] = "Баптаулар"
+        m["Configuración y Preferencias"] = "Баптаулар мен қалаулар"
+        m["Configurar"] = "Баптау"
+        m["Correo actual: %1\$s"] = "Қазіргі пошта: %1\$s"
+        m["Correo actualizado correctamente"] = "Пошта сәтті жаңартылды"
+        m["Cuenta Propietario"] = "Иесі тіркелгісі"
+        m["Cuenta Técnico"] = "Техник тіркелгісі"
+        m["El nombre de usuario no tuvo cambios."] = "Пайдаланушы аты өзгерген жоқ."
+        m["Eliminar mi cuenta permanentemente"] = "Тіркелгімді біржола жою"
+        m["Ingresa tu contraseña actual para autorizar el cambio."] = "Өзгерісті растау үшін қазіргі құпиясөзді енгізіңіз."
+        m["LEGAL Y PRIVACIDAD"] = "ҚҰҚЫҚ ЖӘНЕ ҚҰПИЯЛЫҚ"
+        m["La cuenta principal Admin está protegida contra cambios de nombre."] = "Негізгі Admin тіркелгісі атауды өзгертуден қорғалған."
+        m["Niveles y Capacidad"] = "Деңгейлер мен сыйымдылық"
+        m["Nuevo correo electrónico"] = "Жаңа пошта мекенжайы"
+        m["Nuevo nombre de usuario"] = "Жаңа пайдаланушы аты"
+        m["PARÁMETROS DE FLOTA & ACCESO ASIC"] = "ФЕРМА ПАРАМЕТРЛЕРІ ЖӘНЕ ASIC КІРУІ"
+        m["Pool de Minería"] = "Майнинг пулы"
+        m["Propietario"] = "Иесі"
+        m["Puedes eliminar permanentemente tu cuenta y datos desde Cuenta > Zona de Peligro > Eliminar cuenta y datos o escribiendo a soporte@elminerogris.com."] = "Тіркелгі мен деректерді Тіркелгі > Қауіпті аймақ > Тіркелгіні және деректерді жою бөлімінен немесе soporte@elminerogris.com арқылы жоя аласыз."
+        m["Se actualizará tu identificador en el inicio de sesión y en toda tu flota."] = "Кіру идентификаторы және бүкіл ферма деректері жаңартылады."
+        m["Seguridad 2FA, API Key y Dispositivos"] = "2FA қауіпсіздік, API кілті және құрылғылар"
+        m["Sin correo electrónico vinculado"] = "Пошта тіркелмеген"
+        m["Subcuenta de técnico operativo. Nombre, correo y eliminación son administrados por tu propietario."] = "Техник қосалқы тіркелгісі. Аты, поштасы және жою негізгі иесімен басқарылады."
+        m["Técnico"] = "Техник"
+        m["USDT"] = "USDT"
+        m["VERSIÓN Y ACTUALIZACIONES"] = "НҰСҚА ЖӘНЕ ЖАҢАРТУЛАР"
+        m["La contraseña actual no es correcta."] = "Қазіргі құпиясөз дұрыс емес."
+        m["Este correo electrónico ya está registrado en otra cuenta."] = "Бұл пошта басқа тіркелгіде тіркелген."
+        m["El correo electrónico no tuvo cambios."] = "Пошта мекенжайы өзгерген жоқ."
+        m["Error actualizando usuario"] = "Пайдаланушы атын жаңарту қатесі"
+        m["Error actualizando contraseña"] = "Құпиясөзді жаңарту қатесі"
+        m["No se pudo actualizar el correo"] = "Поштаны жаңарту мүмкін болмады"
         m["Tiempo de espera agotado"] = "Күту уақыты аяқталды"
         m["Fuera de línea"] = "Офлайн"
         m["Sin responder en red local"] = "Жергілікті желіде жауап жоқ"
@@ -6522,7 +6714,7 @@ object AppI18nData {
     }
 
     private fun buildAm(): Map<String, String> {
-        val m = HashMap<String, String>(1635)
+        val m = HashMap<String, String>(1700)
         fillAm_0(m)
         fillAm_1(m)
         fillAm_2(m)
@@ -6530,6 +6722,54 @@ object AppI18nData {
         return m
     }
     private fun fillAm_0(m: HashMap<String, String>) {
+        m["2FA Activa"] = "2FA ገቢር ነው"
+        m["2FA Inactiva"] = "2FA አልነቃም"
+        m["ADMINISTRACIÓN"] = "አስተዳደር"
+        m["Actualizar Correo"] = "ኢሜይል አዘምን"
+        m["Administrador"] = "አስተዳዳሪ"
+        m["Administrador del Sistema"] = "የስርዓት አስተዳዳሪ"
+        m["Agrega un correo electrónico para recuperación y avisos de seguridad."] = "ለመለያ መልሶ ማግኛ እና የደህንነት ማሳወቂያዎች ኢሜይል ያክሉ።"
+        m["Agregar"] = "አክል"
+        m["Apariencia, idioma y preferencias ASIC"] = "መልክ፣ ቋንቋ እና የ ASIC ምርጫዎች"
+        m["Auto (Claro)"] = "ራስ-ሰር (ብርሃን)"
+        m["Auto (Oscuro)"] = "ራስ-ሰር (ጨለማ)"
+        m["Borrado permanente de tu usuario, granjas, ASICs e historial."] = "መለያዎን፣ እርሻዎችዎን፣ ASICs እና ታሪክን በቋሚነት ይሰርዛል።"
+        m["CONFIGURACIÓN"] = "ቅንብሮች"
+        m["CUENTA Y CREDENCIALES"] = "መለያ እና ማረጋገጫዎች"
+        m["Cambiar Contraseña"] = "የይለፍ ቃል ቀይር"
+        m["Cambiar Nombre de usuario"] = "የተጠቃሚ ስም ቀይር"
+        m["Configuración"] = "ቅንብሮች"
+        m["Configuración y Preferencias"] = "ቅንብሮች እና ምርጫዎች"
+        m["Configurar"] = "አዋቅር"
+        m["Correo actual: %1\$s"] = "የአሁኑ ኢሜይል፡ %1\$s"
+        m["Correo actualizado correctamente"] = "ኢሜይል በተሳካ ሁኔታ ዘምኗል"
+        m["Cuenta Propietario"] = "የባለቤት መለያ"
+        m["Cuenta Técnico"] = "የቴክኒሻን መለያ"
+        m["El nombre de usuario no tuvo cambios."] = "የተጠቃሚ ስም አልተለወጠም።"
+        m["Eliminar mi cuenta permanentemente"] = "መለያዬን በቋሚነት ሰርዝ"
+        m["Ingresa tu contraseña actual para autorizar el cambio."] = "ለውጡን ለማጽደቅ የአሁኑን የይለፍ ቃል ያስገቡ።"
+        m["LEGAL Y PRIVACIDAD"] = "ህጋዊ እና ግላዊነት"
+        m["La cuenta principal Admin está protegida contra cambios de nombre."] = "ዋናው የ Admin መለያ ከስም ለውጥ የተጠበቀ ነው።"
+        m["Niveles y Capacidad"] = "ደረጃዎች እና አቅም"
+        m["Nuevo correo electrónico"] = "አዲስ ኢሜይል አድራሻ"
+        m["Nuevo nombre de usuario"] = "አዲስ የተጠቃሚ ስም"
+        m["PARÁMETROS DE FLOTA & ACCESO ASIC"] = "የፍሊት መለኪያዎች እና የ ASIC መዳረሻ"
+        m["Pool de Minería"] = "የማዕድን ፑል"
+        m["Propietario"] = "ባለቤት"
+        m["Puedes eliminar permanentemente tu cuenta y datos desde Cuenta > Zona de Peligro > Eliminar cuenta y datos o escribiendo a soporte@elminerogris.com."] = "መለያዎን እና ውሂብዎን ከ መለያ > አደገኛ ዞን > መለያ እና ውሂብ ሰርዝ ወይም soporte@elminerogris.com በመጻፍ በቋሚነት መሰረዝ ይችላሉ።"
+        m["Se actualizará tu identificador en el inicio de sesión y en toda tu flota."] = "የመግቢያ መለያዎ እና የመላው ፍሊትዎ መረጃ ይዘምናል።"
+        m["Seguridad 2FA, API Key y Dispositivos"] = "2FA ደህንነት፣ API ቁልፍ እና መሣሪያዎች"
+        m["Sin correo electrónico vinculado"] = "ምንም ኢሜይል አልተገናኘም"
+        m["Subcuenta de técnico operativo. Nombre, correo y eliminación son administrados por tu propietario."] = "የቴክኒሻን ንዑስ መለያ። ስም፣ ኢሜይል እና መሰረዝ በዋናው ባለቤት ይተዳደራሉ።"
+        m["Técnico"] = "ቴክኒሻን"
+        m["USDT"] = "USDT"
+        m["VERSIÓN Y ACTUALIZACIONES"] = "ስሪት እና ዝማኔዎች"
+        m["La contraseña actual no es correcta."] = "የአሁኑ የይለፍ ቃል ትክክል አይደለም።"
+        m["Este correo electrónico ya está registrado en otra cuenta."] = "ይህ ኢሜይል ቀድሞውኑ በሌላ መለያ ተመዝግቧል።"
+        m["El correo electrónico no tuvo cambios."] = "ኢሜይሉ አልተለወጠም።"
+        m["Error actualizando usuario"] = "የተጠቃሚ ስም በማዘመን ላይ ስህተት"
+        m["Error actualizando contraseña"] = "የይለፍ ቃል በማዘመን ላይ ስህተት"
+        m["No se pudo actualizar el correo"] = "ኢሜይሉን ማዘመን አልተቻለም"
         m["Tiempo de espera agotado"] = "የመጠባበቂያ ጊዜ አልቋል"
         m["Fuera de línea"] = "ከመስመር ውጭ"
         m["Sin responder en red local"] = "በአካባቢያዊ አውታረ መረብ ላይ ምላሽ የለም"
@@ -8145,7 +8385,7 @@ object AppI18nData {
     }
 
     private fun buildAr(): Map<String, String> {
-        val m = HashMap<String, String>(1635)
+        val m = HashMap<String, String>(1700)
         fillAr_0(m)
         fillAr_1(m)
         fillAr_2(m)
@@ -8153,6 +8393,54 @@ object AppI18nData {
         return m
     }
     private fun fillAr_0(m: HashMap<String, String>) {
+        m["2FA Activa"] = "2FA مفعلة"
+        m["2FA Inactiva"] = "2FA غير مفعلة"
+        m["ADMINISTRACIÓN"] = "الإدارة"
+        m["Actualizar Correo"] = "تحديث البريد الإلكتروني"
+        m["Administrador"] = "المسؤول"
+        m["Administrador del Sistema"] = "مسؤول النظام"
+        m["Agrega un correo electrónico para recuperación y avisos de seguridad."] = "أضف بريدًا إلكترونيًا للاسترداد وتنبيهات الأمان."
+        m["Agregar"] = "إضافة"
+        m["Apariencia, idioma y preferencias ASIC"] = "المظهر واللغة وتفضيلات ASIC"
+        m["Auto (Claro)"] = "تلقائي (فاتح)"
+        m["Auto (Oscuro)"] = "تلقائي (داكن)"
+        m["Borrado permanente de tu usuario, granjas, ASICs e historial."] = "حذف دائم لحسابك ومزارعك وأجهزة ASIC والسجل الخاص بك."
+        m["CONFIGURACIÓN"] = "الإعدادات"
+        m["CUENTA Y CREDENCIALES"] = "الحساب وبيانات الدخول"
+        m["Cambiar Contraseña"] = "تغيير كلمة المرور"
+        m["Cambiar Nombre de usuario"] = "تغيير اسم المستخدم"
+        m["Configuración"] = "الإعدادات"
+        m["Configuración y Preferencias"] = "الإعدادات والتفضيلات"
+        m["Configurar"] = "إعداد"
+        m["Correo actual: %1\$s"] = "البريد الحالي: %1\$s"
+        m["Correo actualizado correctamente"] = "تم تحديث البريد الإلكتروني بنجاح"
+        m["Cuenta Propietario"] = "حساب المالك"
+        m["Cuenta Técnico"] = "حساب فني"
+        m["El nombre de usuario no tuvo cambios."] = "لم يتغير اسم المستخدم."
+        m["Eliminar mi cuenta permanentemente"] = "حذف حسابي نهائيًا"
+        m["Ingresa tu contraseña actual para autorizar el cambio."] = "أدخل كلمة المرور الحالية لتأكيد التغيير."
+        m["LEGAL Y PRIVACIDAD"] = "القانون والخصوصية"
+        m["La cuenta principal Admin está protegida contra cambios de nombre."] = "حساب Admin الرئيسي محمي من تغيير الاسم."
+        m["Niveles y Capacidad"] = "المستويات والسعة"
+        m["Nuevo correo electrónico"] = "البريد الإلكتروني الجديد"
+        m["Nuevo nombre de usuario"] = "اسم المستخدم الجديد"
+        m["PARÁMETROS DE FLOTA & ACCESO ASIC"] = "معلمات الأسطول ووصول ASIC"
+        m["Pool de Minería"] = "مجمع التعدين"
+        m["Propietario"] = "المالك"
+        m["Puedes eliminar permanentemente tu cuenta y datos desde Cuenta > Zona de Peligro > Eliminar cuenta y datos o escribiendo a soporte@elminerogris.com."] = "يمكنك حذف حسابك وبياناتك نهائيًا من الحساب > منطقة الخطر > حذف الحساب والبيانات أو عبر مراسلة soporte@elminerogris.com."
+        m["Se actualizará tu identificador en el inicio de sesión y en toda tu flota."] = "سيتم تحديث معرّف تسجيل الدخول الخاص بك عبر كامل أسطولك."
+        m["Seguridad 2FA, API Key y Dispositivos"] = "أمان 2FA ومفتاح API والأجهزة"
+        m["Sin correo electrónico vinculado"] = "لا يوجد بريد إلكتروني مرتبط"
+        m["Subcuenta de técnico operativo. Nombre, correo y eliminación son administrados por tu propietario."] = "حساب فرعي لفني التشغيل. الاسم والبريد والحذف تُدار بواسطة المالك."
+        m["Técnico"] = "فني"
+        m["USDT"] = "USDT"
+        m["VERSIÓN Y ACTUALIZACIONES"] = "الإصدار والتحديثات"
+        m["La contraseña actual no es correcta."] = "كلمة المرور الحالية غير صحيحة."
+        m["Este correo electrónico ya está registrado en otra cuenta."] = "هذا البريد الإلكتروني مسجل بالفعل في حساب آخر."
+        m["El correo electrónico no tuvo cambios."] = "لم يتغير البريد الإلكتروني."
+        m["Error actualizando usuario"] = "خطأ في تحديث اسم المستخدم"
+        m["Error actualizando contraseña"] = "خطأ في تحديث كلمة المرور"
+        m["No se pudo actualizar el correo"] = "تعذر تحديث البريد الإلكتروني"
         m["Tiempo de espera agotado"] = "انتهت مهلة الاتصال"
         m["Fuera de línea"] = "غير متصل"
         m["Sin responder en red local"] = "لا استجابة على الشبكة المحلية"
@@ -9768,7 +10056,7 @@ object AppI18nData {
     }
 
     private fun buildPt(): Map<String, String> {
-        val m = HashMap<String, String>(1635)
+        val m = HashMap<String, String>(1700)
         fillPt_0(m)
         fillPt_1(m)
         fillPt_2(m)
@@ -9776,6 +10064,54 @@ object AppI18nData {
         return m
     }
     private fun fillPt_0(m: HashMap<String, String>) {
+        m["2FA Activa"] = "2FA Ativa"
+        m["2FA Inactiva"] = "2FA Inativa"
+        m["ADMINISTRACIÓN"] = "ADMINISTRAÇÃO"
+        m["Actualizar Correo"] = "Atualizar E-mail"
+        m["Administrador"] = "Administrador"
+        m["Administrador del Sistema"] = "Administrador do Sistema"
+        m["Agrega un correo electrónico para recuperación y avisos de seguridad."] = "Adicione um e-mail para recuperação e alertas de segurança."
+        m["Agregar"] = "Adicionar"
+        m["Apariencia, idioma y preferencias ASIC"] = "Aparência, idioma e preferências ASIC"
+        m["Auto (Claro)"] = "Auto (Claro)"
+        m["Auto (Oscuro)"] = "Auto (Escuro)"
+        m["Borrado permanente de tu usuario, granjas, ASICs e historial."] = "Exclusão permanente do seu usuário, fazendas, ASICs e histórico."
+        m["CONFIGURACIÓN"] = "CONFIGURAÇÕES"
+        m["CUENTA Y CREDENCIALES"] = "CONTA E CREDENCIAIS"
+        m["Cambiar Contraseña"] = "Alterar Senha"
+        m["Cambiar Nombre de usuario"] = "Alterar Nome de Usuário"
+        m["Configuración"] = "Configurações"
+        m["Configuración y Preferencias"] = "Configurações e Preferências"
+        m["Configurar"] = "Configurar"
+        m["Correo actual: %1\$s"] = "E-mail atual: %1\$s"
+        m["Correo actualizado correctamente"] = "E-mail atualizado com sucesso"
+        m["Cuenta Propietario"] = "Conta Proprietário"
+        m["Cuenta Técnico"] = "Conta Técnico"
+        m["El nombre de usuario no tuvo cambios."] = "O nome de usuário não teve alterações."
+        m["Eliminar mi cuenta permanentemente"] = "Excluir minha conta permanentemente"
+        m["Ingresa tu contraseña actual para autorizar el cambio."] = "Digite sua senha atual para autorizar a alteração."
+        m["LEGAL Y PRIVACIDAD"] = "LEGAL E PRIVACIDADE"
+        m["La cuenta principal Admin está protegida contra cambios de nombre."] = "A conta principal Admin está protegida contra alteração de nome."
+        m["Niveles y Capacidad"] = "Níveis e Capacidade"
+        m["Nuevo correo electrónico"] = "Novo e-mail"
+        m["Nuevo nombre de usuario"] = "Novo nome de usuário"
+        m["PARÁMETROS DE FLOTA & ACCESO ASIC"] = "PARÂMETROS DE FROTA E ACESSO ASIC"
+        m["Pool de Minería"] = "Pool de Mineração"
+        m["Propietario"] = "Proprietário"
+        m["Puedes eliminar permanentemente tu cuenta y datos desde Cuenta > Zona de Peligro > Eliminar cuenta y datos o escribiendo a soporte@elminerogris.com."] = "Você pode excluir permanentemente sua conta e dados em Conta > Zona de Perigo > Excluir conta e dados ou escrevendo para soporte@elminerogris.com."
+        m["Se actualizará tu identificador en el inicio de sesión y en toda tu flota."] = "Seu identificador será atualizado no login e em toda a sua frota."
+        m["Seguridad 2FA, API Key y Dispositivos"] = "Segurança 2FA, API Key e Dispositivos"
+        m["Sin correo electrónico vinculado"] = "Nenhum e-mail vinculado"
+        m["Subcuenta de técnico operativo. Nombre, correo y eliminación son administrados por tu propietario."] = "Subconta de técnico operacional. Nome, e-mail e exclusão são gerenciados pelo proprietário."
+        m["Técnico"] = "Técnico"
+        m["USDT"] = "USDT"
+        m["VERSIÓN Y ACTUALIZACIONES"] = "VERSÃO E ATUALIZAÇÕES"
+        m["La contraseña actual no es correcta."] = "A senha atual está incorreta."
+        m["Este correo electrónico ya está registrado en otra cuenta."] = "Este e-mail já está cadastrado em outra conta."
+        m["El correo electrónico no tuvo cambios."] = "O e-mail não teve alterações."
+        m["Error actualizando usuario"] = "Erro ao atualizar usuário"
+        m["Error actualizando contraseña"] = "Erro ao atualizar senha"
+        m["No se pudo actualizar el correo"] = "Não foi possível atualizar o e-mail"
         m["Tiempo de espera agotado"] = "Tempo limite esgotado"
         m["Fuera de línea"] = "Offline"
         m["Sin responder en red local"] = "Sem resposta na rede local"
@@ -11391,7 +11727,7 @@ object AppI18nData {
     }
 
     private fun buildFr(): Map<String, String> {
-        val m = HashMap<String, String>(1635)
+        val m = HashMap<String, String>(1700)
         fillFr_0(m)
         fillFr_1(m)
         fillFr_2(m)
@@ -11399,6 +11735,54 @@ object AppI18nData {
         return m
     }
     private fun fillFr_0(m: HashMap<String, String>) {
+        m["2FA Activa"] = "2FA active"
+        m["2FA Inactiva"] = "2FA inactive"
+        m["ADMINISTRACIÓN"] = "ADMINISTRATION"
+        m["Actualizar Correo"] = "Mettre à jour l'e-mail"
+        m["Administrador"] = "Administrateur"
+        m["Administrador del Sistema"] = "Administrateur système"
+        m["Agrega un correo electrónico para recuperación y avisos de seguridad."] = "Ajoutez une adresse e-mail pour la récupération et les alertes de sécurité."
+        m["Agregar"] = "Ajouter"
+        m["Apariencia, idioma y preferencias ASIC"] = "Apparence, langue et préférences ASIC"
+        m["Auto (Claro)"] = "Auto (Clair)"
+        m["Auto (Oscuro)"] = "Auto (Sombre)"
+        m["Borrado permanente de tu usuario, granjas, ASICs e historial."] = "Suppression définitive de votre utilisateur, fermes, ASICs et historique."
+        m["CONFIGURACIÓN"] = "PARAMÈTRES"
+        m["CUENTA Y CREDENCIALES"] = "COMPTE ET IDENTIFIANTS"
+        m["Cambiar Contraseña"] = "Changer le mot de passe"
+        m["Cambiar Nombre de usuario"] = "Changer le nom d'utilisateur"
+        m["Configuración"] = "Paramètres"
+        m["Configuración y Preferencias"] = "Paramètres et préférences"
+        m["Configurar"] = "Configurer"
+        m["Correo actual: %1\$s"] = "E-mail actuel : %1\$s"
+        m["Correo actualizado correctamente"] = "E-mail mis à jour avec succès"
+        m["Cuenta Propietario"] = "Compte Propriétaire"
+        m["Cuenta Técnico"] = "Compte Technicien"
+        m["El nombre de usuario no tuvo cambios."] = "Le nom d'utilisateur n'a pas changé."
+        m["Eliminar mi cuenta permanentemente"] = "Supprimer mon compte définitivement"
+        m["Ingresa tu contraseña actual para autorizar el cambio."] = "Saisissez votre mot de passe actuel pour autoriser la modification."
+        m["LEGAL Y PRIVACIDAD"] = "LÉGAL ET CONFIDENTIALITÉ"
+        m["La cuenta principal Admin está protegida contra cambios de nombre."] = "Le compte Admin principal est protégé contre le changement de nom."
+        m["Niveles y Capacidad"] = "Niveaux et capacité"
+        m["Nuevo correo electrónico"] = "Nouvelle adresse e-mail"
+        m["Nuevo nombre de usuario"] = "Nouveau nom d'utilisateur"
+        m["PARÁMETROS DE FLOTA & ACCESO ASIC"] = "PARAMÈTRES FLOTTE & ACCÈS ASIC"
+        m["Pool de Minería"] = "Pool de Minage"
+        m["Propietario"] = "Propriétaire"
+        m["Puedes eliminar permanentemente tu cuenta y datos desde Cuenta > Zona de Peligro > Eliminar cuenta y datos o escribiendo a soporte@elminerogris.com."] = "Vous pouvez supprimer définitivement votre compte et vos données depuis Compte > Zone de danger > Supprimer le compte et les données ou par e-mail à soporte@elminerogris.com."
+        m["Se actualizará tu identificador en el inicio de sesión y en toda tu flota."] = "Votre identifiant de connexion sera mis à jour sur l'ensemble de votre flotte."
+        m["Seguridad 2FA, API Key y Dispositivos"] = "Sécurité 2FA, clé API et appareils"
+        m["Sin correo electrónico vinculado"] = "Aucun e-mail lié"
+        m["Subcuenta de técnico operativo. Nombre, correo y eliminación son administrados por tu propietario."] = "Sous-compte technicien. Le nom, l'e-mail et la suppression sont gérés par le propriétaire."
+        m["Técnico"] = "Technicien"
+        m["USDT"] = "USDT"
+        m["VERSIÓN Y ACTUALIZACIONES"] = "VERSION ET MISES À JOUR"
+        m["La contraseña actual no es correcta."] = "Le mot de passe actuel est incorrect."
+        m["Este correo electrónico ya está registrado en otra cuenta."] = "Cette adresse e-mail est déjà enregistrée sur un autre compte."
+        m["El correo electrónico no tuvo cambios."] = "L'adresse e-mail n'a pas changé."
+        m["Error actualizando usuario"] = "Erreur lors de la mise à jour du nom d'utilisateur"
+        m["Error actualizando contraseña"] = "Erreur lors de la mise à jour du mot de passe"
+        m["No se pudo actualizar el correo"] = "Impossible de mettre à jour l'e-mail"
         m["Tiempo de espera agotado"] = "Délai d'attente dépassé"
         m["Fuera de línea"] = "Hors ligne"
         m["Sin responder en red local"] = "Aucune réponse sur le réseau local"
@@ -13014,7 +13398,7 @@ object AppI18nData {
     }
 
     private fun buildDe(): Map<String, String> {
-        val m = HashMap<String, String>(1635)
+        val m = HashMap<String, String>(1700)
         fillDe_0(m)
         fillDe_1(m)
         fillDe_2(m)
@@ -13022,6 +13406,54 @@ object AppI18nData {
         return m
     }
     private fun fillDe_0(m: HashMap<String, String>) {
+        m["2FA Activa"] = "2FA aktiv"
+        m["2FA Inactiva"] = "2FA inaktiv"
+        m["ADMINISTRACIÓN"] = "VERWALTUNG"
+        m["Actualizar Correo"] = "E-Mail aktualisieren"
+        m["Administrador"] = "Administrator"
+        m["Administrador del Sistema"] = "Systemadministrator"
+        m["Agrega un correo electrónico para recuperación y avisos de seguridad."] = "Fügen Sie eine E-Mail für Wiederherstellung und Sicherheitswarnungen hinzu."
+        m["Agregar"] = "Hinzufügen"
+        m["Apariencia, idioma y preferencias ASIC"] = "Darstellung, Sprache & ASIC-Einstellungen"
+        m["Auto (Claro)"] = "Auto (Hell)"
+        m["Auto (Oscuro)"] = "Auto (Dunkel)"
+        m["Borrado permanente de tu usuario, granjas, ASICs e historial."] = "Dauerhafte Löschung Ihres Kontos, Ihrer Farmen, ASICs und Historie."
+        m["CONFIGURACIÓN"] = "EINSTELLUNGEN"
+        m["CUENTA Y CREDENCIALES"] = "KONTO & ZUGANGSDATEN"
+        m["Cambiar Contraseña"] = "Passwort ändern"
+        m["Cambiar Nombre de usuario"] = "Benutzernamen ändern"
+        m["Configuración"] = "Einstellungen"
+        m["Configuración y Preferencias"] = "Einstellungen & Präferenzen"
+        m["Configurar"] = "Konfigurieren"
+        m["Correo actual: %1\$s"] = "Aktuelle E-Mail: %1\$s"
+        m["Correo actualizado correctamente"] = "E-Mail erfolgreich aktualisiert"
+        m["Cuenta Propietario"] = "Eigentümer-Konto"
+        m["Cuenta Técnico"] = "Techniker-Konto"
+        m["El nombre de usuario no tuvo cambios."] = "Der Benutzername wurde nicht geändert."
+        m["Eliminar mi cuenta permanentemente"] = "Mein Konto dauerhaft löschen"
+        m["Ingresa tu contraseña actual para autorizar el cambio."] = "Geben Sie Ihr aktuelles Passwort ein, um die Änderung zu bestätigen."
+        m["LEGAL Y PRIVACIDAD"] = "RECHTLICHES & DATENSCHUTZ"
+        m["La cuenta principal Admin está protegida contra cambios de nombre."] = "Das Hauptkonto Admin ist gegen Namensänderungen geschützt."
+        m["Niveles y Capacidad"] = "Stufen & Kapazität"
+        m["Nuevo correo electrónico"] = "Neue E-Mail-Adresse"
+        m["Nuevo nombre de usuario"] = "Neuer Benutzername"
+        m["PARÁMETROS DE FLOTA & ACCESO ASIC"] = "FLOTTENPARAMETER & ASIC-ZUGANG"
+        m["Pool de Minería"] = "Mining-Pool"
+        m["Propietario"] = "Eigentümer"
+        m["Puedes eliminar permanentemente tu cuenta y datos desde Cuenta > Zona de Peligro > Eliminar cuenta y datos o escribiendo a soporte@elminerogris.com."] = "Sie können Ihr Konto und Ihre Daten dauerhaft unter Konto > Gefahrenzone > Konto und Daten löschen oder per E-Mail an soporte@elminerogris.com entfernen."
+        m["Se actualizará tu identificador en el inicio de sesión y en toda tu flota."] = "Ihre Anmelde-ID wird für den Login und Ihre gesamte Flotte aktualisiert."
+        m["Seguridad 2FA, API Key y Dispositivos"] = "2FA-Sicherheit, API-Key & Geräte"
+        m["Sin correo electrónico vinculado"] = "Keine E-Mail verknüpft"
+        m["Subcuenta de técnico operativo. Nombre, correo y eliminación son administrados por tu propietario."] = "Techniker-Unterkonto. Name, E-Mail und Löschung werden vom Eigentümer verwaltet."
+        m["Técnico"] = "Techniker"
+        m["USDT"] = "USDT"
+        m["VERSIÓN Y ACTUALIZACIONES"] = "VERSION & UPDATES"
+        m["La contraseña actual no es correcta."] = "Das aktuelle Passwort ist falsch."
+        m["Este correo electrónico ya está registrado en otra cuenta."] = "Diese E-Mail-Adresse ist bereits für ein anderes Konto registriert."
+        m["El correo electrónico no tuvo cambios."] = "Die E-Mail-Adresse wurde nicht geändert."
+        m["Error actualizando usuario"] = "Fehler beim Aktualisieren des Benutzernamens"
+        m["Error actualizando contraseña"] = "Fehler beim Aktualisieren des Passworts"
+        m["No se pudo actualizar el correo"] = "E-Mail konnte nicht aktualisiert werden"
         m["Tiempo de espera agotado"] = "Zeitüberschreitung"
         m["Fuera de línea"] = "Offline"
         m["Sin responder en red local"] = "Keine Antwort im lokalen Netzwerk"
@@ -14637,7 +15069,7 @@ object AppI18nData {
     }
 
     private fun buildId(): Map<String, String> {
-        val m = HashMap<String, String>(1635)
+        val m = HashMap<String, String>(1700)
         fillId_0(m)
         fillId_1(m)
         fillId_2(m)
@@ -14645,6 +15077,54 @@ object AppI18nData {
         return m
     }
     private fun fillId_0(m: HashMap<String, String>) {
+        m["2FA Activa"] = "2FA Aktif"
+        m["2FA Inactiva"] = "2FA Nonaktif"
+        m["ADMINISTRACIÓN"] = "ADMINISTRASI"
+        m["Actualizar Correo"] = "Perbarui Email"
+        m["Administrador"] = "Administrator"
+        m["Administrador del Sistema"] = "Administrator Sistem"
+        m["Agrega un correo electrónico para recuperación y avisos de seguridad."] = "Tambahkan email untuk pemulihan dan peringatan keamanan."
+        m["Agregar"] = "Tambah"
+        m["Apariencia, idioma y preferencias ASIC"] = "Tampilan, bahasa & preferensi ASIC"
+        m["Auto (Claro)"] = "Otomatis (Terang)"
+        m["Auto (Oscuro)"] = "Otomatis (Gelap)"
+        m["Borrado permanente de tu usuario, granjas, ASICs e historial."] = "Penghapusan permanen pengguna, farm, ASIC, dan riwayat Anda."
+        m["CONFIGURACIÓN"] = "PENGATURAN"
+        m["CUENTA Y CREDENCIALES"] = "AKUN & KREDENSIAL"
+        m["Cambiar Contraseña"] = "Ubah Kata Sandi"
+        m["Cambiar Nombre de usuario"] = "Ubah Nama Pengguna"
+        m["Configuración"] = "Pengaturan"
+        m["Configuración y Preferencias"] = "Pengaturan & Preferensi"
+        m["Configurar"] = "Konfigurasi"
+        m["Correo actual: %1\$s"] = "Email saat ini: %1\$s"
+        m["Correo actualizado correctamente"] = "Email berhasil diperbarui"
+        m["Cuenta Propietario"] = "Akun Pemilik"
+        m["Cuenta Técnico"] = "Akun Teknisi"
+        m["El nombre de usuario no tuvo cambios."] = "Nama pengguna tidak berubah."
+        m["Eliminar mi cuenta permanentemente"] = "Hapus akun saya secara permanen"
+        m["Ingresa tu contraseña actual para autorizar el cambio."] = "Masukkan kata sandi saat ini untuk mengizinkan perubahan."
+        m["LEGAL Y PRIVACIDAD"] = "HUKUM & PRIVASI"
+        m["La cuenta principal Admin está protegida contra cambios de nombre."] = "Akun utama Admin dilindungi dari perubahan nama."
+        m["Niveles y Capacidad"] = "Tingkatan & Kapasitas"
+        m["Nuevo correo electrónico"] = "Alamat email baru"
+        m["Nuevo nombre de usuario"] = "Nama pengguna baru"
+        m["PARÁMETROS DE FLOTA & ACCESO ASIC"] = "PARAMETER ARMADA & AKSES ASIC"
+        m["Pool de Minería"] = "Pool Penambangan"
+        m["Propietario"] = "Pemilik"
+        m["Puedes eliminar permanentemente tu cuenta y datos desde Cuenta > Zona de Peligro > Eliminar cuenta y datos o escribiendo a soporte@elminerogris.com."] = "Anda dapat menghapus akun dan data secara permanen dari Akun > Zona Bahaya > Hapus akun dan data atau mengirim email ke soporte@elminerogris.com."
+        m["Se actualizará tu identificador en el inicio de sesión y en toda tu flota."] = "ID login dan kepemilikan armada Anda akan diperbarui secara menyeluruh."
+        m["Seguridad 2FA, API Key y Dispositivos"] = "Keamanan 2FA, API Key & Perangkat"
+        m["Sin correo electrónico vinculado"] = "Belum ada email tertaut"
+        m["Subcuenta de técnico operativo. Nombre, correo y eliminación son administrados por tu propietario."] = "Sub-akun teknisi lapangan. Nama, email, dan penghapusan dikelola oleh pemilik."
+        m["Técnico"] = "Teknisi"
+        m["USDT"] = "USDT"
+        m["VERSIÓN Y ACTUALIZACIONES"] = "VERSI & PEMBARUAN"
+        m["La contraseña actual no es correcta."] = "Kata sandi saat ini salah."
+        m["Este correo electrónico ya está registrado en otra cuenta."] = "Alamat email ini sudah terdaftar di akun lain."
+        m["El correo electrónico no tuvo cambios."] = "Alamat email tidak berubah."
+        m["Error actualizando usuario"] = "Gagal memperbarui nama pengguna"
+        m["Error actualizando contraseña"] = "Gagal memperbarui kata sandi"
+        m["No se pudo actualizar el correo"] = "Tidak dapat memperbarui email"
         m["Tiempo de espera agotado"] = "Waktu koneksi habis"
         m["Fuera de línea"] = "Offline"
         m["Sin responder en red local"] = "Tidak merespons di jaringan lokal"
@@ -16260,7 +16740,7 @@ object AppI18nData {
     }
 
     private fun buildMs(): Map<String, String> {
-        val m = HashMap<String, String>(1635)
+        val m = HashMap<String, String>(1700)
         fillMs_0(m)
         fillMs_1(m)
         fillMs_2(m)
@@ -16268,6 +16748,54 @@ object AppI18nData {
         return m
     }
     private fun fillMs_0(m: HashMap<String, String>) {
+        m["2FA Activa"] = "2FA Aktif"
+        m["2FA Inactiva"] = "2FA Tidak Aktif"
+        m["ADMINISTRACIÓN"] = "PENTADBIRAN"
+        m["Actualizar Correo"] = "Kemas Kini E-mel"
+        m["Administrador"] = "Pentadbir"
+        m["Administrador del Sistema"] = "Pentadbir Sistem"
+        m["Agrega un correo electrónico para recuperación y avisos de seguridad."] = "Tambah e-mel untuk pemulihan dan makluman keselamatan."
+        m["Agregar"] = "Tambah"
+        m["Apariencia, idioma y preferencias ASIC"] = "Penampilan, bahasa & keutamaan ASIC"
+        m["Auto (Claro)"] = "Auto (Cerah)"
+        m["Auto (Oscuro)"] = "Auto (Gelap)"
+        m["Borrado permanente de tu usuario, granjas, ASICs e historial."] = "Pemadaman kekal pengguna, ladang, ASIC dan sejarah anda."
+        m["CONFIGURACIÓN"] = "TETAPAN"
+        m["CUENTA Y CREDENCIALES"] = "AKAUN & KELAYAKAN"
+        m["Cambiar Contraseña"] = "Tukar Kata Laluan"
+        m["Cambiar Nombre de usuario"] = "Tukar Nama Pengguna"
+        m["Configuración"] = "Tetapan"
+        m["Configuración y Preferencias"] = "Tetapan & Keutamaan"
+        m["Configurar"] = "Konfigurasi"
+        m["Correo actual: %1\$s"] = "E-mel semasa: %1\$s"
+        m["Correo actualizado correctamente"] = "E-mel berjaya dikemas kini"
+        m["Cuenta Propietario"] = "Akaun Pemilik"
+        m["Cuenta Técnico"] = "Akaun Juruteknik"
+        m["El nombre de usuario no tuvo cambios."] = "Nama pengguna tidak berubah."
+        m["Eliminar mi cuenta permanentemente"] = "Padam akaun saya secara kekal"
+        m["Ingresa tu contraseña actual para autorizar el cambio."] = "Masukkan kata laluan semasa anda untuk membenarkan perubahan."
+        m["LEGAL Y PRIVACIDAD"] = "UNDANG-UNDANG & PRIVASI"
+        m["La cuenta principal Admin está protegida contra cambios de nombre."] = "Akaun utama Admin dilindungi daripada perubahan nama."
+        m["Niveles y Capacidad"] = "Tahap & Kapasiti"
+        m["Nuevo correo electrónico"] = "Alamat e-mel baharu"
+        m["Nuevo nombre de usuario"] = "Nama pengguna baharu"
+        m["PARÁMETROS DE FLOTA & ACCESO ASIC"] = "PARAMETER ARMADA & AKSES ASIC"
+        m["Pool de Minería"] = "Pool Perlombongan"
+        m["Propietario"] = "Pemilik"
+        m["Puedes eliminar permanentemente tu cuenta y datos desde Cuenta > Zona de Peligro > Eliminar cuenta y datos o escribiendo a soporte@elminerogris.com."] = "Anda boleh memadam akaun dan data secara kekal melalui Akaun > Zon Bahaya > Padam akaun dan data atau menulis ke soporte@elminerogris.com."
+        m["Se actualizará tu identificador en el inicio de sesión y en toda tu flota."] = "ID log masuk anda akan dikemas kini di seluruh armada anda."
+        m["Seguridad 2FA, API Key y Dispositivos"] = "Keselamatan 2FA, Kunci API & Peranti"
+        m["Sin correo electrónico vinculado"] = "Tiada e-mel dipautkan"
+        m["Subcuenta de técnico operativo. Nombre, correo y eliminación son administrados por tu propietario."] = "Sub-akaun juruteknik. Nama, e-mel dan pemadaman diuruskan oleh pemilik."
+        m["Técnico"] = "Juruteknik"
+        m["USDT"] = "USDT"
+        m["VERSIÓN Y ACTUALIZACIONES"] = "VERSI & KEMAS KINI"
+        m["La contraseña actual no es correcta."] = "Kata laluan semasa tidak betul."
+        m["Este correo electrónico ya está registrado en otra cuenta."] = "E-mel ini telah didaftarkan pada akaun lain."
+        m["El correo electrónico no tuvo cambios."] = "Alamat e-mel tidak berubah."
+        m["Error actualizando usuario"] = "Ralat mengemas kini nama pengguna"
+        m["Error actualizando contraseña"] = "Ralat mengemas kini kata laluan"
+        m["No se pudo actualizar el correo"] = "Tidak dapat mengemas kini e-mel"
         m["Tiempo de espera agotado"] = "Masa tamat sambungan"
         m["Fuera de línea"] = "Luar talian"
         m["Sin responder en red local"] = "Tiada respons di rangkaian tempatan"
@@ -17883,7 +18411,7 @@ object AppI18nData {
     }
 
     private fun buildTr(): Map<String, String> {
-        val m = HashMap<String, String>(1635)
+        val m = HashMap<String, String>(1700)
         fillTr_0(m)
         fillTr_1(m)
         fillTr_2(m)
@@ -17891,6 +18419,54 @@ object AppI18nData {
         return m
     }
     private fun fillTr_0(m: HashMap<String, String>) {
+        m["2FA Activa"] = "2FA Etkin"
+        m["2FA Inactiva"] = "2FA Devre Dışı"
+        m["ADMINISTRACIÓN"] = "YÖNETİM"
+        m["Actualizar Correo"] = "E-postayı Güncelle"
+        m["Administrador"] = "Yönetici"
+        m["Administrador del Sistema"] = "Sistem Yöneticisi"
+        m["Agrega un correo electrónico para recuperación y avisos de seguridad."] = "Kurtarma ve güvenlik uyarıları için bir e-posta ekleyin."
+        m["Agregar"] = "Ekle"
+        m["Apariencia, idioma y preferencias ASIC"] = "Görünüm, dil ve ASIC tercihleri"
+        m["Auto (Claro)"] = "Oto (Açık)"
+        m["Auto (Oscuro)"] = "Oto (Koyu)"
+        m["Borrado permanente de tu usuario, granjas, ASICs e historial."] = "Kullanıcınızı, çiftliklerinizi, ASIC'leri ve geçmişi kalıcı olarak siler."
+        m["CONFIGURACIÓN"] = "AYARLAR"
+        m["CUENTA Y CREDENCIALES"] = "HESAP VE KİMLİK BİLGİLERİ"
+        m["Cambiar Contraseña"] = "Şifreyi Değiştir"
+        m["Cambiar Nombre de usuario"] = "Kullanıcı Adını Değiştir"
+        m["Configuración"] = "Ayarlar"
+        m["Configuración y Preferencias"] = "Ayarlar ve Tercihler"
+        m["Configurar"] = "Yapılandır"
+        m["Correo actual: %1\$s"] = "Mevcut e-posta: %1\$s"
+        m["Correo actualizado correctamente"] = "E-posta başarıyla güncellendi"
+        m["Cuenta Propietario"] = "Sahip Hesabı"
+        m["Cuenta Técnico"] = "Teknisyen Hesabı"
+        m["El nombre de usuario no tuvo cambios."] = "Kullanıcı adı değişmedi."
+        m["Eliminar mi cuenta permanentemente"] = "Hesabımı kalıcı olarak sil"
+        m["Ingresa tu contraseña actual para autorizar el cambio."] = "Değişikliği onaylamak için mevcut şifrenizi girin."
+        m["LEGAL Y PRIVACIDAD"] = "YASAL VE GİZLİLİK"
+        m["La cuenta principal Admin está protegida contra cambios de nombre."] = "Ana Admin hesabı isim değişikliğine karşı korumalıdır."
+        m["Niveles y Capacidad"] = "Seviyeler ve Kapasite"
+        m["Nuevo correo electrónico"] = "Yeni e-posta adresi"
+        m["Nuevo nombre de usuario"] = "Yeni kullanıcı adı"
+        m["PARÁMETROS DE FLOTA & ACCESO ASIC"] = "FİLO PARAMETRELERİ VE ASIC ERİŞİMİ"
+        m["Pool de Minería"] = "Madencilik Havuzu"
+        m["Propietario"] = "Sahip"
+        m["Puedes eliminar permanentemente tu cuenta y datos desde Cuenta > Zona de Peligro > Eliminar cuenta y datos o escribiendo a soporte@elminerogris.com."] = "Hesabınızı ve verilerinizi Hesap > Tehlike Bölgesi > Hesabı ve verileri sil bölümünden veya soporte@elminerogris.com adresine yazarak kalıcı olarak silebilirsiniz."
+        m["Se actualizará tu identificador en el inicio de sesión y en toda tu flota."] = "Giriş kimliğiniz ve tüm filo sahipliğiniz güncellenecektir."
+        m["Seguridad 2FA, API Key y Dispositivos"] = "2FA Güvenlik, API Anahtarı ve Cihazlar"
+        m["Sin correo electrónico vinculado"] = "Bağlı e-posta yok"
+        m["Subcuenta de técnico operativo. Nombre, correo y eliminación son administrados por tu propietario."] = "Saha teknisyeni alt hesabı. Ad, e-posta ve silme işlemleri sahip tarafından yönetilir."
+        m["Técnico"] = "Teknisyen"
+        m["USDT"] = "USDT"
+        m["VERSIÓN Y ACTUALIZACIONES"] = "SÜRÜM VE GÜNCELLEMELER"
+        m["La contraseña actual no es correcta."] = "Mevcut şifre yanlış."
+        m["Este correo electrónico ya está registrado en otra cuenta."] = "Bu e-posta adresi zaten başka bir hesapta kayıtlı."
+        m["El correo electrónico no tuvo cambios."] = "E-posta adresi değişmedi."
+        m["Error actualizando usuario"] = "Kullanıcı adı güncellenemedi"
+        m["Error actualizando contraseña"] = "Şifre güncellenemedi"
+        m["No se pudo actualizar el correo"] = "E-posta güncellenemedi"
         m["Tiempo de espera agotado"] = "İstek zaman aşımına uğradı"
         m["Fuera de línea"] = "Çevrimdışı"
         m["Sin responder en red local"] = "Yerel ağda yanıt yok"
@@ -19506,7 +20082,7 @@ object AppI18nData {
     }
 
     private fun buildVi(): Map<String, String> {
-        val m = HashMap<String, String>(1635)
+        val m = HashMap<String, String>(1700)
         fillVi_0(m)
         fillVi_1(m)
         fillVi_2(m)
@@ -19514,6 +20090,54 @@ object AppI18nData {
         return m
     }
     private fun fillVi_0(m: HashMap<String, String>) {
+        m["2FA Activa"] = "2FA Đang bật"
+        m["2FA Inactiva"] = "2FA Đang tắt"
+        m["ADMINISTRACIÓN"] = "QUẢN TRỊ"
+        m["Actualizar Correo"] = "Cập nhật Email"
+        m["Administrador"] = "Quản trị viên"
+        m["Administrador del Sistema"] = "Quản trị hệ thống"
+        m["Agrega un correo electrónico para recuperación y avisos de seguridad."] = "Thêm email để khôi phục và nhận cảnh báo bảo mật."
+        m["Agregar"] = "Thêm"
+        m["Apariencia, idioma y preferencias ASIC"] = "Giao diện, ngôn ngữ & tùy chọn ASIC"
+        m["Auto (Claro)"] = "Tự động (Sáng)"
+        m["Auto (Oscuro)"] = "Tự động (Tối)"
+        m["Borrado permanente de tu usuario, granjas, ASICs e historial."] = "Xóa vĩnh viễn tài khoản, trang trại, máy ASIC và lịch sử của bạn."
+        m["CONFIGURACIÓN"] = "CÀI ĐẶT"
+        m["CUENTA Y CREDENCIALES"] = "TÀI KHOẢN & ĐĂNG NHẬP"
+        m["Cambiar Contraseña"] = "Đổi mật khẩu"
+        m["Cambiar Nombre de usuario"] = "Đổi tên người dùng"
+        m["Configuración"] = "Cài đặt"
+        m["Configuración y Preferencias"] = "Cài đặt & Tùy chọn"
+        m["Configurar"] = "Thiết lập"
+        m["Correo actual: %1\$s"] = "Email hiện tại: %1\$s"
+        m["Correo actualizado correctamente"] = "Cập nhật email thành công"
+        m["Cuenta Propietario"] = "Tài khoản Chủ sở hữu"
+        m["Cuenta Técnico"] = "Tài khoản Kỹ thuật"
+        m["El nombre de usuario no tuvo cambios."] = "Tên người dùng không thay đổi."
+        m["Eliminar mi cuenta permanentemente"] = "Xóa tài khoản vĩnh viễn"
+        m["Ingresa tu contraseña actual para autorizar el cambio."] = "Nhập mật khẩu hiện tại để xác nhận thay đổi."
+        m["LEGAL Y PRIVACIDAD"] = "PHÁP LÝ & BẢO MẬT"
+        m["La cuenta principal Admin está protegida contra cambios de nombre."] = "Tài khoản Admin chính được bảo vệ không thể đổi tên."
+        m["Niveles y Capacidad"] = "Cấp độ & Giới hạn"
+        m["Nuevo correo electrónico"] = "Địa chỉ email mới"
+        m["Nuevo nombre de usuario"] = "Tên người dùng mới"
+        m["PARÁMETROS DE FLOTA & ACCESO ASIC"] = "THÔNG SỐ DÀN MÁY & TRUY CẬP ASIC"
+        m["Pool de Minería"] = "Pool Đào Coin"
+        m["Propietario"] = "Chủ sở hữu"
+        m["Puedes eliminar permanentemente tu cuenta y datos desde Cuenta > Zona de Peligro > Eliminar cuenta y datos o escribiendo a soporte@elminerogris.com."] = "Bạn có thể xóa vĩnh viễn tài khoản và dữ liệu từ Tài khoản > Vùng nguy hiểm > Xóa tài khoản và dữ liệu hoặc gửi email đến soporte@elminerogris.com."
+        m["Se actualizará tu identificador en el inicio de sesión y en toda tu flota."] = "Tên đăng nhập và toàn bộ dàn máy của bạn sẽ được cập nhật đồng bộ."
+        m["Seguridad 2FA, API Key y Dispositivos"] = "Bảo mật 2FA, API Key & Thiết bị"
+        m["Sin correo electrónico vinculado"] = "Chưa liên kết email"
+        m["Subcuenta de técnico operativo. Nombre, correo y eliminación son administrados por tu propietario."] = "Tài khoản phụ kỹ thuật viên. Tên, email và xóa tài khoản do chủ sở hữu quản lý."
+        m["Técnico"] = "Kỹ thuật viên"
+        m["USDT"] = "USDT"
+        m["VERSIÓN Y ACTUALIZACIONES"] = "PHIÊN BẢN & CẬP NHẬT"
+        m["La contraseña actual no es correcta."] = "Mật khẩu hiện tại không chính xác."
+        m["Este correo electrónico ya está registrado en otra cuenta."] = "Email này đã được đăng ký cho tài khoản khác."
+        m["El correo electrónico no tuvo cambios."] = "Địa chỉ email không thay đổi."
+        m["Error actualizando usuario"] = "Lỗi cập nhật tên người dùng"
+        m["Error actualizando contraseña"] = "Lỗi cập nhật mật khẩu"
+        m["No se pudo actualizar el correo"] = "Không thể cập nhật email"
         m["Tiempo de espera agotado"] = "Hết thời gian chờ"
         m["Fuera de línea"] = "Ngoại tuyến"
         m["Sin responder en red local"] = "Không phản hồi trong mạng LAN"
@@ -21129,7 +21753,7 @@ object AppI18nData {
     }
 
     private fun buildHi(): Map<String, String> {
-        val m = HashMap<String, String>(1635)
+        val m = HashMap<String, String>(1700)
         fillHi_0(m)
         fillHi_1(m)
         fillHi_2(m)
@@ -21137,6 +21761,54 @@ object AppI18nData {
         return m
     }
     private fun fillHi_0(m: HashMap<String, String>) {
+        m["2FA Activa"] = "2FA सक्रिय"
+        m["2FA Inactiva"] = "2FA निष्क्रिय"
+        m["ADMINISTRACIÓN"] = "प्रशासन"
+        m["Actualizar Correo"] = "ईमेल अपडेट करें"
+        m["Administrador"] = "व्यवस्थापक"
+        m["Administrador del Sistema"] = "सिस्टम व्यवस्थापक"
+        m["Agrega un correo electrónico para recuperación y avisos de seguridad."] = "रिकवरी और सुरक्षा अलर्ट के लिए एक ईमेल जोड़ें।"
+        m["Agregar"] = "जोड़ें"
+        m["Apariencia, idioma y preferencias ASIC"] = "रूप, भाषा और ASIC प्राथमिकताएं"
+        m["Auto (Claro)"] = "ऑटो (लाइट)"
+        m["Auto (Oscuro)"] = "ऑटो (डार्क)"
+        m["Borrado permanente de tu usuario, granjas, ASICs e historial."] = "आपके उपयोगकर्ता, फार्म, ASIC और इतिहास को स्थायी रूप से हटाता है।"
+        m["CONFIGURACIÓN"] = "सेटिंग्स"
+        m["CUENTA Y CREDENCIALES"] = "खाता और क्रेडेंशियल"
+        m["Cambiar Contraseña"] = "पासवर्ड बदलें"
+        m["Cambiar Nombre de usuario"] = "उपयोगकर्ता नाम बदलें"
+        m["Configuración"] = "सेटिंग्स"
+        m["Configuración y Preferencias"] = "सेटिंग्स और प्राथमिकताएं"
+        m["Configurar"] = "सेटअप करें"
+        m["Correo actual: %1\$s"] = "वर्तमान ईमेल: %1\$s"
+        m["Correo actualizado correctamente"] = "ईमेल सफलतापूर्वक अपडेट किया गया"
+        m["Cuenta Propietario"] = "स्वामी खाता"
+        m["Cuenta Técnico"] = "तकनीशियन खाता"
+        m["El nombre de usuario no tuvo cambios."] = "उपयोगकर्ता नाम नहीं बदला गया।"
+        m["Eliminar mi cuenta permanentemente"] = "मेरा खाता स्थायी रूप से हटाएं"
+        m["Ingresa tu contraseña actual para autorizar el cambio."] = "बदलाव को अधिकृत करने के लिए अपना वर्तमान पासवर्ड दर्ज करें।"
+        m["LEGAL Y PRIVACIDAD"] = "कानूनी और गोपनीयता"
+        m["La cuenta principal Admin está protegida contra cambios de nombre."] = "मुख्य Admin खाता नाम बदलने से सुरक्षित है।"
+        m["Niveles y Capacidad"] = "स्तर और क्षमता"
+        m["Nuevo correo electrónico"] = "नया ईमेल पता"
+        m["Nuevo nombre de usuario"] = "नया उपयोगकर्ता नाम"
+        m["PARÁMETROS DE FLOTA & ACCESO ASIC"] = "फ्लीट पैरामीटर और ASIC एक्सेस"
+        m["Pool de Minería"] = "माइनिंग पूल"
+        m["Propietario"] = "स्वामी"
+        m["Puedes eliminar permanentemente tu cuenta y datos desde Cuenta > Zona de Peligro > Eliminar cuenta y datos o escribiendo a soporte@elminerogris.com."] = "आप खाता > ख़तरा क्षेत्र > खाता और डेटा हटाएं से या soporte@elminerogris.com पर लिखकर अपना खाता और डेटा स्थायी रूप से हटा सकते हैं।"
+        m["Se actualizará tu identificador en el inicio de sesión y en toda tu flota."] = "आपकी लॉगिन आईडी और पूरा फ्लीट स्वामित्व अपडेट किया जाएगा।"
+        m["Seguridad 2FA, API Key y Dispositivos"] = "2FA सुरक्षा, API कुंजी और डिवाइस"
+        m["Sin correo electrónico vinculado"] = "कोई ईमेल लिंक नहीं है"
+        m["Subcuenta de técnico operativo. Nombre, correo y eliminación son administrados por tu propietario."] = "फील्ड तकनीशियन उप-खाता। नाम, ईमेल और हटाना मुख्य स्वामी द्वारा प्रबंधित है।"
+        m["Técnico"] = "तकनीशियन"
+        m["USDT"] = "USDT"
+        m["VERSIÓN Y ACTUALIZACIONES"] = "संस्करण और अपडेट"
+        m["La contraseña actual no es correcta."] = "वर्तमान पासवर्ड गलत है।"
+        m["Este correo electrónico ya está registrado en otra cuenta."] = "यह ईमेल पहले से ही किसी अन्य खाते में पंजीकृत है।"
+        m["El correo electrónico no tuvo cambios."] = "ईमेल पता नहीं बदला गया।"
+        m["Error actualizando usuario"] = "उपयोगकर्ता नाम अपडेट करने में त्रुटि"
+        m["Error actualizando contraseña"] = "पासवर्ड अपडेट करने में त्रुटि"
+        m["No se pudo actualizar el correo"] = "ईमेल अपडेट नहीं किया जा सका"
         m["Tiempo de espera agotado"] = "कनेक्शन का समय समाप्त हो गया"
         m["Fuera de línea"] = "ऑफ़लाइन"
         m["Sin responder en red local"] = "लोकल नेटवर्क पर कोई प्रतिक्रिया नहीं"
@@ -22752,7 +23424,7 @@ object AppI18nData {
     }
 
     private fun buildJa(): Map<String, String> {
-        val m = HashMap<String, String>(1635)
+        val m = HashMap<String, String>(1700)
         fillJa_0(m)
         fillJa_1(m)
         fillJa_2(m)
@@ -22760,6 +23432,54 @@ object AppI18nData {
         return m
     }
     private fun fillJa_0(m: HashMap<String, String>) {
+        m["2FA Activa"] = "2FA 有効"
+        m["2FA Inactiva"] = "2FA 無効"
+        m["ADMINISTRACIÓN"] = "管理"
+        m["Actualizar Correo"] = "メールを更新"
+        m["Administrador"] = "管理者"
+        m["Administrador del Sistema"] = "システム管理者"
+        m["Agrega un correo electrónico para recuperación y avisos de seguridad."] = "復旧およびセキュリティ通知用にメールアドレスを追加してください。"
+        m["Agregar"] = "追加"
+        m["Apariencia, idioma y preferencias ASIC"] = "外観・言語・ASIC設定"
+        m["Auto (Claro)"] = "自動 (ライト)"
+        m["Auto (Oscuro)"] = "自動 (ダーク)"
+        m["Borrado permanente de tu usuario, granjas, ASICs e historial."] = "アカウント、ファーム、ASIC、履歴を完全に削除します。"
+        m["CONFIGURACIÓN"] = "設定"
+        m["CUENTA Y CREDENCIALES"] = "アカウントと認証情報"
+        m["Cambiar Contraseña"] = "パスワードを変更"
+        m["Cambiar Nombre de usuario"] = "ユーザー名を変更"
+        m["Configuración"] = "設定"
+        m["Configuración y Preferencias"] = "設定と環境設定"
+        m["Configurar"] = "設定する"
+        m["Correo actual: %1\$s"] = "現在のメール: %1\$s"
+        m["Correo actualizado correctamente"] = "メールアドレスを更新しました"
+        m["Cuenta Propietario"] = "オーナーアカウント"
+        m["Cuenta Técnico"] = "技術者アカウント"
+        m["El nombre de usuario no tuvo cambios."] = "ユーザー名は変更されていません。"
+        m["Eliminar mi cuenta permanentemente"] = "アカウントを完全に削除する"
+        m["Ingresa tu contraseña actual para autorizar el cambio."] = "変更を承認するには現在のパスワードを入力してください。"
+        m["LEGAL Y PRIVACIDAD"] = "法的情報とプライバシー"
+        m["La cuenta principal Admin está protegida contra cambios de nombre."] = "メインの Admin アカウントは名前変更から保護されています。"
+        m["Niveles y Capacidad"] = "プラン・容量"
+        m["Nuevo correo electrónico"] = "新しいメールアドレス"
+        m["Nuevo nombre de usuario"] = "新しいユーザー名"
+        m["PARÁMETROS DE FLOTA & ACCESO ASIC"] = "フリート設定・ASIC認証"
+        m["Pool de Minería"] = "マイニングプール"
+        m["Propietario"] = "オーナー"
+        m["Puedes eliminar permanentemente tu cuenta y datos desde Cuenta > Zona de Peligro > Eliminar cuenta y datos o escribiendo a soporte@elminerogris.com."] = "アカウントとデータは、アカウント > 危険ゾーン > アカウントとデータを削除 から、または soporte@elminerogris.com へのメールで完全に削除できます。"
+        m["Se actualizará tu identificador en el inicio de sesión y en toda tu flota."] = "ログインIDと全フリートの所有識別子が更新されます。"
+        m["Seguridad 2FA, API Key y Dispositivos"] = "2FAセキュリティ・APIキー・端末"
+        m["Sin correo electrónico vinculado"] = "メールアドレス未登録"
+        m["Subcuenta de técnico operativo. Nombre, correo y eliminación son administrados por tu propietario."] = "作業技術者サブアカウントです。名前・メール・削除はオーナーが管理します。"
+        m["Técnico"] = "技術者"
+        m["USDT"] = "USDT"
+        m["VERSIÓN Y ACTUALIZACIONES"] = "バージョンと更新"
+        m["La contraseña actual no es correcta."] = "現在のパスワードが正しくありません。"
+        m["Este correo electrónico ya está registrado en otra cuenta."] = "このメールアドレスは既に別のアカウントに登録されています。"
+        m["El correo electrónico no tuvo cambios."] = "メールアドレスは変更されていません。"
+        m["Error actualizando usuario"] = "ユーザー名の更新中にエラーが発生しました"
+        m["Error actualizando contraseña"] = "パスワードの更新中にエラーが発生しました"
+        m["No se pudo actualizar el correo"] = "メールアドレスを更新できませんでした"
         m["Tiempo de espera agotado"] = "接続がタイムアウトしました"
         m["Fuera de línea"] = "オフライン"
         m["Sin responder en red local"] = "ローカルネットワークで応答なし"
