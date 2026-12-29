@@ -1134,17 +1134,17 @@ fun MinerDetailNativeScreen(
                         modifier = Modifier
                             .fillMaxWidth()
                             .padding(horizontal = 12.dp)
-                            .clip(RoundedCornerShape(10.dp))
+                            .clip(RoundedCornerShape(12.dp))
                             .background(palette.card)
-                            .border(1.dp, palette.border, RoundedCornerShape(10.dp))
+                            .border(1.dp, palette.border, RoundedCornerShape(12.dp))
                             .padding(12.dp),
-                        verticalArrangement = Arrangement.spacedBy(9.dp)
+                        verticalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
-                        // FILA 2: Nombre [✏️ grande] + [Modelo] + [● EN LÍNEA] auto-ajustado al contenido
+                        // FILA 1: Nombre [✏️] a la izquierda + [● EN LÍNEA] a la derecha (sin comprimir el nombre)
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
 
                         if (editingName) {
@@ -1272,76 +1272,47 @@ fun MinerDetailNativeScreen(
                                 )
                             }
                         } else {
-                            ProportionalAutoRow(
-                                modifier = Modifier.weight(1f),
-                                spacing = 6.dp
+                            Row(
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .clickable {
+                                        editNameTxt = nom.take(13)
+                                        showNameLimitNotice = nom.length > 13
+                                        editingName = true
+                                    }
+                                    .padding(vertical = 1.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(7.dp)
                             ) {
-                                Row(
-                                    modifier = Modifier
-                                        .clickable {
-                                            editNameTxt = nom.take(13)
-                                            showNameLimitNotice = nom.length > 13
-                                            editingName = true
-                                        }
-                                        .padding(vertical = 2.dp),
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(6.dp)
-                                ) {
-                                    AutoSizeSingleLineText(
-                                        text = nom,
-                                        color = palette.textMain,
-                                        maxFontSize = 16.sp,
-                                        minFontSize = 10.5.sp,
-                                        fontWeight = FontWeight.ExtraBold,
-                                        modifier = Modifier.weight(1f, fill = false)
-                                    )
-                                    Box(
-                                        modifier = Modifier
-                                            .size(28.dp)
-                                            .clip(RoundedCornerShape(7.dp))
-                                            .background(palette.well)
-                                            .border(1.dp, palette.cyan.copy(alpha = 0.4f), RoundedCornerShape(7.dp)),
-                                        contentAlignment = Alignment.Center
-                                    ) {
-                                        MgVectorIcon(icon = MgIconType.EDIT, tint = palette.cyan, size = 15.dp)
-                                    }
-                                }
-                                Row(
-                                    modifier = Modifier
-                                        .clip(RoundedCornerShape(6.dp))
-                                        .background(palette.well)
-                                        .border(1.dp, palette.border, RoundedCornerShape(6.dp))
-                                        .clickable {
-                                            activeTooltip = InfoTipData(
-                                                titulo = mTr("🔲 Modelo del Equipo ASIC"),
-                                                desc = mTrf("Modelo de fábrica detectado (%1\$s). Define su potencia máxima, consumo y sistema de enfriamiento.", mod),
-                                                rango = mTr("Detectado en tiempo real desde el firmware del ASIC")
-                                            )
-                                        }
-                                        .padding(horizontal = 6.dp, vertical = 5.dp),
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(4.dp)
-                                ) {
-                                    MgVectorIcon(icon = MgIconType.CHIP, tint = palette.cyan, size = 10.5.dp)
-                                    AutoSizeSingleLineText(
-                                        text = mod,
-                                        color = palette.textSec,
-                                        maxFontSize = 10.sp,
-                                        minFontSize = 7.2.sp,
-                                        fontWeight = FontWeight.SemiBold
-                                    )
-                                }
+                                AutoSizeSingleLineText(
+                                    text = nom,
+                                    color = palette.textMain,
+                                    maxFontSize = 18.sp,
+                                    minFontSize = 13.sp,
+                                    fontWeight = FontWeight.ExtraBold,
+                                    modifier = Modifier.weight(1f, fill = false)
+                                )
                                 Box(
-                                    modifier = Modifier.clickable {
-                                        activeTooltip = InfoTipData(
-                                            titulo = mTr("🟢 Estado de Conexión en Vivo"),
-                                            desc = mTr("Muestra si el minero está encendido, en modo Reposo o sin respuesta. 'EN LÍNEA' indica que envía datos reales cada pocos segundos."),
-                                            rango = mTr("Si sale SIN CONEXIÓN, revisa corriente o cable de red")
-                                        )
-                                    }
+                                    modifier = Modifier
+                                        .size(26.dp)
+                                        .clip(RoundedCornerShape(7.dp))
+                                        .background(palette.well)
+                                        .border(1.dp, palette.cyan.copy(alpha = 0.38f), RoundedCornerShape(7.dp)),
+                                    contentAlignment = Alignment.Center
                                 ) {
-                                    StatusPillBadge(badgeStatusTxt, badgeStatusCol, showDot = true)
+                                    MgVectorIcon(icon = MgIconType.EDIT, tint = palette.cyan, size = 14.dp)
                                 }
+                            }
+                            Box(
+                                modifier = Modifier.clickable {
+                                    activeTooltip = InfoTipData(
+                                        titulo = mTr("🟢 Estado de Conexión en Vivo"),
+                                        desc = mTr("Muestra si el minero está encendido, en modo Reposo o sin respuesta. 'EN LÍNEA' indica que envía datos reales cada pocos segundos."),
+                                        rango = mTr("Si sale SIN CONEXIÓN, revisa corriente o cable de red")
+                                    )
+                                }
+                            ) {
+                                StatusPillBadge(badgeStatusTxt, badgeStatusCol, showDot = true)
                             }
                         }
                     }
@@ -1357,11 +1328,37 @@ fun MinerDetailNativeScreen(
                         onDismiss = { showNameLimitNotice = false }
                     )
 
-                    // FILA 3: IP + Túnel Activo + Abrir Web Local ↗ (ajuste proporcional automático al contenido)
+                    // FILA 2: Modelo + IP + Túnel + Abrir Web Local ↗ (todo proporcional, jerarquía clara)
                     ProportionalAutoRow(
                         modifier = Modifier.fillMaxWidth(),
                         spacing = 5.dp
                     ) {
+                        Row(
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(999.dp))
+                                .background(palette.well)
+                                .border(1.dp, palette.border, RoundedCornerShape(999.dp))
+                                .clickable {
+                                    activeTooltip = InfoTipData(
+                                        titulo = mTr("🔲 Modelo del Equipo ASIC"),
+                                        desc = mTrf("Modelo de fábrica detectado (%1\$s). Define su potencia máxima, consumo y sistema de enfriamiento.", mod),
+                                        rango = mTr("Detectado en tiempo real desde el firmware del ASIC")
+                                    )
+                                }
+                                .padding(horizontal = 7.dp, vertical = 5.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterHorizontally)
+                        ) {
+                            MgVectorIcon(icon = MgIconType.CHIP, tint = palette.cyan, size = 10.dp)
+                            AutoSizeSingleLineText(
+                                text = mod,
+                                color = palette.textSec,
+                                maxFontSize = 9.8.sp,
+                                minFontSize = 7.2.sp,
+                                fontWeight = FontWeight.SemiBold
+                            )
+                        }
+
                         Row(
                             modifier = Modifier
                                 .clip(RoundedCornerShape(999.dp))
@@ -1376,8 +1373,8 @@ fun MinerDetailNativeScreen(
                             AutoSizeSingleLineText(
                                 text = initialMiner.ip,
                                 color = palette.textMain,
-                                maxFontSize = 10.sp,
-                                minFontSize = 7.5.sp,
+                                maxFontSize = 9.8.sp,
+                                minFontSize = 7.2.sp,
                                 fontFamily = FontFamily.Monospace,
                                 fontWeight = FontWeight.SemiBold
                             )
@@ -1403,8 +1400,8 @@ fun MinerDetailNativeScreen(
                             AutoSizeSingleLineText(
                                 text = if (tunelActivo) tr("Túnel Activo") else tr("Sin Túnel"),
                                 color = if (tunelActivo) palette.green else palette.gold,
-                                maxFontSize = 10.sp,
-                                minFontSize = 7.5.sp,
+                                maxFontSize = 9.8.sp,
+                                minFontSize = 7.2.sp,
                                 fontWeight = FontWeight.Bold
                             )
                         }
@@ -1413,8 +1410,8 @@ fun MinerDetailNativeScreen(
                             modifier = Modifier
                                 .alpha(if (online) 1f else 0.52f)
                                 .clip(RoundedCornerShape(999.dp))
-                                .background(palette.blue.copy(alpha = 0.16f))
-                                .border(1.dp, palette.blue.copy(alpha = 0.55f), RoundedCornerShape(999.dp))
+                                .background(palette.blue.copy(alpha = 0.18f))
+                                .border(1.dp, palette.blue.copy(alpha = 0.60f), RoundedCornerShape(999.dp))
                                 .clickable {
                                     if (isGuest && onRequireAuth != null) {
                                         onRequireAuth(mTr("Inicia sesión y vincula tu Agente Local para abrir la interfaz web del ASIC."))
@@ -1424,7 +1421,7 @@ fun MinerDetailNativeScreen(
                                         onOpenWebPage("/proxy/${initialMiner.ip}/?scheme=http&agent_id=$agIdActual&farm_id=$fidActual")
                                     }
                                 }
-                                .padding(horizontal = 7.dp, vertical = 5.dp),
+                                .padding(horizontal = 8.dp, vertical = 5.dp),
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.Center
                         ) {
@@ -1433,7 +1430,7 @@ fun MinerDetailNativeScreen(
                             AutoSizeSingleLineText(
                                 text = tr("Abrir Web Local ↗"),
                                 color = palette.cyan,
-                                maxFontSize = 10.sp,
+                                maxFontSize = 9.8.sp,
                                 minFontSize = 7.2.sp,
                                 fontWeight = FontWeight.Bold
                             )
@@ -1442,7 +1439,7 @@ fun MinerDetailNativeScreen(
 
                     Box(modifier = Modifier.fillMaxWidth().height(1.dp).background(palette.borderSubtle))
 
-                    // FILA 4: Acciones Rápidas (Reiniciar · Formatear · LED [sw] · Reposo [sw]) auto-ajustadas al contenido
+                    // FILA 3: Acciones Rápidas (Reiniciar · Formatear · LED [sw] · Reposo [sw]) auto-ajustadas al contenido
                     ProportionalAutoRow(
                         modifier = Modifier.fillMaxWidth(),
                         spacing = 5.dp
@@ -2021,45 +2018,44 @@ fun MinerDetailNativeScreen(
                             modifier = Modifier.padding(14.dp)
                         )
                     } else {
-                        val placasScrollState = rememberScrollState()
-                        Box(modifier = Modifier.fillMaxWidth()) {
-                            Column(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .horizontalScroll(placasScrollState)
-                            ) {
-                            // Cabecera de tabla
-                            Row(
-                                modifier = Modifier
-                                    .background(palette.wellDeep)
-                                    .padding(horizontal = 12.dp, vertical = 8.dp),
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Text(tr("PLACA HASH"), color = palette.textMuted, fontSize = 9.5.sp, fontWeight = FontWeight.Bold, modifier = Modifier.width(114.dp))
-                                Text(tr("HASHRATE REAL"), color = palette.textMuted, fontSize = 9.5.sp, fontWeight = FontWeight.Bold, modifier = Modifier.width(116.dp))
-                                Text(tr("CHIPS ASIC"), color = palette.textMuted, fontSize = 9.5.sp, fontWeight = FontWeight.Bold, modifier = Modifier.width(74.dp), textAlign = TextAlign.Center)
-                                Text(tr("FREQ"), color = palette.textMuted, fontSize = 9.5.sp, fontWeight = FontWeight.Bold, modifier = Modifier.width(76.dp), textAlign = TextAlign.End)
-                                Text(tr("TEMP CHIP"), color = palette.textMuted, fontSize = 9.5.sp, fontWeight = FontWeight.Bold, modifier = Modifier.width(78.dp), textAlign = TextAlign.End)
-                                Text(tr("TEMP PCB"), color = palette.textMuted, fontSize = 9.5.sp, fontWeight = FontWeight.Bold, modifier = Modifier.width(74.dp), textAlign = TextAlign.End)
-                                Text(tr("ΔT / ERRORES HW"), color = palette.textMuted, fontSize = 9.5.sp, fontWeight = FontWeight.Bold, modifier = Modifier.width(110.dp), textAlign = TextAlign.End)
-                            }
-                            Box(modifier = Modifier.width(666.dp).height(1.dp).background(palette.borderSubtle))
-
-                            cadenas.forEachIndexed { idx, c ->
+                        // Tarjetas completas por Cadena (#0, #1, #2...) sin recortes ni scroll horizontal
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 10.dp, vertical = 10.dp),
+                            verticalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            cadenas.forEach { c ->
                                 val dt = c.tempChip - c.tempPcb
                                 val tcCol = if (c.tempChip >= 82) palette.red else if (c.tempChip >= 75) palette.amber else Color(0xFF60A5FA)
                                 val chipsIncomplete = maxChipsPl > 0 && c.chips > 0 && c.chips < maxChipsPl
                                 val canOpenChipMatrix = soportaMatrizChips(marca, mod, c.chips)
-                                if (idx > 0) {
-                                    Box(modifier = Modifier.width(666.dp).height(1.dp).background(palette.borderSubtle.copy(alpha = 0.7f)))
+                                val hrFrac = if (maxHrPl > 0) (c.hr / maxHrPl).toFloat().coerceIn(0f, 1f) else 0f
+                                val chainHw24h = if (hwTot > 0) {
+                                    ((c.hw.toDouble() / hwTot.toDouble()) * err24hBoardsTot.toDouble()).toInt().coerceAtLeast(0)
+                                } else c.hw
+                                val chainPerMin = chainHw24h / (refPl24hSec / 60.0).coerceAtLeast(1.0)
+                                val chainCol = when {
+                                    chainPerMin >= 45.0 -> palette.red
+                                    chainPerMin >= 15.0 -> palette.amber
+                                    else -> palette.textMuted
                                 }
-                                Row(
+
+                                Column(
                                     modifier = Modifier
-                                        .padding(horizontal = 12.dp, vertical = 9.dp),
-                                    verticalAlignment = Alignment.CenterVertically
+                                        .fillMaxWidth()
+                                        .clip(RoundedCornerShape(10.dp))
+                                        .background(palette.wellDeep)
+                                        .border(1.dp, palette.borderSubtle, RoundedCornerShape(10.dp))
+                                        .padding(horizontal = 10.dp, vertical = 9.dp),
+                                    verticalArrangement = Arrangement.spacedBy(8.dp)
                                 ) {
-                                    // 1. PLACA HASH
-                                    Box(modifier = Modifier.width(114.dp), contentAlignment = Alignment.CenterStart) {
+                                    // Fila 1: Cadena # + Hashrate + Bar | Chips | Freq
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                    ) {
                                         Row(
                                             modifier = Modifier
                                                 .clip(RoundedCornerShape(6.dp))
@@ -2080,114 +2076,103 @@ fun MinerDetailNativeScreen(
                                                 maxLines = 1
                                             )
                                         }
-                                    }
 
-                                    // 2. HASHRATE REAL + BARRA
-                                    Column(
-                                        modifier = Modifier.width(116.dp).padding(end = 10.dp),
-                                        verticalArrangement = Arrangement.spacedBy(3.dp)
-                                    ) {
-                                        Text(
-                                            text = "${String.format(Locale.US, "%.2f", c.hr)} $unHr",
-                                            color = palette.textMain,
-                                            fontSize = 11.sp,
-                                            fontWeight = FontWeight.Bold,
-                                            fontFamily = FontFamily.Monospace
-                                        )
-                                        val hrFrac = if (maxHrPl > 0) (c.hr / maxHrPl).toFloat().coerceIn(0f, 1f) else 0f
-                                        Box(modifier = Modifier.fillMaxWidth().height(4.dp).clip(RoundedCornerShape(999.dp)).background(palette.wellDeep)) {
-                                            Box(modifier = Modifier.fillMaxWidth(hrFrac).fillMaxHeight().clip(RoundedCornerShape(999.dp)).background(Color(0xFF3B82F6)))
+                                        Column(
+                                            modifier = Modifier.weight(1f),
+                                            verticalArrangement = Arrangement.spacedBy(3.dp)
+                                        ) {
+                                            AutoSizeSingleLineText(
+                                                text = "${String.format(Locale.US, "%.2f", c.hr)} $unHr",
+                                                color = palette.textMain,
+                                                maxFontSize = 11.5.sp,
+                                                minFontSize = 9.sp,
+                                                fontWeight = FontWeight.ExtraBold,
+                                                fontFamily = FontFamily.Monospace
+                                            )
+                                            Box(modifier = Modifier.fillMaxWidth().height(4.dp).clip(RoundedCornerShape(999.dp)).background(palette.well)) {
+                                                Box(modifier = Modifier.fillMaxWidth(hrFrac).fillMaxHeight().clip(RoundedCornerShape(999.dp)).background(Color(0xFF3B82F6)))
+                                            }
                                         }
-                                    }
 
-                                    // 3. CHIPS ASIC
-                                    Box(modifier = Modifier.width(74.dp), contentAlignment = Alignment.Center) {
                                         if (c.chips > 0) {
                                             StatusPillBadge(
                                                 text = if (chipsIncomplete) "${c.chips}/$maxChipsPl" else "${c.chips}",
                                                 color = if (chipsIncomplete) palette.red else palette.green,
                                                 showDot = false
                                             )
-                                        } else {
-                                            Text("-", color = palette.textMuted, fontSize = 11.sp)
                                         }
-                                    }
 
-                                    // 4. FREQ
-                                    Text(
-                                        text = "${c.freq} MHz",
-                                        color = palette.textSec,
-                                        fontSize = 10.5.sp,
-                                        fontWeight = FontWeight.SemiBold,
-                                        fontFamily = FontFamily.Monospace,
-                                        textAlign = TextAlign.End,
-                                        modifier = Modifier.width(76.dp)
-                                    )
-
-                                    // 5. TEMP CHIP + BARRA
-                                    Column(
-                                        modifier = Modifier.width(78.dp).padding(start = 10.dp),
-                                        horizontalAlignment = Alignment.End,
-                                        verticalArrangement = Arrangement.spacedBy(3.dp)
-                                    ) {
-                                        Text("${c.tempChip}°C", color = tcCol, fontSize = 11.sp, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Monospace)
-                                        Box(modifier = Modifier.width(50.dp).height(4.dp).clip(RoundedCornerShape(999.dp)).background(palette.wellDeep)) {
-                                            Box(modifier = Modifier.fillMaxWidth((c.tempChip / 90f).coerceIn(0f, 1f)).fillMaxHeight().clip(RoundedCornerShape(999.dp)).background(tcCol))
-                                        }
-                                    }
-
-                                    // 6. TEMP PCB + BARRA
-                                    Column(
-                                        modifier = Modifier.width(74.dp).padding(start = 10.dp),
-                                        horizontalAlignment = Alignment.End,
-                                        verticalArrangement = Arrangement.spacedBy(3.dp)
-                                    ) {
-                                        Text("${c.tempPcb}°C", color = palette.green, fontSize = 11.sp, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Monospace)
-                                        Box(modifier = Modifier.width(46.dp).height(4.dp).clip(RoundedCornerShape(999.dp)).background(palette.wellDeep)) {
-                                            Box(modifier = Modifier.fillMaxWidth((c.tempPcb / 90f).coerceIn(0f, 1f)).fillMaxHeight().clip(RoundedCornerShape(999.dp)).background(palette.green))
-                                        }
-                                    }
-
-                                    // 7. ΔT / ERRORES HW
-                                    Column(
-                                        modifier = Modifier.width(110.dp).padding(start = 10.dp),
-                                        horizontalAlignment = Alignment.End,
-                                        verticalArrangement = Arrangement.spacedBy(3.dp)
-                                    ) {
                                         Text(
-                                            text = if (dt >= 22) "ΔT +${dt}°C (!)" else "ΔT ${if (dt >= 0) "+" else ""}${dt}°C",
-                                            color = if (dt >= 22) palette.amber else palette.cyan,
-                                            fontSize = 10.sp,
+                                            text = "${c.freq} MHz",
+                                            color = palette.textSec,
+                                            fontSize = 10.5.sp,
                                             fontWeight = FontWeight.Bold,
-                                            fontFamily = FontFamily.Monospace
+                                            fontFamily = FontFamily.Monospace,
+                                            maxLines = 1
                                         )
-                                        val chainHw24h = if (hwTot > 0) {
-                                            ((c.hw.toDouble() / hwTot.toDouble()) * err24hBoardsTot.toDouble()).toInt().coerceAtLeast(0)
-                                        } else c.hw
-                                        val chainPerMin = chainHw24h / (refPl24hSec / 60.0).coerceAtLeast(1.0)
-                                        val chainCol = when {
-                                            chainPerMin >= 45.0 -> palette.red
-                                            chainPerMin >= 15.0 -> palette.amber
-                                            else -> palette.textMuted
+                                    }
+
+                                    Box(modifier = Modifier.fillMaxWidth().height(0.8.dp).background(palette.borderSubtle.copy(alpha = 0.7f)))
+
+                                    // Fila 2: Temp Chip + Temp PCB + ΔT / Errores HW (siempre visibles!)
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                    ) {
+                                        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                                            Row(
+                                                modifier = Modifier.fillMaxWidth(),
+                                                horizontalArrangement = Arrangement.SpaceBetween,
+                                                verticalAlignment = Alignment.CenterVertically
+                                            ) {
+                                                AutoSizeSingleLineText(tr("TEMP CHIP"), color = palette.textMuted, maxFontSize = 9.sp, minFontSize = 7.2.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f, fill = false))
+                                                Text("${c.tempChip}°C", color = tcCol, fontSize = 11.sp, fontWeight = FontWeight.ExtraBold, fontFamily = FontFamily.Monospace)
+                                            }
+                                            Box(modifier = Modifier.fillMaxWidth().height(4.dp).clip(RoundedCornerShape(999.dp)).background(palette.well)) {
+                                                Box(modifier = Modifier.fillMaxWidth((c.tempChip / 90f).coerceIn(0f, 1f)).fillMaxHeight().clip(RoundedCornerShape(999.dp)).background(tcCol))
+                                            }
                                         }
-                                        Text(
-                                            text = "${hwFormatter.format(chainHw24h)} (24h)",
-                                            color = chainCol,
-                                            fontSize = 10.sp,
-                                            fontWeight = FontWeight.SemiBold,
-                                            fontFamily = FontFamily.Monospace
-                                        )
+
+                                        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                                            Row(
+                                                modifier = Modifier.fillMaxWidth(),
+                                                horizontalArrangement = Arrangement.SpaceBetween,
+                                                verticalAlignment = Alignment.CenterVertically
+                                            ) {
+                                                AutoSizeSingleLineText(tr("TEMP PCB"), color = palette.textMuted, maxFontSize = 9.sp, minFontSize = 7.2.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f, fill = false))
+                                                Text("${c.tempPcb}°C", color = palette.green, fontSize = 11.sp, fontWeight = FontWeight.ExtraBold, fontFamily = FontFamily.Monospace)
+                                            }
+                                            Box(modifier = Modifier.fillMaxWidth().height(4.dp).clip(RoundedCornerShape(999.dp)).background(palette.well)) {
+                                                Box(modifier = Modifier.fillMaxWidth((c.tempPcb / 90f).coerceIn(0f, 1f)).fillMaxHeight().clip(RoundedCornerShape(999.dp)).background(palette.green))
+                                            }
+                                        }
+
+                                        Column(
+                                            modifier = Modifier.weight(1.05f),
+                                            horizontalAlignment = Alignment.End,
+                                            verticalArrangement = Arrangement.spacedBy(2.dp)
+                                        ) {
+                                            Text(
+                                                text = if (dt >= 22) "ΔT +${dt}°C (!)" else "ΔT ${if (dt >= 0) "+" else ""}${dt}°C",
+                                                color = if (dt >= 22) palette.amber else palette.cyan,
+                                                fontSize = 10.sp,
+                                                fontWeight = FontWeight.Bold,
+                                                fontFamily = FontFamily.Monospace,
+                                                maxLines = 1
+                                            )
+                                            Text(
+                                                text = "${hwFormatter.format(chainHw24h)} HW (24h)",
+                                                color = chainCol,
+                                                fontSize = 9.8.sp,
+                                                fontWeight = FontWeight.SemiBold,
+                                                fontFamily = FontFamily.Monospace,
+                                                maxLines = 1
+                                            )
+                                        }
                                     }
                                 }
                             }
-                            }
-                            BlinkingLeftChevrons(
-                                scrollState = placasScrollState,
-                                reloadKey = manualReloadKey,
-                                fadeBg = palette.wellDeep,
-                                tint = palette.cyan,
-                                modifier = Modifier.align(Alignment.TopEnd).padding(top = 4.dp)
-                            )
                         }
                     }
                     Box(modifier = Modifier.fillMaxWidth().height(1.dp).background(palette.border))
@@ -2473,43 +2458,56 @@ fun MinerDetailNativeScreen(
                         }
                     }
 
-                    val textMeasurer = rememberTextMeasurer()
-                    val density = LocalDensity.current
-                    val monoUrlStyle = remember { TextStyle(fontSize = 11.sp, fontFamily = FontFamily.Monospace) }
-                    val stratumColWidth = remember(url1, url2, url3) {
-                        val candidates = listOf(url1, url2, url3, "stratum+tcp://btc.viabtc.io:3333")
-                        val maxPx = candidates.maxOf { txt ->
-                            val sample = txt.ifEmpty { "stratum+tcp://..." }
-                            textMeasurer.measure(sample, style = monoUrlStyle).size.width
-                        }
-                        with(density) { maxPx.toDp() + 20.dp }.coerceIn(190.dp, 470.dp)
-                    }
-                    val totalPoolsTableWidth = 24.dp + stratumColWidth + 8.dp + 166.dp + 8.dp + 74.dp + 8.dp + 84.dp + 8.dp + 90.dp + 8.dp + 96.dp
-                    val poolsScrollState = rememberScrollState()
-                    Box(modifier = Modifier.fillMaxWidth()) {
-                        // Tabla horizontal 100% igual a _pools.html versión celular (sin botones copiar y ancho URL exacto)
-                        Column(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .horizontalScroll(poolsScrollState)
-                        ) {
-                        // Header de columnas
+                    val totAccPools = remember(pools) { pools.sumOf { it.acc } }
+                    val totRejPools = remember(pools) { pools.sumOf { it.rej } }
+                    val totSharesPools = totAccPools + totRejPools
+                    val pctRejPools = if (totSharesPools > 0) (totRejPools.toDouble() / totSharesPools.toDouble()) * 100.0 else 0.0
+
+                    // Sub-fila compacta: Shares totales + toggle Auto-Sync Worker
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .background(palette.well.copy(alpha = 0.55f))
+                            .padding(horizontal = 10.dp, vertical = 6.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        AutoSizeSingleLineText(
+                            text = "${tr("ACEPTADOS")}: ${hwFormatter.format(totAccPools)} · ${tr("RECHAZADOS")}: ${hwFormatter.format(totRejPools)} (${String.format(Locale.US, "%.2f", pctRejPools)}%)",
+                            color = palette.textSec,
+                            maxFontSize = 10.sp,
+                            minFontSize = 7.5.sp,
+                            fontFamily = FontFamily.Monospace,
+                            modifier = Modifier.weight(1f)
+                        )
                         Row(
                             modifier = Modifier
-                                .background(palette.wellDeep)
-                                .padding(horizontal = 12.dp, vertical = 8.dp),
-                            verticalAlignment = Alignment.CenterVertically
+                                .clip(RoundedCornerShape(999.dp))
+                                .background((if (autoSyncWorker) palette.cyan else palette.border).copy(alpha = 0.16f))
+                                .border(1.dp, if (autoSyncWorker) palette.cyan.copy(alpha = 0.55f) else palette.border, RoundedCornerShape(999.dp))
+                                .clickable { autoSyncWorker = !autoSyncWorker }
+                                .padding(horizontal = 8.dp, vertical = 4.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(4.dp)
                         ) {
-                            Text(tr("DIRECCIÓN STRATUM (URL)"), color = palette.textMuted, fontSize = 9.5.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.width(stratumColWidth))
-                            Text(tr("WORKER (USUARIO)"), color = palette.textMuted, fontSize = 9.5.sp, fontWeight = FontWeight.Bold, maxLines = 1, modifier = Modifier.width(166.dp).padding(start = 8.dp))
-                            Text(tr("CLAVE"), color = palette.textMuted, fontSize = 9.5.sp, fontWeight = FontWeight.Bold, maxLines = 1, modifier = Modifier.width(74.dp).padding(start = 8.dp))
-                            Text(tr("ESTADO"), color = palette.textMuted, fontSize = 9.5.sp, fontWeight = FontWeight.Bold, maxLines = 1, modifier = Modifier.width(84.dp).padding(start = 8.dp), textAlign = TextAlign.Center)
-                            Text(tr("ACEPTADOS"), color = palette.textMuted, fontSize = 9.5.sp, fontWeight = FontWeight.Bold, maxLines = 1, modifier = Modifier.width(90.dp).padding(start = 8.dp), textAlign = TextAlign.End)
-                            Text(tr("RECHAZADOS"), color = palette.textMuted, fontSize = 9.5.sp, fontWeight = FontWeight.Bold, maxLines = 1, modifier = Modifier.width(96.dp).padding(start = 8.dp), textAlign = TextAlign.End)
+                            MgVectorIcon(icon = MgIconType.REFRESH_SYNC, tint = if (autoSyncWorker) palette.cyan else palette.textMuted, size = 11.dp)
+                            Text(
+                                text = "${tr("Auto")}: ${if (autoSyncWorker) tr("Activa") else tr("Apagada")}",
+                                color = if (autoSyncWorker) palette.cyan else palette.textMuted,
+                                fontSize = 9.5.sp,
+                                fontWeight = FontWeight.Bold
+                            )
                         }
-                        Box(modifier = Modifier.width(totalPoolsTableWidth).height(1.dp).background(palette.borderSubtle))
+                    }
 
-                        MobilePoolsTableRow(
+                    // Tarjetas apiladas completas para Pool #1, #2 y #3 (URL, Worker, Clave, Estado y Shares siempre visibles!)
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 10.dp, vertical = 9.dp),
+                        verticalArrangement = Arrangement.spacedBy(9.dp)
+                    ) {
+                        MobilePoolCardItem(
                             prio = 1,
                             url = url1,
                             onUrl = { url1 = it; userEditedPools = true },
@@ -2528,13 +2526,11 @@ fun MinerDetailNativeScreen(
                             poolInfo = pools.getOrNull(0),
                             palette = palette,
                             hwFormatter = hwFormatter,
-                            stratumColWidth = stratumColWidth,
                             onWorkerFocusChanged = { hasF ->
                                 if (hasF) focusedWorkerRow = 1 else if (focusedWorkerRow == 1) focusedWorkerRow = null
                             }
                         )
-                        Box(modifier = Modifier.width(totalPoolsTableWidth).height(1.dp).background(palette.borderSubtle.copy(alpha = 0.7f)))
-                        MobilePoolsTableRow(
+                        MobilePoolCardItem(
                             prio = 2,
                             url = url2,
                             onUrl = { url2 = it; userEditedPools = true },
@@ -2545,13 +2541,11 @@ fun MinerDetailNativeScreen(
                             poolInfo = pools.getOrNull(1),
                             palette = palette,
                             hwFormatter = hwFormatter,
-                            stratumColWidth = stratumColWidth,
                             onWorkerFocusChanged = { hasF ->
                                 if (hasF) focusedWorkerRow = 2 else if (focusedWorkerRow == 2) focusedWorkerRow = null
                             }
                         )
-                        Box(modifier = Modifier.width(totalPoolsTableWidth).height(1.dp).background(palette.borderSubtle.copy(alpha = 0.7f)))
-                        MobilePoolsTableRow(
+                        MobilePoolCardItem(
                             prio = 3,
                             url = url3,
                             onUrl = { url3 = it; userEditedPools = true },
@@ -2562,18 +2556,9 @@ fun MinerDetailNativeScreen(
                             poolInfo = pools.getOrNull(2),
                             palette = palette,
                             hwFormatter = hwFormatter,
-                            stratumColWidth = stratumColWidth,
                             onWorkerFocusChanged = { hasF ->
                                 if (hasF) focusedWorkerRow = 3 else if (focusedWorkerRow == 3) focusedWorkerRow = null
                             }
-                        )
-                        }
-                        BlinkingLeftChevrons(
-                            scrollState = poolsScrollState,
-                            reloadKey = manualReloadKey,
-                            fadeBg = palette.wellDeep,
-                            tint = palette.cyan,
-                            modifier = Modifier.align(Alignment.TopEnd).padding(top = 4.dp)
                         )
                     }
                 }
@@ -2995,23 +2980,44 @@ fun MinerDetailNativeScreen(
                             lineHeight = 14.sp
                         )
                     }
-                    Row(
+                    Column(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .clip(RoundedCornerShape(8.dp))
+                            .clip(RoundedCornerShape(9.dp))
                             .background(palette.wellDeep)
-                            .border(1.dp, palette.borderSubtle, RoundedCornerShape(8.dp))
-                            .horizontalScroll(rememberScrollState())
-                            .padding(4.dp),
-                        horizontalArrangement = Arrangement.spacedBy(5.dp)
+                            .border(1.dp, palette.borderSubtle, RoundedCornerShape(9.dp))
+                            .padding(6.dp),
+                        verticalArrangement = Arrangement.spacedBy(5.dp)
                     ) {
-                        listOf(
-                            "get_log" to tr("Registro Kernel"),
-                            "hlog" to tr("hlog (Placas)"),
-                            "clog" to tr("clog (Control)"),
-                            "dlog" to tr("dlog (Depuración)")
-                        ).forEach { (cmd, lbl) ->
-                            FilterPill(lbl, activeLogTab == cmd, palette, palette.cyan) { requestDiagLog(cmd) }
+                        val tabsRow1 = listOf("get_log" to tr("Registro Kernel"), "hlog" to tr("hlog (Placas)"))
+                        val tabsRow2 = listOf("clog" to tr("clog (Control)"), "dlog" to tr("dlog (Depuración)"))
+                        listOf(tabsRow1, tabsRow2).forEach { pairRow ->
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(5.dp)
+                            ) {
+                                pairRow.forEach { (cmd, lbl) ->
+                                    val isAct = activeLogTab == cmd
+                                    Box(
+                                        modifier = Modifier
+                                            .weight(1f)
+                                            .clip(RoundedCornerShape(7.dp))
+                                            .background(if (isAct) palette.cyan.copy(alpha = 0.16f) else palette.card)
+                                            .border(1.dp, if (isAct) palette.cyan else palette.border, RoundedCornerShape(7.dp))
+                                            .clickable { requestDiagLog(cmd) }
+                                            .padding(horizontal = 8.dp, vertical = 8.dp),
+                                        contentAlignment = Alignment.Center
+                                    ) {
+                                        AutoSizeSingleLineText(
+                                            text = lbl,
+                                            color = if (isAct) palette.cyan else palette.textMain,
+                                            maxFontSize = 11.5.sp,
+                                            minFontSize = 8.5.sp,
+                                            fontWeight = FontWeight.Bold
+                                        )
+                                    }
+                                }
+                            }
                         }
                     }
 
@@ -3663,7 +3669,7 @@ private fun ProKpiCompact3Col(
 }
 
 @Composable
-private fun MobilePoolsTableRow(
+private fun MobilePoolCardItem(
     prio: Int,
     url: String,
     onUrl: (String) -> Unit,
@@ -3674,7 +3680,6 @@ private fun MobilePoolsTableRow(
     poolInfo: PoolInfo?,
     palette: MgPalette,
     hwFormatter: NumberFormat,
-    stratumColWidth: Dp,
     onWorkerFocusChanged: (Boolean) -> Unit
 ) {
     val alive = poolInfo?.status?.equals("Alive", ignoreCase = true) == true || poolInfo?.status?.equals("Active", ignoreCase = true) == true
@@ -3684,77 +3689,129 @@ private fun MobilePoolsTableRow(
     val pctRej = if (tot > 0) (rej.toDouble() / tot.toDouble()) * 100.0 else 0.0
     val okFrac = if (tot > 0) (acc.toDouble() / tot.toDouble()).toFloat().coerceIn(0f, 1f) else if (alive) 1f else 0f
 
-    Row(
-        modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
-        verticalAlignment = Alignment.CenterVertically
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(10.dp))
+            .background(palette.wellDeep)
+            .border(1.dp, if (alive) palette.green.copy(alpha = 0.28f) else palette.borderSubtle, RoundedCornerShape(10.dp))
+            .padding(10.dp),
+        verticalArrangement = Arrangement.spacedBy(7.dp)
     ) {
-        // 1. Stratum URL (sin botón copiar, tamaño exacto dinámico)
-        MobilePoolCompactField(
-            value = url,
-            onValueChange = onUrl,
-            placeholder = if (prio == 1) "stratum+tcp://..." else trf("Pool respaldo %1\$d...", prio),
-            palette = palette,
-            modifier = Modifier.width(stratumColWidth)
-        )
-        // 2. Worker (sin botón copiar, con foco para sugerencias si está vacío)
-        MobilePoolCompactField(
-            value = worker,
-            onValueChange = onWorker,
-            placeholder = tr("Cuenta.001"),
-            palette = palette,
-            onFocusChanged = onWorkerFocusChanged,
-            modifier = Modifier.width(166.dp).padding(start = 8.dp)
-        )
-        // 3. Clave
-        MobilePoolCompactField(
-            value = pass,
-            onValueChange = onPass,
-            placeholder = "x",
-            palette = palette,
-            modifier = Modifier.width(74.dp).padding(start = 8.dp)
-        )
-        // 4. Estado
-        Box(modifier = Modifier.width(84.dp).padding(start = 8.dp), contentAlignment = Alignment.Center) {
-            StatusPillBadge(MgI18n.trPoolStatus(poolInfo?.status, LocalAppLang.current), if (alive) palette.green else palette.red, showDot = true)
-        }
-        // 5. Aceptados + bar
-        Column(
-            modifier = Modifier.width(90.dp).padding(start = 8.dp),
-            horizontalAlignment = Alignment.End,
-            verticalArrangement = Arrangement.spacedBy(3.dp)
+        // Fila 1: Prioridad + Estado + Shares
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(6.dp)
         ) {
-            Text(
-                text = hwFormatter.format(acc),
-                color = palette.textMain,
-                fontSize = 11.sp,
-                fontWeight = FontWeight.Bold,
-                fontFamily = FontFamily.Monospace
-            )
-            Box(
+            Row(
                 modifier = Modifier
-                    .fillMaxWidth()
-                    .height(4.dp)
-                    .clip(RoundedCornerShape(999.dp))
-                    .background(palette.red.copy(alpha = 0.35f))
+                    .clip(RoundedCornerShape(6.dp))
+                    .background(palette.blue.copy(alpha = 0.14f))
+                    .border(1.dp, palette.blue.copy(alpha = 0.35f), RoundedCornerShape(6.dp))
+                    .padding(horizontal = 6.dp, vertical = 3.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(4.dp)
             ) {
+                Text("#$prio", color = palette.blue, fontSize = 10.sp, fontWeight = FontWeight.ExtraBold, fontFamily = FontFamily.Monospace)
+            }
+            StatusPillBadge(MgI18n.trPoolStatus(poolInfo?.status, LocalAppLang.current), if (alive) palette.green else palette.red, showDot = true)
+            Spacer(modifier = Modifier.weight(1f))
+            Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        text = hwFormatter.format(acc),
+                        color = palette.green,
+                        fontSize = 10.5.sp,
+                        fontWeight = FontWeight.Bold,
+                        fontFamily = FontFamily.Monospace
+                    )
+                    Text(
+                        text = "${hwFormatter.format(rej)} (${String.format(Locale.US, "%.2f", pctRej)}%)",
+                        color = if (pctRej > 1.5) palette.red else palette.textMuted,
+                        fontSize = 10.sp,
+                        fontFamily = FontFamily.Monospace
+                    )
+                }
                 Box(
                     modifier = Modifier
-                        .fillMaxWidth(okFrac)
-                        .fillMaxHeight()
+                        .width(106.dp)
+                        .height(3.dp)
                         .clip(RoundedCornerShape(999.dp))
-                        .background(palette.green)
+                        .background(palette.red.copy(alpha = 0.30f))
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth(okFrac)
+                            .fillMaxHeight()
+                            .clip(RoundedCornerShape(999.dp))
+                            .background(palette.green)
+                    )
+                }
+            }
+        }
+
+        // Fila 2: Dirección Stratum (URL) completa
+        Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+            Text(
+                text = tr("DIRECCIÓN STRATUM (URL)"),
+                color = palette.textMuted,
+                fontSize = 8.8.sp,
+                fontWeight = FontWeight.Bold,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+            MobilePoolCompactField(
+                value = url,
+                onValueChange = onUrl,
+                placeholder = if (prio == 1) "stratum+tcp://..." else trf("Pool respaldo %1\$d...", prio),
+                palette = palette,
+                modifier = Modifier.fillMaxWidth()
+            )
+        }
+
+        // Fila 3: Worker (ancho amplio) + Clave al lado (sin ocultar nada!)
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(7.dp),
+            verticalAlignment = Alignment.Top
+        ) {
+            Column(modifier = Modifier.weight(1.75f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                Text(
+                    text = tr("WORKER (USUARIO)"),
+                    color = palette.textMuted,
+                    fontSize = 8.8.sp,
+                    fontWeight = FontWeight.Bold,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+                MobilePoolCompactField(
+                    value = worker,
+                    onValueChange = onWorker,
+                    placeholder = tr("Cuenta.001"),
+                    palette = palette,
+                    onFocusChanged = onWorkerFocusChanged,
+                    modifier = Modifier.fillMaxWidth()
+                )
+            }
+            Column(modifier = Modifier.weight(0.75f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                Text(
+                    text = tr("CLAVE"),
+                    color = palette.textMuted,
+                    fontSize = 8.8.sp,
+                    fontWeight = FontWeight.Bold,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+                MobilePoolCompactField(
+                    value = pass,
+                    onValueChange = onPass,
+                    placeholder = "x",
+                    palette = palette,
+                    modifier = Modifier.fillMaxWidth()
                 )
             }
         }
-        // 6. Rechazados (%)
-        Text(
-            text = "${hwFormatter.format(rej)} (${String.format(Locale.US, "%.2f", pctRej)}%)",
-            color = if (pctRej > 1.5) palette.red else palette.textMuted,
-            fontSize = 10.5.sp,
-            fontFamily = FontFamily.Monospace,
-            textAlign = TextAlign.End,
-            modifier = Modifier.width(96.dp).padding(start = 8.dp)
-        )
     }
 }
 

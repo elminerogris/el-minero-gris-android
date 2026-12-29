@@ -43,16 +43,20 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
@@ -1665,7 +1669,7 @@ fun AutoScrollInfiniteMarqueeRow(
 
     LaunchedEffect(speedDpPerSec, resetKey, itemCount) {
         listState.scrollToItem(anchorIndex, 0)
-        delay(320L)
+        delay(1600L)
         val speedPxPerSec = with(density) { speedDpPerSec.dp.toPx() }
         var lastFrameNs = 0L
         var carryPx = 0f
@@ -1719,10 +1723,30 @@ fun AutoScrollInfiniteMarqueeRow(
             }
         }
     } else {
+        val edgeFadeActive by remember {
+            derivedStateOf {
+                listState.firstVisibleItemIndex != anchorIndex || listState.firstVisibleItemScrollOffset > 6
+            }
+        }
         LazyRow(
             state = listState,
             modifier = modifier
                 .onSizeChanged { viewportWidthPx = it.width }
+                .graphicsLayer(compositingStrategy = CompositingStrategy.Offscreen)
+                .drawWithContent {
+                    drawContent()
+                    drawRect(
+                        brush = Brush.horizontalGradient(
+                            colorStops = arrayOf(
+                                0.0f to if (edgeFadeActive) Color.Transparent else Color.Black,
+                                0.04f to Color.Black,
+                                0.94f to Color.Black,
+                                1.0f to Color.Transparent
+                            )
+                        ),
+                        blendMode = BlendMode.DstIn
+                    )
+                }
                 .pointerInput(Unit) {
                     awaitPointerEventScope {
                         while (true) {
