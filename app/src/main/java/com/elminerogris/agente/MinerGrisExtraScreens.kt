@@ -2661,6 +2661,21 @@ fun PlanesSuscripcionScreenContent(
                                 fontWeight = FontWeight.SemiBold
                             )
                         }
+                        if (usuario.esPruebaPro) {
+                            Text(
+                                text = tr("★ Prueba Pro 7d activa: todas las herramientas desbloqueadas"),
+                                color = goldAccent,
+                                fontSize = 10.sp,
+                                fontWeight = FontWeight.Bold
+                            )
+                        } else if (isPlayStore) {
+                            Text(
+                                text = tr("★ Cuentas nuevas incluyen 7 días nivel Pro gratis"),
+                                color = palette.cyan,
+                                fontSize = 10.sp,
+                                fontWeight = FontWeight.SemiBold
+                            )
+                        }
                     }
                 }
                 if (!isPlayStore) {
@@ -2991,6 +3006,13 @@ fun PlanesSuscripcionScreenContent(
                                     color = palette.green,
                                     fontSize = 10.sp,
                                     fontWeight = FontWeight.Bold
+                                )
+                                Text(
+                                    text = trf("Equivalente a ~\$%1\$s / día", String.format(Locale.US, "%.2f", effMensual / 30.0)),
+                                    color = if (isHeroPro) goldBright else palette.cyan,
+                                    fontSize = 10.sp,
+                                    fontWeight = FontWeight.ExtraBold,
+                                    fontFamily = FontFamily.Monospace
                                 )
                             }
                         }

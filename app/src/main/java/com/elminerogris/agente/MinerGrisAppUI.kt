@@ -401,6 +401,11 @@ fun MinerGrisAppRoot(
                             }
                         },
                         onRequireAuth = { reason -> authGateReason = reason },
+                        onOpenPlanes = {
+                            onSelectMiner(null)
+                            onSelectTab(AppTab.RESUMEN)
+                            activeResumenSub = ResumenSubRoute.PLANES
+                        },
                         onShowToast = onShowToast
                     )
                 }
@@ -949,6 +954,7 @@ fun MinerGrisAppRoot(
                             dashMiners = dashNow.mineros,
                             onBack = { activeResumenSub = null },
                             onRequireAuth = { reason -> authGateReason = reason },
+                            onOpenPlanes = { activeResumenSub = ResumenSubRoute.PLANES },
                             onShowToast = onShowToast
                         )
                         ResumenSubRoute.RACKS -> RacksFullScreen(
@@ -966,6 +972,7 @@ fun MinerGrisAppRoot(
                                 }
                             },
                             onRequireAuth = { reason -> authGateReason = reason },
+                            onOpenPlanes = { activeResumenSub = ResumenSubRoute.PLANES },
                             onShowToast = onShowToast
                         )
                         ResumenSubRoute.PLANES -> PlanesFullScreen(
@@ -3057,6 +3064,98 @@ private fun ResumenNativeScreen(
                         .height(1.dp)
                         .background(palette.border)
                 )
+            }
+        }
+
+        val uInfo = dash.usuario
+        val isPlayPlg = BuildConfig.ES_GOOGLE_PLAY
+        if (apiKey.isNotEmpty() && uInfo.esPruebaPro) {
+            item(key = "res_plg_banner") {
+                val dRest = uInfo.proDias ?: 7
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(Brush.horizontalGradient(listOf(palette.gold.copy(alpha = 0.16f), palette.blue.copy(alpha = 0.08f))))
+                        .border(1.dp, palette.gold.copy(alpha = 0.45f), RoundedCornerShape(12.dp))
+                        .clickable { onOpenSubRoute(ResumenSubRoute.PLANES) }
+                        .padding(horizontal = 12.dp, vertical = 10.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        Text(
+                            text = trf("★ Prueba Pro activa · %1\$d día(s)", dRest),
+                            color = palette.gold,
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.ExtraBold
+                        )
+                        Text(
+                            text = trf("Hasta %1\$d ASICs, Watchdog 24/7, Corte Térmico y Racks desbloqueados.", uInfo.limiteEfectivo),
+                            color = palette.textSec,
+                            fontSize = 10.5.sp,
+                            lineHeight = 14.sp
+                        )
+                    }
+                    Text(
+                        text = if (isPlayPlg) tr("Ver Nivel") else tr("Asegurar"),
+                        color = Color(0xFF05070C),
+                        fontSize = 10.5.sp,
+                        fontWeight = FontWeight.ExtraBold,
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(8.dp))
+                            .background(palette.gold)
+                            .padding(horizontal = 9.dp, vertical = 5.dp)
+                    )
+                }
+            }
+        } else if (apiKey.isNotEmpty() && !uInfo.esProAvanzado && r.total > 0 &&
+            (r.tempMax >= 78 || (r.offline > 0 && !uInfo.tieneWatchdog) || r.total >= uInfo.limiteEfectivo)
+        ) {
+            item(key = "res_plg_banner") {
+                val (bCol, bTitle, bSub) = when {
+                    r.tempMax >= 78 -> Triple(
+                        palette.red,
+                        trf("🌡️ %1\$d°C sin Corte Térmico auto", r.tempMax),
+                        if (isPlayPlg) tr("El nivel Pro protege tus hashboards antes de daños térmicos.") else tr("Protege tus hashboards automáticamente desde ~\$0.22/día.")
+                    )
+                    r.offline > 0 && !uInfo.tieneWatchdog -> Triple(
+                        palette.amber,
+                        trf("⚡ %1\$d equipo(s) fuera de línea", r.offline),
+                        if (isPlayPlg) tr("Watchdog 24/7 disponible desde Inicio para evitar tiempo muerto.") else tr("Evita caídas nocturnas con Watchdog automático desde ~\$0.14/día.")
+                    )
+                    else -> Triple(
+                        palette.blue,
+                        trf("🔒 Capacidad llena (%1\$d/%2\$d ASICs)", r.total, uInfo.limiteEfectivo),
+                        if (isPlayPlg) tr("Amplía el cupo técnico de tu cuenta para sumar el resto de tu granja.") else tr("Amplía capacidad desde ~\$0.14/día para proteger toda tu flota.")
+                    )
+                }
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(bCol.copy(alpha = 0.11f))
+                        .border(1.dp, bCol.copy(alpha = 0.42f), RoundedCornerShape(12.dp))
+                        .clickable { onOpenSubRoute(ResumenSubRoute.PLANES) }
+                        .padding(horizontal = 12.dp, vertical = 10.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        Text(text = bTitle, color = bCol, fontSize = 12.sp, fontWeight = FontWeight.ExtraBold)
+                        Text(text = bSub, color = palette.textSec, fontSize = 10.5.sp, lineHeight = 14.sp)
+                    }
+                    Text(
+                        text = tr("Ver Pro"),
+                        color = Color.White,
+                        fontSize = 10.5.sp,
+                        fontWeight = FontWeight.ExtraBold,
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(8.dp))
+                            .background(bCol)
+                            .padding(horizontal = 9.dp, vertical = 5.dp)
+                    )
+                }
             }
         }
 

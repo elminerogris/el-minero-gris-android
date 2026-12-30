@@ -765,6 +765,7 @@ fun HostingFullScreen(
     dashMiners: List<MineroItem>,
     onBack: () -> Unit,
     onRequireAuth: ((String) -> Unit)? = null,
+    onOpenPlanes: (() -> Unit)? = null,
     onShowToast: (String) -> Unit
 ) {
     Surface(modifier = Modifier.fillMaxSize(), color = palette.bg) {
@@ -774,6 +775,7 @@ fun HostingFullScreen(
             dashMiners = dashMiners,
             onBack = onBack,
             onRequireAuth = onRequireAuth,
+            onOpenPlanes = onOpenPlanes,
             onShowToast = onShowToast
         )
     }
@@ -787,6 +789,7 @@ fun RacksFullScreen(
     onBack: () -> Unit,
     onOpenMinerByIp: (String) -> Unit,
     onRequireAuth: ((String) -> Unit)? = null,
+    onOpenPlanes: (() -> Unit)? = null,
     onShowToast: (String) -> Unit
 ) {
     Surface(modifier = Modifier.fillMaxSize(), color = palette.bg) {
@@ -797,6 +800,7 @@ fun RacksFullScreen(
             onBack = onBack,
             onOpenMinerByIp = onOpenMinerByIp,
             onRequireAuth = onRequireAuth,
+            onOpenPlanes = onOpenPlanes,
             onShowToast = onShowToast
         )
     }
@@ -810,6 +814,7 @@ private fun HostingLinksModuleScreen(
     dashMiners: List<MineroItem> = emptyList(),
     onBack: () -> Unit,
     onRequireAuth: ((String) -> Unit)? = null,
+    onOpenPlanes: (() -> Unit)? = null,
     onShowToast: (String) -> Unit
 ) {
     val ctx = LocalContext.current
@@ -841,6 +846,30 @@ private fun HostingLinksModuleScreen(
     var permLed by remember { mutableStateOf(true) }
     var clientPresetIdx by remember { mutableIntStateOf(0) }
     var showPickClientMiners by remember { mutableStateOf(false) }
+    var hostProGateMsg by remember { mutableStateOf<String?>(null) }
+
+    val esProHosting = isGuest || (dataJson?.optBoolean("es_pro_avanzado", true) ?: true)
+
+    hostProGateMsg?.let { gateMsg ->
+        AlertDialog(
+            onDismissRequest = { hostProGateMsg = null },
+            containerColor = palette.card,
+            title = { Text(tr("Función de Nivel Pro"), color = palette.gold, fontWeight = FontWeight.ExtraBold) },
+            text = { Text(gateMsg, color = palette.textSec, fontSize = 13.sp, lineHeight = 18.sp) },
+            confirmButton = {
+                if (onOpenPlanes != null) {
+                    TextButton(onClick = { hostProGateMsg = null; onOpenPlanes() }) {
+                        Text(tr("Ver Nivel Pro"), color = palette.gold, fontWeight = FontWeight.ExtraBold)
+                    }
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { hostProGateMsg = null }) {
+                    Text(tr("Cerrar"), color = palette.textMuted)
+                }
+            }
+        )
+    }
 
     LaunchedEffect(apiKey, nonce) {
         if (isGuest) {
@@ -937,6 +966,37 @@ private fun HostingLinksModuleScreen(
                 .padding(start = 14.dp, end = 14.dp, top = 10.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
+            if (!esProHosting) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(10.dp))
+                        .background(palette.gold.copy(alpha = 0.12f))
+                        .border(1.dp, palette.gold.copy(alpha = 0.45f), RoundedCornerShape(10.dp))
+                        .clickable { onOpenPlanes?.invoke() }
+                        .padding(horizontal = 10.dp, vertical = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(tr("★ Vista Previa Hosting (Pro)"), color = palette.gold, fontSize = 11.5.sp, fontWeight = FontWeight.ExtraBold)
+                        Text(
+                            text = if (BuildConfig.ES_GOOGLE_PLAY) tr("Crear enlaces públicos y cuentas cliente requiere nivel Pro.") else tr("Disponible en Prueba Pro (7d) y Plan Pro (~\$0.22/día)."),
+                            color = palette.textSec,
+                            fontSize = 10.sp
+                        )
+                    }
+                    if (onOpenPlanes != null) {
+                        Text(
+                            text = tr("Ver Pro"),
+                            color = Color(0xFF05070C),
+                            fontSize = 10.sp,
+                            fontWeight = FontWeight.ExtraBold,
+                            modifier = Modifier.clip(RoundedCornerShape(7.dp)).background(palette.gold).padding(horizontal = 8.dp, vertical = 4.dp)
+                        )
+                    }
+                }
+            }
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -1077,7 +1137,11 @@ private fun HostingLinksModuleScreen(
                                             apiKey,
                                             JSONObject().put("accion", "crear_enlace").put("titulo", linkTitle.ifBlank { "Cliente Hosting" }).put("ips", arr)
                                         )
-                                        onShowToast(if (res.ok) (res.data?.optString("msg") ?: mTr("Enlace creado")) else (res.errorMsg ?: mTr("Error")))
+                                        if (res.requiresPro) {
+                                            hostProGateMsg = res.errorMsg ?: mTr("Crear enlaces de Hosting requiere Nivel Pro.")
+                                        } else {
+                                            onShowToast(if (res.ok) (res.data?.optString("msg") ?: mTr("Enlace creado")) else (res.errorMsg ?: mTr("Error")))
+                                        }
                                         if (res.ok) {
                                             linkTitle = ""; linkIps = emptyList(); showCreateLink = false; nonce++
                                         }
@@ -1212,7 +1276,11 @@ private fun HostingLinksModuleScreen(
                                             JSONObject().put("accion", "crear_cuenta").put("username", cliUser.trim()).put("password", cliPass)
                                                 .put("nombre_display", cliDisplay.ifBlank { cliUser }).put("email", cliEmail).put("ips", arr).put("permisos", pObj)
                                         )
-                                        onShowToast(if (res.ok) (res.data?.optString("msg") ?: mTr("Cuenta creada")) else (res.errorMsg ?: mTr("Error")))
+                                        if (res.requiresPro) {
+                                            hostProGateMsg = res.errorMsg ?: mTr("Crear cuentas cliente de Hosting requiere Nivel Pro.")
+                                        } else {
+                                            onShowToast(if (res.ok) (res.data?.optString("msg") ?: mTr("Cuenta creada")) else (res.errorMsg ?: mTr("Error")))
+                                        }
                                         if (res.ok) {
                                             cliUser = ""; cliPass = ""; cliDisplay = ""; cliEmail = ""; cliIps = emptyList(); showCreateClient = false; nonce++
                                         }
@@ -1308,6 +1376,7 @@ private fun RacksModuleScreen(
     onBack: () -> Unit,
     onOpenMinerByIp: (String) -> Unit,
     onRequireAuth: ((String) -> Unit)? = null,
+    onOpenPlanes: (() -> Unit)? = null,
     onShowToast: (String) -> Unit
 ) {
     val scope = rememberCoroutineScope()
@@ -1323,6 +1392,30 @@ private fun RacksModuleScreen(
     var newRackCols by remember { mutableStateOf("6") }
     var selectedCell by remember { mutableStateOf<Pair<Int, Int>?>(null) } // fila, col
     var assignFilter by remember { mutableStateOf("") }
+    var rackProGateMsg by remember { mutableStateOf<String?>(null) }
+
+    val esProRacks = isGuest || (dataJson?.optBoolean("es_pro_avanzado", true) ?: true)
+
+    rackProGateMsg?.let { gateMsg ->
+        AlertDialog(
+            onDismissRequest = { rackProGateMsg = null },
+            containerColor = palette.card,
+            title = { Text(tr("Función de Nivel Pro"), color = palette.gold, fontWeight = FontWeight.ExtraBold) },
+            text = { Text(gateMsg, color = palette.textSec, fontSize = 13.sp, lineHeight = 18.sp) },
+            confirmButton = {
+                if (onOpenPlanes != null) {
+                    TextButton(onClick = { rackProGateMsg = null; onOpenPlanes() }) {
+                        Text(tr("Ver Nivel Pro"), color = palette.gold, fontWeight = FontWeight.ExtraBold)
+                    }
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { rackProGateMsg = null }) {
+                    Text(tr("Cerrar"), color = palette.textMuted)
+                }
+            }
+        )
+    }
 
     LaunchedEffect(apiKey, nonce) {
         if (isGuest) {
@@ -1483,9 +1576,13 @@ private fun RacksModuleScreen(
                                                         apiKey,
                                                         JSONObject().put("accion", "asignar").put("ip", ipM).put("rack_nombre", curRackName).put("fila", f).put("col", c)
                                                     )
-                                                    onShowToast(if (res.ok) mTrf("ASIC ubicado en F%1\$d·C%2\$d", f, c) else (res.errorMsg ?: mTr("Error")))
                                                     selectedCell = null
                                                     assignFilter = ""
+                                                    if (res.requiresPro) {
+                                                        rackProGateMsg = res.errorMsg ?: mTr("El Mapa Visual de Racks requiere Nivel Pro.")
+                                                    } else {
+                                                        onShowToast(if (res.ok) mTrf("ASIC ubicado en F%1\$d·C%2\$d", f, c) else (res.errorMsg ?: mTr("Error")))
+                                                    }
                                                     if (res.ok) nonce++
                                                 }
                                             }
@@ -1523,6 +1620,39 @@ private fun RacksModuleScreen(
             contentPadding = PaddingValues(14.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
+            if (!esProRacks) {
+                item(key = "rack_pro_preview") {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(10.dp))
+                            .background(palette.gold.copy(alpha = 0.12f))
+                            .border(1.dp, palette.gold.copy(alpha = 0.45f), RoundedCornerShape(10.dp))
+                            .clickable { onOpenPlanes?.invoke() }
+                            .padding(horizontal = 10.dp, vertical = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(tr("★ Vista Previa Mapa de Racks (Pro)"), color = palette.gold, fontSize = 11.5.sp, fontWeight = FontWeight.ExtraBold)
+                            Text(
+                                text = if (BuildConfig.ES_GOOGLE_PLAY) tr("Crear estantes o ubicar ASICs requiere nivel Pro.") else tr("Disponible en Prueba Pro (7d) y Plan Pro (~\$0.22/día)."),
+                                color = palette.textSec,
+                                fontSize = 10.sp
+                            )
+                        }
+                        if (onOpenPlanes != null) {
+                            Text(
+                                text = tr("Ver Pro"),
+                                color = Color(0xFF05070C),
+                                fontSize = 10.sp,
+                                fontWeight = FontWeight.ExtraBold,
+                                modifier = Modifier.clip(RoundedCornerShape(7.dp)).background(palette.gold).padding(horizontal = 8.dp, vertical = 4.dp)
+                            )
+                        }
+                    }
+                }
+            }
             item(key = "rack_toolbar") {
                 SectionCard(palette) {
                     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
@@ -1573,7 +1703,11 @@ private fun RacksModuleScreen(
                                         JSONObject().put("accion", "crear").put("nombre", newRackName.trim())
                                             .put("filas", newRackRows.toIntOrNull() ?: 4).put("columnas", newRackCols.toIntOrNull() ?: 6)
                                     )
-                                    onShowToast(if (res.ok) (res.data?.optString("msg") ?: mTr("Rack creado")) else (res.errorMsg ?: mTr("Error")))
+                                    if (res.requiresPro) {
+                                        rackProGateMsg = res.errorMsg ?: mTr("Crear racks físicos requiere Nivel Pro.")
+                                    } else {
+                                        onShowToast(if (res.ok) (res.data?.optString("msg") ?: mTr("Rack creado")) else (res.errorMsg ?: mTr("Error")))
+                                    }
                                     if (res.ok) {
                                         newRackName = ""; showCreateRack = false; nonce++
                                     }
@@ -1655,6 +1789,11 @@ private fun RacksModuleScreen(
                                                 apiKey,
                                                 JSONObject().put("accion", "asignar").put("ip", mIp).put("rack_nombre", curRackName).put("fila", sf).put("col", sc)
                                             )
+                                            if (res.requiresPro) {
+                                                autoFilling = false
+                                                rackProGateMsg = res.errorMsg ?: mTr("El Mapa Visual de Racks requiere Nivel Pro.")
+                                                return@launch
+                                            }
                                             if (res.ok) placed++
                                         }
                                         autoFilling = false

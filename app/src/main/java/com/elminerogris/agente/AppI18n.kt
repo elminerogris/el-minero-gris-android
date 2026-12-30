@@ -177,6 +177,7 @@ object MgI18n {
         val clean = rawPlan.orEmpty().trim()
         return when (clean.lowercase(Locale.ROOT)) {
             "", "gratis", "free", "base" -> translate(lang, "Gratis")
+            "prueba pro", "trial" -> translate(lang, "Prueba Pro")
             "inicio", "starter" -> translate(lang, "Inicio")
             "pro" -> "Pro"
             "personalizado", "custom" -> translate(lang, "Personalizado")

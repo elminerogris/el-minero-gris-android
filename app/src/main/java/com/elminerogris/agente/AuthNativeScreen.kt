@@ -776,6 +776,28 @@ fun AuthPortalScreen(
                         Box(
                             modifier = Modifier
                                 .fillMaxWidth()
+                                .clip(RoundedCornerShape(9.dp))
+                                .background(palette.green.copy(alpha = 0.11f))
+                                .border(1.dp, palette.green.copy(alpha = 0.35f), RoundedCornerShape(9.dp))
+                                .padding(horizontal = 10.dp, vertical = 7.dp),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text(
+                                text = if (BuildConfig.ES_GOOGLE_PLAY) {
+                                    tr("★ Incluye 7 días Nivel Pro gratis al registrarte")
+                                } else {
+                                    tr("★ Activa 7 días Nivel Pro (20 ASICs) por \$0")
+                                },
+                                color = palette.green,
+                                fontSize = 11.sp,
+                                fontWeight = FontWeight.Bold,
+                                textAlign = TextAlign.Center
+                            )
+                        }
+
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
                                 .height(48.dp)
                                 .clip(RoundedCornerShape(999.dp))
                                 .background(
@@ -789,7 +811,11 @@ fun AuthPortalScreen(
                                 CircularProgressIndicator(color = Color(0xFF07120C), modifier = Modifier.size(18.dp), strokeWidth = 2.dp)
                             } else {
                                 Text(
-                                    text = tr("Registrar Nueva Cuenta"),
+                                    text = if (BuildConfig.ES_GOOGLE_PLAY) {
+                                        tr("Crear Cuenta (7 días Pro gratis)")
+                                    } else {
+                                        tr("Probar Pro 7 días por \$0")
+                                    },
                                     color = Color(0xFF07120C),
                                     fontSize = 14.sp,
                                     fontWeight = FontWeight.ExtraBold

@@ -54,7 +54,8 @@ object AppApiClient {
         val rawJson: String? = null,
         val errorMsg: String? = null,
         val unauthorized: Boolean = false,
-        val requires2fa: Boolean = false
+        val requires2fa: Boolean = false,
+        val requiresPro: Boolean = false
     )
 
     private fun describeNetworkError(e: Exception): String {
@@ -85,6 +86,7 @@ object AppApiClient {
                 }
                 val obj = try { JSONObject(body) } catch (_: Exception) { null }
                 val need2fa = obj?.optBoolean("requires_2fa", false) == true
+                val needPro = obj?.optBoolean("requiere_pro", false) == true
                 if (resp.isSuccessful && obj != null && obj.optBoolean("ok", false)) {
                     ApiResult(ok = true, data = obj, rawJson = body)
                 } else {
@@ -92,6 +94,7 @@ object AppApiClient {
                         ok = false,
                         data = obj,
                         requires2fa = need2fa,
+                        requiresPro = needPro,
                         errorMsg = obj?.optString("msg").orEmpty().ifEmpty { mTrf("Error (%1\$d)", resp.code) }
                     )
                 }
@@ -254,7 +257,8 @@ object AppApiClient {
             ok = res.ok,
             data = res.data?.optString("msg", "Acción aplicada"),
             errorMsg = res.errorMsg,
-            unauthorized = res.unauthorized
+            unauthorized = res.unauthorized,
+            requiresPro = res.requiresPro
         )
     }
 
@@ -270,7 +274,8 @@ object AppApiClient {
             ok = res.ok,
             data = res.data?.optString("msg", "Pools aplicadas a la granja"),
             errorMsg = res.errorMsg,
-            unauthorized = res.unauthorized
+            unauthorized = res.unauthorized,
+            requiresPro = res.requiresPro
         )
     }
 
@@ -300,7 +305,7 @@ object AppApiClient {
         if (agentId.isNotEmpty()) payload.put("agent_id", agentId)
         if (farmId.isNotEmpty()) payload.put("farm_id", farmId)
         val res = postJson("/api/app/minero/$ip/proteccion", apiKey, payload)
-        return ApiResult(ok = res.ok, data = res.data?.optString("msg"), errorMsg = res.errorMsg, unauthorized = res.unauthorized)
+        return ApiResult(ok = res.ok, data = res.data?.optString("msg"), errorMsg = res.errorMsg, unauthorized = res.unauthorized, requiresPro = res.requiresPro)
     }
 
     suspend fun saveMinerCredentials(

@@ -118,6 +118,7 @@ fun MinerDetailNativeScreen(
     onOpenWebPage: (String) -> Unit,
     onUnauthorized: () -> Unit,
     onRequireAuth: ((String) -> Unit)? = null,
+    onOpenPlanes: (() -> Unit)? = null,
     onShowToast: (String) -> Unit
 ) {
     val clipboard = LocalClipboardManager.current
@@ -132,6 +133,7 @@ fun MinerDetailNativeScreen(
     var loading by remember { mutableStateOf(false) }
     var sendingCmd by remember { mutableStateOf(false) }
     var pendingConfirmCmd by remember { mutableStateOf<Pair<String, String>?>(null) }
+    var proGateDialogMsg by remember { mutableStateOf<String?>(null) }
     var refreshTick by remember { mutableIntStateOf(0) }
 
     // Placas & Bitmain Matrix Popup
@@ -434,7 +436,19 @@ fun MinerDetailNativeScreen(
                 onUnauthorized()
                 return@launch
             }
-            onShowToast(if (res.ok) (res.data ?: mTr("Protección guardada")) else (res.errorMsg ?: mTr("Error")))
+            if (!res.ok) {
+                if (nextCorteOn != (detail?.corteActivo ?: initialMiner.corteActivo)) {
+                    corteOn = detail?.corteActivo ?: initialMiner.corteActivo
+                }
+                if (nextWdOn != (detail?.watchdogActivo ?: initialMiner.watchdogActivo)) {
+                    wdOn = detail?.watchdogActivo ?: initialMiner.watchdogActivo
+                }
+            }
+            if (res.requiresPro) {
+                proGateDialogMsg = res.errorMsg ?: mTr("Esta función automática requiere Nivel Inicio o Pro.")
+            } else {
+                onShowToast(if (res.ok) (res.data ?: mTr("Protección guardada")) else (res.errorMsg ?: mTr("Error")))
+            }
             if (res.ok && liberar) refreshTick++
         }
     }
@@ -470,6 +484,27 @@ fun MinerDetailNativeScreen(
             cadena = ch,
             palette = palette,
             onDismiss = { selectedChainMatrix = null }
+        )
+    }
+
+    proGateDialogMsg?.let { gateMsg ->
+        AlertDialog(
+            onDismissRequest = { proGateDialogMsg = null },
+            containerColor = palette.card,
+            title = { Text(tr("Protección Avanzada"), color = palette.gold, fontWeight = FontWeight.ExtraBold) },
+            text = { Text(gateMsg, color = palette.textSec, fontSize = 13.sp, lineHeight = 18.sp) },
+            confirmButton = {
+                if (onOpenPlanes != null) {
+                    TextButton(onClick = { proGateDialogMsg = null; onOpenPlanes() }) {
+                        Text(tr("Ver Niveles"), color = palette.gold, fontWeight = FontWeight.ExtraBold)
+                    }
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { proGateDialogMsg = null }) {
+                    Text(tr("Cerrar"), color = palette.textMuted)
+                }
+            }
         )
     }
 
