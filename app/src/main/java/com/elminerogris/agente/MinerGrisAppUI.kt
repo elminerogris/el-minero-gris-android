@@ -3248,15 +3248,30 @@ private fun ResumenNativeScreen(
                     valueColor = palette.gold,
                     palette = palette
                 )
+                val hasTarifa = dash.usuario.tarifaKwh > 0.0
+                val netDia = r.gananciaDiaUsd
+                val ingDia = if (r.ingresoDiaUsd > 0.0) r.ingresoDiaUsd else netDia.coerceAtLeast(0.0)
+                val ingMes = if (r.ingresoMesUsd > 0.0) r.ingresoMesUsd else (ingDia * 30.0)
+                val showPositiveGross = !hasTarifa || netDia < 0.0
+                val cardTitles = if (showPositiveGross) {
+                    listOf(tr("PRODUCCIÓN / DÍA"), tr("INGRESO / DÍA"), tr("GANANCIA"))
+                } else {
+                    listOf(tr("GANANCIA / DÍA"), tr("GANANCIA"))
+                }
+                val cardVal = if (showPositiveGross) ingDia else netDia
+                val cardSub = when {
+                    hasTarifa && netDia < 0.0 -> trf("Neto: -\$%1\$s/d", String.format(Locale.US, "%.2f", abs(netDia)))
+                    showPositiveGross -> "${tr("Mes est.:")} $${String.format(Locale.US, "%.0f", ingMes)}"
+                    else -> "${tr("Mes est.:")} $${String.format(Locale.US, "%.0f", r.gananciaMesUsd)}"
+                }
                 CompactResumenKpiCard(
                     modifier = Modifier.weight(1f),
                     icon = MgIconType.CALC,
-                    iconTint = if (r.gananciaDiaUsd < 0) palette.red else palette.green,
-                    titleCandidates = listOf(tr("NETO / DÍA"), tr("GANANCIA")),
-                    value = if (r.gananciaDiaUsd < 0) "-$${String.format(Locale.US, "%.2f", abs(r.gananciaDiaUsd))}"
-                    else "$${String.format(Locale.US, "%.2f", r.gananciaDiaUsd)}",
-                    sub = "${tr("Mes est.:")} $${String.format(Locale.US, "%.0f", r.gananciaMesUsd)}",
-                    valueColor = if (r.gananciaDiaUsd < 0) palette.red else palette.green,
+                    iconTint = palette.green,
+                    titleCandidates = cardTitles,
+                    value = "$${String.format(Locale.US, "%.2f", abs(cardVal))}",
+                    sub = cardSub,
+                    valueColor = palette.green,
                     palette = palette,
                     onClick = { onOpenSubRoute(ResumenSubRoute.CALCULADORA) }
                 )
@@ -4386,8 +4401,10 @@ private fun MinerProRowCard(
                 )
             }
             Column(modifier = Modifier.weight(0.82f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                val showMinerGross = m.online && m.gananciaDiaUsd < 0.0 && m.ingresoDiaUsd > 0.0
+                val shownProfit = if (showMinerGross) m.ingresoDiaUsd else m.gananciaDiaUsd
                 AutoSizeSingleLineText(
-                    text = tr("GANANCIA"),
+                    text = if (showMinerGross) tr("PRODUCCIÓN") else tr("GANANCIA"),
                     color = palette.textMuted,
                     maxFontSize = 8.2.sp,
                     minFontSize = 6.2.sp,
@@ -4395,12 +4412,12 @@ private fun MinerProRowCard(
                 )
                 val profitTxt = when {
                     !m.online -> "$0.00"
-                    m.gananciaDiaUsd < 0.0 -> "-$${String.format(Locale.US, "%.2f", abs(m.gananciaDiaUsd))}/d"
-                    else -> "$${String.format(Locale.US, "%.2f", m.gananciaDiaUsd)}/d"
+                    shownProfit < 0.0 -> "-$${String.format(Locale.US, "%.2f", abs(shownProfit))}/d"
+                    else -> "$${String.format(Locale.US, "%.2f", shownProfit)}/d"
                 }
                 val profitCol = when {
                     !m.online -> palette.textMuted
-                    m.gananciaDiaUsd < 0.0 -> redAccent
+                    shownProfit < 0.0 -> redAccent
                     else -> palette.textMain
                 }
                 AutoSizeSingleLineText(

@@ -26,9 +26,10 @@ object DemoFleetData {
 
     fun dashboard(liveRed: RedBtcInfo? = null): AppDashboardData {
         val red = resolveRed(liveRed)
-        val tarifaDemo = 0.045
+        val tarifaDemo = 0.0
         val dayBtcPerTh = (red.recompensa * 86400.0) / ((if (red.dificultadT > 0.0) red.dificultadT else 113.76) * 4294967296.0)
-        fun netFor(hr: Double, kw: Double): Double = (hr * dayBtcPerTh * red.precioBtc * 0.99) - (kw * 24.0 * tarifaDemo)
+        fun grossFor(hr: Double): Double = hr * dayBtcPerTh * red.precioBtc * 0.99
+        fun netFor(hr: Double, kw: Double): Double = grossFor(hr) - (kw * 24.0 * tarifaDemo)
         fun demoSpark(baseHr: Double, phaseShift: Double, driftDown: Boolean = false): List<Double> {
             return List(14) { i ->
                 val t = i / 13.0
@@ -51,7 +52,7 @@ object DemoFleetData {
                 pool1 = "stratum+tcp://btc.viabtc.io:3333", worker1 = "DemoGranja.101",
                 pool2 = "stratum+tcp://btc.viabtc.io:443", pool3 = "stratum+tcp://btc.viabtc.io:25",
                 status1 = "Alive", acc1 = 9421, rej1 = 12, pctRej = 0.13,
-                gananciaDiaUsd = netFor(188.4, 5.56), mac = "B4:82:C5:10:01:11", firmware = "Antminer S19 Pro Hyd.",
+                gananciaDiaUsd = netFor(188.4, 5.56), ingresoDiaUsd = grossFor(188.4), mac = "B4:82:C5:10:01:11", firmware = "Antminer S19 Pro Hyd.",
                 corteActivo = true, corteTemp = 70, watchdogActivo = true, wdCuarentena = false,
                 hostname = "Hydro-101", netProto = "Static", netmask = "255.255.255.0", gateway = "10.99.1.1", dns = "8.8.8.8",
                 sparkline = demoSpark(188.4, 0.2)
@@ -67,7 +68,7 @@ object DemoFleetData {
                 pool1 = "stratum+tcp://btc.viabtc.io:3333", worker1 = "DemoGranja.102",
                 pool2 = "stratum+tcp://btc.viabtc.io:443", pool3 = "stratum+tcp://btc.viabtc.io:25",
                 status1 = "Alive", acc1 = 9280, rej1 = 9, pctRej = 0.10,
-                gananciaDiaUsd = netFor(187.1, 5.52), mac = "B4:82:C5:10:01:12", firmware = "Antminer S19 Pro Hyd.",
+                gananciaDiaUsd = netFor(187.1, 5.52), ingresoDiaUsd = grossFor(187.1), mac = "B4:82:C5:10:01:12", firmware = "Antminer S19 Pro Hyd.",
                 corteActivo = true, corteTemp = 70, watchdogActivo = true, wdCuarentena = false,
                 hostname = "Hydro-102", netProto = "Static", netmask = "255.255.255.0", gateway = "10.99.1.1", dns = "8.8.8.8",
                 sparkline = demoSpark(187.1, 1.5)
@@ -83,7 +84,7 @@ object DemoFleetData {
                 pool1 = "stratum+tcp://btc.viabtc.io:3333", worker1 = "DemoGranja.103",
                 pool2 = "stratum+tcp://btc.viabtc.io:443", pool3 = "stratum+tcp://btc.viabtc.io:25",
                 status1 = "Alive", acc1 = 6814, rej1 = 7, pctRej = 0.10,
-                gananciaDiaUsd = netFor(189.6, 5.59), mac = "B4:82:C5:10:01:13", firmware = "Antminer S19 Pro Hyd.",
+                gananciaDiaUsd = netFor(189.6, 5.59), ingresoDiaUsd = grossFor(189.6), mac = "B4:82:C5:10:01:13", firmware = "Antminer S19 Pro Hyd.",
                 corteActivo = true, corteTemp = 70, watchdogActivo = true, wdCuarentena = false,
                 hostname = "Hydro-103", netProto = "Static", netmask = "255.255.255.0", gateway = "10.99.1.1", dns = "8.8.8.8",
                 sparkline = demoSpark(189.6, 2.8)
@@ -99,7 +100,7 @@ object DemoFleetData {
                 pool1 = "stratum+tcp://btc.viabtc.io:3333", worker1 = "DemoGranja.104",
                 pool2 = "stratum+tcp://btc.viabtc.io:443", pool3 = "stratum+tcp://btc.viabtc.io:25",
                 status1 = "Alive", acc1 = 15210, rej1 = 18, pctRej = 0.12,
-                gananciaDiaUsd = netFor(186.2, 5.49), mac = "B4:82:C5:10:01:14", firmware = "Antminer S19 Pro Hyd.",
+                gananciaDiaUsd = netFor(186.2, 5.49), ingresoDiaUsd = grossFor(186.2), mac = "B4:82:C5:10:01:14", firmware = "Antminer S19 Pro Hyd.",
                 corteActivo = true, corteTemp = 70, watchdogActivo = true, wdCuarentena = false,
                 hostname = "Hydro-104", netProto = "Static", netmask = "255.255.255.0", gateway = "10.99.1.1", dns = "8.8.8.8",
                 sparkline = demoSpark(186.2, 4.1)
@@ -118,7 +119,7 @@ object DemoFleetData {
                 pool1 = "stratum+tcp://ss.antpool.com:3333", worker1 = "DemoAire.201",
                 pool2 = "stratum+tcp://ss.antpool.com:443", pool3 = "stratum+tcp://ss.antpool.com:25",
                 status1 = "Alive", acc1 = 12440, rej1 = 14, pctRej = 0.11,
-                gananciaDiaUsd = netFor(216.8, 3.58), mac = "02:A5:BF:D4:02:21", firmware = "FR-1.15(S21+)",
+                gananciaDiaUsd = netFor(216.8, 3.58), ingresoDiaUsd = grossFor(216.8), mac = "02:A5:BF:D4:02:21", firmware = "FR-1.15(S21+)",
                 corteActivo = true, corteTemp = 85, watchdogActivo = true, wdCuarentena = false,
                 hostname = "S21-201", netProto = "Static", netmask = "255.255.255.0", gateway = "10.99.2.1", dns = "8.8.8.8",
                 sparkline = demoSpark(216.8, 0.7)
@@ -134,7 +135,7 @@ object DemoFleetData {
                 pool1 = "stratum+tcp://ss.antpool.com:3333", worker1 = "DemoAire.202",
                 pool2 = "stratum+tcp://ss.antpool.com:443", pool3 = "stratum+tcp://ss.antpool.com:25",
                 status1 = "Alive", acc1 = 12390, rej1 = 17, pctRej = 0.14,
-                gananciaDiaUsd = netFor(214.9, 3.55), mac = "02:A5:BF:D4:02:22", firmware = "FR-1.15(S21+)",
+                gananciaDiaUsd = netFor(214.9, 3.55), ingresoDiaUsd = grossFor(214.9), mac = "02:A5:BF:D4:02:22", firmware = "FR-1.15(S21+)",
                 corteActivo = true, corteTemp = 85, watchdogActivo = true, wdCuarentena = false,
                 hostname = "S21-202", netProto = "Static", netmask = "255.255.255.0", gateway = "10.99.2.1", dns = "8.8.8.8",
                 sparkline = demoSpark(214.9, 2.3, driftDown = true)

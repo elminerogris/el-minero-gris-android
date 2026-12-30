@@ -579,18 +579,29 @@ private fun FarmWebCard(
         } else {
             farmMiners.sumOf { it.gananciaDiaUsd }
         }
-        val ganStr = if (granjaGanDia < 0.0) {
-            "-$${String.format(Locale.US, "%.2f", kotlin.math.abs(granjaGanDia))}"
+        val granjaIngDia = if (g.ingresoDiaUsd > 0.0) {
+            g.ingresoDiaUsd
         } else {
-            "$${String.format(Locale.US, "%.2f", granjaGanDia)}"
+            farmMiners.sumOf { if (it.ingresoDiaUsd > 0.0) it.ingresoDiaUsd else it.gananciaDiaUsd }
+        }
+        val useGrossFarm = g.tarifaKwh <= 0.0 || (granjaGanDia < 0.0 && granjaIngDia > 0.0)
+        val shownFarmUsd = if (useGrossFarm && granjaIngDia > 0.0) granjaIngDia else granjaGanDia
+        val ganStr = if (shownFarmUsd < 0.0) {
+            "-$${String.format(Locale.US, "%.2f", kotlin.math.abs(shownFarmUsd))}"
+        } else {
+            "$${String.format(Locale.US, "%.2f", shownFarmUsd)}"
         }
         val ganCol = when {
-            granjaGanDia > 0.0 -> palette.green
-            granjaGanDia < 0.0 -> palette.red
+            shownFarmUsd > 0.0 -> palette.green
+            shownFarmUsd < 0.0 -> palette.red
             else -> palette.textMuted
         }
         val screenWidthDp = LocalConfiguration.current.screenWidthDp
-        val ganLbl = if (screenWidthDp < 355) tr("GANAN./DÍA") else tr("GANANCIA/DÍA")
+        val ganLbl = when {
+            useGrossFarm -> if (screenWidthDp < 355) tr("PROD./DÍA") else tr("PRODUCCIÓN/DÍA")
+            screenWidthDp < 355 -> tr("GANAN./DÍA")
+            else -> tr("GANANCIA/DÍA")
+        }
         Row(
             modifier = Modifier
                 .fillMaxWidth()
@@ -652,11 +663,14 @@ private fun FarmWebCard(
                 palette = palette,
                 modifier = Modifier.weight(1f),
                 onClick = {
+                    val tipRange = if (granjaGanDia < 0.0 && g.tarifaKwh > 0.0 && granjaIngDia > 0.0) {
+                        "${ganStr} · " + mTrf("Neto: -\$%1\$s/d", String.format(Locale.US, "%.2f", kotlin.math.abs(granjaGanDia)))
+                    } else ganStr
                     onShowTooltip(
                         InfoTipData(
                             titulo = mTr("Ganancia Diaria Estimada"),
                             desc = mTr("Rentabilidad neta estimada por día para esta sede según el hashrate activo, consumo y tarifa eléctrica configurada."),
-                            rango = ganStr
+                            rango = tipRange
                         )
                     )
                 }

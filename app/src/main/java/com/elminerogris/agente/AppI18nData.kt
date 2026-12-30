@@ -1767,6 +1767,13 @@ object AppI18nData {
         m["⚡ %1\$d equipo(s) fuera de línea"] = "⚡ %1\$d unit(s) offline"
         m["🌡️ %1\$d°C sin Corte Térmico auto"] = "🌡️ %1\$d°C without auto Thermal Cutoff"
         m["🔒 Capacidad llena (%1\$d/%2\$d ASICs)"] = "🔒 Capacity full (%1\$d/%2\$d ASICs)"
+        m["GANANCIA / DÍA"] = "PROFIT / DAY"
+        m["INGRESO / DÍA"] = "REVENUE / DAY"
+        m["Neto: -\$%1\$s/d"] = "Net: -\$%1\$s/d"
+        m["PROD./DÍA"] = "OUTPUT/DAY"
+        m["PRODUCCIÓN"] = "OUTPUT"
+        m["PRODUCCIÓN / DÍA"] = "OUTPUT / DAY"
+        m["PRODUCCIÓN/DÍA"] = "OUTPUT/DAY"
     }
 
     private fun buildZh(): Map<String, String> {
@@ -3507,6 +3514,13 @@ object AppI18nData {
         m["⚡ %1\$d equipo(s) fuera de línea"] = "⚡ %1\$d 台设备已离线"
         m["🌡️ %1\$d°C sin Corte Térmico auto"] = "🌡️ %1\$d°C 未开启自动温控断电"
         m["🔒 Capacidad llena (%1\$d/%2\$d ASICs)"] = "🔒 容量已满 (%1\$d/%2\$d 台矿机)"
+        m["GANANCIA / DÍA"] = "日收益"
+        m["INGRESO / DÍA"] = "日产出"
+        m["Neto: -\$%1\$s/d"] = "净收益: -\$%1\$s/天"
+        m["PROD./DÍA"] = "日产出"
+        m["PRODUCCIÓN"] = "产出"
+        m["PRODUCCIÓN / DÍA"] = "日产出"
+        m["PRODUCCIÓN/DÍA"] = "日产出"
     }
 
     private fun buildRu(): Map<String, String> {
@@ -5247,6 +5261,13 @@ object AppI18nData {
         m["⚡ %1\$d equipo(s) fuera de línea"] = "⚡ %1\$d устройств(а) оффлайн"
         m["🌡️ %1\$d°C sin Corte Térmico auto"] = "🌡️ %1\$d°C без авто-термоотсечки"
         m["🔒 Capacidad llena (%1\$d/%2\$d ASICs)"] = "🔒 Лимит заполнен (%1\$d/%2\$d ASIC)"
+        m["GANANCIA / DÍA"] = "ПРИБЫЛЬ / ДЕНЬ"
+        m["INGRESO / DÍA"] = "ДОХОД / ДЕНЬ"
+        m["Neto: -\$%1\$s/d"] = "Чист.: -\$%1\$s/д"
+        m["PROD./DÍA"] = "ДОХОД/Д"
+        m["PRODUCCIÓN"] = "ДОХОД"
+        m["PRODUCCIÓN / DÍA"] = "ДОХОД / ДЕНЬ"
+        m["PRODUCCIÓN/DÍA"] = "ДОХОД/ДЕНЬ"
     }
 
     private fun buildKk(): Map<String, String> {
@@ -6987,6 +7008,13 @@ object AppI18nData {
         m["⚡ %1\$d equipo(s) fuera de línea"] = "⚡ %1\$d құрылғы офлайн"
         m["🌡️ %1\$d°C sin Corte Térmico auto"] = "🌡️ %1\$d°C авто-термоөшірусіз"
         m["🔒 Capacidad llena (%1\$d/%2\$d ASICs)"] = "🔒 Сыйымдылық толды (%1\$d/%2\$d ASIC)"
+        m["GANANCIA / DÍA"] = "ТАБЫС / КҮН"
+        m["INGRESO / DÍA"] = "КІРІС / КҮН"
+        m["Neto: -\$%1\$s/d"] = "Таза: -\$%1\$s/к"
+        m["PROD./DÍA"] = "ӨНІМ/КҮН"
+        m["PRODUCCIÓN"] = "ӨНІМ"
+        m["PRODUCCIÓN / DÍA"] = "ӨНІМ / КҮН"
+        m["PRODUCCIÓN/DÍA"] = "ӨНІМ/КҮН"
     }
 
     private fun buildAm(): Map<String, String> {
@@ -8727,6 +8755,13 @@ object AppI18nData {
         m["⚡ %1\$d equipo(s) fuera de línea"] = "⚡ %1\$d መሣሪያ(ዎች) ከመስመር ውጭ"
         m["🌡️ %1\$d°C sin Corte Térmico auto"] = "🌡️ %1\$d°C ያለ ራስ-ሰር የሙቀት መከላከያ"
         m["🔒 Capacidad llena (%1\$d/%2\$d ASICs)"] = "🔒 አቅም ሞልቷል (%1\$d/%2\$d ASICs)"
+        m["GANANCIA / DÍA"] = "ትርፍ / ቀን"
+        m["INGRESO / DÍA"] = "ገቢ / ቀን"
+        m["Neto: -\$%1\$s/d"] = "ንጹህ: -\$%1\$s/ቀን"
+        m["PROD./DÍA"] = "ምርት/ቀን"
+        m["PRODUCCIÓN"] = "ምርት"
+        m["PRODUCCIÓN / DÍA"] = "ምርት / ቀን"
+        m["PRODUCCIÓN/DÍA"] = "ምርት/ቀን"
     }
 
     private fun buildAr(): Map<String, String> {
@@ -10467,6 +10502,13 @@ object AppI18nData {
         m["⚡ %1\$d equipo(s) fuera de línea"] = "⚡ %1\$d جهاز غير متصل"
         m["🌡️ %1\$d°C sin Corte Térmico auto"] = "🌡️ %1\$d°C بدون قطع حراري تلقائي"
         m["🔒 Capacidad llena (%1\$d/%2\$d ASICs)"] = "🔒 السعة ممتلئة (%1\$d/%2\$d جهاز)"
+        m["GANANCIA / DÍA"] = "الربح / يوم"
+        m["INGRESO / DÍA"] = "الدخل / يوم"
+        m["Neto: -\$%1\$s/d"] = "الصافي: -\$%1\$s/ي"
+        m["PROD./DÍA"] = "الإنتاج/ي"
+        m["PRODUCCIÓN"] = "الإنتاج"
+        m["PRODUCCIÓN / DÍA"] = "الإنتاج / يوم"
+        m["PRODUCCIÓN/DÍA"] = "الإنتاج/يوم"
     }
 
     private fun buildPt(): Map<String, String> {
@@ -12207,6 +12249,13 @@ object AppI18nData {
         m["⚡ %1\$d equipo(s) fuera de línea"] = "⚡ %1\$d equipamento(s) offline"
         m["🌡️ %1\$d°C sin Corte Térmico auto"] = "🌡️ %1\$d°C sem Corte Térmico auto"
         m["🔒 Capacidad llena (%1\$d/%2\$d ASICs)"] = "🔒 Capacidade cheia (%1\$d/%2\$d ASICs)"
+        m["GANANCIA / DÍA"] = "LUCRO / DIA"
+        m["INGRESO / DÍA"] = "RECEITA / DIA"
+        m["Neto: -\$%1\$s/d"] = "Líq.: -\$%1\$s/d"
+        m["PROD./DÍA"] = "PROD./DIA"
+        m["PRODUCCIÓN"] = "PRODUÇÃO"
+        m["PRODUCCIÓN / DÍA"] = "PRODUÇÃO / DIA"
+        m["PRODUCCIÓN/DÍA"] = "PRODUÇÃO/DIA"
     }
 
     private fun buildFr(): Map<String, String> {
@@ -13947,6 +13996,13 @@ object AppI18nData {
         m["⚡ %1\$d equipo(s) fuera de línea"] = "⚡ %1\$d appareil(s) hors ligne"
         m["🌡️ %1\$d°C sin Corte Térmico auto"] = "🌡️ %1\$d°C sans Coupure Thermique auto"
         m["🔒 Capacidad llena (%1\$d/%2\$d ASICs)"] = "🔒 Capacité pleine (%1\$d/%2\$d ASICs)"
+        m["GANANCIA / DÍA"] = "GAIN / JOUR"
+        m["INGRESO / DÍA"] = "REVENU / JOUR"
+        m["Neto: -\$%1\$s/d"] = "Net : -\$%1\$s/j"
+        m["PROD./DÍA"] = "PROD./J"
+        m["PRODUCCIÓN"] = "PRODUCTION"
+        m["PRODUCCIÓN / DÍA"] = "PRODUCTION / JOUR"
+        m["PRODUCCIÓN/DÍA"] = "PROD./JOUR"
     }
 
     private fun buildDe(): Map<String, String> {
@@ -15687,6 +15743,13 @@ object AppI18nData {
         m["⚡ %1\$d equipo(s) fuera de línea"] = "⚡ %1\$d Gerät(e) offline"
         m["🌡️ %1\$d°C sin Corte Térmico auto"] = "🌡️ %1\$d°C ohne Auto-Hitzeschutz"
         m["🔒 Capacidad llena (%1\$d/%2\$d ASICs)"] = "🔒 Kapazität voll (%1\$d/%2\$d ASICs)"
+        m["GANANCIA / DÍA"] = "GEWINN / TAG"
+        m["INGRESO / DÍA"] = "ERTRAG / TAG"
+        m["Neto: -\$%1\$s/d"] = "Netto: -\$%1\$s/T"
+        m["PROD./DÍA"] = "ERTR./TAG"
+        m["PRODUCCIÓN"] = "ERTRAG"
+        m["PRODUCCIÓN / DÍA"] = "ERTRAG / TAG"
+        m["PRODUCCIÓN/DÍA"] = "ERTRAG/TAG"
     }
 
     private fun buildId(): Map<String, String> {
@@ -17427,6 +17490,13 @@ object AppI18nData {
         m["⚡ %1\$d equipo(s) fuera de línea"] = "⚡ %1\$d unit offline"
         m["🌡️ %1\$d°C sin Corte Térmico auto"] = "🌡️ %1\$d°C tanpa Batas Suhu otomatis"
         m["🔒 Capacidad llena (%1\$d/%2\$d ASICs)"] = "🔒 Kapasitas penuh (%1\$d/%2\$d ASIC)"
+        m["GANANCIA / DÍA"] = "PROFIT / HARI"
+        m["INGRESO / DÍA"] = "HASIL / HARI"
+        m["Neto: -\$%1\$s/d"] = "Bersih: -\$%1\$s/h"
+        m["PROD./DÍA"] = "HASIL/HR"
+        m["PRODUCCIÓN"] = "HASIL"
+        m["PRODUCCIÓN / DÍA"] = "HASIL / HARI"
+        m["PRODUCCIÓN/DÍA"] = "HASIL/HARI"
     }
 
     private fun buildMs(): Map<String, String> {
@@ -19167,6 +19237,13 @@ object AppI18nData {
         m["⚡ %1\$d equipo(s) fuera de línea"] = "⚡ %1\$d unit luar talian"
         m["🌡️ %1\$d°C sin Corte Térmico auto"] = "🌡️ %1\$d°C tanpa Pemotongan Haba auto"
         m["🔒 Capacidad llena (%1\$d/%2\$d ASICs)"] = "🔒 Kapasiti penuh (%1\$d/%2\$d ASIC)"
+        m["GANANCIA / DÍA"] = "UNTUNG / HARI"
+        m["INGRESO / DÍA"] = "HASIL / HARI"
+        m["Neto: -\$%1\$s/d"] = "Bersih: -\$%1\$s/h"
+        m["PROD./DÍA"] = "HASIL/HR"
+        m["PRODUCCIÓN"] = "HASIL"
+        m["PRODUCCIÓN / DÍA"] = "HASIL / HARI"
+        m["PRODUCCIÓN/DÍA"] = "HASIL/HARI"
     }
 
     private fun buildTr(): Map<String, String> {
@@ -20907,6 +20984,13 @@ object AppI18nData {
         m["⚡ %1\$d equipo(s) fuera de línea"] = "⚡ %1\$d cihaz çevrimdışı"
         m["🌡️ %1\$d°C sin Corte Térmico auto"] = "🌡️ %1\$d°C otomatik Termal Kesme kapalı"
         m["🔒 Capacidad llena (%1\$d/%2\$d ASICs)"] = "🔒 Kapasite dolu (%1\$d/%2\$d ASIC)"
+        m["GANANCIA / DÍA"] = "KÂR / GÜN"
+        m["INGRESO / DÍA"] = "GELİR / GÜN"
+        m["Neto: -\$%1\$s/d"] = "Net: -\$%1\$s/g"
+        m["PROD./DÍA"] = "ÜRET./GÜN"
+        m["PRODUCCIÓN"] = "ÜRETİM"
+        m["PRODUCCIÓN / DÍA"] = "ÜRETİM / GÜN"
+        m["PRODUCCIÓN/DÍA"] = "ÜRETİM/GÜN"
     }
 
     private fun buildVi(): Map<String, String> {
@@ -22647,6 +22731,13 @@ object AppI18nData {
         m["⚡ %1\$d equipo(s) fuera de línea"] = "⚡ %1\$d thiết bị ngoại tuyến"
         m["🌡️ %1\$d°C sin Corte Térmico auto"] = "🌡️ %1\$d°C chưa bật Tự ngắt nhiệt"
         m["🔒 Capacidad llena (%1\$d/%2\$d ASICs)"] = "🔒 Đã đầy dung lượng (%1\$d/%2\$d ASIC)"
+        m["GANANCIA / DÍA"] = "LỢI NHUẬN / NGÀY"
+        m["INGRESO / DÍA"] = "DOANH THU / NGÀY"
+        m["Neto: -\$%1\$s/d"] = "Ròng: -\$%1\$s/ng"
+        m["PROD./DÍA"] = "SẢN LƯỢNG"
+        m["PRODUCCIÓN"] = "SẢN LƯỢNG"
+        m["PRODUCCIÓN / DÍA"] = "SẢN LƯỢNG / NGÀY"
+        m["PRODUCCIÓN/DÍA"] = "SẢN LƯỢNG/NG"
     }
 
     private fun buildHi(): Map<String, String> {
@@ -24387,6 +24478,13 @@ object AppI18nData {
         m["⚡ %1\$d equipo(s) fuera de línea"] = "⚡ %1\$d मशीन ऑफ़लाइन"
         m["🌡️ %1\$d°C sin Corte Térmico auto"] = "🌡️ %1\$d°C बिना ऑटो थर्मल कटऑफ़ के"
         m["🔒 Capacidad llena (%1\$d/%2\$d ASICs)"] = "🔒 क्षमता पूर्ण (%1\$d/%2\$d ASIC)"
+        m["GANANCIA / DÍA"] = "लाभ / दिन"
+        m["INGRESO / DÍA"] = "आय / दिन"
+        m["Neto: -\$%1\$s/d"] = "शुद्ध: -\$%1\$s/दि"
+        m["PROD./DÍA"] = "उत्पादन/दि"
+        m["PRODUCCIÓN"] = "उत्पादन"
+        m["PRODUCCIÓN / DÍA"] = "उत्पादन / दिन"
+        m["PRODUCCIÓN/DÍA"] = "उत्पादन/दिन"
     }
 
     private fun buildJa(): Map<String, String> {
@@ -26127,6 +26225,13 @@ object AppI18nData {
         m["⚡ %1\$d equipo(s) fuera de línea"] = "⚡ %1\$d 台がオフライン"
         m["🌡️ %1\$d°C sin Corte Térmico auto"] = "🌡️ %1\$d°C（自動温度遮断がオフ）"
         m["🔒 Capacidad llena (%1\$d/%2\$d ASICs)"] = "🔒 容量上限に達しました (%1\$d/%2\$d 台)"
+        m["GANANCIA / DÍA"] = "収益 / 日"
+        m["INGRESO / DÍA"] = "売上 / 日"
+        m["Neto: -\$%1\$s/d"] = "純利益: -\$%1\$s/日"
+        m["PROD./DÍA"] = "日産出"
+        m["PRODUCCIÓN"] = "産出"
+        m["PRODUCCIÓN / DÍA"] = "産出 / 日"
+        m["PRODUCCIÓN/DÍA"] = "産出/日"
     }
 
 }
