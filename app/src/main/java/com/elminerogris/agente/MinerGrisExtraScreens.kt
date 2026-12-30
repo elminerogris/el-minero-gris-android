@@ -2531,20 +2531,24 @@ fun PlanesSuscripcionScreenContent(
     val minerosMax = usuario.limiteEfectivo.coerceAtLeast(3)
     val pctAsics = ((minerosUsados.toFloat() / minerosMax.toFloat()) * 100f).toInt().coerceIn(0, 100)
 
-    // Enfoque Tinder Gold: Pro (indice 2) preseleccionado como centro de atención
-    var selectedTier by remember { mutableIntStateOf(2) }
+    // Enfoque Tinder Gold: Pro (indice 2) o A Medida (indice 3) si su flota supera 20 ASICs
+    val initCustomAsics = remember(minerosUsados) {
+        if (minerosUsados > 20) (((minerosUsados - 1) / 10 + 1) * 10).coerceIn(30, 500) else 30
+    }
+    var selectedTier by remember { mutableIntStateOf(if (minerosUsados > 20) 3 else 2) }
     var cicloMeses by remember { mutableIntStateOf(6) }
-    var customAsics by remember { mutableIntStateOf(30) }
+    var customAsics by remember { mutableIntStateOf(initCustomAsics) }
     var busyPlan by remember { mutableStateOf(false) }
-    var cuponTxt by remember { mutableStateOf("PRO10") }
+    var cuponTxt by remember { mutableStateOf("") }
     var busyCupon by remember { mutableStateOf(false) }
 
     var showRechargeBox by remember { mutableStateOf(false) }
-    var montoUsdt by remember { mutableStateOf(30) }
-    var redUsdt by remember { mutableStateOf("usdttrc20") }
+    var montoUsdtTxt by remember { mutableStateOf("34.39") }
+    var redUsdt by remember { mutableStateOf("usdtbsc") }
     var creatingUsdt by remember { mutableStateOf(false) }
     var activeOrder by remember { mutableStateOf<JSONObject?>(null) }
     var checkingPago by remember { mutableStateOf(false) }
+    val montoUsdtVal = montoUsdtTxt.replace(',', '.').toDoubleOrNull()?.coerceIn(3.0, 5000.0) ?: 34.39
 
     val goldAccent = Color(0xFFF59E0B)
     val goldBright = Color(0xFFFDE047)
@@ -2705,7 +2709,20 @@ fun PlanesSuscripcionScreenContent(
                 ) {
                     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                         Text(tr("TU USO ACTUAL"), color = palette.textMuted, fontSize = 10.sp, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Monospace)
-                        if (pctAsics >= 66) {
+                        if (minerosUsados >= minerosMax) {
+                            Text(
+                                text = trf("⚠ Límite %1\$d/%2\$d · sin Watchdog extra", minerosUsados, minerosMax),
+                                color = palette.red,
+                                fontSize = 9.5.sp,
+                                fontWeight = FontWeight.ExtraBold,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier
+                                    .clip(RoundedCornerShape(999.dp))
+                                    .background(palette.red.copy(alpha = 0.14f))
+                                    .padding(horizontal = 8.dp, vertical = 2.dp)
+                            )
+                        } else if (pctAsics >= 66) {
                             Text(
                                 text = trf("⚠ Flota al %1\$d%%", pctAsics),
                                 color = goldAccent,
@@ -2720,6 +2737,27 @@ fun PlanesSuscripcionScreenContent(
                     }
                     PlanUsageBar(tr("Granjas activas"), granjasUsadas, granjasMax, palette.cyan, palette)
                     PlanUsageBar(tr("Equipos ASIC"), minerosUsados, minerosMax, if (pctAsics >= 75) goldAccent else palette.blue, palette)
+                }
+
+                if (!isPlayStore) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(10.dp))
+                            .background(palette.blue.copy(alpha = 0.10f))
+                            .border(1.dp, palette.cyan.copy(alpha = 0.30f), RoundedCornerShape(10.dp))
+                            .padding(horizontal = 10.dp, vertical = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        MgVectorIcon(icon = MgIconType.SHIELD_CHECK, tint = palette.green, size = 15.dp)
+                        Text(
+                            text = tr("Evitar 1 caída o hashboard (\$450+) paga años de Pro. Otros cobran \$1.50–\$2/ASIC; aquí pagas \$0.35/ASIC y tus días se acumulan."),
+                            color = palette.textSec,
+                            fontSize = 10.8.sp,
+                            lineHeight = 14.5.sp
+                        )
+                    }
                 }
 
                 // Selector horizontal estilo Tinder de los 4 niveles (Pro pre-seleccionado)
@@ -2826,14 +2864,14 @@ fun PlanesSuscripcionScreenContent(
                         tierTag = if (planActual.equals("Inicio", ignoreCase = true)) tr("NIVEL ACTUAL") else tr("ESCALÓN INICIAL")
                         tierCapText = tr("10 ASICs · 2 sedes")
                         tierAccent = palette.cyan
-                        tierBaseCost = 3.0
+                        tierBaseCost = 3.99
                         tierAsics = 10
                         tierPlanKey = "inicio"
                         tierFeatures = listOf(
-                            tr("2 granjas / hasta 10 mineros ASIC") to true,
+                            (if (isPlayStore) tr("2 granjas / hasta 10 mineros ASIC") else tr("3 base + 7 extra · \$0.40/ASIC base")) to true,
                             tr("Watchdog automático de reinicio 24/7") to true,
                             tr("Historial de telemetría 7 días") to true,
-                            tr("Mapa de Racks y Enlaces Hosting") to false
+                            tr("Sin Corte Térmico, Racks ni Hosting") to false
                         )
                     }
                     3 -> {
@@ -2841,14 +2879,14 @@ fun PlanesSuscripcionScreenContent(
                         tierTag = if (planActual.contains("Personalizado", ignoreCase = true)) tr("NIVEL ACTUAL") else tr("ESCALA INDUSTRIAL")
                         tierCapText = if (isPlayStore) tr("30+ ASICs · Sedes ∞") else trf("%1\$d ASICs · Sedes ∞", customAsics)
                         tierAccent = palette.purple
-                        tierBaseCost = (customAsics / 10.0) * 3.0
+                        tierBaseCost = 6.99 + ((customAsics - 20).coerceAtLeast(10) / 10.0) * 3.50
                         tierAsics = customAsics
                         tierPlanKey = "custom"
                         tierFeatures = listOf(
                             tr("Granjas ilimitadas / 30 a 1,000+ ASICs") to true,
                             tr("Watchdog + Corte Térmico Hydro automático") to true,
                             tr("Mapa de Racks, Hosting y Roles de Técnicos") to true,
-                            tr("Historial completo 30 días+ y soporte VIP") to true
+                            (if (isPlayStore) tr("Historial completo 30 días+ y soporte VIP") else tr("Pro (\$6.99) + \$3.50 por cada 10 ASICs extra")) to true
                         )
                     }
                     else -> {
@@ -2856,11 +2894,11 @@ fun PlanesSuscripcionScreenContent(
                         tierTag = if (planActual.equals("Pro", ignoreCase = true)) tr("★ ACTUAL · FAVORITO") else tr("★ MÁS POPULAR · FAVORITO")
                         tierCapText = tr("20 ASICs · 5 sedes")
                         tierAccent = goldAccent
-                        tierBaseCost = 6.0
+                        tierBaseCost = 6.99
                         tierAsics = 20
                         tierPlanKey = "pro"
                         tierFeatures = listOf(
-                            tr("5 granjas / hasta 20 mineros ASIC") to true,
+                            (if (isPlayStore) tr("5 granjas / hasta 20 mineros ASIC") else tr("3 base + 17 extra · \$0.35/ASIC base")) to true,
                             tr("Watchdog 24/7 y Corte Térmico Hydro") to true,
                             tr("Mapa de Racks y Enlaces públicos Hosting") to true,
                             tr("Historial térmico completo de 30 días") to true
@@ -3013,7 +3051,9 @@ fun PlanesSuscripcionScreenContent(
                                     val res = AppApiClient.activarPlan(apiKey, tierPlanKey, tierAsics, cicloMeses)
                                     busyPlan = false
                                     if (res.data?.optBoolean("saldo_insuficiente", false) == true) {
-                                        montoUsdt = totalNeto.toInt().coerceAtLeast(3)
+                                        val falt = res.data.optDouble("faltante", totalNeto - usuario.saldoUsdt)
+                                            .coerceAtLeast(3.0)
+                                        montoUsdtTxt = String.format(Locale.US, "%.2f", kotlin.math.round(falt * 100.0) / 100.0)
                                         showRechargeBox = true
                                     }
                                     onShowToast(res.data?.optString("msg") ?: res.errorMsg ?: mTr("Error"))
@@ -3150,57 +3190,13 @@ fun PlanesSuscripcionScreenContent(
                 }
 
                 if (!BuildConfig.ES_GOOGLE_PLAY) {
-                    // Barra de cupón promocional
+                    // Recarga rápida USDT dentro de la app (prioridad principal para conversión)
                     Column(
                         modifier = Modifier
                             .fillMaxWidth()
                             .clip(RoundedCornerShape(12.dp))
                             .background(palette.well)
-                            .border(1.dp, palette.green.copy(alpha = 0.35f), RoundedCornerShape(12.dp))
-                            .padding(12.dp),
-                        verticalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        Text(tr("CUPÓN PROMOCIONAL"), color = palette.green, fontSize = 10.sp, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Monospace)
-                        Text(tr("Usa PRO10 para activar hasta 10 máquinas gratis."), color = palette.textSec, fontSize = 11.5.sp)
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                            ProInputField(
-                                value = cuponTxt,
-                                onValueChange = { cuponTxt = it.uppercase() },
-                                placeholder = "PRO10",
-                                palette = palette,
-                                modifier = Modifier.weight(1f)
-                            )
-                            Button(
-                                onClick = {
-                                    if (apiKey.isEmpty() && onRequireAuth != null) {
-                                        onRequireAuth(mTr("Inicia sesión o crea tu cuenta gratis para canjear cupones promocionales."))
-                                        return@Button
-                                    }
-                                    if (busyCupon || cuponTxt.isBlank()) return@Button
-                                    scope.launch {
-                                        busyCupon = true
-                                        val res = AppApiClient.canjearCupon(apiKey, cuponTxt)
-                                        busyCupon = false
-                                        onShowToast(if (res.ok) (res.data ?: mTr("Cupón aplicado")) else (res.errorMsg ?: mTr("Cupón inválido")))
-                                        if (res.ok) onPlanUpdated()
-                                    }
-                                },
-                                enabled = !busyCupon,
-                                shape = RoundedCornerShape(8.dp),
-                                colors = ButtonDefaults.buttonColors(containerColor = palette.green)
-                            ) {
-                                Text(if (busyCupon) "..." else tr("Aplicar"), color = Color(0xFF042F2E), fontSize = 12.sp, fontWeight = FontWeight.ExtraBold)
-                            }
-                        }
-                    }
-
-                    // Recarga rápida USDT dentro de la app
-                    Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clip(RoundedCornerShape(12.dp))
-                            .background(palette.well)
-                            .border(1.dp, palette.border, RoundedCornerShape(12.dp))
+                            .border(1.dp, if (showRechargeBox) palette.cyan.copy(alpha = 0.55f) else palette.border, RoundedCornerShape(12.dp))
                             .padding(12.dp),
                         verticalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
@@ -3213,15 +3209,26 @@ fun PlanesSuscripcionScreenContent(
                             Text(if (showRechargeBox) tr("Ocultar") else tr("Abrir ▾"), color = palette.cyan, fontSize = 11.5.sp, fontWeight = FontWeight.Bold)
                         }
                         if (showRechargeBox) {
+                            Text(tr("Recomendado: BEP20 o Solana (~\$0.15 fee)"), color = palette.green, fontSize = 10.5.sp, fontWeight = FontWeight.SemiBold)
                             Row(modifier = Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                                listOf(3, 6, 9, 15, 30, 50).forEach { m ->
-                                    FilterPill("$$m", montoUsdt == m, palette, palette.green) { montoUsdt = m }
+                                listOf("3.99", "6.99", "19.63", "34.39", "62.91", "50.00").forEach { mStr ->
+                                    FilterPill("$$mStr", montoUsdtTxt == mStr, palette, palette.green) { montoUsdtTxt = mStr }
                                 }
                             }
+                            ProInputField(
+                                value = montoUsdtTxt,
+                                onValueChange = { raw ->
+                                    val clean = raw.filter { it.isDigit() || it == '.' || it == ',' }
+                                    montoUsdtTxt = clean
+                                },
+                                placeholder = "34.39",
+                                palette = palette,
+                                keyboardType = KeyboardType.Decimal
+                            )
                             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                                FilterPill("TRC20", redUsdt == "usdttrc20", palette, palette.cyan) { redUsdt = "usdttrc20" }
-                                FilterPill("BEP20", redUsdt == "usdtbsc", palette, palette.cyan) { redUsdt = "usdtbsc" }
+                                FilterPill("BEP20 ⭐", redUsdt == "usdtbsc", palette, palette.cyan) { redUsdt = "usdtbsc" }
                                 FilterPill("Solana", redUsdt == "usdtsol", palette, palette.cyan) { redUsdt = "usdtsol" }
+                                FilterPill("TRC20", redUsdt == "usdttrc20", palette, palette.cyan) { redUsdt = "usdttrc20" }
                             }
                             Button(
                                 onClick = {
@@ -3232,7 +3239,7 @@ fun PlanesSuscripcionScreenContent(
                                     if (creatingUsdt) return@Button
                                     scope.launch {
                                         creatingUsdt = true
-                                        val res = AppApiClient.crearPagoUsdt(apiKey, montoUsdt.toDouble(), redUsdt)
+                                        val res = AppApiClient.crearPagoUsdt(apiKey, montoUsdtVal, redUsdt)
                                         creatingUsdt = false
                                         if (res.ok && res.data != null) {
                                             activeOrder = res.data
@@ -3247,7 +3254,7 @@ fun PlanesSuscripcionScreenContent(
                                 colors = ButtonDefaults.buttonColors(containerColor = palette.blue)
                             ) {
                                 Text(
-                                    if (creatingUsdt) tr("Generando orden USDT...") else trf("Generar Dirección de Pago (\$%1\$d USDT)", montoUsdt),
+                                    if (creatingUsdt) tr("Generando orden USDT...") else trf("Generar Dirección de Pago (\$%1\$s USDT)", String.format(Locale.US, "%.2f", montoUsdtVal)),
                                     color = Color.White,
                                     fontSize = 12.sp,
                                     fontWeight = FontWeight.Bold
@@ -3256,7 +3263,7 @@ fun PlanesSuscripcionScreenContent(
                             activeOrder?.let { ord ->
                                 val orderId = ord.optString("order_id")
                                 val addr = ord.optString("pay_address")
-                                val amt = ord.optDouble("pay_amount", montoUsdt.toDouble())
+                                val amt = ord.optDouble("pay_amount", montoUsdtVal)
                                 val qrB64 = ord.optString("qr_b64")
                                 val bmpQr = remember(qrB64) {
                                     try {
@@ -3333,6 +3340,50 @@ fun PlanesSuscripcionScreenContent(
                                         }
                                     }
                                 }
+                            }
+                        }
+                    }
+
+                    // Barra discreta de cupón promocional (debajo de USDT para no frenar conversión)
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(12.dp))
+                            .background(palette.well)
+                            .border(1.dp, palette.borderSubtle, RoundedCornerShape(12.dp))
+                            .padding(12.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Text(tr("CUPÓN PROMOCIONAL"), color = palette.green, fontSize = 10.sp, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Monospace)
+                        Text(tr("Si recibiste un código especial de campaña, ingrésalo aquí."), color = palette.textSec, fontSize = 11.5.sp)
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                            ProInputField(
+                                value = cuponTxt,
+                                onValueChange = { cuponTxt = it.uppercase() },
+                                placeholder = tr("Código promocional"),
+                                palette = palette,
+                                modifier = Modifier.weight(1f)
+                            )
+                            Button(
+                                onClick = {
+                                    if (apiKey.isEmpty() && onRequireAuth != null) {
+                                        onRequireAuth(mTr("Inicia sesión o crea tu cuenta gratis para canjear cupones promocionales."))
+                                        return@Button
+                                    }
+                                    if (busyCupon || cuponTxt.isBlank()) return@Button
+                                    scope.launch {
+                                        busyCupon = true
+                                        val res = AppApiClient.canjearCupon(apiKey, cuponTxt)
+                                        busyCupon = false
+                                        onShowToast(if (res.ok) (res.data ?: mTr("Cupón aplicado")) else (res.errorMsg ?: mTr("Cupón inválido")))
+                                        if (res.ok) onPlanUpdated()
+                                    }
+                                },
+                                enabled = !busyCupon,
+                                shape = RoundedCornerShape(8.dp),
+                                colors = ButtonDefaults.buttonColors(containerColor = palette.green)
+                            ) {
+                                Text(if (busyCupon) "..." else tr("Aplicar"), color = Color(0xFF042F2E), fontSize = 12.sp, fontWeight = FontWeight.ExtraBold)
                             }
                         }
                     }

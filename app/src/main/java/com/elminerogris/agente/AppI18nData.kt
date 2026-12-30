@@ -38,6 +38,16 @@ object AppI18nData {
         return m
     }
     private fun fillEn_0(m: HashMap<String, String>) {
+        m["⚠ Límite %1\$d/%2\$d · sin Watchdog extra"] = "⚠ Limit %1\$d/%2\$d · no extra Watchdog"
+        m["3 base + 7 extra · \$0.40/ASIC base"] = "3 free + 7 extra · \$0.40/ASIC base"
+        m["3 base + 17 extra · \$0.35/ASIC base"] = "3 free + 17 extra · \$0.35/ASIC base"
+        m["Sin Corte Térmico, Racks ni Hosting"] = "No Thermal Cutoff, Racks or Hosting"
+        m["Evitar 1 caída o hashboard (\$450+) paga años de Pro. Otros cobran \$1.50–\$2/ASIC; aquí pagas \$0.35/ASIC y tus días se acumulan."] = "Avoiding 1 downtime or hashboard (\$450+) pays for years of Pro. Others charge \$1.50–\$2/ASIC; here it’s \$0.35/ASIC & days stack."
+        m["Pro (\$6.99) + \$3.50 por cada 10 ASICs extra"] = "Pro (\$6.99) + \$3.50 per extra 10 ASICs"
+        m["Si recibiste un código especial de campaña, ingrésalo aquí."] = "If you received a special promo code, enter it here."
+        m["Código promocional"] = "Promo code"
+        m["Recomendado: BEP20 o Solana (~\$0.15 fee)"] = "Recommended: BEP20 or Solana (~\$0.15 fee)"
+        m["Generar Dirección de Pago (\$%1\$s USDT)"] = "Generate Payment Address (\$%1\$s USDT)"
         m["Buscar idioma..."] = "Search language..."
         m["Español"] = "Spanish"
         m["Inglés"] = "English"
@@ -1728,6 +1738,16 @@ object AppI18nData {
         return m
     }
     private fun fillZh_0(m: HashMap<String, String>) {
+        m["⚠ Límite %1\$d/%2\$d · sin Watchdog extra"] = "⚠ 上限 %1\$d/%2\$d · 额外设备无看门狗"
+        m["3 base + 7 extra · \$0.40/ASIC base"] = "含3台免费 + 7台 · 每台低至 \$0.40"
+        m["3 base + 17 extra · \$0.35/ASIC base"] = "含3台免费 + 17台 · 每台仅 \$0.35"
+        m["Sin Corte Térmico, Racks ni Hosting"] = "无温控保护、机架图或托管链接"
+        m["Evitar 1 caída o hashboard (\$450+) paga años de Pro. Otros cobran \$1.50–\$2/ASIC; aquí pagas \$0.35/ASIC y tus días se acumulan."] = "避免一次停机或烧坏算力板（\$450+）即可抵数年 Pro 费用。同类收取 \$1.50–\$2/台，这里仅 \$0.35/台，天数可累计。"
+        m["Pro (\$6.99) + \$3.50 por cada 10 ASICs extra"] = "Pro (\$6.99) + 每增10台仅 \$3.50"
+        m["Si recibiste un código especial de campaña, ingrésalo aquí."] = "如果您收到专属优惠码，请在此输入。"
+        m["Código promocional"] = "优惠码"
+        m["Recomendado: BEP20 o Solana (~\$0.15 fee)"] = "推荐：BEP20 或 Solana（手续费约 \$0.15）"
+        m["Generar Dirección de Pago (\$%1\$s USDT)"] = "生成 USDT 收款地址 (\$%1\$s)"
         m["Buscar idioma..."] = "搜索语言..."
         m["Español"] = "西班牙语"
         m["Inglés"] = "英语"
@@ -3418,6 +3438,16 @@ object AppI18nData {
         return m
     }
     private fun fillRu_0(m: HashMap<String, String>) {
+        m["⚠ Límite %1\$d/%2\$d · sin Watchdog extra"] = "⚠ Лимит %1\$d/%2\$d · без Watchdog"
+        m["3 base + 7 extra · \$0.40/ASIC base"] = "3 бесплатно + 7 доп. · от \$0.40/ASIC"
+        m["3 base + 17 extra · \$0.35/ASIC base"] = "3 бесплатно + 17 доп. · от \$0.35/ASIC"
+        m["Sin Corte Térmico, Racks ni Hosting"] = "Без термозащиты, стоек и хостинга"
+        m["Evitar 1 caída o hashboard (\$450+) paga años de Pro. Otros cobran \$1.50–\$2/ASIC; aquí pagas \$0.35/ASIC y tus días se acumulan."] = "Один сбой или сгоревшая хэш-плата (\$450+) дороже лет Pro. Другие берут \$1.50–\$2/ASIC; здесь \$0.35/ASIC и дни суммируются."
+        m["Pro (\$6.99) + \$3.50 por cada 10 ASICs extra"] = "Pro (\$6.99) + \$3.50 за каждые 10 ASIC"
+        m["Si recibiste un código especial de campaña, ingrésalo aquí."] = "Если у вас есть промокод акции, введите его здесь."
+        m["Código promocional"] = "Промокод"
+        m["Recomendado: BEP20 o Solana (~\$0.15 fee)"] = "Рекомендуем: BEP20 или Solana (комиссия ~\$0.15)"
+        m["Generar Dirección de Pago (\$%1\$s USDT)"] = "Создать адрес оплаты (\$%1\$s USDT)"
         m["Buscar idioma..."] = "Поиск языка..."
         m["Español"] = "Испанский"
         m["Inglés"] = "Английский"
@@ -5108,6 +5138,16 @@ object AppI18nData {
         return m
     }
     private fun fillKk_0(m: HashMap<String, String>) {
+        m["⚠ Límite %1\$d/%2\$d · sin Watchdog extra"] = "⚠ Шек %1\$d/%2\$d · қосымша Watchdog жоқ"
+        m["3 base + 7 extra · \$0.40/ASIC base"] = "3 тегін + 7 қосымша · \$0.40/ASIC"
+        m["3 base + 17 extra · \$0.35/ASIC base"] = "3 тегін + 17 қосымша · \$0.35/ASIC"
+        m["Sin Corte Térmico, Racks ni Hosting"] = "Термоқорғау, сөре және хостинг жоқ"
+        m["Evitar 1 caída o hashboard (\$450+) paga años de Pro. Otros cobran \$1.50–\$2/ASIC; aquí pagas \$0.35/ASIC y tus días se acumulan."] = "1 ақау немесе плата күйуі (\$450+) жылдық Pro-дан қымбат. Басқалар \$1.50–\$2/ASIC алады; мұнда \$0.35/ASIC, күндер қосылады."
+        m["Pro (\$6.99) + \$3.50 por cada 10 ASICs extra"] = "Pro (\$6.99) + әр 10 ASIC үшін \$3.50"
+        m["Si recibiste un código especial de campaña, ingrésalo aquí."] = "Арнайы науқан коды болса, осында енгізіңіз."
+        m["Código promocional"] = "Промокод"
+        m["Recomendado: BEP20 o Solana (~\$0.15 fee)"] = "Ұсынылады: BEP20 не Solana (комиссия ~\$0.15)"
+        m["Generar Dirección de Pago (\$%1\$s USDT)"] = "Төлем мекенжайын жасау (\$%1\$s USDT)"
         m["Buscar idioma..."] = "Тілді іздеу..."
         m["Español"] = "Испан тілі"
         m["Inglés"] = "Ағылшын тілі"
@@ -6798,6 +6838,16 @@ object AppI18nData {
         return m
     }
     private fun fillAm_0(m: HashMap<String, String>) {
+        m["⚠ Límite %1\$d/%2\$d · sin Watchdog extra"] = "⚠ ገደብ %1\$d/%2\$d · ያለ Watchdog"
+        m["3 base + 7 extra · \$0.40/ASIC base"] = "3 ነፃ + 7 ተጨማሪ · \$0.40/ASIC"
+        m["3 base + 17 extra · \$0.35/ASIC base"] = "3 ነፃ + 17 ተጨማሪ · \$0.35/ASIC"
+        m["Sin Corte Térmico, Racks ni Hosting"] = "የሙቀት መከላከያ፣ ራኮች ወይም ሆስቲንግ የለም"
+        m["Evitar 1 caída o hashboard (\$450+) paga años de Pro. Otros cobran \$1.50–\$2/ASIC; aquí pagas \$0.35/ASIC y tus días se acumulan."] = "1 ብልሽት ወይም ሃሽቦርድ (\$450+) ማዳን የPro ዓመታትን ይሸፍናል። ሌሎች \$1.50–\$2/ASIC ያስከፍላሉ፤ እዚህ \$0.35/ASIC እና ቀናት ይደመራሉ።"
+        m["Pro (\$6.99) + \$3.50 por cada 10 ASICs extra"] = "Pro (\$6.99) + ለእያንዳንዱ 10 ተጨማሪ ASIC \$3.50"
+        m["Si recibiste un código especial de campaña, ingrésalo aquí."] = "ልዩ የማስተዋወቂያ ኮድ ካገኙ እዚህ ያስገቡ።"
+        m["Código promocional"] = "የማስተዋወቂያ ኮድ"
+        m["Recomendado: BEP20 o Solana (~\$0.15 fee)"] = "የሚመከር፡ BEP20 ወይም Solana (~\$0.15 ክፍያ)"
+        m["Generar Dirección de Pago (\$%1\$s USDT)"] = "የክፍያ አድራሻ ፍጠር (\$%1\$s USDT)"
         m["Buscar idioma..."] = "ቋንቋ ፈልግ..."
         m["Español"] = "ስፓኒሽ"
         m["Inglés"] = "እንግሊዝኛ"
@@ -8488,6 +8538,16 @@ object AppI18nData {
         return m
     }
     private fun fillAr_0(m: HashMap<String, String>) {
+        m["⚠ Límite %1\$d/%2\$d · sin Watchdog extra"] = "⚠ الحد %1\$d/%2\$d · بدون Watchdog إضافي"
+        m["3 base + 7 extra · \$0.40/ASIC base"] = "3 مجانًا + 7 إضافية · \$0.40/ASIC"
+        m["3 base + 17 extra · \$0.35/ASIC base"] = "3 مجانًا + 17 إضافية · \$0.35/ASIC"
+        m["Sin Corte Térmico, Racks ni Hosting"] = "بدون فصل حراري أو أرفف أو استضافة"
+        m["Evitar 1 caída o hashboard (\$450+) paga años de Pro. Otros cobran \$1.50–\$2/ASIC; aquí pagas \$0.35/ASIC y tus días se acumulan."] = "تجنب توقف واحد أو تلف لوحة (\$450+) يعوض سنوات من Pro. غيرنا يطلب \$1.50–\$2/ASIC؛ هنا \$0.35/ASIC والأيام تتراكم."
+        m["Pro (\$6.99) + \$3.50 por cada 10 ASICs extra"] = "Pro (\$6.99) + \$3.50 لكل 10 أجهزة إضافية"
+        m["Si recibiste un código especial de campaña, ingrésalo aquí."] = "إذا حصلت على رمز ترويجي خاص، أدخله هنا."
+        m["Código promocional"] = "رمز ترويجي"
+        m["Recomendado: BEP20 o Solana (~\$0.15 fee)"] = "موصى به: BEP20 أو Solana (رسوم ~\$0.15)"
+        m["Generar Dirección de Pago (\$%1\$s USDT)"] = "إنشاء عنوان الدفع (\$%1\$s USDT)"
         m["Buscar idioma..."] = "ابحث عن لغة..."
         m["Español"] = "الإسبانية"
         m["Inglés"] = "الإنجليزية"
@@ -10178,6 +10238,16 @@ object AppI18nData {
         return m
     }
     private fun fillPt_0(m: HashMap<String, String>) {
+        m["⚠ Límite %1\$d/%2\$d · sin Watchdog extra"] = "⚠ Limite %1\$d/%2\$d · sem Watchdog extra"
+        m["3 base + 7 extra · \$0.40/ASIC base"] = "3 grátis + 7 extras · \$0.40/ASIC base"
+        m["3 base + 17 extra · \$0.35/ASIC base"] = "3 grátis + 17 extras · \$0.35/ASIC base"
+        m["Sin Corte Térmico, Racks ni Hosting"] = "Sem Corte Térmico, Racks ou Hosting"
+        m["Evitar 1 caída o hashboard (\$450+) paga años de Pro. Otros cobran \$1.50–\$2/ASIC; aquí pagas \$0.35/ASIC y tus días se acumulan."] = "Evitar 1 queda ou hashboard (\$450+) paga anos de Pro. Outros cobram \$1.50–\$2/ASIC; aqui é \$0.35/ASIC e os dias acumulam."
+        m["Pro (\$6.99) + \$3.50 por cada 10 ASICs extra"] = "Pro (\$6.99) + \$3.50 por cada 10 ASICs extras"
+        m["Si recibiste un código especial de campaña, ingrésalo aquí."] = "Se você recebeu um código promocional especial, insira aqui."
+        m["Código promocional"] = "Código promocional"
+        m["Recomendado: BEP20 o Solana (~\$0.15 fee)"] = "Recomendado: BEP20 ou Solana (~\$0.15 taxa)"
+        m["Generar Dirección de Pago (\$%1\$s USDT)"] = "Gerar Endereço de Pagamento (\$%1\$s USDT)"
         m["Buscar idioma..."] = "Buscar idioma..."
         m["Español"] = "Espanhol"
         m["Inglés"] = "Inglês"
@@ -11868,6 +11938,16 @@ object AppI18nData {
         return m
     }
     private fun fillFr_0(m: HashMap<String, String>) {
+        m["⚠ Límite %1\$d/%2\$d · sin Watchdog extra"] = "⚠ Limite %1\$d/%2\$d · sans Watchdog extra"
+        m["3 base + 7 extra · \$0.40/ASIC base"] = "3 gratuits + 7 extras · \$0.40/ASIC"
+        m["3 base + 17 extra · \$0.35/ASIC base"] = "3 gratuits + 17 extras · \$0.35/ASIC"
+        m["Sin Corte Térmico, Racks ni Hosting"] = "Sans coupure thermique, Racks ni Hosting"
+        m["Evitar 1 caída o hashboard (\$450+) paga años de Pro. Otros cobran \$1.50–\$2/ASIC; aquí pagas \$0.35/ASIC y tus días se acumulan."] = "Éviter 1 panne ou carte (\$450+) rentabilise des années de Pro. Ailleurs \$1.50–\$2/ASIC ; ici \$0.35/ASIC et jours cumulables."
+        m["Pro (\$6.99) + \$3.50 por cada 10 ASICs extra"] = "Pro (6,99 \$) + 3,50 \$ par tranche de 10 ASIC"
+        m["Si recibiste un código especial de campaña, ingrésalo aquí."] = "Si vous avez reçu un code promo spécial, saisissez-le ici."
+        m["Código promocional"] = "Code promo"
+        m["Recomendado: BEP20 o Solana (~\$0.15 fee)"] = "Recommandé : BEP20 ou Solana (frais ~\$0.15)"
+        m["Generar Dirección de Pago (\$%1\$s USDT)"] = "Générer l’adresse de paiement (\$%1\$s USDT)"
         m["Buscar idioma..."] = "Rechercher une langue..."
         m["Español"] = "Espagnol"
         m["Inglés"] = "Anglais"
@@ -13558,6 +13638,16 @@ object AppI18nData {
         return m
     }
     private fun fillDe_0(m: HashMap<String, String>) {
+        m["⚠ Límite %1\$d/%2\$d · sin Watchdog extra"] = "⚠ Limit %1\$d/%2\$d · kein Extra-Watchdog"
+        m["3 base + 7 extra · \$0.40/ASIC base"] = "3 gratis + 7 extra · \$0.40/ASIC Basis"
+        m["3 base + 17 extra · \$0.35/ASIC base"] = "3 gratis + 17 extra · \$0.35/ASIC Basis"
+        m["Sin Corte Térmico, Racks ni Hosting"] = "Ohne Hitzeschutz, Racks oder Hosting"
+        m["Evitar 1 caída o hashboard (\$450+) paga años de Pro. Otros cobran \$1.50–\$2/ASIC; aquí pagas \$0.35/ASIC y tus días se acumulan."] = "1 Ausfall oder Hashboard (\$450+) kostet mehr als Jahre Pro. Andere nehmen \$1.50–\$2/ASIC; hier \$0.35/ASIC & Tage stapeln sich."
+        m["Pro (\$6.99) + \$3.50 por cada 10 ASICs extra"] = "Pro (\$6.99) + \$3.50 je weitere 10 ASICs"
+        m["Si recibiste un código especial de campaña, ingrésalo aquí."] = "Falls du einen speziellen Aktionscode hast, gib ihn hier ein."
+        m["Código promocional"] = "Aktionscode"
+        m["Recomendado: BEP20 o Solana (~\$0.15 fee)"] = "Empfohlen: BEP20 oder Solana (~\$0.15 Gebühr)"
+        m["Generar Dirección de Pago (\$%1\$s USDT)"] = "Zahlungsadresse erstellen (\$%1\$s USDT)"
         m["Buscar idioma..."] = "Sprache suchen..."
         m["Español"] = "Spanisch"
         m["Inglés"] = "Englisch"
@@ -15248,6 +15338,16 @@ object AppI18nData {
         return m
     }
     private fun fillId_0(m: HashMap<String, String>) {
+        m["⚠ Límite %1\$d/%2\$d · sin Watchdog extra"] = "⚠ Batas %1\$d/%2\$d · tanpa Watchdog ekstra"
+        m["3 base + 7 extra · \$0.40/ASIC base"] = "3 gratis + 7 ekstra · \$0.40/ASIC"
+        m["3 base + 17 extra · \$0.35/ASIC base"] = "3 gratis + 17 ekstra · \$0.35/ASIC"
+        m["Sin Corte Térmico, Racks ni Hosting"] = "Tanpa Pemutus Panas, Rak, atau Hosting"
+        m["Evitar 1 caída o hashboard (\$450+) paga años de Pro. Otros cobran \$1.50–\$2/ASIC; aquí pagas \$0.35/ASIC y tus días se acumulan."] = "Mencegah 1 gangguan/hashboard (\$450+) sebanding tahunan Pro. Lainnya \$1.50–\$2/ASIC; di sini \$0.35/ASIC & hari terakumulasi."
+        m["Pro (\$6.99) + \$3.50 por cada 10 ASICs extra"] = "Pro (\$6.99) + \$3.50 per 10 ASIC ekstra"
+        m["Si recibiste un código especial de campaña, ingrésalo aquí."] = "Jika Anda menerima kode promo khusus, masukkan di sini."
+        m["Código promocional"] = "Kode promo"
+        m["Recomendado: BEP20 o Solana (~\$0.15 fee)"] = "Disarankan: BEP20 atau Solana (biaya ~\$0.15)"
+        m["Generar Dirección de Pago (\$%1\$s USDT)"] = "Buat Alamat Pembayaran (\$%1\$s USDT)"
         m["Buscar idioma..."] = "Cari bahasa..."
         m["Español"] = "Spanyol"
         m["Inglés"] = "Inggris"
@@ -16938,6 +17038,16 @@ object AppI18nData {
         return m
     }
     private fun fillMs_0(m: HashMap<String, String>) {
+        m["⚠ Límite %1\$d/%2\$d · sin Watchdog extra"] = "⚠ Had %1\$d/%2\$d · tiada Watchdog tambahan"
+        m["3 base + 7 extra · \$0.40/ASIC base"] = "3 percuma + 7 tambahan · \$0.40/ASIC"
+        m["3 base + 17 extra · \$0.35/ASIC base"] = "3 percuma + 17 tambahan · \$0.35/ASIC"
+        m["Sin Corte Térmico, Racks ni Hosting"] = "Tiada Pemutus Haba, Rak atau Hosting"
+        m["Evitar 1 caída o hashboard (\$450+) paga años de Pro. Otros cobran \$1.50–\$2/ASIC; aquí pagas \$0.35/ASIC y tus días se acumulan."] = "Elak 1 gangguan/hashboard (\$450+) lebih jimat berbanding Pro bertahun. Lain caj \$1.50–\$2/ASIC; di sini \$0.35/ASIC & hari terkumpul."
+        m["Pro (\$6.99) + \$3.50 por cada 10 ASICs extra"] = "Pro (\$6.99) + \$3.50 setiap 10 ASIC tambahan"
+        m["Si recibiste un código especial de campaña, ingrésalo aquí."] = "Jika anda menerima kod promo khas, masukkan di sini."
+        m["Código promocional"] = "Kod promo"
+        m["Recomendado: BEP20 o Solana (~\$0.15 fee)"] = "Disyorkan: BEP20 atau Solana (caj ~\$0.15)"
+        m["Generar Dirección de Pago (\$%1\$s USDT)"] = "Jana Alamat Pembayaran (\$%1\$s USDT)"
         m["Buscar idioma..."] = "Cari bahasa..."
         m["Español"] = "Sepanyol"
         m["Inglés"] = "Inggeris"
@@ -18628,6 +18738,16 @@ object AppI18nData {
         return m
     }
     private fun fillTr_0(m: HashMap<String, String>) {
+        m["⚠ Límite %1\$d/%2\$d · sin Watchdog extra"] = "⚠ Limit %1\$d/%2\$d · ek Watchdog yok"
+        m["3 base + 7 extra · \$0.40/ASIC base"] = "3 ücretsiz + 7 ek · \$0.40/ASIC"
+        m["3 base + 17 extra · \$0.35/ASIC base"] = "3 ücretsiz + 17 ek · \$0.35/ASIC"
+        m["Sin Corte Térmico, Racks ni Hosting"] = "Termal Kesme, Raf veya Hosting yok"
+        m["Evitar 1 caída o hashboard (\$450+) paga años de Pro. Otros cobran \$1.50–\$2/ASIC; aquí pagas \$0.35/ASIC y tus días se acumulan."] = "1 kesinti veya hashboard (\$450+) önlemek yıllarca Pro bedelini çıkarır. Diğerleri \$1.50–\$2/ASIC; burada \$0.35/ASIC ve günler birikir."
+        m["Pro (\$6.99) + \$3.50 por cada 10 ASICs extra"] = "Pro (\$6.99) + her ek 10 ASIC için \$3.50"
+        m["Si recibiste un código especial de campaña, ingrésalo aquí."] = "Özel bir kampanya kodunuz varsa buraya girin."
+        m["Código promocional"] = "Promosyon kodu"
+        m["Recomendado: BEP20 o Solana (~\$0.15 fee)"] = "Önerilen: BEP20 veya Solana (~\$0.15 ücret)"
+        m["Generar Dirección de Pago (\$%1\$s USDT)"] = "Ödeme Adresi Oluştur (\$%1\$s USDT)"
         m["Buscar idioma..."] = "Dil ara..."
         m["Español"] = "İspanyolca"
         m["Inglés"] = "İngilizce"
@@ -20318,6 +20438,16 @@ object AppI18nData {
         return m
     }
     private fun fillVi_0(m: HashMap<String, String>) {
+        m["⚠ Límite %1\$d/%2\$d · sin Watchdog extra"] = "⚠ Giới hạn %1\$d/%2\$d · thiếu Watchdog"
+        m["3 base + 7 extra · \$0.40/ASIC base"] = "3 miễn phí + 7 thêm · \$0.40/ASIC"
+        m["3 base + 17 extra · \$0.35/ASIC base"] = "3 miễn phí + 17 thêm · \$0.35/ASIC"
+        m["Sin Corte Térmico, Racks ni Hosting"] = "Không Ngắt Nhiệt, Rack hay Hosting"
+        m["Evitar 1 caída o hashboard (\$450+) paga años de Pro. Otros cobran \$1.50–\$2/ASIC; aquí pagas \$0.35/ASIC y tus días se acumulan."] = "Tránh 1 sự cố hay hỏng mạch (\$450+) bằng nhiều năm Pro. Nơi khác thu \$1.50–\$2/ASIC; ở đây chỉ \$0.35/ASIC và ngày được cộng dồn."
+        m["Pro (\$6.99) + \$3.50 por cada 10 ASICs extra"] = "Pro (\$6.99) + \$3.50 mỗi 10 ASIC thêm"
+        m["Si recibiste un código especial de campaña, ingrésalo aquí."] = "Nếu bạn có mã khuyến mãi đặc biệt, hãy nhập tại đây."
+        m["Código promocional"] = "Mã khuyến mãi"
+        m["Recomendado: BEP20 o Solana (~\$0.15 fee)"] = "Khuyên dùng: BEP20 hoặc Solana (phí ~\$0.15)"
+        m["Generar Dirección de Pago (\$%1\$s USDT)"] = "Tạo Địa Chỉ Thanh Toán (\$%1\$s USDT)"
         m["Buscar idioma..."] = "Tìm ngôn ngữ..."
         m["Español"] = "Tiếng Tây Ban Nha"
         m["Inglés"] = "Tiếng Anh"
@@ -22008,6 +22138,16 @@ object AppI18nData {
         return m
     }
     private fun fillHi_0(m: HashMap<String, String>) {
+        m["⚠ Límite %1\$d/%2\$d · sin Watchdog extra"] = "⚠ सीमा %1\$d/%2\$d · अतिरिक्त Watchdog नहीं"
+        m["3 base + 7 extra · \$0.40/ASIC base"] = "3 मुफ़्त + 7 अतिरिक्त · \$0.40/ASIC"
+        m["3 base + 17 extra · \$0.35/ASIC base"] = "3 मुफ़्त + 17 अतिरिक्त · \$0.35/ASIC"
+        m["Sin Corte Térmico, Racks ni Hosting"] = "थर्मल कटऑफ, रैक या होस्टिंग नहीं"
+        m["Evitar 1 caída o hashboard (\$450+) paga años de Pro. Otros cobran \$1.50–\$2/ASIC; aquí pagas \$0.35/ASIC y tus días se acumulan."] = "1 डाउनटाइम या हैशबोर्ड (\$450+) बचाना सालों के Pro से सस्ता है। अन्य \$1.50–\$2/ASIC लेते हैं; यहाँ \$0.35/ASIC है और दिन जुड़ते हैं।"
+        m["Pro (\$6.99) + \$3.50 por cada 10 ASICs extra"] = "Pro (\$6.99) + प्रत्येक 10 अतिरिक्त ASIC पर \$3.50"
+        m["Si recibiste un código especial de campaña, ingrésalo aquí."] = "यदि आपको कोई विशेष प्रोमो कोड मिला है, तो यहाँ दर्ज करें।"
+        m["Código promocional"] = "प्रोमो कोड"
+        m["Recomendado: BEP20 o Solana (~\$0.15 fee)"] = "सुझाव: BEP20 या Solana (~\$0.15 शुल्क)"
+        m["Generar Dirección de Pago (\$%1\$s USDT)"] = "भुगतान पता बनाएं (\$%1\$s USDT)"
         m["Buscar idioma..."] = "भाषा खोजें..."
         m["Español"] = "स्पेनिश"
         m["Inglés"] = "अंग्रेज़ी"
@@ -23698,6 +23838,16 @@ object AppI18nData {
         return m
     }
     private fun fillJa_0(m: HashMap<String, String>) {
+        m["⚠ Límite %1\$d/%2\$d · sin Watchdog extra"] = "⚠ 上限 %1\$d/%2\$d · 追加Watchdogなし"
+        m["3 base + 7 extra · \$0.40/ASIC base"] = "無料3台 + 追加7台 · \$0.40/ASIC"
+        m["3 base + 17 extra · \$0.35/ASIC base"] = "無料3台 + 追加17台 · \$0.35/ASIC"
+        m["Sin Corte Térmico, Racks ni Hosting"] = "高温停止・ラック・ホスティングなし"
+        m["Evitar 1 caída o hashboard (\$450+) paga años de Pro. Otros cobran \$1.50–\$2/ASIC; aquí pagas \$0.35/ASIC y tus días se acumulan."] = "1回の停止や基板故障(\$450+)防止でPro数年分の価値。他社は\$1.50–\$2/台ですがここは\$0.35/台、残日数も合算。"
+        m["Pro (\$6.99) + \$3.50 por cada 10 ASICs extra"] = "Pro (\$6.99) + 10台追加ごとに \$3.50"
+        m["Si recibiste un código especial de campaña, ingrésalo aquí."] = "特別なプロモーションコードをお持ちの場合は入力してください。"
+        m["Código promocional"] = "プロモコード"
+        m["Recomendado: BEP20 o Solana (~\$0.15 fee)"] = "推奨: BEP20 または Solana (手数料約\$0.15)"
+        m["Generar Dirección de Pago (\$%1\$s USDT)"] = "支払いアドレスを生成 (\$%1\$s USDT)"
         m["Buscar idioma..."] = "言語を検索..."
         m["Español"] = "スペイン語"
         m["Inglés"] = "英語"
