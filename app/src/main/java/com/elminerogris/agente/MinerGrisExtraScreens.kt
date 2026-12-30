@@ -1478,12 +1478,14 @@ fun FarmPoolsEditorScreen(
     val presets = remember {
         listOf(
             Triple("viabtc", "ViaBTC", listOf("stratum+tcp://btc.viabtc.io:3333", "stratum+tcp://btc.viabtc.io:443", "stratum+tcp://btc.viabtc.io:25")),
-            Triple("braiins", "Braiins", listOf("stratum+tcp://stratum.braiins.com:3333", "stratum+tcp://stratum.braiins.com:443", "stratum+tcp://stratum.braiins.com:80")),
-            Triple("f2pool", "F2Pool", listOf("stratum+tcp://btc.f2pool.com:3333", "stratum+tcp://btc.f2pool.com:13333", "stratum+tcp://btc.f2pool.com:25")),
-            Triple("nicehash", "NiceHash", listOf("stratum+tcp://sha256asicboost.auto.nicehash.com:9200", "stratum+tcp://sha256.auto.nicehash.com:9200", "stratum+tcp://sha256.eu.nicehash.com:3334")),
-            Triple("antpool", "AntPool", listOf("stratum+tcp://stratum.antpool.com:3333", "stratum+tcp://stratum.antpool.com:443", "stratum+tcp://stratum.antpool.com:25"))
+            Triple("braiins", "Braiins", listOf("stratum+tcp://stratum.braiins.com:3333", "stratum+tcp://stratum.braiins.com:443", "stratum+ssl://stratum.braiins.com:3443")),
+            Triple("f2pool", "F2Pool", listOf("stratum+tcp://btc.f2pool.com:1314", "stratum+tcp://btc.f2pool.com:3333", "stratum+tcp://btc.f2pool.com:25")),
+            Triple("nicehash", "NiceHash", listOf("stratum+tcp://sha256asicboost.auto.nicehash.com:9200", "stratum+tcp://sha256asicboost.auto.nicehash.com:9200#xnsub", "stratum+ssl://sha256asicboost.auto.nicehash.com:443")),
+            Triple("antpool", "AntPool", listOf("stratum+tcp://ss.antpool.com:3333", "stratum+tcp://ss.antpool.com:443", "stratum+tcp://ss.antpool.com:25"))
         )
     }
+    fun passOficialFarmPreset(key: String): String =
+        if (key.equals("viabtc", ignoreCase = true) || key.equals("antpool", ignoreCase = true)) "123" else "x"
 
     val sortedMiners = remember(farmMiners) {
         farmMiners.sortedWith { a, b ->
@@ -1528,6 +1530,7 @@ fun FarmPoolsEditorScreen(
     val initS3 = remember(selectedFarmId) { sample?.pool3?.takeIf { it.isNotEmpty() && it != "-" } ?: presets[0].third[2] }
     val baselinePresetKey = remember(initS1, initS2, initS3) { detectPoolPresetFromSample(initS1, initS2, initS3) }
 
+    val baselinePassDefault = remember(baselinePresetKey) { passOficialFarmPreset(baselinePresetKey) }
     var activePreset by remember(selectedFarmId) { mutableStateOf(baselinePresetKey) }
     var userEditedPoolTable by remember(selectedFarmId) { mutableStateOf(false) }
     var s1 by remember(selectedFarmId) { mutableStateOf(initS1) }
@@ -1535,7 +1538,7 @@ fun FarmPoolsEditorScreen(
     var s3 by remember(selectedFarmId) { mutableStateOf(initS3) }
     var initUrlsSnap by remember(selectedFarmId) { mutableStateOf(listOf(initS1, initS2, initS3)) }
     var baseWorker by remember(selectedFarmId) { mutableStateOf(sample?.worker1?.takeIf { it.isNotEmpty() && it != "-" } ?: "") }
-    var basePass by remember(selectedFarmId) { mutableStateOf("123") }
+    var basePass by remember(selectedFarmId) { mutableStateOf(baselinePassDefault) }
     var autoNum by remember(selectedFarmId) { mutableStateOf(true) }
     var openDrawerKey by remember(selectedFarmId) { mutableStateOf<String?>(null) }
     var saving by remember { mutableStateOf(false) }
@@ -1551,8 +1554,8 @@ fun FarmPoolsEditorScreen(
         }.toMap()
     }
     var baselineWorkers by remember(selectedFarmId, initWorkersMap) { mutableStateOf(initWorkersMap) }
-    var baselinePasses by remember(selectedFarmId, sortedMiners) {
-        mutableStateOf(sortedMiners.associate { minerKey(it) to "123" })
+    var baselinePasses by remember(selectedFarmId, sortedMiners, baselinePassDefault) {
+        mutableStateOf(sortedMiners.associate { minerKey(it) to baselinePassDefault })
     }
 
     val rowWorkers = remember(sortedMiners, selectedFarmId) {
@@ -1560,9 +1563,9 @@ fun FarmPoolsEditorScreen(
             initWorkersMap.forEach { (k, v) -> put(k, v) }
         }
     }
-    val rowPasses = remember(sortedMiners, selectedFarmId) {
+    val rowPasses = remember(sortedMiners, selectedFarmId, baselinePassDefault) {
         mutableStateMapOf<String, String>().apply {
-            sortedMiners.forEach { m -> put(minerKey(m), "123") }
+            sortedMiners.forEach { m -> put(minerKey(m), baselinePassDefault) }
         }
     }
 
@@ -1599,15 +1602,16 @@ fun FarmPoolsEditorScreen(
         }
         val u2 = s2.trim()
         val u3 = s3.trim()
+        val defPassFallback = passOficialFarmPreset(detectPoolPresetFromSample(u1, u2, u3))
         val orders = onlineMiners.mapNotNull { m ->
             val mk = minerKey(m)
             val w = (rowWorkers[mk] ?: "").trim()
-            val p = (rowPasses[mk] ?: "123").trim().ifEmpty { "123" }
+            val p = (rowPasses[mk] ?: defPassFallback).trim().ifEmpty { defPassFallback }
             if (w.isEmpty()) return@mapNotNull null
             val w2 = if (u2.isNotEmpty()) w else ""
-            val p2 = if (u2.isNotEmpty()) p else "123"
+            val p2 = if (u2.isNotEmpty()) p else defPassFallback
             val w3 = if (u3.isNotEmpty()) w else ""
-            val p3 = if (u3.isNotEmpty()) p else "123"
+            val p3 = if (u3.isNotEmpty()) p else defPassFallback
             JSONObject()
                 .put("ip", m.ip)
                 .put("agent_id", m.agentId)
@@ -1630,7 +1634,7 @@ fun FarmPoolsEditorScreen(
             if (res.ok) {
                 initUrlsSnap = listOf(s1, s2, s3)
                 baselineWorkers = sortedMiners.associate { minerKey(it) to (rowWorkers[minerKey(it)] ?: "") }
-                baselinePasses = sortedMiners.associate { minerKey(it) to (rowPasses[minerKey(it)] ?: "123") }
+                baselinePasses = sortedMiners.associate { minerKey(it) to (rowPasses[minerKey(it)] ?: defPassFallback) }
                 userEditedPoolTable = false
                 onSaved()
             }
@@ -1864,6 +1868,7 @@ fun FarmPoolsEditorScreen(
                                             .border(1.dp, if (isAct) palette.cyan else palette.borderSubtle, RoundedCornerShape(7.dp))
                                             .clickable {
                                                 activePreset = key
+                                                val passOf = passOficialFarmPreset(key)
                                                 if (key.equals(baselinePresetKey, ignoreCase = true) && !userEditedPoolTable) {
                                                     s1 = initUrlsSnap.getOrElse(0) { urls[0] }
                                                     s2 = initUrlsSnap.getOrElse(1) { urls[1] }
@@ -1872,6 +1877,17 @@ fun FarmPoolsEditorScreen(
                                                     s1 = urls[0]
                                                     s2 = urls[1]
                                                     s3 = urls[2]
+                                                }
+                                                val curBaseP = basePass.trim()
+                                                if (curBaseP.isEmpty() || curBaseP == "123" || curBaseP == "x") {
+                                                    basePass = passOf
+                                                    sortedMiners.forEach { m ->
+                                                        val mk = minerKey(m)
+                                                        val curRowP = (rowPasses[mk] ?: "").trim()
+                                                        if (curRowP.isEmpty() || curRowP == "123" || curRowP == "x" || autoNum) {
+                                                            rowPasses[mk] = passOf
+                                                        }
+                                                    }
                                                 }
                                             }
                                             .padding(vertical = 7.dp),
@@ -2030,7 +2046,7 @@ fun FarmPoolsEditorScreen(
                                             sortedMiners.forEach { m -> rowPasses[minerKey(m)] = np }
                                         }
                                     },
-                                    placeholder = "123",
+                                    placeholder = passOficialFarmPreset(activePreset),
                                     palette = palette,
                                     modifier = Modifier.weight(1f)
                                 )
@@ -2091,7 +2107,8 @@ fun FarmPoolsEditorScreen(
                                 val mk = minerKey(m)
                                 val isOpen = openDrawerKey == mk
                                 val wCur = rowWorkers[mk] ?: ""
-                                val pCur = rowPasses[mk] ?: "123"
+                                val activeFarmPassFallback = passOficialFarmPreset(activePreset)
+                                val pCur = rowPasses[mk] ?: activeFarmPassFallback
 
                                 Column(modifier = Modifier.fillMaxWidth().alpha(if (m.online) 1f else 0.56f)) {
                                     Row(
@@ -2141,7 +2158,7 @@ fun FarmPoolsEditorScreen(
                                         ScanCompactField(
                                             value = pCur,
                                             onValueChange = { rowPasses[mk] = it; userEditedPoolTable = true },
-                                            placeholder = "123",
+                                            placeholder = activeFarmPassFallback,
                                             palette = palette,
                                             modifier = Modifier.width(50.dp).padding(start = 4.dp)
                                         )
@@ -2300,21 +2317,24 @@ fun PoolsEditorModal(
 
     var u1 by remember { mutableStateOf(p1Init?.url?.takeIf { it != "-" } ?: "") }
     var w1 by remember { mutableStateOf(p1Init?.worker?.takeIf { it != "-" } ?: "") }
-    var pw1 by remember { mutableStateOf("123") }
+    val initDefBulkPass = if (u1.lowercase().let { it.contains("nicehash") || it.contains("f2pool") || it.contains("braiins") || it.contains("slushpool") }) "x" else "123"
+    var pw1 by remember { mutableStateOf(initDefBulkPass) }
     var u2 by remember { mutableStateOf(p2Init?.url?.takeIf { it != "-" } ?: "") }
     var w2 by remember { mutableStateOf(p2Init?.worker?.takeIf { it != "-" } ?: "") }
-    var pw2 by remember { mutableStateOf("123") }
+    var pw2 by remember { mutableStateOf(initDefBulkPass) }
     var u3 by remember { mutableStateOf(p3Init?.url?.takeIf { it != "-" } ?: "") }
     var w3 by remember { mutableStateOf(p3Init?.worker?.takeIf { it != "-" } ?: "") }
-    var pw3 by remember { mutableStateOf("") }
+    var pw3 by remember { mutableStateOf(if (u3.isNotEmpty()) initDefBulkPass else "") }
 
     val bulkPresets = listOf(
-        "ViaBTC" to listOf("stratum+tcp://btc.viabtc.io:3333", "stratum+tcp://btc.viabtc.io:25", "stratum+tcp://btc.viabtc.io:443"),
-        "Binance" to listOf("stratum+tcp://sha256.poolbinance.com:8888", "stratum+tcp://sha256.poolbinance.com:3333", "stratum+tcp://bs.poolbinance.com:443"),
-        "Antpool" to listOf("stratum+tcp://ss.antpool.com:3333", "stratum+tcp://ss.antpool.com:443", "stratum+tcp://ss.antpool.com:25"),
-        "F2Pool" to listOf("stratum+tcp://btc.f2pool.com:3333", "stratum+tcp://btc.f2pool.com:1314", "stratum+tcp://btc-eu.f2pool.com:3333"),
-        "Foundry" to listOf("stratum+tcp://usa.foundrydigital.com:3333", "stratum+tcp://usa.foundrydigital.com:443", "")
+        "ViaBTC" to listOf("stratum+tcp://btc.viabtc.io:3333", "stratum+tcp://btc.viabtc.io:443", "stratum+tcp://btc.viabtc.io:25"),
+        "NiceHash" to listOf("stratum+tcp://sha256asicboost.auto.nicehash.com:9200", "stratum+tcp://sha256asicboost.auto.nicehash.com:9200#xnsub", "stratum+ssl://sha256asicboost.auto.nicehash.com:443"),
+        "F2Pool" to listOf("stratum+tcp://btc.f2pool.com:1314", "stratum+tcp://btc.f2pool.com:3333", "stratum+tcp://btc.f2pool.com:25"),
+        "AntPool" to listOf("stratum+tcp://ss.antpool.com:3333", "stratum+tcp://ss.antpool.com:443", "stratum+tcp://ss.antpool.com:25"),
+        "Braiins" to listOf("stratum+tcp://stratum.braiins.com:3333", "stratum+tcp://stratum.braiins.com:443", "stratum+ssl://stratum.braiins.com:3443")
     )
+    fun bulkPassOficial(name: String): String =
+        if (name.equals("ViaBTC", ignoreCase = true) || name.equals("AntPool", ignoreCase = true)) "123" else "x"
 
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -2332,45 +2352,48 @@ fun PoolsEditorModal(
                     bulkPresets.forEach { (pName, pUrls) ->
                         val isCur = u1.trim().equals(pUrls[0], ignoreCase = true)
                         FilterPill(pName, isCur, palette, palette.green) {
+                            val pOf = bulkPassOficial(pName)
                             u1 = pUrls[0]
                             u2 = pUrls[1]
                             u3 = pUrls[2]
-                            if (pw1.isEmpty()) pw1 = "123"
-                            if (pw2.isEmpty()) pw2 = "123"
-                            pw3 = ""
+                            if (pw1.trim().let { it.isEmpty() || it == "123" || it == "x" }) pw1 = pOf
+                            if (pw2.trim().let { it.isEmpty() || it == "123" || it == "x" }) pw2 = pOf
+                            if (pw3.trim().let { it.isEmpty() || it == "123" || it == "x" }) pw3 = pOf
                         }
                     }
                 }
+                val defBulkFallback = if (u1.lowercase().let { it.contains("nicehash") || it.contains("f2pool") || it.contains("braiins") || it.contains("slushpool") }) "x" else "123"
                 Text(tr("POOL 1 (PRINCIPAL)"), color = palette.cyan, fontSize = 11.sp, fontWeight = FontWeight.Bold)
                 ProInputField(u1, { u1 = it }, "stratum+tcp://btc.viabtc.io:3333", palette, tr("URL Pool 1"))
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     ProInputField(w1, { w1 = it }, tr("cuenta.worker"), palette, tr("Worker 1"), modifier = Modifier.weight(1.4f))
-                    ProInputField(pw1, { pw1 = it }, "123", palette, tr("Clave 1"), modifier = Modifier.weight(0.6f))
+                    ProInputField(pw1, { pw1 = it }, defBulkFallback, palette, tr("Clave 1"), modifier = Modifier.weight(0.6f))
                 }
 
                 Text(tr("POOL 2 (RESPALDO)"), color = palette.textMuted, fontSize = 11.sp, fontWeight = FontWeight.Bold)
                 ProInputField(u2, { u2 = it }, "stratum+tcp://...", palette, tr("URL Pool 2"))
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     ProInputField(w2, { w2 = it }, tr("cuenta.worker"), palette, tr("Worker 2"), modifier = Modifier.weight(1.4f))
-                    ProInputField(pw2, { pw2 = it }, "123", palette, tr("Clave 2"), modifier = Modifier.weight(0.6f))
+                    ProInputField(pw2, { pw2 = it }, defBulkFallback, palette, tr("Clave 2"), modifier = Modifier.weight(0.6f))
                 }
 
                 Text(tr("POOL 3 (RESPALDO)"), color = palette.textMuted, fontSize = 11.sp, fontWeight = FontWeight.Bold)
                 ProInputField(u3, { u3 = it }, "stratum+tcp://...", palette, tr("URL Pool 3"))
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     ProInputField(w3, { w3 = it }, tr("cuenta.worker"), palette, tr("Worker 3"), modifier = Modifier.weight(1.4f))
-                    ProInputField(pw3, { pw3 = it }, tr("Opcional"), palette, tr("Clave 3"), modifier = Modifier.weight(0.6f))
+                    ProInputField(pw3, { pw3 = it }, defBulkFallback, palette, tr("Clave 3"), modifier = Modifier.weight(0.6f))
                 }
             }
         },
         confirmButton = {
+            val saveFallback = if (u1.lowercase().let { it.contains("nicehash") || it.contains("f2pool") || it.contains("braiins") || it.contains("slushpool") }) "x" else "123"
             TextButton(
                 enabled = u1.trim().isNotEmpty(),
                 onClick = {
                     onSave(
                         mapOf(
-                            "u1" to u1.trim(), "w1" to w1.trim(), "p1" to pw1.trim().ifEmpty { "123" },
-                            "u2" to u2.trim(), "w2" to w2.trim(), "p2" to pw2.trim().ifEmpty { "123" },
+                            "u1" to u1.trim(), "w1" to w1.trim(), "p1" to pw1.trim().ifEmpty { saveFallback },
+                            "u2" to u2.trim(), "w2" to w2.trim(), "p2" to pw2.trim().ifEmpty { saveFallback },
                             "u3" to u3.trim(), "w3" to w3.trim(), "p3" to pw3.trim()
                         )
                     )

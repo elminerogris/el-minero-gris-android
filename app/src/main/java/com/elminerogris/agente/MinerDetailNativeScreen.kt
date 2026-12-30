@@ -64,11 +64,11 @@ private val POOL_PRESETS_BTC = listOf(
     "NiceHash" to listOf("stratum+tcp://sha256asicboost.auto.nicehash.com:9200", "stratum+tcp://sha256asicboost.auto.nicehash.com:9200#xnsub", "stratum+ssl://sha256asicboost.auto.nicehash.com:443"),
     "F2Pool" to listOf("stratum+tcp://btc.f2pool.com:1314", "stratum+tcp://btc.f2pool.com:3333", "stratum+tcp://btc.f2pool.com:25"),
     "AntPool" to listOf("stratum+tcp://ss.antpool.com:3333", "stratum+tcp://ss.antpool.com:443", "stratum+tcp://ss.antpool.com:25"),
-    "Braiins" to listOf("stratum+tcp://stratum.braiins.com:3333", "stratum+tcp://us-east.stratum.braiins.com:3333", "stratum+ssl://stratum.braiins.com:3443")
+    "Braiins" to listOf("stratum+tcp://stratum.braiins.com:3333", "stratum+tcp://stratum.braiins.com:443", "stratum+ssl://stratum.braiins.com:3443")
 )
 
 private fun passOficialParaPreset(presetNombre: String): String =
-    if (presetNombre.equals("AntPool", ignoreCase = true)) "123" else "x"
+    if (presetNombre.equals("ViaBTC", ignoreCase = true) || presetNombre.equals("AntPool", ignoreCase = true)) "123" else "x"
 
 private fun normalizarPoolCampo(esUrl: Boolean, raw: String): String {
     val clean = raw.replace(Regex("\\s+"), "").trim()
@@ -318,12 +318,14 @@ fun MinerDetailNativeScreen(
                 val p3 = d.pools.getOrNull(2)
                 url1 = p1?.url?.takeIf { it != "-" } ?: ""
                 wk1 = p1?.worker?.takeIf { it != "-" } ?: ""
-                pw1 = p1?.pass?.ifEmpty { "123" } ?: "123"
                 url2 = p2?.url?.takeIf { it != "-" } ?: ""
                 wk2 = p2?.worker?.takeIf { it != "-" } ?: ""
-                pw2 = p2?.pass?.ifEmpty { "123" } ?: "123"
                 url3 = p3?.url?.takeIf { it != "-" } ?: ""
                 wk3 = p3?.worker?.takeIf { it != "-" } ?: ""
+                val initPreset = detectarPresetDesdeUrls(url1, url2, url3)
+                val initDefPass = if (initPreset.isNotEmpty()) passOficialParaPreset(initPreset) else "123"
+                pw1 = p1?.pass?.ifEmpty { initDefPass } ?: initDefPass
+                pw2 = p2?.pass?.ifEmpty { initDefPass } ?: initDefPass
                 pw3 = p3?.pass ?: ""
                 initPoolSnap = listOf(url1, wk1, pw1, url2, wk2, pw2, url3, wk3, pw3)
                 userEditedPools = false
@@ -2500,6 +2502,7 @@ fun MinerDetailNativeScreen(
                         }
                     }
 
+                    val passPhPreset = if (presetActivo.isNotEmpty()) passOficialParaPreset(presetActivo) else "123"
                     // Tarjetas apiladas completas para Pool #1, #2 y #3 (URL, Worker, Clave, Estado y Shares siempre visibles!)
                     Column(
                         modifier = Modifier
@@ -2523,6 +2526,7 @@ fun MinerDetailNativeScreen(
                                 userEditedPools = true
                                 if (autoSyncWorker) { pw2 = it; pw3 = it }
                             },
+                            passPlaceholder = passPhPreset,
                             poolInfo = pools.getOrNull(0),
                             palette = palette,
                             hwFormatter = hwFormatter,
@@ -2538,6 +2542,7 @@ fun MinerDetailNativeScreen(
                             onWorker = { wk2 = it; userEditedPools = true },
                             pass = pw2,
                             onPass = { pw2 = it; userEditedPools = true },
+                            passPlaceholder = passPhPreset,
                             poolInfo = pools.getOrNull(1),
                             palette = palette,
                             hwFormatter = hwFormatter,
@@ -2553,6 +2558,7 @@ fun MinerDetailNativeScreen(
                             onWorker = { wk3 = it; userEditedPools = true },
                             pass = pw3,
                             onPass = { pw3 = it; userEditedPools = true },
+                            passPlaceholder = passPhPreset,
                             poolInfo = pools.getOrNull(2),
                             palette = palette,
                             hwFormatter = hwFormatter,
@@ -3231,6 +3237,7 @@ private fun InlinePoolEditorCard(
     onWorker: (String) -> Unit,
     pass: String,
     onPass: (String) -> Unit,
+    passPlaceholder: String = "123",
     poolInfo: PoolInfo?,
     palette: MgPalette,
     workerSuggestions: List<String> = emptyList(),
@@ -3306,7 +3313,7 @@ private fun InlinePoolEditorCard(
 
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             ProInputField(worker, onWorker, tr("Cuenta.001"), palette, tr("Worker"), modifier = Modifier.weight(1.45f))
-            ProInputField(pass, onPass, "x", palette, tr("Clave"), modifier = Modifier.weight(0.55f))
+            ProInputField(pass, onPass, passPlaceholder, palette, tr("Clave"), modifier = Modifier.weight(0.55f))
         }
 
         if (workerSuggestions.isNotEmpty()) {
@@ -3677,6 +3684,7 @@ private fun MobilePoolCardItem(
     onWorker: (String) -> Unit,
     pass: String,
     onPass: (String) -> Unit,
+    passPlaceholder: String = "123",
     poolInfo: PoolInfo?,
     palette: MgPalette,
     hwFormatter: NumberFormat,
@@ -3806,7 +3814,7 @@ private fun MobilePoolCardItem(
                 MobilePoolCompactField(
                     value = pass,
                     onValueChange = onPass,
-                    placeholder = "x",
+                    placeholder = passPlaceholder,
                     palette = palette,
                     modifier = Modifier.fillMaxWidth()
                 )
