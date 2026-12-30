@@ -41,6 +41,7 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -51,12 +52,14 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
@@ -80,6 +83,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.withStyle
@@ -91,10 +95,13 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import org.json.JSONObject
+import java.text.Normalizer
 import java.util.Locale
 import kotlin.math.abs
 import kotlin.math.max
@@ -2523,6 +2530,11 @@ private fun WhatsAppSlidingBottomBar(
     }
 }
 
+private fun normalizeLangQuery(raw: String): String {
+    val decomposed = Normalizer.normalize(raw.trim().lowercase(Locale.ROOT), Normalizer.Form.NFD)
+    return decomposed.replace(Regex("\\p{InCombiningDiacriticalMarks}+"), "")
+}
+
 @Composable
 internal fun LanguagePickerDropdownChip(
     palette: MgPalette,
@@ -2556,72 +2568,390 @@ internal fun LanguagePickerDropdownChip(
                 fontWeight = FontWeight.Bold
             )
         }
-        DropdownMenu(
-            expanded = expanded,
-            onDismissRequest = { expanded = false },
+    }
+
+    if (expanded) {
+        LanguagePickerModalDialog(
+            palette = palette,
+            langMode = langMode,
+            sysLang = sysLang,
+            onDismiss = { expanded = false },
+            onSelectLangMode = { code ->
+                onSelectLangMode(code)
+                expanded = false
+            }
+        )
+    }
+}
+
+@Composable
+private fun LanguagePickerModalDialog(
+    palette: MgPalette,
+    langMode: String,
+    sysLang: MgLang,
+    onDismiss: () -> Unit,
+    onSelectLangMode: (String) -> Unit
+) {
+    var searchQuery by remember { mutableStateOf("") }
+    val normQ = remember(searchQuery) { normalizeLangQuery(searchQuery) }
+    val autoLocalized = tr("Automático")
+    val autoSearchHaystack = remember(autoLocalized, sysLang) {
+        normalizeLangQuery("auto automatico sistema system $autoLocalized ${sysLang.nativeName} ${sysLang.searchTerms}")
+    }
+    val showAutoRow = normQ.isEmpty() || autoSearchHaystack.contains(normQ)
+
+    val localizedLangNames = MgLang.entries.associateWith { tr(it.esName) }
+    val filteredLangs = remember(normQ, localizedLangNames) {
+        if (normQ.isEmpty()) {
+            MgLang.entries
+        } else {
+            MgLang.entries.filter { lOpt ->
+                val locName = localizedLangNames[lOpt].orEmpty()
+                val hay = normalizeLangQuery("${lOpt.nativeName} ${lOpt.shortIso} ${lOpt.code} ${lOpt.esName} $locName ${lOpt.searchTerms}")
+                hay.contains(normQ)
+            }
+        }
+    }
+
+    val listScrollState = rememberScrollState()
+    val density = LocalDensity.current
+    LaunchedEffect(langMode) {
+        if (langMode != "auto") {
+            val idx = MgLang.entries.indexOfFirst { it.code == langMode }
+            if (idx >= 6) {
+                kotlinx.coroutines.yield()
+                val estRowPx = with(density) { 36.dp.toPx() }
+                val targetPx = ((idx - 3).coerceAtLeast(0) * estRowPx).roundToInt().coerceIn(0, listScrollState.maxValue)
+                listScrollState.scrollTo(targetPx)
+            }
+        }
+    }
+
+    Dialog(
+        onDismissRequest = onDismiss,
+        properties = DialogProperties(usePlatformDefaultWidth = false)
+    ) {
+        Box(
             modifier = Modifier
-                .background(palette.card)
-                .heightIn(max = 420.dp)
+                .fillMaxSize()
+                .background(Color.Black.copy(alpha = 0.56f))
+                .clickable(
+                    interactionSource = remember { MutableInteractionSource() },
+                    indication = null,
+                    onClick = onDismiss
+                )
+                .imePadding()
+                .padding(horizontal = 18.dp, vertical = 22.dp),
+            contentAlignment = Alignment.Center
         ) {
-            DropdownMenuItem(
-                text = {
-                    val sel = langMode == "auto"
+            Surface(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .widthIn(max = 380.dp)
+                    .clickable(
+                        interactionSource = remember { MutableInteractionSource() },
+                        indication = null,
+                        onClick = {}
+                    ),
+                shape = RoundedCornerShape(16.dp),
+                color = palette.card,
+                border = androidx.compose.foundation.BorderStroke(1.dp, palette.cyan.copy(alpha = 0.42f))
+            ) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 12.dp, vertical = 12.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    // Cabecera compacta (estilo Telegram / Binance)
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
-                        Text(
-                            text = "AUTO",
-                            color = if (sel) palette.cyan else palette.textMuted,
+                        Box(
+                            modifier = Modifier
+                                .size(28.dp)
+                                .clip(RoundedCornerShape(8.dp))
+                                .background(palette.cyan.copy(alpha = 0.14f))
+                                .border(1.dp, palette.cyan.copy(alpha = 0.35f), RoundedCornerShape(8.dp)),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            MgVectorIcon(icon = MgIconType.GLOBE, tint = palette.cyan, size = 14.dp)
+                        }
+                        AutoSizeSingleLineText(
+                            text = tr("Idioma de la App"),
+                            color = palette.textMain,
+                            maxFontSize = 14.5.sp,
+                            minFontSize = 11.5.sp,
                             fontWeight = FontWeight.ExtraBold,
-                            fontSize = 10.sp
-                        )
-                        Text(
-                            text = "${tr("Automático")} (${sysLang.nativeName})",
-                            color = if (sel) palette.cyan else palette.textMain,
-                            fontWeight = if (sel) FontWeight.ExtraBold else FontWeight.Medium,
-                            fontSize = 12.5.sp,
                             modifier = Modifier.weight(1f)
                         )
-                        if (sel) {
-                            Text("✓", color = palette.cyan, fontWeight = FontWeight.ExtraBold, fontSize = 12.sp)
+                        Box(
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(999.dp))
+                                .background(palette.wellDeep)
+                                .border(1.dp, palette.borderSubtle, RoundedCornerShape(999.dp))
+                                .padding(horizontal = 8.dp, vertical = 3.dp)
+                        ) {
+                            Text(
+                                text = "${MgLang.entries.size}",
+                                color = palette.cyan,
+                                fontSize = 10.5.sp,
+                                fontWeight = FontWeight.Bold,
+                                fontFamily = FontFamily.Monospace
+                            )
+                        }
+                        MgCloseIconButton(palette = palette, onClick = onDismiss, size = 30.dp)
+                    }
+
+                    // Buscador instantáneo bilingüe
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(36.dp)
+                            .clip(RoundedCornerShape(9.dp))
+                            .background(palette.well)
+                            .border(
+                                1.dp,
+                                if (searchQuery.isNotEmpty()) palette.cyan.copy(alpha = 0.65f) else palette.border,
+                                RoundedCornerShape(9.dp)
+                            )
+                            .padding(horizontal = 10.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(7.dp)
+                    ) {
+                        MgVectorIcon(
+                            icon = MgIconType.SEARCH,
+                            tint = if (searchQuery.isNotEmpty()) palette.cyan else palette.textMuted,
+                            size = 13.5.dp
+                        )
+                        Box(modifier = Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {
+                            if (searchQuery.isEmpty()) {
+                                Text(
+                                    text = tr("Buscar idioma..."),
+                                    color = palette.textMuted,
+                                    fontSize = 12.sp,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            }
+                            BasicTextField(
+                                value = searchQuery,
+                                onValueChange = { searchQuery = it },
+                                singleLine = true,
+                                textStyle = TextStyle(color = palette.textMain, fontSize = 12.5.sp),
+                                cursorBrush = SolidColor(palette.cyan),
+                                keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(imeAction = ImeAction.Search),
+                                modifier = Modifier.fillMaxWidth()
+                            )
+                        }
+                        if (searchQuery.isNotEmpty()) {
+                            Box(
+                                modifier = Modifier
+                                    .clip(CircleShape)
+                                    .background(palette.wellDeep)
+                                    .clickable { searchQuery = "" }
+                                    .padding(horizontal = 6.dp, vertical = 2.dp),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Text("✕", color = palette.textSec, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                            }
                         }
                     }
-                },
-                onClick = { onSelectLangMode("auto"); expanded = false }
-            )
-            HorizontalDivider(color = palette.borderSubtle)
-            MgLang.entries.forEach { lOpt ->
-                val sel = langMode == lOpt.code
-                DropdownMenuItem(
-                    text = {
+
+                    // Opción fija superior: Idioma del sistema (Automático)
+                    if (showAutoRow) {
+                        val selAuto = langMode == "auto"
                         Row(
-                            modifier = Modifier.fillMaxWidth(),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .heightIn(min = 36.dp)
+                                .clip(RoundedCornerShape(9.dp))
+                                .background(if (selAuto) palette.blue.copy(alpha = 0.14f) else palette.well)
+                                .border(
+                                    1.dp,
+                                    if (selAuto) palette.cyan.copy(alpha = 0.55f) else palette.borderSubtle,
+                                    RoundedCornerShape(9.dp)
+                                )
+                                .clickable { onSelectLangMode("auto") }
+                                .padding(horizontal = 9.dp, vertical = 6.dp),
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
-                            Text(
-                                text = lOpt.shortIso,
-                                color = if (sel) palette.cyan else palette.textMuted,
-                                fontWeight = FontWeight.ExtraBold,
-                                fontSize = 10.5.sp,
-                                modifier = Modifier.width(24.dp)
-                            )
-                            Text(
-                                text = lOpt.nativeName,
-                                color = if (sel) palette.cyan else palette.textMain,
-                                fontWeight = if (sel) FontWeight.ExtraBold else FontWeight.Medium,
-                                fontSize = 12.5.sp,
+                            Box(
+                                modifier = Modifier
+                                    .clip(RoundedCornerShape(5.dp))
+                                    .background(if (selAuto) palette.cyan.copy(alpha = 0.18f) else palette.wellDeep)
+                                    .padding(horizontal = 6.dp, vertical = 2.dp),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Text(
+                                    text = "AUTO",
+                                    color = if (selAuto) palette.cyan else palette.textMuted,
+                                    fontWeight = FontWeight.ExtraBold,
+                                    fontSize = 9.5.sp,
+                                    fontFamily = FontFamily.Monospace
+                                )
+                            }
+                            AutoSizeSingleLineText(
+                                text = "$autoLocalized · ${sysLang.nativeName}",
+                                color = if (selAuto) palette.cyan else palette.textMain,
+                                maxFontSize = 12.5.sp,
+                                minFontSize = 9.5.sp,
+                                fontWeight = if (selAuto) FontWeight.ExtraBold else FontWeight.SemiBold,
                                 modifier = Modifier.weight(1f)
                             )
-                            if (sel) {
-                                Text("✓", color = palette.cyan, fontWeight = FontWeight.ExtraBold, fontSize = 12.sp)
+                            if (selAuto) {
+                                MgVectorIcon(icon = MgIconType.CHECK, tint = palette.cyan, size = 14.dp)
                             }
                         }
-                    },
-                    onClick = { onSelectLangMode(lOpt.code); expanded = false }
-                )
+                    }
+
+                    // Lista compacta con barra de desplazamiento lateral siempre visible
+                    if (filteredLangs.isEmpty() && !showAutoRow) {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(vertical = 22.dp),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text(
+                                text = trf("Sin resultados para '%1\$s'", searchQuery.trim()),
+                                color = palette.textMuted,
+                                fontSize = 12.sp,
+                                textAlign = TextAlign.Center
+                            )
+                        }
+                    } else if (filteredLangs.isNotEmpty()) {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .heightIn(max = 294.dp)
+                                .clip(RoundedCornerShape(10.dp))
+                                .background(palette.well.copy(alpha = 0.55f))
+                                .border(1.dp, palette.borderSubtle, RoundedCornerShape(10.dp))
+                        ) {
+                            val hasScroll = listScrollState.maxValue > 0
+                            Column(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .verticalScroll(listScrollState)
+                                    .padding(end = if (hasScroll) 15.dp else 0.dp)
+                            ) {
+                                filteredLangs.forEachIndexed { idx, lOpt ->
+                                    if (idx > 0) {
+                                        HorizontalDivider(
+                                            thickness = 0.5.dp,
+                                            color = palette.borderSubtle.copy(alpha = 0.55f)
+                                        )
+                                    }
+                                    val sel = langMode == lOpt.code
+                                    val localizedHint = localizedLangNames[lOpt].orEmpty()
+                                    val showHint = localizedHint.isNotBlank() &&
+                                        !localizedHint.equals(lOpt.nativeName, ignoreCase = true)
+
+                                    Row(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .heightIn(min = 35.dp)
+                                            .background(if (sel) palette.blue.copy(alpha = 0.14f) else Color.Transparent)
+                                            .clickable { onSelectLangMode(lOpt.code) }
+                                            .padding(horizontal = 9.dp, vertical = 6.dp),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                    ) {
+                                        Box(
+                                            modifier = Modifier
+                                                .width(28.dp)
+                                                .clip(RoundedCornerShape(5.dp))
+                                                .background(if (sel) palette.cyan.copy(alpha = 0.18f) else palette.wellDeep)
+                                                .padding(vertical = 2.dp),
+                                            contentAlignment = Alignment.Center
+                                        ) {
+                                            Text(
+                                                text = lOpt.shortIso,
+                                                color = if (sel) palette.cyan else palette.textMuted,
+                                                fontWeight = FontWeight.ExtraBold,
+                                                fontSize = 9.5.sp,
+                                                fontFamily = FontFamily.Monospace
+                                            )
+                                        }
+                                        Row(
+                                            modifier = Modifier.weight(1f),
+                                            verticalAlignment = Alignment.CenterVertically,
+                                            horizontalArrangement = Arrangement.spacedBy(5.dp)
+                                        ) {
+                                            Text(
+                                                text = lOpt.nativeName,
+                                                color = if (sel) palette.cyan else palette.textMain,
+                                                fontWeight = if (sel) FontWeight.ExtraBold else FontWeight.SemiBold,
+                                                fontSize = 12.8.sp,
+                                                maxLines = 1,
+                                                overflow = TextOverflow.Ellipsis
+                                            )
+                                            if (showHint) {
+                                                Text(
+                                                    text = "· $localizedHint",
+                                                    color = palette.textMuted,
+                                                    fontSize = 11.sp,
+                                                    maxLines = 1,
+                                                    overflow = TextOverflow.Ellipsis,
+                                                    modifier = Modifier.weight(1f, fill = false)
+                                                )
+                                            }
+                                        }
+                                        if (sel) {
+                                            MgVectorIcon(icon = MgIconType.CHECK, tint = palette.cyan, size = 14.dp)
+                                        }
+                                    }
+                                }
+                            }
+
+                            if (listScrollState.canScrollBackward) {
+                                Box(
+                                    modifier = Modifier
+                                        .align(Alignment.TopStart)
+                                        .fillMaxWidth()
+                                        .padding(end = if (hasScroll) 15.dp else 0.dp)
+                                        .height(14.dp)
+                                        .background(
+                                            Brush.verticalGradient(
+                                                listOf(palette.card.copy(alpha = 0.90f), Color.Transparent)
+                                            )
+                                        )
+                                )
+                            }
+
+                            if (listScrollState.canScrollForward) {
+                                Box(
+                                    modifier = Modifier
+                                        .align(Alignment.BottomStart)
+                                        .fillMaxWidth()
+                                        .padding(end = if (hasScroll) 15.dp else 0.dp)
+                                        .height(20.dp)
+                                        .background(
+                                            Brush.verticalGradient(
+                                                listOf(Color.Transparent, palette.card.copy(alpha = 0.94f))
+                                            )
+                                        )
+                                )
+                            }
+
+                            Box(
+                                modifier = Modifier
+                                    .matchParentSize()
+                                    .padding(vertical = 4.dp, horizontal = 2.dp),
+                                contentAlignment = Alignment.CenterEnd
+                            ) {
+                                CompactVerticalScrollbarRail(
+                                    scrollState = listScrollState,
+                                    palette = palette
+                                )
+                            }
+                        }
+                    }
+                }
             }
         }
     }

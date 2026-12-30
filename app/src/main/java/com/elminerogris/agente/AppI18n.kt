@@ -8,23 +8,29 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.compositionLocalOf
 import java.util.Locale
 
-enum class MgLang(val code: String, val nativeName: String, val shortIso: String) {
-    ES("es", "Español", "ES"),
-    EN("en", "English", "EN"),
-    ZH("zh", "简体中文", "ZH"),
-    RU("ru", "Русский", "RU"),
-    KK("kk", "Қазақша", "KK"),
-    AM("am", "አማርኛ", "AM"),
-    AR("ar", "العربية", "AR"),
-    PT("pt", "Português", "PT"),
-    FR("fr", "Français", "FR"),
-    DE("de", "Deutsch", "DE"),
-    ID("id", "Indonesia", "ID"),
-    MS("ms", "Melayu", "MS"),
-    TR("tr", "Türkçe", "TR"),
-    VI("vi", "Tiếng Việt", "VI"),
-    HI("hi", "हिन्दी", "HI"),
-    JA("ja", "日本語", "JA");
+enum class MgLang(
+    val code: String,
+    val nativeName: String,
+    val shortIso: String,
+    val esName: String,
+    val searchTerms: String
+) {
+    ES("es", "Español", "ES", "Español", "espanol spanish es"),
+    EN("en", "English", "EN", "Inglés", "english ingles en"),
+    ZH("zh", "简体中文", "ZH", "Chino", "chinese chino zh mandarin"),
+    RU("ru", "Русский", "RU", "Ruso", "russian ruso ru"),
+    KK("kk", "Қазақша", "KK", "Kazajo", "kazakh kazajo kk"),
+    AM("am", "አማርኛ", "AM", "Amárico", "amharic amarico am"),
+    AR("ar", "العربية", "AR", "Árabe", "arabic arabe ar"),
+    PT("pt", "Português", "PT", "Portugués", "portuguese portugues pt"),
+    FR("fr", "Français", "FR", "Francés", "french frances fr"),
+    DE("de", "Deutsch", "DE", "Alemán", "german aleman deutsch de"),
+    ID("id", "Indonesia", "ID", "Indonesio", "indonesian indonesio id bahasa"),
+    MS("ms", "Melayu", "MS", "Malayo", "malay malayo melayu ms"),
+    TR("tr", "Türkçe", "TR", "Turco", "turkish turco turkce tr"),
+    VI("vi", "Tiếng Việt", "VI", "Vietnamita", "vietnamese vietnamita tieng viet vi"),
+    HI("hi", "हिन्दी", "HI", "Hindi", "hindi hi"),
+    JA("ja", "日本語", "JA", "Japonés", "japanese japones nihongo ja");
 
     companion object {
         fun fromCode(raw: String?): MgLang {

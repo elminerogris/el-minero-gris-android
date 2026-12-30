@@ -18,6 +18,8 @@ import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsDraggedAsState
@@ -2759,6 +2761,101 @@ fun ViaBtcQuickGridCard(
                     Spacer(modifier = Modifier.weight(1f))
                 }
             }
+        }
+    }
+}
+
+/**
+ * Barra vertical siempre visible para listas compactas desplazables.
+ * Indica visualmente que hay más contenido y permite tocar o arrastrar para desplazarse.
+ */
+@Composable
+fun CompactVerticalScrollbarRail(
+    scrollState: ScrollState,
+    palette: MgPalette,
+    modifier: Modifier = Modifier,
+    minThumbHeight: Dp = 32.dp
+) {
+    val maxScroll = scrollState.maxValue
+    if (maxScroll <= 0) return
+
+    val scope = rememberCoroutineScope()
+    val minThumbPx = with(LocalDensity.current) { minThumbHeight.toPx() }
+    var trackHeightPx by remember { mutableIntStateOf(0) }
+    var isDragging by remember { mutableStateOf(false) }
+    val active = isDragging || scrollState.isScrollInProgress
+    val thumbAlpha by animateFloatAsState(
+        targetValue = if (active) 0.96f else 0.72f,
+        animationSpec = tween(durationMillis = 160),
+        label = "scrollbarThumbAlpha"
+    )
+    val thumbWidthDp by animateFloatAsState(
+        targetValue = if (active) 4.6f else 3.6f,
+        animationSpec = tween(durationMillis = 160),
+        label = "scrollbarThumbWidth"
+    )
+
+    fun jumpToY(yPx: Float) {
+        val vp = trackHeightPx.toFloat()
+        if (vp <= 1f || maxScroll <= 0) return
+        val total = vp + maxScroll.toFloat()
+        val thumbH = ((vp / total) * vp).coerceIn(minThumbPx, vp * 0.85f)
+        val travel = (vp - thumbH).coerceAtLeast(1f)
+        val norm = ((yPx - thumbH * 0.5f) / travel).coerceIn(0f, 1f)
+        scope.launch {
+            scrollState.scrollTo((norm * maxScroll).roundToInt())
+        }
+    }
+
+    Box(
+        modifier = modifier
+            .width(14.dp)
+            .fillMaxHeight()
+            .onSizeChanged { trackHeightPx = it.height }
+            .pointerInput(scrollState, maxScroll, trackHeightPx) {
+                detectTapGestures { offset ->
+                    jumpToY(offset.y)
+                }
+            }
+            .pointerInput(scrollState, maxScroll, trackHeightPx) {
+                detectVerticalDragGestures(
+                    onDragStart = { isDragging = true },
+                    onDragEnd = { isDragging = false },
+                    onDragCancel = { isDragging = false },
+                    onVerticalDrag = { change, _ ->
+                        change.consume()
+                        jumpToY(change.position.y)
+                    }
+                )
+            }
+    ) {
+        Canvas(modifier = Modifier.fillMaxSize()) {
+            val vp = size.height
+            if (vp <= 1f || maxScroll <= 0) return@Canvas
+            val total = vp + maxScroll.toFloat()
+            val minThumbPx = minThumbHeight.toPx()
+            val thumbH = ((vp / total) * vp).coerceIn(minThumbPx, vp * 0.85f)
+            val travel = (vp - thumbH).coerceAtLeast(0f)
+            val progress = (scrollState.value.toFloat() / maxScroll.toFloat()).coerceIn(0f, 1f)
+            val thumbTop = travel * progress
+
+            val trackW = 3.2.dp.toPx()
+            val trackX = (size.width - trackW) * 0.5f
+            drawRoundRect(
+                color = palette.borderSubtle.copy(alpha = 0.72f),
+                topLeft = Offset(trackX, 0f),
+                size = Size(trackW, vp),
+                cornerRadius = CornerRadius(trackW, trackW)
+            )
+
+            val thumbW = thumbWidthDp.dp.toPx()
+            val thumbX = (size.width - thumbW) * 0.5f
+            drawRoundRect(
+                color = palette.cyan.copy(alpha = thumbAlpha),
+                topLeft = Offset(thumbX, thumbTop),
+                size = Size(thumbW, thumbH),
+                cornerRadius = CornerRadius(thumbW, thumbW)
+            )
         }
     }
 }
