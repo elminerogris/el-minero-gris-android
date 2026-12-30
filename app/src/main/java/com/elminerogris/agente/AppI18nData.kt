@@ -38,6 +38,10 @@ object AppI18nData {
         return m
     }
     private fun fillEn_0(m: HashMap<String, String>) {
+        m["3 base + 7 extra · \$0.50/ASIC base"] = "3 free + 7 extra · \$0.50/ASIC base"
+        m["3 base + 17 extra · \$0.40/ASIC base"] = "3 free + 17 extra · \$0.40/ASIC base"
+        m["Evitar 1 caída o hashboard (\$450+) paga años de Pro. Otros cobran \$0.60–\$2/ASIC; aquí pagas \$0.40/ASIC y tus días se acumulan."] = "Avoiding 1 downtime or hashboard (\$450+) pays for years of Pro. Others charge \$0.60–\$2/ASIC; here it’s \$0.40/ASIC & days stack."
+        m["Pro (\$7.99) + \$4.00 por cada 10 ASICs extra"] = "Pro (\$7.99) + \$4.00 per extra 10 ASICs"
         m["⚠ Límite %1\$d/%2\$d · sin Watchdog extra"] = "⚠ Limit %1\$d/%2\$d · no extra Watchdog"
         m["3 base + 7 extra · \$0.40/ASIC base"] = "3 free + 7 extra · \$0.40/ASIC base"
         m["3 base + 17 extra · \$0.35/ASIC base"] = "3 free + 17 extra · \$0.35/ASIC base"
@@ -1738,6 +1742,10 @@ object AppI18nData {
         return m
     }
     private fun fillZh_0(m: HashMap<String, String>) {
+        m["3 base + 7 extra · \$0.50/ASIC base"] = "含3台免费 + 7台 · 每台低至 \$0.50"
+        m["3 base + 17 extra · \$0.40/ASIC base"] = "含3台免费 + 17台 · 每台仅 \$0.40"
+        m["Evitar 1 caída o hashboard (\$450+) paga años de Pro. Otros cobran \$0.60–\$2/ASIC; aquí pagas \$0.40/ASIC y tus días se acumulan."] = "避免一次停机或烧坏算力板（\$450+）即可抵数年 Pro 费用。同类收取 \$0.60–\$2/台，这里仅 \$0.40/台，天数可累计。"
+        m["Pro (\$7.99) + \$4.00 por cada 10 ASICs extra"] = "Pro (\$7.99) + 每增10台仅 \$4.00"
         m["⚠ Límite %1\$d/%2\$d · sin Watchdog extra"] = "⚠ 上限 %1\$d/%2\$d · 额外设备无看门狗"
         m["3 base + 7 extra · \$0.40/ASIC base"] = "含3台免费 + 7台 · 每台低至 \$0.40"
         m["3 base + 17 extra · \$0.35/ASIC base"] = "含3台免费 + 17台 · 每台仅 \$0.35"
@@ -3438,6 +3446,10 @@ object AppI18nData {
         return m
     }
     private fun fillRu_0(m: HashMap<String, String>) {
+        m["3 base + 7 extra · \$0.50/ASIC base"] = "3 бесплатно + 7 доп. · от \$0.50/ASIC"
+        m["3 base + 17 extra · \$0.40/ASIC base"] = "3 бесплатно + 17 доп. · от \$0.40/ASIC"
+        m["Evitar 1 caída o hashboard (\$450+) paga años de Pro. Otros cobran \$0.60–\$2/ASIC; aquí pagas \$0.40/ASIC y tus días se acumulan."] = "Один сбой или сгоревшая хэш-плата (\$450+) дороже лет Pro. Другие берут \$0.60–\$2/ASIC; здесь \$0.40/ASIC и дни суммируются."
+        m["Pro (\$7.99) + \$4.00 por cada 10 ASICs extra"] = "Pro (\$7.99) + \$4.00 за каждые 10 ASIC"
         m["⚠ Límite %1\$d/%2\$d · sin Watchdog extra"] = "⚠ Лимит %1\$d/%2\$d · без Watchdog"
         m["3 base + 7 extra · \$0.40/ASIC base"] = "3 бесплатно + 7 доп. · от \$0.40/ASIC"
         m["3 base + 17 extra · \$0.35/ASIC base"] = "3 бесплатно + 17 доп. · от \$0.35/ASIC"
@@ -5138,6 +5150,10 @@ object AppI18nData {
         return m
     }
     private fun fillKk_0(m: HashMap<String, String>) {
+        m["3 base + 7 extra · \$0.50/ASIC base"] = "3 тегін + 7 қосымша · \$0.50/ASIC"
+        m["3 base + 17 extra · \$0.40/ASIC base"] = "3 тегін + 17 қосымша · \$0.40/ASIC"
+        m["Evitar 1 caída o hashboard (\$450+) paga años de Pro. Otros cobran \$0.60–\$2/ASIC; aquí pagas \$0.40/ASIC y tus días se acumulan."] = "1 ақау немесе плата күйуі (\$450+) жылдық Pro-дан қымбат. Басқалар \$0.60–\$2/ASIC алады; мұнда \$0.40/ASIC, күндер қосылады."
+        m["Pro (\$7.99) + \$4.00 por cada 10 ASICs extra"] = "Pro (\$7.99) + әр 10 ASIC үшін \$4.00"
         m["⚠ Límite %1\$d/%2\$d · sin Watchdog extra"] = "⚠ Шек %1\$d/%2\$d · қосымша Watchdog жоқ"
         m["3 base + 7 extra · \$0.40/ASIC base"] = "3 тегін + 7 қосымша · \$0.40/ASIC"
         m["3 base + 17 extra · \$0.35/ASIC base"] = "3 тегін + 17 қосымша · \$0.35/ASIC"
@@ -6838,6 +6854,10 @@ object AppI18nData {
         return m
     }
     private fun fillAm_0(m: HashMap<String, String>) {
+        m["3 base + 7 extra · \$0.50/ASIC base"] = "3 ነፃ + 7 ተጨማሪ · \$0.50/ASIC"
+        m["3 base + 17 extra · \$0.40/ASIC base"] = "3 ነፃ + 17 ተጨማሪ · \$0.40/ASIC"
+        m["Evitar 1 caída o hashboard (\$450+) paga años de Pro. Otros cobran \$0.60–\$2/ASIC; aquí pagas \$0.40/ASIC y tus días se acumulan."] = "1 ብልሽት ወይም ሃሽቦርድ (\$450+) ማዳን የPro ዓመታትን ይሸፍናል። ሌሎች \$0.60–\$2/ASIC ያስከፍላሉ፤ እዚህ \$0.40/ASIC እና ቀናት ይደመራሉ።"
+        m["Pro (\$7.99) + \$4.00 por cada 10 ASICs extra"] = "Pro (\$7.99) + ለእያንዳንዱ 10 ተጨማሪ ASIC \$4.00"
         m["⚠ Límite %1\$d/%2\$d · sin Watchdog extra"] = "⚠ ገደብ %1\$d/%2\$d · ያለ Watchdog"
         m["3 base + 7 extra · \$0.40/ASIC base"] = "3 ነፃ + 7 ተጨማሪ · \$0.40/ASIC"
         m["3 base + 17 extra · \$0.35/ASIC base"] = "3 ነፃ + 17 ተጨማሪ · \$0.35/ASIC"
@@ -8538,6 +8558,10 @@ object AppI18nData {
         return m
     }
     private fun fillAr_0(m: HashMap<String, String>) {
+        m["3 base + 7 extra · \$0.50/ASIC base"] = "3 مجانًا + 7 إضافية · \$0.50/ASIC"
+        m["3 base + 17 extra · \$0.40/ASIC base"] = "3 مجانًا + 17 إضافية · \$0.40/ASIC"
+        m["Evitar 1 caída o hashboard (\$450+) paga años de Pro. Otros cobran \$0.60–\$2/ASIC; aquí pagas \$0.40/ASIC y tus días se acumulan."] = "تجنب توقف واحد أو تلف لوحة (\$450+) يعوض سنوات من Pro. غيرنا يطلب \$0.60–\$2/ASIC؛ هنا \$0.40/ASIC والأيام تتراكم."
+        m["Pro (\$7.99) + \$4.00 por cada 10 ASICs extra"] = "Pro (\$7.99) + \$4.00 لكل 10 أجهزة إضافية"
         m["⚠ Límite %1\$d/%2\$d · sin Watchdog extra"] = "⚠ الحد %1\$d/%2\$d · بدون Watchdog إضافي"
         m["3 base + 7 extra · \$0.40/ASIC base"] = "3 مجانًا + 7 إضافية · \$0.40/ASIC"
         m["3 base + 17 extra · \$0.35/ASIC base"] = "3 مجانًا + 17 إضافية · \$0.35/ASIC"
@@ -10238,6 +10262,10 @@ object AppI18nData {
         return m
     }
     private fun fillPt_0(m: HashMap<String, String>) {
+        m["3 base + 7 extra · \$0.50/ASIC base"] = "3 grátis + 7 extras · \$0.50/ASIC base"
+        m["3 base + 17 extra · \$0.40/ASIC base"] = "3 grátis + 17 extras · \$0.40/ASIC base"
+        m["Evitar 1 caída o hashboard (\$450+) paga años de Pro. Otros cobran \$0.60–\$2/ASIC; aquí pagas \$0.40/ASIC y tus días se acumulan."] = "Evitar 1 queda ou hashboard (\$450+) paga anos de Pro. Outros cobram \$0.60–\$2/ASIC; aqui é \$0.40/ASIC e os dias acumulam."
+        m["Pro (\$7.99) + \$4.00 por cada 10 ASICs extra"] = "Pro (\$7.99) + \$4.00 por cada 10 ASICs extras"
         m["⚠ Límite %1\$d/%2\$d · sin Watchdog extra"] = "⚠ Limite %1\$d/%2\$d · sem Watchdog extra"
         m["3 base + 7 extra · \$0.40/ASIC base"] = "3 grátis + 7 extras · \$0.40/ASIC base"
         m["3 base + 17 extra · \$0.35/ASIC base"] = "3 grátis + 17 extras · \$0.35/ASIC base"
@@ -11938,6 +11966,10 @@ object AppI18nData {
         return m
     }
     private fun fillFr_0(m: HashMap<String, String>) {
+        m["3 base + 7 extra · \$0.50/ASIC base"] = "3 gratuits + 7 extras · \$0.50/ASIC"
+        m["3 base + 17 extra · \$0.40/ASIC base"] = "3 gratuits + 17 extras · \$0.40/ASIC"
+        m["Evitar 1 caída o hashboard (\$450+) paga años de Pro. Otros cobran \$0.60–\$2/ASIC; aquí pagas \$0.40/ASIC y tus días se acumulan."] = "Éviter 1 panne ou carte (\$450+) rentabilise des années de Pro. Ailleurs \$0.60–\$2/ASIC ; ici \$0.40/ASIC et jours cumulables."
+        m["Pro (\$7.99) + \$4.00 por cada 10 ASICs extra"] = "Pro (7,99 \$) + 4,00 \$ par tranche de 10 ASIC"
         m["⚠ Límite %1\$d/%2\$d · sin Watchdog extra"] = "⚠ Limite %1\$d/%2\$d · sans Watchdog extra"
         m["3 base + 7 extra · \$0.40/ASIC base"] = "3 gratuits + 7 extras · \$0.40/ASIC"
         m["3 base + 17 extra · \$0.35/ASIC base"] = "3 gratuits + 17 extras · \$0.35/ASIC"
@@ -13638,6 +13670,10 @@ object AppI18nData {
         return m
     }
     private fun fillDe_0(m: HashMap<String, String>) {
+        m["3 base + 7 extra · \$0.50/ASIC base"] = "3 gratis + 7 extra · \$0.50/ASIC Basis"
+        m["3 base + 17 extra · \$0.40/ASIC base"] = "3 gratis + 17 extra · \$0.40/ASIC Basis"
+        m["Evitar 1 caída o hashboard (\$450+) paga años de Pro. Otros cobran \$0.60–\$2/ASIC; aquí pagas \$0.40/ASIC y tus días se acumulan."] = "1 Ausfall oder Hashboard (\$450+) kostet mehr als Jahre Pro. Andere nehmen \$0.60–\$2/ASIC; hier \$0.40/ASIC & Tage stapeln sich."
+        m["Pro (\$7.99) + \$4.00 por cada 10 ASICs extra"] = "Pro (\$7.99) + \$4.00 je weitere 10 ASICs"
         m["⚠ Límite %1\$d/%2\$d · sin Watchdog extra"] = "⚠ Limit %1\$d/%2\$d · kein Extra-Watchdog"
         m["3 base + 7 extra · \$0.40/ASIC base"] = "3 gratis + 7 extra · \$0.40/ASIC Basis"
         m["3 base + 17 extra · \$0.35/ASIC base"] = "3 gratis + 17 extra · \$0.35/ASIC Basis"
@@ -15338,6 +15374,10 @@ object AppI18nData {
         return m
     }
     private fun fillId_0(m: HashMap<String, String>) {
+        m["3 base + 7 extra · \$0.50/ASIC base"] = "3 gratis + 7 ekstra · \$0.50/ASIC"
+        m["3 base + 17 extra · \$0.40/ASIC base"] = "3 gratis + 17 ekstra · \$0.40/ASIC"
+        m["Evitar 1 caída o hashboard (\$450+) paga años de Pro. Otros cobran \$0.60–\$2/ASIC; aquí pagas \$0.40/ASIC y tus días se acumulan."] = "Mencegah 1 gangguan/hashboard (\$450+) sebanding tahunan Pro. Lainnya \$0.60–\$2/ASIC; di sini \$0.40/ASIC & hari terakumulasi."
+        m["Pro (\$7.99) + \$4.00 por cada 10 ASICs extra"] = "Pro (\$7.99) + \$4.00 per 10 ASIC ekstra"
         m["⚠ Límite %1\$d/%2\$d · sin Watchdog extra"] = "⚠ Batas %1\$d/%2\$d · tanpa Watchdog ekstra"
         m["3 base + 7 extra · \$0.40/ASIC base"] = "3 gratis + 7 ekstra · \$0.40/ASIC"
         m["3 base + 17 extra · \$0.35/ASIC base"] = "3 gratis + 17 ekstra · \$0.35/ASIC"
@@ -17038,6 +17078,10 @@ object AppI18nData {
         return m
     }
     private fun fillMs_0(m: HashMap<String, String>) {
+        m["3 base + 7 extra · \$0.50/ASIC base"] = "3 percuma + 7 tambahan · \$0.50/ASIC"
+        m["3 base + 17 extra · \$0.40/ASIC base"] = "3 percuma + 17 tambahan · \$0.40/ASIC"
+        m["Evitar 1 caída o hashboard (\$450+) paga años de Pro. Otros cobran \$0.60–\$2/ASIC; aquí pagas \$0.40/ASIC y tus días se acumulan."] = "Elak 1 gangguan/hashboard (\$450+) lebih jimat berbanding Pro bertahun. Lain caj \$0.60–\$2/ASIC; di sini \$0.40/ASIC & hari terkumpul."
+        m["Pro (\$7.99) + \$4.00 por cada 10 ASICs extra"] = "Pro (\$7.99) + \$4.00 setiap 10 ASIC tambahan"
         m["⚠ Límite %1\$d/%2\$d · sin Watchdog extra"] = "⚠ Had %1\$d/%2\$d · tiada Watchdog tambahan"
         m["3 base + 7 extra · \$0.40/ASIC base"] = "3 percuma + 7 tambahan · \$0.40/ASIC"
         m["3 base + 17 extra · \$0.35/ASIC base"] = "3 percuma + 17 tambahan · \$0.35/ASIC"
@@ -18738,6 +18782,10 @@ object AppI18nData {
         return m
     }
     private fun fillTr_0(m: HashMap<String, String>) {
+        m["3 base + 7 extra · \$0.50/ASIC base"] = "3 ücretsiz + 7 ek · \$0.50/ASIC"
+        m["3 base + 17 extra · \$0.40/ASIC base"] = "3 ücretsiz + 17 ek · \$0.40/ASIC"
+        m["Evitar 1 caída o hashboard (\$450+) paga años de Pro. Otros cobran \$0.60–\$2/ASIC; aquí pagas \$0.40/ASIC y tus días se acumulan."] = "1 kesinti veya hashboard (\$450+) önlemek yıllarca Pro bedelini çıkarır. Diğerleri \$0.60–\$2/ASIC; burada \$0.40/ASIC ve günler birikir."
+        m["Pro (\$7.99) + \$4.00 por cada 10 ASICs extra"] = "Pro (\$7.99) + her ek 10 ASIC için \$4.00"
         m["⚠ Límite %1\$d/%2\$d · sin Watchdog extra"] = "⚠ Limit %1\$d/%2\$d · ek Watchdog yok"
         m["3 base + 7 extra · \$0.40/ASIC base"] = "3 ücretsiz + 7 ek · \$0.40/ASIC"
         m["3 base + 17 extra · \$0.35/ASIC base"] = "3 ücretsiz + 17 ek · \$0.35/ASIC"
@@ -20438,6 +20486,10 @@ object AppI18nData {
         return m
     }
     private fun fillVi_0(m: HashMap<String, String>) {
+        m["3 base + 7 extra · \$0.50/ASIC base"] = "3 miễn phí + 7 thêm · \$0.50/ASIC"
+        m["3 base + 17 extra · \$0.40/ASIC base"] = "3 miễn phí + 17 thêm · \$0.40/ASIC"
+        m["Evitar 1 caída o hashboard (\$450+) paga años de Pro. Otros cobran \$0.60–\$2/ASIC; aquí pagas \$0.40/ASIC y tus días se acumulan."] = "Tránh 1 sự cố hay hỏng mạch (\$450+) bằng nhiều năm Pro. Nơi khác thu \$0.60–\$2/ASIC; ở đây chỉ \$0.40/ASIC và ngày được cộng dồn."
+        m["Pro (\$7.99) + \$4.00 por cada 10 ASICs extra"] = "Pro (\$7.99) + \$4.00 mỗi 10 ASIC thêm"
         m["⚠ Límite %1\$d/%2\$d · sin Watchdog extra"] = "⚠ Giới hạn %1\$d/%2\$d · thiếu Watchdog"
         m["3 base + 7 extra · \$0.40/ASIC base"] = "3 miễn phí + 7 thêm · \$0.40/ASIC"
         m["3 base + 17 extra · \$0.35/ASIC base"] = "3 miễn phí + 17 thêm · \$0.35/ASIC"
@@ -22138,6 +22190,10 @@ object AppI18nData {
         return m
     }
     private fun fillHi_0(m: HashMap<String, String>) {
+        m["3 base + 7 extra · \$0.50/ASIC base"] = "3 मुफ़्त + 7 अतिरिक्त · \$0.50/ASIC"
+        m["3 base + 17 extra · \$0.40/ASIC base"] = "3 मुफ़्त + 17 अतिरिक्त · \$0.40/ASIC"
+        m["Evitar 1 caída o hashboard (\$450+) paga años de Pro. Otros cobran \$0.60–\$2/ASIC; aquí pagas \$0.40/ASIC y tus días se acumulan."] = "1 डाउनटाइम या हैशबोर्ड (\$450+) बचाना सालों के Pro से सस्ता है। अन्य \$0.60–\$2/ASIC लेते हैं; यहाँ \$0.40/ASIC है और दिन जुड़ते हैं।"
+        m["Pro (\$7.99) + \$4.00 por cada 10 ASICs extra"] = "Pro (\$7.99) + प्रत्येक 10 अतिरिक्त ASIC पर \$4.00"
         m["⚠ Límite %1\$d/%2\$d · sin Watchdog extra"] = "⚠ सीमा %1\$d/%2\$d · अतिरिक्त Watchdog नहीं"
         m["3 base + 7 extra · \$0.40/ASIC base"] = "3 मुफ़्त + 7 अतिरिक्त · \$0.40/ASIC"
         m["3 base + 17 extra · \$0.35/ASIC base"] = "3 मुफ़्त + 17 अतिरिक्त · \$0.35/ASIC"
@@ -23838,6 +23894,10 @@ object AppI18nData {
         return m
     }
     private fun fillJa_0(m: HashMap<String, String>) {
+        m["3 base + 7 extra · \$0.50/ASIC base"] = "無料3台 + 追加7台 · \$0.50/ASIC"
+        m["3 base + 17 extra · \$0.40/ASIC base"] = "無料3台 + 追加17台 · \$0.40/ASIC"
+        m["Evitar 1 caída o hashboard (\$450+) paga años de Pro. Otros cobran \$0.60–\$2/ASIC; aquí pagas \$0.40/ASIC y tus días se acumulan."] = "1回の停止や基板故障(\$450+)防止でPro数年分の価値。他社は\$0.60–\$2/台ですがここは\$0.40/台、残日数も合算。"
+        m["Pro (\$7.99) + \$4.00 por cada 10 ASICs extra"] = "Pro (\$7.99) + 10台追加ごとに \$4.00"
         m["⚠ Límite %1\$d/%2\$d · sin Watchdog extra"] = "⚠ 上限 %1\$d/%2\$d · 追加Watchdogなし"
         m["3 base + 7 extra · \$0.40/ASIC base"] = "無料3台 + 追加7台 · \$0.40/ASIC"
         m["3 base + 17 extra · \$0.35/ASIC base"] = "無料3台 + 追加17台 · \$0.35/ASIC"
