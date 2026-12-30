@@ -3118,13 +3118,35 @@ fun PlanesSuscripcionScreenContent(
                 }
 
                 if (isPlayStore) {
-                    Text(
-                        text = tr("La capacidad y funciones de tu cuenta se sincronizan automáticamente con tu perfil activo."),
-                        color = palette.textMuted,
-                        fontSize = 10.5.sp,
-                        textAlign = TextAlign.Center,
-                        modifier = Modifier.fillMaxWidth().padding(horizontal = 6.dp)
-                    )
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(12.dp))
+                            .background(palette.well)
+                            .border(1.dp, palette.cyan.copy(alpha = 0.30f), RoundedCornerShape(12.dp))
+                            .padding(12.dp),
+                        verticalArrangement = Arrangement.spacedBy(5.dp)
+                    ) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            MgVectorIcon(icon = MgIconType.GLOBE, tint = palette.cyan, size = 14.dp)
+                            Text(
+                                text = tr("GESTIÓN DE CUENTA Y CAPACIDAD"),
+                                color = palette.cyan,
+                                fontSize = 10.sp,
+                                fontWeight = FontWeight.ExtraBold,
+                                fontFamily = FontFamily.Monospace
+                            )
+                        }
+                        Text(
+                            text = tr("Puedes gestionar tu saldo y activar un nivel superior desde nuestra web oficial: elminerogris.com. Los cambios en tu cuenta se sincronizan automáticamente en la app."),
+                            color = palette.textSec,
+                            fontSize = 11.5.sp,
+                            lineHeight = 16.sp
+                        )
+                    }
                 }
 
                 if (!BuildConfig.ES_GOOGLE_PLAY) {

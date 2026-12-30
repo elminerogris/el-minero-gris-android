@@ -38,6 +38,8 @@ object AppI18nData {
         return m
     }
     private fun fillEn_0(m: HashMap<String, String>) {
+        m["GESTIÓN DE CUENTA Y CAPACIDAD"] = "ACCOUNT & CAPACITY MANAGEMENT"
+        m["Puedes gestionar tu saldo y activar un nivel superior desde nuestra web oficial: elminerogris.com. Los cambios en tu cuenta se sincronizan automáticamente en la app."] = "You can manage your balance and activate a higher tier on our official website: elminerogris.com. Account changes sync automatically in the app."
         m["2FA Activa"] = "2FA Active"
         m["2FA Inactiva"] = "2FA Inactive"
         m["ADMINISTRACIÓN"] = "ADMINISTRATION"
@@ -1709,6 +1711,8 @@ object AppI18nData {
         return m
     }
     private fun fillZh_0(m: HashMap<String, String>) {
+        m["GESTIÓN DE CUENTA Y CAPACIDAD"] = "账户与容量管理"
+        m["Puedes gestionar tu saldo y activar un nivel superior desde nuestra web oficial: elminerogris.com. Los cambios en tu cuenta se sincronizan automáticamente en la app."] = "您可以在我们的官方网站 elminerogris.com 上管理余额并开通更高级别套餐。账户变更会自动同步到应用中。"
         m["2FA Activa"] = "2FA 已启用"
         m["2FA Inactiva"] = "2FA 未启用"
         m["ADMINISTRACIÓN"] = "管理"
@@ -3380,6 +3384,8 @@ object AppI18nData {
         return m
     }
     private fun fillRu_0(m: HashMap<String, String>) {
+        m["GESTIÓN DE CUENTA Y CAPACIDAD"] = "УПРАВЛЕНИЕ АККАУНТОМ И ЛИМИТАМИ"
+        m["Puedes gestionar tu saldo y activar un nivel superior desde nuestra web oficial: elminerogris.com. Los cambios en tu cuenta se sincronizan automáticamente en la app."] = "Вы можете управлять балансом и подключить более высокий уровень на нашем официальном сайте: elminerogris.com. Изменения аккаунта автоматически синхронизируются в приложении."
         m["2FA Activa"] = "2FA активна"
         m["2FA Inactiva"] = "2FA отключена"
         m["ADMINISTRACIÓN"] = "АДМИНИСТРИРОВАНИЕ"
@@ -5051,6 +5057,8 @@ object AppI18nData {
         return m
     }
     private fun fillKk_0(m: HashMap<String, String>) {
+        m["GESTIÓN DE CUENTA Y CAPACIDAD"] = "АККАУНТ ЖӘНЕ СЫЙЫМДЫЛЫҚТЫ БАСҚАРУ"
+        m["Puedes gestionar tu saldo y activar un nivel superior desde nuestra web oficial: elminerogris.com. Los cambios en tu cuenta se sincronizan automáticamente en la app."] = "Теңгеріміңізді басқару және жоғары деңгейді қосу үшін ресми сайтымызға өтіңіз: elminerogris.com. Өзгерістер қолданбада автоматты түрде синхрондалады."
         m["2FA Activa"] = "2FA қосулы"
         m["2FA Inactiva"] = "2FA өшірулі"
         m["ADMINISTRACIÓN"] = "ӘКІМШІЛІК"
@@ -6722,6 +6730,8 @@ object AppI18nData {
         return m
     }
     private fun fillAm_0(m: HashMap<String, String>) {
+        m["GESTIÓN DE CUENTA Y CAPACIDAD"] = "የመለያ እና የአቅም አስተዳደር"
+        m["Puedes gestionar tu saldo y activar un nivel superior desde nuestra web oficial: elminerogris.com. Los cambios en tu cuenta se sincronizan automáticamente en la app."] = "ቀሪ ሂሳብዎን ማስተዳደር እና ከፍተኛ ደረጃን ማንቃት በይፋዊ ድረ-ገጻችን elminerogris.com ላይ ይችላሉ። የመለያ ለውጦች በመተግበሪያው ውስጥ በራስ-ሰር ይመሳሰላሉ።"
         m["2FA Activa"] = "2FA ገቢር ነው"
         m["2FA Inactiva"] = "2FA አልነቃም"
         m["ADMINISTRACIÓN"] = "አስተዳደር"
@@ -8393,6 +8403,8 @@ object AppI18nData {
         return m
     }
     private fun fillAr_0(m: HashMap<String, String>) {
+        m["GESTIÓN DE CUENTA Y CAPACIDAD"] = "إدارة الحساب والسعة"
+        m["Puedes gestionar tu saldo y activar un nivel superior desde nuestra web oficial: elminerogris.com. Los cambios en tu cuenta se sincronizan automáticamente en la app."] = "يمكنك إدارة رصيدك وتفعيل مستوى أعلى من خلال موقعنا الرسمي: elminerogris.com. تتم مزامنة تغييرات حسابك تلقائيًا في التطبيق."
         m["2FA Activa"] = "2FA مفعلة"
         m["2FA Inactiva"] = "2FA غير مفعلة"
         m["ADMINISTRACIÓN"] = "الإدارة"
@@ -10064,6 +10076,8 @@ object AppI18nData {
         return m
     }
     private fun fillPt_0(m: HashMap<String, String>) {
+        m["GESTIÓN DE CUENTA Y CAPACIDAD"] = "GESTÃO DE CONTA E CAPACIDADE"
+        m["Puedes gestionar tu saldo y activar un nivel superior desde nuestra web oficial: elminerogris.com. Los cambios en tu cuenta se sincronizan automáticamente en la app."] = "Você pode gerenciar seu saldo e ativar um nível superior no nosso site oficial: elminerogris.com. As alterações na conta sincronizam automaticamente no app."
         m["2FA Activa"] = "2FA Ativa"
         m["2FA Inactiva"] = "2FA Inativa"
         m["ADMINISTRACIÓN"] = "ADMINISTRAÇÃO"
@@ -11735,6 +11749,8 @@ object AppI18nData {
         return m
     }
     private fun fillFr_0(m: HashMap<String, String>) {
+        m["GESTIÓN DE CUENTA Y CAPACIDAD"] = "GESTION DU COMPTE ET DE LA CAPACITÉ"
+        m["Puedes gestionar tu saldo y activar un nivel superior desde nuestra web oficial: elminerogris.com. Los cambios en tu cuenta se sincronizan automáticamente en la app."] = "Vous pouvez gérer votre solde et activer un niveau supérieur sur notre site officiel : elminerogris.com. Les modifications de votre compte sont automatiquement synchronisées dans l’application."
         m["2FA Activa"] = "2FA active"
         m["2FA Inactiva"] = "2FA inactive"
         m["ADMINISTRACIÓN"] = "ADMINISTRATION"
@@ -13406,6 +13422,8 @@ object AppI18nData {
         return m
     }
     private fun fillDe_0(m: HashMap<String, String>) {
+        m["GESTIÓN DE CUENTA Y CAPACIDAD"] = "KONTO- & KAPAZITÄTSVERWALTUNG"
+        m["Puedes gestionar tu saldo y activar un nivel superior desde nuestra web oficial: elminerogris.com. Los cambios en tu cuenta se sincronizan automáticamente en la app."] = "Du kannst dein Guthaben verwalten und eine höhere Stufe über unsere offizielle Website elminerogris.com aktivieren. Kontoänderungen werden automatisch in der App synchronisiert."
         m["2FA Activa"] = "2FA aktiv"
         m["2FA Inactiva"] = "2FA inaktiv"
         m["ADMINISTRACIÓN"] = "VERWALTUNG"
@@ -15077,6 +15095,8 @@ object AppI18nData {
         return m
     }
     private fun fillId_0(m: HashMap<String, String>) {
+        m["GESTIÓN DE CUENTA Y CAPACIDAD"] = "MANAJEMEN AKUN & KAPASITAS"
+        m["Puedes gestionar tu saldo y activar un nivel superior desde nuestra web oficial: elminerogris.com. Los cambios en tu cuenta se sincronizan automáticamente en la app."] = "Anda dapat mengelola saldo dan mengaktifkan tingkat lebih tinggi melalui situs resmi kami: elminerogris.com. Perubahan akun disinkronkan otomatis di aplikasi."
         m["2FA Activa"] = "2FA Aktif"
         m["2FA Inactiva"] = "2FA Nonaktif"
         m["ADMINISTRACIÓN"] = "ADMINISTRASI"
@@ -16748,6 +16768,8 @@ object AppI18nData {
         return m
     }
     private fun fillMs_0(m: HashMap<String, String>) {
+        m["GESTIÓN DE CUENTA Y CAPACIDAD"] = "PENGURUSAN AKAUN & KAPASITI"
+        m["Puedes gestionar tu saldo y activar un nivel superior desde nuestra web oficial: elminerogris.com. Los cambios en tu cuenta se sincronizan automáticamente en la app."] = "Anda boleh mengurus baki dan mengaktifkan tahap lebih tinggi di laman web rasmi kami: elminerogris.com. Perubahan akaun disegerakkan secara automatik dalam aplikasi."
         m["2FA Activa"] = "2FA Aktif"
         m["2FA Inactiva"] = "2FA Tidak Aktif"
         m["ADMINISTRACIÓN"] = "PENTADBIRAN"
@@ -18419,6 +18441,8 @@ object AppI18nData {
         return m
     }
     private fun fillTr_0(m: HashMap<String, String>) {
+        m["GESTIÓN DE CUENTA Y CAPACIDAD"] = "HESAP VE KAPASİTE YÖNETİMİ"
+        m["Puedes gestionar tu saldo y activar un nivel superior desde nuestra web oficial: elminerogris.com. Los cambios en tu cuenta se sincronizan automáticamente en la app."] = "Bakiyenizi yönetebilir ve resmi web sitemiz elminerogris.com üzerinden üst seviyeyi etkinleştirebilirsiniz. Hesap değişiklikleri uygulamada otomatik olarak senkronize edilir."
         m["2FA Activa"] = "2FA Etkin"
         m["2FA Inactiva"] = "2FA Devre Dışı"
         m["ADMINISTRACIÓN"] = "YÖNETİM"
@@ -20090,6 +20114,8 @@ object AppI18nData {
         return m
     }
     private fun fillVi_0(m: HashMap<String, String>) {
+        m["GESTIÓN DE CUENTA Y CAPACIDAD"] = "QUẢN LÝ TÀI KHOẢN & SỨC CHỨA"
+        m["Puedes gestionar tu saldo y activar un nivel superior desde nuestra web oficial: elminerogris.com. Los cambios en tu cuenta se sincronizan automáticamente en la app."] = "Bạn có thể quản lý số dư và kích hoạt cấp độ cao hơn trên trang web chính thức: elminerogris.com. Các thay đổi tài khoản sẽ tự động đồng bộ trong ứng dụng."
         m["2FA Activa"] = "2FA Đang bật"
         m["2FA Inactiva"] = "2FA Đang tắt"
         m["ADMINISTRACIÓN"] = "QUẢN TRỊ"
@@ -21761,6 +21787,8 @@ object AppI18nData {
         return m
     }
     private fun fillHi_0(m: HashMap<String, String>) {
+        m["GESTIÓN DE CUENTA Y CAPACIDAD"] = "खाता और क्षमता प्रबंधन"
+        m["Puedes gestionar tu saldo y activar un nivel superior desde nuestra web oficial: elminerogris.com. Los cambios en tu cuenta se sincronizan automáticamente en la app."] = "आप हमारी आधिकारिक वेबसाइट elminerogris.com पर अपना बैलेंस प्रबंधित कर सकते हैं और उच्च स्तर सक्रिय कर सकते हैं। खाते के बदलाव ऐप में स्वतः सिंक हो जाते हैं।"
         m["2FA Activa"] = "2FA सक्रिय"
         m["2FA Inactiva"] = "2FA निष्क्रिय"
         m["ADMINISTRACIÓN"] = "प्रशासन"
@@ -23432,6 +23460,8 @@ object AppI18nData {
         return m
     }
     private fun fillJa_0(m: HashMap<String, String>) {
+        m["GESTIÓN DE CUENTA Y CAPACIDAD"] = "アカウントと上限の管理"
+        m["Puedes gestionar tu saldo y activar un nivel superior desde nuestra web oficial: elminerogris.com. Los cambios en tu cuenta se sincronizan automáticamente en la app."] = "残高の管理や上位レベルの有効化は公式サイト elminerogris.com から行えます。アカウントの変更はアプリに自動同期されます。"
         m["2FA Activa"] = "2FA 有効"
         m["2FA Inactiva"] = "2FA 無効"
         m["ADMINISTRACIÓN"] = "管理"
