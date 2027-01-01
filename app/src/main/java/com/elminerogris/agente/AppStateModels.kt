@@ -8,6 +8,8 @@ import java.io.File
 data class UsuarioInfo(
     val username: String = "",
     val email: String = "",
+    val emailVerificado: Boolean = true,
+    val emailEnvioActivo: Boolean = false,
     val rol: String = "owner",
     val esAdmin: Boolean = false,
     val totpActivo: Boolean = false,
@@ -356,6 +358,8 @@ object AppJsonParser {
             val usuario = UsuarioInfo(
                 username = uObj.optString("username", ""),
                 email = uObj.optString("email", ""),
+                emailVerificado = uObj.optBoolean("email_verificado", true),
+                emailEnvioActivo = uObj.optBoolean("email_envio_activo", false),
                 rol = uObj.optString("rol", "owner"),
                 esAdmin = uObj.optBoolean("es_admin", false),
                 totpActivo = uObj.optBoolean("totp_activo", false),

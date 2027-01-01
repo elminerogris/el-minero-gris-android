@@ -3009,6 +3009,22 @@ private fun ResumenNativeScreen(
         }
     }
     val alertas = remember(allAlertas) { allAlertas.take(5) }
+    var dismissEmailBanner by remember(apiKey) { mutableStateOf(false) }
+    var showVerifyEmailModal by remember(apiKey) { mutableStateOf(false) }
+
+    if (showVerifyEmailModal && dash.usuario.email.isNotBlank()) {
+        EmailVerifyOtpDialog(
+            palette = palette,
+            apiKey = apiKey,
+            email = dash.usuario.email,
+            onDismiss = { showVerifyEmailModal = false },
+            onVerified = {
+                dismissEmailBanner = true
+                onRefresh()
+            },
+            onShowToast = onShowToast
+        )
+    }
 
     val resumenListState = rememberLazyListState()
 
@@ -3069,6 +3085,58 @@ private fun ResumenNativeScreen(
 
         val uInfo = dash.usuario
         val isPlayPlg = BuildConfig.ES_GOOGLE_PLAY
+        if (apiKey.isNotEmpty() && uInfo.emailEnvioActivo && uInfo.email.isNotBlank() && !uInfo.emailVerificado && !dismissEmailBanner && !uInfo.rol.equals("tecnico", true)) {
+            item(key = "res_email_verify_banner") {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(palette.cyan.copy(alpha = 0.10f))
+                        .border(1.dp, palette.cyan.copy(alpha = 0.38f), RoundedCornerShape(12.dp))
+                        .clickable { showVerifyEmailModal = true }
+                        .padding(horizontal = 12.dp, vertical = 9.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        Text(
+                            text = tr("📩 Verifica tu correo (Opcional)"),
+                            color = palette.cyan,
+                            fontSize = 11.5.sp,
+                            fontWeight = FontWeight.ExtraBold
+                        )
+                        Text(
+                            text = trf("Confirma %1\$s para recuperar tu clave por email", uInfo.email),
+                            color = palette.textSec,
+                            fontSize = 10.5.sp,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                    Text(
+                        text = tr("Verificar"),
+                        color = Color(0xFF042F2E),
+                        fontSize = 10.5.sp,
+                        fontWeight = FontWeight.ExtraBold,
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(8.dp))
+                            .background(palette.cyan)
+                            .clickable { showVerifyEmailModal = true }
+                            .padding(horizontal = 9.dp, vertical = 5.dp)
+                    )
+                    Text(
+                        text = tr("Después"),
+                        color = palette.textMuted,
+                        fontSize = 10.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(8.dp))
+                            .clickable { dismissEmailBanner = true }
+                            .padding(horizontal = 6.dp, vertical = 5.dp)
+                    )
+                }
+            }
+        }
         if (apiKey.isNotEmpty() && uInfo.esPruebaPro) {
             item(key = "res_plg_banner") {
                 val dRest = uInfo.proDias ?: 7
@@ -4482,6 +4550,7 @@ private fun CuentaTabScreen(
     var errEditName by remember { mutableStateOf<String?>(null) }
 
     var showEditEmailModal by remember { mutableStateOf(false) }
+    var showVerifyEmailModal by remember { mutableStateOf(false) }
     var editEmailTxt by remember(usuario.email) { mutableStateOf(usuario.email) }
     var editEmailPassTxt by remember { mutableStateOf("") }
     var showEditEmailPass by remember { mutableStateOf(false) }
@@ -4604,10 +4673,12 @@ private fun CuentaTabScreen(
                 )
                 busyEditEmail = false
                 if (res.ok) {
+                    val reqVerif = res.data?.optBoolean("requiere_verificacion", false) == true
                     editEmailPassTxt = ""
                     showEditEmailModal = false
                     onSaved()
                     onShowToast(res.data?.optString("msg") ?: mTr("Correo actualizado correctamente"))
+                    if (reqVerif) showVerifyEmailModal = true
                 } else {
                     errEditEmail = mTr(res.errorMsg ?: "No se pudo actualizar el correo")
                 }
@@ -4883,6 +4954,17 @@ private fun CuentaTabScreen(
         )
     }
 
+    if (showVerifyEmailModal && usuario.email.isNotBlank()) {
+        EmailVerifyOtpDialog(
+            palette = palette,
+            apiKey = apiKey,
+            email = usuario.email,
+            onDismiss = { showVerifyEmailModal = false },
+            onVerified = { onSaved() },
+            onShowToast = onShowToast
+        )
+    }
+
     activeModule?.let { modType ->
         CuentaModuleHostDialog(
             module = modType,
@@ -5045,7 +5127,11 @@ private fun CuentaTabScreen(
                     tint = palette.green,
                     title = tr("Correo electrónico"),
                     valueText = usuario.email.ifBlank { tr("Agregar") },
-                    valueColor = if (usuario.email.isNotBlank()) palette.textSec else palette.amber,
+                    valueColor = when {
+                        usuario.email.isBlank() -> palette.amber
+                        !usuario.emailVerificado && usuario.emailEnvioActivo -> palette.amber
+                        else -> palette.textSec
+                    },
                     palette = palette
                 ) {
                     editEmailTxt = usuario.email
@@ -5053,6 +5139,19 @@ private fun CuentaTabScreen(
                     showEditEmailPass = false
                     errEditEmail = null
                     showEditEmailModal = true
+                }
+
+                if (usuario.email.isNotBlank() && !usuario.emailVerificado && usuario.emailEnvioActivo) {
+                    CuentaActionRow(
+                        icon = MgIconType.SHIELD_CHECK,
+                        tint = palette.amber,
+                        title = tr("Verificar correo actual"),
+                        valueText = tr("Opcional · 6 dígitos"),
+                        valueColor = palette.amber,
+                        palette = palette
+                    ) {
+                        showVerifyEmailModal = true
+                    }
                 }
 
                 CuentaActionRow(

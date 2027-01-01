@@ -648,12 +648,19 @@ object AppApiClient {
         return postJson("/api/app/register", null, payload)
     }
 
-    suspend fun recoverPasswordRequest(usernameOrEmail: String): ApiResult<JSONObject> {
+    suspend fun recoverPasswordRequest(usernameOrEmail: String, canal: String = "auto"): ApiResult<JSONObject> {
         val payload = JSONObject()
             .put("paso", "solicitar")
             .put("username", usernameOrEmail.trim())
+            .put("canal", canal)
         return postJson("/api/app/recuperar", null, payload)
     }
+
+    suspend fun sendEmailVerificationCode(apiKey: String): ApiResult<JSONObject> =
+        postJson("/api/app/email/enviar_codigo", apiKey, JSONObject())
+
+    suspend fun verifyEmailCode(apiKey: String, codigo: String): ApiResult<JSONObject> =
+        postJson("/api/app/email/verificar_codigo", apiKey, JSONObject().put("codigo", codigo.trim()))
 
     suspend fun recoverPasswordVerify(
         usernameOrEmail: String,

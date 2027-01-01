@@ -35,6 +35,7 @@ import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -2599,6 +2600,7 @@ fun NativeRecoverDialog(
     val scope = rememberCoroutineScope()
     var step by remember { mutableIntStateOf(1) }
     var u by remember { mutableStateOf("") }
+    var destinoHint by remember { mutableStateOf("") }
     var code by remember { mutableStateOf("") }
     var p1 by remember { mutableStateOf("") }
     var p2 by remember { mutableStateOf("") }
@@ -2612,11 +2614,15 @@ fun NativeRecoverDialog(
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(9.dp)) {
                 if (step == 1) {
-                    Text(tr("Enviaremos un código de 6 dígitos al bot de Telegram vinculado a tu cuenta."), color = palette.textSec, fontSize = 12.sp)
+                    Text(tr("Enviaremos un código de 6 dígitos a tu correo verificado o bot de Telegram vinculado."), color = palette.textSec, fontSize = 12.sp)
                     ProInputField(value = u, onValueChange = { u = it }, placeholder = tr("Usuario o correo"), label = tr("Cuenta a recuperar"), palette = palette)
                 } else {
-                    Text(tr("Ingresa el código recibido en tu Telegram y define una nueva contraseña."), color = palette.green, fontSize = 12.sp)
-                    ProInputField(value = code, onValueChange = { code = it.filter(Char::isDigit).take(6) }, placeholder = tr("6 dígitos"), label = tr("Código Telegram"), keyboardType = KeyboardType.Number, palette = palette)
+                    Text(
+                        text = trf("Ingresa el código de 6 dígitos enviado a %1\$s y define tu nueva contraseña.", destinoHint.ifBlank { "Telegram" }),
+                        color = palette.green,
+                        fontSize = 12.sp
+                    )
+                    ProInputField(value = code, onValueChange = { code = it.filter(Char::isDigit).take(6) }, placeholder = tr("6 dígitos"), label = tr("Código de 6 dígitos"), keyboardType = KeyboardType.Number, palette = palette)
                     ProInputField(value = p1, onValueChange = { p1 = it }, placeholder = tr("Nueva clave (>=6)"), label = tr("Nueva contraseña"), isPassword = true, palette = palette)
                     ProInputField(value = p2, onValueChange = { p2 = it }, placeholder = tr("Repite nueva clave"), label = tr("Confirmar clave"), isPassword = true, palette = palette)
                 }
@@ -2632,8 +2638,12 @@ fun NativeRecoverDialog(
                         if (step == 1) {
                             val res = AppApiClient.recoverPasswordRequest(u)
                             busy = false
-                            if (res.ok) step = 2
-                            else err = res.errorMsg ?: mTr("No se pudo solicitar el código")
+                            if (res.ok) {
+                                destinoHint = res.data?.optString("destino", "")?.ifBlank { "Telegram" } ?: "Telegram"
+                                step = 2
+                            } else {
+                                err = res.errorMsg ?: mTr("No se pudo solicitar el código")
+                            }
                         } else {
                             val res = AppApiClient.recoverPasswordVerify(u, code, p1, p2)
                             busy = false
@@ -2650,6 +2660,126 @@ fun NativeRecoverDialog(
             ) { Text(if (busy) "..." else if (step == 1) tr("Enviar Código") else tr("Restablecer Clave"), color = Color.White, fontWeight = FontWeight.Bold) }
         },
         dismissButton = { TextButton(enabled = !busy, onClick = onDismiss) { Text(tr("Cerrar"), color = palette.textMuted) } }
+    )
+}
+
+@Composable
+fun EmailVerifyOtpDialog(
+    palette: MgPalette,
+    apiKey: String,
+    email: String,
+    onDismiss: () -> Unit,
+    onVerified: () -> Unit,
+    onShowToast: (String) -> Unit
+) {
+    val scope = rememberCoroutineScope()
+    var code by remember { mutableStateOf("") }
+    var busy by remember { mutableStateOf(false) }
+    var sending by remember { mutableStateOf(false) }
+    var cooldown by remember { mutableIntStateOf(0) }
+    var err by remember { mutableStateOf<String?>(null) }
+
+    LaunchedEffect(cooldown) {
+        if (cooldown > 0) {
+            kotlinx.coroutines.delay(1000L)
+            cooldown -= 1
+        }
+    }
+
+    AlertDialog(
+        onDismissRequest = { if (!busy && !sending) onDismiss() },
+        containerColor = palette.card,
+        title = { Text(tr("Verificar Correo Electrónico"), color = palette.textMain, fontWeight = FontWeight.ExtraBold) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Text(
+                    text = trf("Ingresa el código opcional de 6 dígitos enviado a %1\$s para activar recuperación de clave por email.", email),
+                    color = palette.textSec,
+                    fontSize = 12.sp,
+                    lineHeight = 16.sp
+                )
+                ProInputField(
+                    value = code,
+                    onValueChange = {
+                        code = it.filter(Char::isDigit).take(6)
+                        if (err != null) err = null
+                    },
+                    placeholder = "••••••",
+                    label = tr("Código (6 dígitos)"),
+                    keyboardType = KeyboardType.Number,
+                    autoCorrect = false,
+                    imeAction = ImeAction.Done,
+                    palette = palette
+                )
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    TextButton(
+                        enabled = !sending && !busy && cooldown == 0,
+                        onClick = {
+                            scope.launch {
+                                sending = true
+                                err = null
+                                val res = AppApiClient.sendEmailVerificationCode(apiKey)
+                                sending = false
+                                if (res.ok) {
+                                    if (res.data?.optBoolean("email_verificado", false) == true) {
+                                        onShowToast(res.data.optString("msg", mTr("Correo verificado correctamente")))
+                                        onVerified()
+                                        onDismiss()
+                                    } else {
+                                        cooldown = 60
+                                        onShowToast(res.data?.optString("msg", mTr("Código de 6 dígitos enviado")) ?: mTr("Código de 6 dígitos enviado"))
+                                    }
+                                } else {
+                                    err = res.errorMsg ?: mTr("No se pudo enviar el código")
+                                }
+                            }
+                        }
+                    ) {
+                        Text(
+                            text = when {
+                                sending -> "..."
+                                cooldown > 0 -> trf("Reenviar (%1\$ds)", cooldown)
+                                else -> tr("Reenviar código")
+                            },
+                            color = if (cooldown > 0) palette.textMuted else palette.cyan,
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.SemiBold
+                        )
+                    }
+                    TextButton(enabled = !busy && !sending, onClick = onDismiss) {
+                        Text(tr("Verificar después"), color = palette.textMuted, fontSize = 12.sp)
+                    }
+                }
+                err?.let { Text(it, color = palette.red, fontSize = 11.5.sp, fontWeight = FontWeight.SemiBold) }
+            }
+        },
+        confirmButton = {
+            Button(
+                enabled = !busy && !sending && code.length == 6,
+                onClick = {
+                    scope.launch {
+                        busy = true
+                        err = null
+                        val res = AppApiClient.verifyEmailCode(apiKey, code)
+                        busy = false
+                        if (res.ok) {
+                            onShowToast(res.data?.optString("msg") ?: mTr("Correo verificado correctamente"))
+                            onVerified()
+                            onDismiss()
+                        } else {
+                            err = res.errorMsg ?: mTr("Código incorrecto o expirado")
+                        }
+                    }
+                },
+                colors = ButtonDefaults.buttonColors(containerColor = palette.green)
+            ) {
+                Text(if (busy) "..." else tr("Verificar Código"), color = Color(0xFF042F2E), fontWeight = FontWeight.ExtraBold)
+            }
+        }
     )
 }
 
