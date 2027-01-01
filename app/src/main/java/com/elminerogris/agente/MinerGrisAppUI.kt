@@ -3195,7 +3195,7 @@ private fun ResumenNativeScreen(
                     else -> Triple(
                         palette.blue,
                         trf("🔒 Capacidad llena (%1\$d/%2\$d ASICs)", r.total, uInfo.limiteEfectivo),
-                        if (isPlayPlg) tr("Amplía el cupo técnico de tu cuenta para sumar el resto de tu granja.") else tr("Amplía capacidad desde ~\$0.14/día para proteger toda tu flota.")
+                        if (isPlayPlg) tr("Consulta aquí la capacidad técnica y límites asignados a los niveles de cuenta.") else tr("Amplía capacidad desde ~\$0.14/día para proteger toda tu flota.")
                     )
                 }
                 Row(
@@ -3214,7 +3214,7 @@ private fun ResumenNativeScreen(
                         Text(text = bSub, color = palette.textSec, fontSize = 10.5.sp, lineHeight = 14.sp)
                     }
                     Text(
-                        text = tr("Ver Pro"),
+                        text = if (isPlayPlg) tr("Ver Nivel") else tr("Ver Pro"),
                         color = Color.White,
                         fontSize = 10.5.sp,
                         fontWeight = FontWeight.ExtraBold,

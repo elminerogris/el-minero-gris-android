@@ -3193,9 +3193,9 @@ fun PlanesSuscripcionScreenContent(
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(6.dp)
                         ) {
-                            MgVectorIcon(icon = MgIconType.GLOBE, tint = palette.cyan, size = 14.dp)
+                            MgVectorIcon(icon = MgIconType.SHIELD_CHECK, tint = palette.cyan, size = 14.dp)
                             Text(
-                                text = tr("GESTIÓN DE CUENTA Y CAPACIDAD"),
+                                text = tr("CAPACIDAD TÉCNICA DE CUENTA"),
                                 color = palette.cyan,
                                 fontSize = 10.sp,
                                 fontWeight = FontWeight.ExtraBold,
@@ -3203,7 +3203,7 @@ fun PlanesSuscripcionScreenContent(
                             )
                         }
                         Text(
-                            text = tr("Puedes gestionar tu saldo y activar un nivel superior desde nuestra web oficial: elminerogris.com. Los cambios en tu cuenta se sincronizan automáticamente en la app."),
+                            text = tr("Visualiza aquí los límites técnicos y herramientas asignadas a cada nivel de tu cuenta de monitoreo ASIC."),
                             color = palette.textSec,
                             fontSize = 11.5.sp,
                             lineHeight = 16.sp

@@ -38,6 +38,9 @@ object AppI18nData {
         return m
     }
     private fun fillEn_0(m: HashMap<String, String>) {
+        m["CAPACIDAD TÉCNICA DE CUENTA"] = "ACCOUNT TECHNICAL CAPACITY"
+        m["Visualiza aquí los límites técnicos y herramientas asignadas a cada nivel de tu cuenta de monitoreo ASIC."] = "View the technical limits and tools assigned to each tier of your ASIC monitoring account here."
+        m["Consulta aquí la capacidad técnica y límites asignados a los niveles de cuenta."] = "View the technical capacity and limits assigned to your account tiers here."
         m["Enviaremos un código de 6 dígitos a tu correo verificado o bot de Telegram vinculado."] = "We will send a 6-digit code to your verified email or linked Telegram bot."
         m["Ingresa el código de 6 dígitos enviado a %1\$s y define tu nueva contraseña."] = "Enter the 6-digit code sent to %1\$s and set your new password."
         m["Verificar Correo Electrónico"] = "Verify Email Address"
@@ -1804,6 +1807,9 @@ object AppI18nData {
         return m
     }
     private fun fillZh_0(m: HashMap<String, String>) {
+        m["CAPACIDAD TÉCNICA DE CUENTA"] = "账户技术容量"
+        m["Visualiza aquí los límites técnicos y herramientas asignadas a cada nivel de tu cuenta de monitoreo ASIC."] = "在此查看分配给您 ASIC 监控账户各等级的技术限制与工具。"
+        m["Consulta aquí la capacidad técnica y límites asignados a los niveles de cuenta."] = "在此查看分配给账户等级的技术容量与限制。"
         m["Enviaremos un código de 6 dígitos a tu correo verificado o bot de Telegram vinculado."] = "我们将向您的已验证邮箱或关联的 Telegram 机器人发送 6 位验证码。"
         m["Ingresa el código de 6 dígitos enviado a %1\$s y define tu nueva contraseña."] = "请输入发送至 %1\$s 的 6 位验证码并设置新密码。"
         m["Verificar Correo Electrónico"] = "验证电子邮箱"
@@ -3570,6 +3576,9 @@ object AppI18nData {
         return m
     }
     private fun fillRu_0(m: HashMap<String, String>) {
+        m["CAPACIDAD TÉCNICA DE CUENTA"] = "ТЕХНИЧЕСКИЕ ЛИМИТЫ АККАУНТА"
+        m["Visualiza aquí los límites técnicos y herramientas asignadas a cada nivel de tu cuenta de monitoreo ASIC."] = "Здесь отображаются технические лимиты и инструменты, назначенные для каждого уровня вашего аккаунта мониторинга ASIC."
+        m["Consulta aquí la capacidad técnica y límites asignados a los niveles de cuenta."] = "Посмотрите здесь технические лимиты и доступные ресурсы для уровней аккаунта."
         m["Enviaremos un código de 6 dígitos a tu correo verificado o bot de Telegram vinculado."] = "Мы отправим 6-значный код на вашу подтверждённую почту или привязанного бота Telegram."
         m["Ingresa el código de 6 dígitos enviado a %1\$s y define tu nueva contraseña."] = "Введите 6-значный код, отправленный на %1\$s, и задайте новый пароль."
         m["Verificar Correo Electrónico"] = "Подтвердить почту"
@@ -5336,6 +5345,9 @@ object AppI18nData {
         return m
     }
     private fun fillKk_0(m: HashMap<String, String>) {
+        m["CAPACIDAD TÉCNICA DE CUENTA"] = "АККАУНТТЫҢ ТЕХНИКАЛЫҚ СЫЙЫМДЫЛЫҒЫ"
+        m["Visualiza aquí los límites técnicos y herramientas asignadas a cada nivel de tu cuenta de monitoreo ASIC."] = "Мұнда ASIC бақылау аккаунтыңыздың әр деңгейіне тағайындалған техникалық шектеулер мен құралдарды көріңіз."
+        m["Consulta aquí la capacidad técnica y límites asignados a los niveles de cuenta."] = "Мұнда аккаунт деңгейлеріне бөлінген техникалық сыйымдылық пен шектерді қараңыз."
         m["Enviaremos un código de 6 dígitos a tu correo verificado o bot de Telegram vinculado."] = "Расталған поштаңызға немесе тіркелген Telegram ботына 6 таңбалы код жібереміз."
         m["Ingresa el código de 6 dígitos enviado a %1\$s y define tu nueva contraseña."] = "%1\$s мекенжайына жіберілген 6 таңбалы кодты енгізіп, жаңа құпиясөз орнатыңыз."
         m["Verificar Correo Electrónico"] = "Поштаны растау"
@@ -7102,6 +7114,9 @@ object AppI18nData {
         return m
     }
     private fun fillAm_0(m: HashMap<String, String>) {
+        m["CAPACIDAD TÉCNICA DE CUENTA"] = "የመለያ ቴክኒካዊ አቅም"
+        m["Visualiza aquí los límites técnicos y herramientas asignadas a cada nivel de tu cuenta de monitoreo ASIC."] = "ለእያንዳንዱ የ ASIC መቆጣጠሪያ መለያ ደረጃ የተመደቡትን ቴክኒካዊ ገደቦች እና መሳሪያዎች እዚህ ይመልከቱ።"
+        m["Consulta aquí la capacidad técnica y límites asignados a los niveles de cuenta."] = "ለመለያ ደረጃዎች የተመደበውን ቴክኒካዊ አቅም እና ገደቦች እዚህ ይመልከቱ።"
         m["Enviaremos un código de 6 dígitos a tu correo verificado o bot de Telegram vinculado."] = "ወደ ተረጋገጠው ኢሜይልዎ ወይም የተገናኘ Telegram ቦት ባለ 6 አሃዝ ኮድ እንልካለን።"
         m["Ingresa el código de 6 dígitos enviado a %1\$s y define tu nueva contraseña."] = "ወደ %1\$s የተላከውን ባለ 6 አሃዝ ኮድ ያስገቡ እና አዲስ የይለፍ ቃል ያዘጋጁ።"
         m["Verificar Correo Electrónico"] = "ኢሜይል ያረጋግጡ"
@@ -8868,6 +8883,9 @@ object AppI18nData {
         return m
     }
     private fun fillAr_0(m: HashMap<String, String>) {
+        m["CAPACIDAD TÉCNICA DE CUENTA"] = "السعة التقنية للحساب"
+        m["Visualiza aquí los límites técnicos y herramientas asignadas a cada nivel de tu cuenta de monitoreo ASIC."] = "اعرض هنا الحدود التقنية والأدوات المخصصة لكل مستوى في حساب مراقبة ASIC الخاص بك."
+        m["Consulta aquí la capacidad técnica y límites asignados a los niveles de cuenta."] = "اطلع هنا على السعة التقنية والحدود المخصصة لمستويات الحساب."
         m["Enviaremos un código de 6 dígitos a tu correo verificado o bot de Telegram vinculado."] = "سنرسل رمزاً من 6 أرقام إلى بريدك المؤكد أو بوت Telegram المرتبط بحسابك."
         m["Ingresa el código de 6 dígitos enviado a %1\$s y define tu nueva contraseña."] = "أدخل الرمز المكون من 6 أرقام المرسل إلى %1\$s وحدد كلمة مرور جديدة."
         m["Verificar Correo Electrónico"] = "تأكيد البريد الإلكتروني"
@@ -10634,6 +10652,9 @@ object AppI18nData {
         return m
     }
     private fun fillPt_0(m: HashMap<String, String>) {
+        m["CAPACIDAD TÉCNICA DE CUENTA"] = "CAPACIDADE TÉCNICA DA CONTA"
+        m["Visualiza aquí los límites técnicos y herramientas asignadas a cada nivel de tu cuenta de monitoreo ASIC."] = "Visualize aqui os limites técnicos e ferramentas atribuídas a cada nível da sua conta de monitoramento ASIC."
+        m["Consulta aquí la capacidad técnica y límites asignados a los niveles de cuenta."] = "Consulte aqui a capacidade técnica e os limites atribuídos aos níveis da conta."
         m["Enviaremos un código de 6 dígitos a tu correo verificado o bot de Telegram vinculado."] = "Enviaremos um código de 6 dígitos para seu e-mail verificado ou bot do Telegram vinculado."
         m["Ingresa el código de 6 dígitos enviado a %1\$s y define tu nueva contraseña."] = "Insira o código de 6 dígitos enviado para %1\$s e defina sua nova senha."
         m["Verificar Correo Electrónico"] = "Verificar E-mail"
@@ -12400,6 +12421,9 @@ object AppI18nData {
         return m
     }
     private fun fillFr_0(m: HashMap<String, String>) {
+        m["CAPACIDAD TÉCNICA DE CUENTA"] = "CAPACITÉ TECHNIQUE DU COMPTE"
+        m["Visualiza aquí los límites técnicos y herramientas asignadas a cada nivel de tu cuenta de monitoreo ASIC."] = "Consultez ici les limites techniques et outils attribués à chaque niveau de votre compte de supervision ASIC."
+        m["Consulta aquí la capacidad técnica y límites asignados a los niveles de cuenta."] = "Consultez ici la capacité technique et les limites attribuées aux niveaux du compte."
         m["Enviaremos un código de 6 dígitos a tu correo verificado o bot de Telegram vinculado."] = "Nous enverrons un code à 6 chiffres à votre e-mail vérifié ou bot Telegram associé."
         m["Ingresa el código de 6 dígitos enviado a %1\$s y define tu nueva contraseña."] = "Saisissez le code à 6 chiffres envoyé à %1\$s et définissez votre nouveau mot de passe."
         m["Verificar Correo Electrónico"] = "Vérifier l’adresse e-mail"
@@ -14166,6 +14190,9 @@ object AppI18nData {
         return m
     }
     private fun fillDe_0(m: HashMap<String, String>) {
+        m["CAPACIDAD TÉCNICA DE CUENTA"] = "TECHNISCHE KONTOKAPAZITÄT"
+        m["Visualiza aquí los límites técnicos y herramientas asignadas a cada nivel de tu cuenta de monitoreo ASIC."] = "Sieh dir hier die technischen Limits und Werkzeuge für jede Stufe deines ASIC-Überwachungskontos an."
+        m["Consulta aquí la capacidad técnica y límites asignados a los niveles de cuenta."] = "Sieh dir hier die technischen Kapazitäten und Limits der Kontostufen an."
         m["Enviaremos un código de 6 dígitos a tu correo verificado o bot de Telegram vinculado."] = "Wir senden einen 6-stelligen Code an deine bestätigte E-Mail oder deinen verknüpften Telegram-Bot."
         m["Ingresa el código de 6 dígitos enviado a %1\$s y define tu nueva contraseña."] = "Gib den an %1\$s gesendeten 6-stelligen Code ein und lege ein neues Passwort fest."
         m["Verificar Correo Electrónico"] = "E-Mail bestätigen"
@@ -15932,6 +15959,9 @@ object AppI18nData {
         return m
     }
     private fun fillId_0(m: HashMap<String, String>) {
+        m["CAPACIDAD TÉCNICA DE CUENTA"] = "KAPASITAS TEKNIS AKUN"
+        m["Visualiza aquí los límites técnicos y herramientas asignadas a cada nivel de tu cuenta de monitoreo ASIC."] = "Lihat batas teknis dan alat yang ditetapkan untuk setiap tingkat akun pemantauan ASIC Anda di sini."
+        m["Consulta aquí la capacidad técnica y límites asignados a los niveles de cuenta."] = "Lihat kapasitas teknis dan batas yang ditetapkan untuk tingkat akun di sini."
         m["Enviaremos un código de 6 dígitos a tu correo verificado o bot de Telegram vinculado."] = "Kami akan mengirim kode 6 digit ke email terverifikasi atau bot Telegram Anda yang terhubung."
         m["Ingresa el código de 6 dígitos enviado a %1\$s y define tu nueva contraseña."] = "Masukkan kode 6 digit yang dikirim ke %1\$s dan buat kata sandi baru."
         m["Verificar Correo Electrónico"] = "Verifikasi Email"
@@ -17698,6 +17728,9 @@ object AppI18nData {
         return m
     }
     private fun fillMs_0(m: HashMap<String, String>) {
+        m["CAPACIDAD TÉCNICA DE CUENTA"] = "KAPASITI TEKNIKAL AKAUN"
+        m["Visualiza aquí los límites técnicos y herramientas asignadas a cada nivel de tu cuenta de monitoreo ASIC."] = "Lihat had teknikal dan alatan yang ditetapkan untuk setiap tahap akaun pemantauan ASIC anda di sini."
+        m["Consulta aquí la capacidad técnica y límites asignados a los niveles de cuenta."] = "Semak kapasiti teknikal dan had yang ditetapkan bagi tahap akaun di sini."
         m["Enviaremos un código de 6 dígitos a tu correo verificado o bot de Telegram vinculado."] = "Kami akan menghantar kod 6 digit ke e-mel yang disahkan atau bot Telegram anda."
         m["Ingresa el código de 6 dígitos enviado a %1\$s y define tu nueva contraseña."] = "Masukkan kod 6 digit yang dihantar ke %1\$s dan tetapkan kata laluan baharu."
         m["Verificar Correo Electrónico"] = "Sahkan E-mel"
@@ -19464,6 +19497,9 @@ object AppI18nData {
         return m
     }
     private fun fillTr_0(m: HashMap<String, String>) {
+        m["CAPACIDAD TÉCNICA DE CUENTA"] = "HESAP TEKNİK KAPASİTESİ"
+        m["Visualiza aquí los límites técnicos y herramientas asignadas a cada nivel de tu cuenta de monitoreo ASIC."] = "ASIC izleme hesabınızın her seviyesine atanan teknik sınırları ve araçları buradan görüntüleyin."
+        m["Consulta aquí la capacidad técnica y límites asignados a los niveles de cuenta."] = "Hesap seviyelerine atanan teknik kapasite ve sınırları buradan inceleyin."
         m["Enviaremos un código de 6 dígitos a tu correo verificado o bot de Telegram vinculado."] = "Doğrulanmış e-postanıza veya bağlı Telegram botunuza 6 haneli bir kod göndereceğiz."
         m["Ingresa el código de 6 dígitos enviado a %1\$s y define tu nueva contraseña."] = "%1\$s adresine gönderilen 6 haneli kodu girin ve yeni şifrenizi belirleyin."
         m["Verificar Correo Electrónico"] = "E-postayı Doğrula"
@@ -21230,6 +21266,9 @@ object AppI18nData {
         return m
     }
     private fun fillVi_0(m: HashMap<String, String>) {
+        m["CAPACIDAD TÉCNICA DE CUENTA"] = "NĂNG LỰC KỸ THUẬT TÀI KHOẢN"
+        m["Visualiza aquí los límites técnicos y herramientas asignadas a cada nivel de tu cuenta de monitoreo ASIC."] = "Xem giới hạn kỹ thuật và công cụ được gán cho từng cấp độ tài khoản giám sát ASIC của bạn tại đây."
+        m["Consulta aquí la capacidad técnica y límites asignados a los niveles de cuenta."] = "Xem năng lực kỹ thuật và giới hạn được gán cho các cấp độ tài khoản tại đây."
         m["Enviaremos un código de 6 dígitos a tu correo verificado o bot de Telegram vinculado."] = "Chúng tôi sẽ gửi mã 6 chữ số đến email đã xác minh hoặc bot Telegram đã liên kết."
         m["Ingresa el código de 6 dígitos enviado a %1\$s y define tu nueva contraseña."] = "Nhập mã 6 chữ số đã gửi tới %1\$s và đặt mật khẩu mới."
         m["Verificar Correo Electrónico"] = "Xác minh Email"
@@ -22996,6 +23035,9 @@ object AppI18nData {
         return m
     }
     private fun fillHi_0(m: HashMap<String, String>) {
+        m["CAPACIDAD TÉCNICA DE CUENTA"] = "खाता तकनीकी क्षमता"
+        m["Visualiza aquí los límites técnicos y herramientas asignadas a cada nivel de tu cuenta de monitoreo ASIC."] = "यहाँ अपने ASIC निगरानी खाते के प्रत्येक स्तर के लिए निर्धारित तकनीकी सीमाएं और टूल देखें।"
+        m["Consulta aquí la capacidad técnica y límites asignados a los niveles de cuenta."] = "यहाँ खाता स्तरों को आवंटित तकनीकी क्षमता और सीमाएं देखें।"
         m["Enviaremos un código de 6 dígitos a tu correo verificado o bot de Telegram vinculado."] = "हम आपके सत्यापित ईमेल या लिंक किए गए Telegram बॉट पर 6 अंकों का कोड भेजेंगे।"
         m["Ingresa el código de 6 dígitos enviado a %1\$s y define tu nueva contraseña."] = "%1\$s पर भेजा गया 6 अंकों का कोड दर्ज करें और नया पासवर्ड सेट करें।"
         m["Verificar Correo Electrónico"] = "ईमेल सत्यापित करें"
@@ -24762,6 +24804,9 @@ object AppI18nData {
         return m
     }
     private fun fillJa_0(m: HashMap<String, String>) {
+        m["CAPACIDAD TÉCNICA DE CUENTA"] = "アカウント技術容量"
+        m["Visualiza aquí los límites técnicos y herramientas asignadas a cada nivel de tu cuenta de monitoreo ASIC."] = "ASIC監視アカウントの各レベルに割り当てられた技術上限とツールをここで確認できます。"
+        m["Consulta aquí la capacidad técnica y límites asignados a los niveles de cuenta."] = "アカウントレベルに割り当てられた技術容量と上限をここで確認できます。"
         m["Enviaremos un código de 6 dígitos a tu correo verificado o bot de Telegram vinculado."] = "認証済みのメールアドレスまたは連携中のTelegramボットに6桁のコードを送信します。"
         m["Ingresa el código de 6 dígitos enviado a %1\$s y define tu nueva contraseña."] = "%1\$s に送信された6桁のコードを入力し、新しいパスワードを設定してください。"
         m["Verificar Correo Electrónico"] = "メールアドレス認証"
