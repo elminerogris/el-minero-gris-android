@@ -2,13 +2,19 @@ package com.elminerogris.agente
 
 import android.content.Context
 import android.net.ConnectivityManager
+import android.net.Network
 import android.net.NetworkCapabilities
 import android.os.Build
+import java.net.HttpURLConnection
 import java.net.Inet4Address
+import java.net.InetAddress
 import java.net.NetworkInterface
+import java.net.Socket
+import java.net.URL
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import javax.net.SocketFactory
 
 /**
  * Helper unificado de red para Wi-Fi, Ethernet (TV Box / OTG) e interfaces LAN.
@@ -21,7 +27,8 @@ object NetworkHelper {
         val ipLocal: String,
         val subred24: String?,
         val gateway: String,
-        val subredesEscaneo: List<String> = emptyList()
+        val subredesEscaneo: List<String> = emptyList(),
+        val lanNetwork: Network? = null
     )
 
     @Suppress("DEPRECATION")
@@ -83,7 +90,8 @@ object NetworkHelper {
                         ipLocal = ipLocal,
                         subred24 = sub24,
                         gateway = gw,
-                        subredesEscaneo = subredes
+                        subredesEscaneo = subredes,
+                        lanNetwork = net
                     )
                 }
             } catch (_: Exception) {}
@@ -195,6 +203,41 @@ object NetworkHelper {
         } catch (_: Exception) {
             false
         }
+    }
+
+    fun crearSocketLan(lanNet: Network?): Socket {
+        if (lanNet != null) {
+            try {
+                return lanNet.socketFactory.createSocket()
+            } catch (_: Exception) {}
+        }
+        return Socket()
+    }
+
+    fun abrirConexionHttpLan(lanNet: Network?, url: URL): HttpURLConnection {
+        if (lanNet != null) {
+            try {
+                return lanNet.openConnection(url) as HttpURLConnection
+            } catch (_: Exception) {}
+        }
+        return url.openConnection() as HttpURLConnection
+    }
+
+    class LanSocketFactory(private val context: Context) : SocketFactory() {
+        private fun delegada(): SocketFactory {
+            return try {
+                obtenerInfoLan(context).lanNetwork?.socketFactory ?: getDefault()
+            } catch (_: Exception) {
+                getDefault()
+            }
+        }
+        override fun createSocket(): Socket = delegada().createSocket()
+        override fun createSocket(host: String?, port: Int): Socket = delegada().createSocket(host, port)
+        override fun createSocket(host: String?, port: Int, localHost: InetAddress?, localPort: Int): Socket =
+            delegada().createSocket(host, port, localHost, localPort)
+        override fun createSocket(host: InetAddress?, port: Int): Socket = delegada().createSocket(host, port)
+        override fun createSocket(address: InetAddress?, port: Int, localAddress: InetAddress?, localPort: Int): Socket =
+            delegada().createSocket(address, port, localAddress, localPort)
     }
 
     fun ahoraCorto(): String = SimpleDateFormat("HH:mm:ss", Locale.getDefault()).format(Date())

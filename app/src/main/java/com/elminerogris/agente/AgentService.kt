@@ -56,6 +56,7 @@ class AgentService : Service() {
     companion object {
         const val ACTION_REFRESH_CONFIG = "com.elminerogris.agente.ACTION_REFRESH_CONFIG"
         const val ACTION_LOGOUT_STOP = "com.elminerogris.agente.ACTION_LOGOUT_STOP"
+        const val ACTION_FORCE_SCAN = "com.elminerogris.agente.ACTION_FORCE_SCAN"
     }
 
     private val scope = CoroutineScope(Dispatchers.IO + SupervisorJob())
@@ -66,6 +67,9 @@ class AgentService : Service() {
     private val collectMutex = Mutex()
     private var indiceBloqueAuto = 0
     private val cacheNoAsic = ConcurrentHashMap<String, Long>()
+    private val asicsConAuthPendiente = ConcurrentHashMap<String, String>()
+    @Volatile
+    private var currentLanNetwork: Network? = null
 
     private var wakeLock: PowerManager.WakeLock? = null
     private var wifiLock: WifiManager.WifiLock? = null
@@ -205,6 +209,51 @@ class AgentService : Service() {
             stopForeground(true)
             stopSelf()
             return START_NOT_STICKY
+        }
+        if (intent?.action == ACTION_FORCE_SCAN) {
+            MgI18n.syncFromPrefs(this)
+            val estabaActivo = prefs.getBoolean(AgentKeepAlive.KEY_SERVICE_RUNNING, false) ||
+                AgentKeepAlive.debeEstarActivo(this)
+            if (!estabaActivo) {
+                startForeground(1, crearNotificacion(mTr("Monitoreando flota ASIC 24/7...")))
+            }
+            val apiKey = prefs.getString("api_key", "") ?: ""
+            if (apiKey.isNotEmpty()) {
+                val savedUser = prefs.getString("miner_user", "") ?: ""
+                val savedPass = prefs.getString("miner_pass", "") ?: ""
+                if (savedUser.isNotEmpty() || savedPass.isNotEmpty()) {
+                    actualizarCredencialesHttp(savedUser, savedPass)
+                }
+                scope.launch {
+                    try {
+                        val lanScan = NetworkHelper.obtenerInfoLan(this@AgentService)
+                        currentLanNetwork = lanScan.lanNetwork
+                        val subNow = lanScan.subred24 ?: (prefs.getString("subnet", "192.168.0") ?: "192.168.0")
+                        if (lanScan.subred24 != null) {
+                            prefs.edit().putString("subnet", lanScan.subred24).apply()
+                        }
+                        val agId = obtenerOCrearAgentId(prefs)
+                        val fmtHora = SimpleDateFormat("HH:mm:ss", Locale.getDefault())
+                        val enc = escanearRed(subNow, lanScan.subredesEscaneo, forzarTodos = true, lanNet = lanScan.lanNetwork)
+                        for (ip in enc) {
+                            asicsConfirmados.add(ip)
+                            if (!ipsConocidas.contains(ip)) ipsConocidas.add(ip)
+                        }
+                        recolectarYEnviar(apiKey, agId, subNow, emptyList(), prefs, fmtHora, ejecutarOrdenes = false)
+                    } catch (_: Exception) {
+                    } finally {
+                        if (!AgentKeepAlive.debeEstarActivo(this@AgentService) && !prefs.getBoolean(AgentKeepAlive.KEY_SERVICE_RUNNING, false)) {
+                            try { stopForeground(true) } catch (_: Exception) {}
+                            stopSelf()
+                        }
+                    }
+                }
+                return if (estabaActivo) START_STICKY else START_NOT_STICKY
+            } else if (!estabaActivo) {
+                try { stopForeground(true) } catch (_: Exception) {}
+                stopSelf()
+                return START_NOT_STICKY
+            }
         }
         if (intent?.action == ACTION_REFRESH_CONFIG) {
             val savedUser = prefs.getString("miner_user", "") ?: ""
@@ -642,23 +691,27 @@ class AgentService : Service() {
         while (currentCoroutineContext().isActive) {
             try {
                 val lanActual = NetworkHelper.obtenerInfoLan(this@AgentService)
+                currentLanNetwork = lanActual.lanNetwork
                 val subActual = lanActual.subred24
                     ?: (prefs.getString("subnet", subnet) ?: subnet)
+                if (lanActual.subred24 != null && lanActual.subred24 != prefs.getString("subnet", "")) {
+                    prefs.edit().putString("subnet", lanActual.subred24).apply()
+                }
                 val gwActual = lanActual.gateway.ifEmpty { if (subActual.isNotEmpty()) "$subActual.1" else "" }
                 val rtrMacActual = if (lanActual.conectada) obtenerBssidWifi(gwActual, subActual) else ""
                 val rtrPref = if (rtrMacActual.length >= 14) rtrMacActual.substring(0, 14) else rtrMacActual
                 val redClave = if (lanActual.conectada) "${lanActual.transporte}|$subActual|$gwActual" else ""
                 if (redClave.isNotEmpty()) {
                     val cambioLan = ultimaRedClave.isNotEmpty() && ultimaRedClave != redClave
-                    val cambioRouterMac = ultimaRouterMacPref.isNotEmpty() && rtrPref.isNotEmpty() && ultimaRouterMacPref != rtrPref
-                    if (cambioLan || cambioRouterMac) {
-                        AgentLog.log(this@AgentService, "Red", "Cambio de router/granja detectado -> reiniciando lista local de ASICs")
+                    if (cambioLan) {
+                        AgentLog.log(this@AgentService, "Red", "Cambio de subred/gateway detectado -> reiniciando lista local de ASICs")
                         ipsConocidas.clear()
                         asicsConfirmados.clear()
                         servidorAsics.clear()
                         fallosPorIp.clear()
                         cacheInfoEstatica.clear()
                         cacheNoAsic.clear()
+                        asicsConAuthPendiente.clear()
                         cacheRouterMacKey = ""
                         cacheRouterMacVal = ""
                         cacheRouterMacTs = 0L
@@ -700,7 +753,7 @@ class AgentService : Service() {
                     } else {
                         emptyList()
                     }
-                    val encontradas = escanearRed(subActual, rotada, forzarTodos = false)
+                    val encontradas = escanearRed(subActual, rotada, forzarTodos = false, lanNet = lanActual.lanNetwork)
                     for (enc in encontradas) {
                         asicsConfirmados.add(enc)
                         if (!ipsConocidas.contains(enc)) ipsConocidas.add(enc)
@@ -723,15 +776,24 @@ class AgentService : Service() {
         fmtHora: SimpleDateFormat,
         ejecutarOrdenes: Boolean = true
     ) {
+        var ordenesPendientes: JSONArray? = null
+        var subParaOrdenes = subnet
         collectMutex.withLock {
-        // Consultar únicamente las IPs objetivo (base y confirmadas) con concurrencia adaptativa
-        val objetivosConsulta = ipsConocidas.toList()
+        val lanNow = NetworkHelper.obtenerInfoLan(this@AgentService)
+        currentLanNetwork = lanNow.lanNetwork
+        val subEff = lanNow.subred24 ?: subnet
+        subParaOrdenes = subEff
+        // Consultar únicamente las IPs objetivo (confirmadas y con auth pendiente) con concurrencia adaptativa
+        val objetivosSet = LinkedHashSet<String>()
+        objetivosSet.addAll(ipsConocidas)
+        objetivosSet.addAll(asicsConAuthPendiente.keys)
+        val objetivosConsulta = objetivosSet.toList()
         AgentKeepAlive.registrarLatido(this@AgentService)
 
         val esAntiguo = NetworkHelper.esHardwareAntiguo(this@AgentService)
         val nObj = objetivosConsulta.size
         val maxConcurrent = if (esAntiguo) {
-            if (nObj <= 25) 10 else 16
+            if (nObj <= 25) 12 else 18
         } else {
             when {
                 nObj <= 20 -> 14
@@ -748,7 +810,7 @@ class AgentService : Service() {
                     async(Dispatchers.IO) {
                         pollSem.withPermit {
                             val res = try {
-                                extraerTodo(ip, subnet)
+                                extraerTodo(ip, subEff)
                             } catch (e: Exception) {
                                 AgentLog.log(this@AgentService, "Poll", "Error leyendo $ip: ${e.javaClass.simpleName}")
                                 null
@@ -756,19 +818,48 @@ class AgentService : Service() {
                             if (res != null) {
                                 fallosPorIp[ip] = 0
                                 asicsConfirmados.add(ip)
+                                asicsConAuthPendiente.remove(ip)
+                                res
                             } else {
-                                val f = (fallosPorIp[ip] ?: 0) + 1
-                                fallosPorIp[ip] = f
-                                if (f >= 12 && !servidorAsics.contains(ip)) {
-                                    asicsConfirmados.remove(ip)
-                                    ipsConocidas.remove(ip)
-                                    cacheInfoEstatica.remove(ip)
+                                val authMarca = asicsConAuthPendiente[ip]
+                                if (authMarca != null && (puertoTcpAbierto(ip, 80, 500) || puertoTcpAbierto(ip, 4028, 500) || puertoTcpAbierto(ip, 443, 500))) {
+                                    asicsConfirmados.add(ip)
+                                    val macArp = obtenerMacArpIp(ip).ifEmpty { "-" }
+                                    JSONObject()
+                                        .put("ip", ip)
+                                        .put("marca", authMarca)
+                                        .put("modelo", "$authMarca ASIC")
+                                        .put("algoritmo", "SHA-256")
+                                        .put("moneda", "BTC")
+                                        .put("unidad", "TH/s")
+                                        .put("hashrate", 0.0)
+                                        .put("hashrate_30m", 0.0)
+                                        .put("temp", 0)
+                                        .put("temp_amb", 0)
+                                        .put("consumo", 0)
+                                        .put("errores", 0)
+                                        .put("mac", macArp)
+                                        .put("uptime", "Sin acceso HTTP (401)")
+                                        .put("gateway", lanNow.gateway.ifEmpty { "$subEff.1" })
+                                        .put("es_asic", true)
+                                        .put("auth_requerida", true)
+                                        .put("cred_defecto", "root / root")
+                                } else {
+                                    val f = (fallosPorIp[ip] ?: 0) + 1
+                                    fallosPorIp[ip] = f
+                                    if (f >= 12 && !servidorAsics.contains(ip)) {
+                                        asicsConfirmados.remove(ip)
+                                        ipsConocidas.remove(ip)
+                                        cacheInfoEstatica.remove(ip)
+                                        asicsConAuthPendiente.remove(ip)
+                                    }
+                                    null
+                                }
+                            }.also {
+                                if (completados.incrementAndGet() % 25 == 0) {
+                                    AgentKeepAlive.registrarLatido(this@AgentService)
                                 }
                             }
-                            if (completados.incrementAndGet() % 25 == 0) {
-                                AgentKeepAlive.registrarLatido(this@AgentService)
-                            }
-                            res
                         }
                     }
                 }.awaitAll().filterNotNull()
@@ -850,12 +941,12 @@ class AgentService : Service() {
             MgI18n.syncFromPrefs(this)
             actualizarNotificacion(mTrf("En línea: %1\$d ASIC(s) | Sede %2\$s", arrMineros.length(), agentId))
             if (ejecutarOrdenes) {
-                val ordenes = resp.optJSONArray("ordenes")
-                if (ordenes != null && ordenes.length() > 0) {
-                    procesarComandos(ordenes, apiKey, subnet, ipsBase)
-                }
+                ordenesPendientes = resp.optJSONArray("ordenes")
             }
         }
+        }
+        if (ordenesPendientes != null && ordenesPendientes!!.length() > 0) {
+            procesarComandos(ordenesPendientes!!, apiKey, subParaOrdenes, ipsBase)
         }
     }
 
@@ -869,7 +960,7 @@ class AgentService : Service() {
     private fun peticion4028(ip: String, comando: String, parametro: String = ""): JSONObject? {
         for (intento in 0..1) {
             try {
-                Socket().use { s ->
+                NetworkHelper.crearSocketLan(currentLanNetwork).use { s ->
                     s.connect(InetSocketAddress(ip, 4028), 1500)
                     s.soTimeout = 2500
                     val cmdObj = JSONObject().put("command", comando)
@@ -969,7 +1060,7 @@ class AgentService : Service() {
             var conn1: HttpURLConnection? = null
             var conn2: HttpURLConnection? = null
             try {
-                conn1 = (URL(urlStr).openConnection() as HttpURLConnection).apply {
+                conn1 = NetworkHelper.abrirConexionHttpLan(currentLanNetwork, URL(urlStr)).apply {
                     requestMethod = httpMethod
                     connectTimeout = minOf(timeoutMs, 1500)
                     readTimeout = timeoutMs
@@ -1019,7 +1110,7 @@ class AgentService : Service() {
                 }
                 if (authStr.isEmpty()) continue
 
-                conn2 = (URL(urlStr).openConnection() as HttpURLConnection).apply {
+                conn2 = NetworkHelper.abrirConexionHttpLan(currentLanNetwork, URL(urlStr)).apply {
                     requestMethod = httpMethod
                     connectTimeout = minOf(timeoutMs, 2000)
                     readTimeout = timeoutMs
@@ -2043,9 +2134,9 @@ class AgentService : Service() {
     }
 
     // ==================== ESCANEO EXCLUSIVO DE ASICs ====================
-    private fun puertoTcpAbierto(ip: String, puerto: Int, timeoutMs: Int): Boolean {
+    private fun puertoTcpAbierto(ip: String, puerto: Int, timeoutMs: Int, lanNet: Network? = currentLanNetwork): Boolean {
         return try {
-            Socket().use { s ->
+            NetworkHelper.crearSocketLan(lanNet).use { s ->
                 s.connect(InetSocketAddress(ip, puerto), timeoutMs)
                 true
             }
@@ -2054,18 +2145,37 @@ class AgentService : Service() {
         }
     }
 
+    private fun adivinarMarcaDesdeTexto(txt: String): String {
+        val low = txt.lowercase()
+        return when {
+            low.contains("whatsminer") || low.contains("btminer") || low.contains("microbt") -> "WhatsMiner"
+            low.contains("avalon") || low.contains("canaan") -> "Avalon"
+            low.contains("iceriver") -> "IceRiver"
+            low.contains("goldshell") -> "Goldshell"
+            low.contains("fluminer") -> "Fluminer"
+            low.contains("jasminer") -> "Jasminer"
+            low.contains("braiins") || low.contains("vnish") || low.contains("luxos") || low.contains("antminer") || low.contains("bitmain") || low.contains("bmminer") || low.contains("cgminer") -> "Antminer"
+            else -> "ASIC"
+        }
+    }
+
     private suspend fun escanearRed(
         subnet: String,
         extraSubnets: List<String> = emptyList(),
-        forzarTodos: Boolean = false
+        forzarTodos: Boolean = false,
+        lanNet: Network? = null
     ): List<String> = scanMutex.withLock {
+        val lanInfoNow = NetworkHelper.obtenerInfoLan(this@AgentService)
+        val lanUse = lanNet ?: lanInfoNow.lanNetwork
+        currentLanNetwork = lanUse
         val encontradas = mutableSetOf<String>()
         encontradas.addAll(asicsConfirmados)
 
         val ahoraMs = System.currentTimeMillis()
         if (forzarTodos) cacheNoAsic.clear()
 
-        val bloques = (listOf(subnet) + extraSubnets).distinct().take(8)
+        val subPrincipal = (lanInfoNow.subred24 ?: subnet).trim().ifEmpty { subnet }
+        val bloques = (listOf(subPrincipal) + extraSubnets + listOf(subnet)).map { it.trim() }.filter { it.isNotEmpty() }.distinct().take(8)
         val arpActivas = mutableSetOf<String>()
         try {
             val fArp = File("/proc/net/arp")
@@ -2089,57 +2199,65 @@ class AgentService : Service() {
             true
         }.sortedBy { if (it in arpActivas) 0 else 1 }
         val esAntiguo = NetworkHelper.esHardwareAntiguo(this@AgentService)
-        val scanSem = Semaphore(if (esAntiguo) 10 else 16)
+        val scanSem = Semaphore(if (esAntiguo) 20 else 28)
         val probadasCount = AtomicInteger(0)
         AgentKeepAlive.registrarLatido(this@AgentService)
 
-        for (lote in ipsRestantes.chunked(48)) {
+        val marcasKw = listOf("antminer", "bitmain", "whatsminer", "avalon", "vnish", "braiins", "luxos", "cgminer", "bmminer", "iceriver", "goldshell", "jasminer", "fluminer")
+        val teleKw = listOf("stats", "summary", "minertype", "miner_count", "antminer", "cgminer", "bmminer", "whatsminer", "btminer", "avalon", "vnish", "braiins", "hr_realtime", "hashrate")
+
+        for (lote in ipsRestantes.chunked(64)) {
             val probadas = coroutineScope {
                 lote.map { ip ->
                     async(Dispatchers.IO) {
                         scanSem.withPermit {
                             try {
-                                var esAsic = puertoTcpAbierto(ip, 4028, 900)
+                                val (p4028Ok, p80Ok) = coroutineScope {
+                                    val d4028 = async { puertoTcpAbierto(ip, 4028, 650, lanUse) }
+                                    val d80 = async { puertoTcpAbierto(ip, 80, 650, lanUse) }
+                                    Pair(d4028.await(), d80.await())
+                                }
 
-                                if (!esAsic && puertoTcpAbierto(ip, 80, 750)) {
+                                var esAsic = p4028Ok
+                                if (!esAsic && p80Ok) {
                                     var cProbe: HttpURLConnection? = null
                                     var codeP = -1
-                                    var esHtmlNoAsic = false
+                                    var wwwL = ""
+                                    var bodyProbe = ""
                                     try {
-                                        cProbe = (URL("http://$ip/cgi-bin/stats.cgi").openConnection() as HttpURLConnection).apply {
+                                        cProbe = NetworkHelper.abrirConexionHttpLan(lanUse, URL("http://$ip/cgi-bin/stats.cgi")).apply {
                                             requestMethod = "GET"
-                                            connectTimeout = 1100
-                                            readTimeout = 1600
+                                            connectTimeout = 900
+                                            readTimeout = 1300
                                             setRequestProperty("User-Agent", "Mozilla/5.0")
                                         }
                                         codeP = cProbe.responseCode
-                                        val wwwL = (cProbe.getHeaderField("WWW-Authenticate") ?: "").lowercase()
-                                        if (listOf("antminer", "bitmain", "whatsminer", "avalon", "vnish", "braiins", "luxos", "cgminer", "bmminer").any { wwwL.contains(it) }) {
+                                        wwwL = (cProbe.getHeaderField("WWW-Authenticate") ?: "").lowercase()
+                                        if (marcasKw.any { wwwL.contains(it) }) {
                                             esAsic = true
                                         } else if (codeP == 200) {
-                                            val txtL = cProbe.inputStream.bufferedReader().readText().take(1024).lowercase()
-                                            if (listOf("stats", "minertype", "miner_count", "antminer", "cgminer", "bmminer", "whatsminer", "btminer").any { txtL.contains(it) }) {
+                                            bodyProbe = cProbe.inputStream.bufferedReader().readText().take(1500).lowercase()
+                                            if (teleKw.any { bodyProbe.contains(it) } || marcasKw.any { bodyProbe.contains(it) }) {
                                                 esAsic = true
-                                            } else if (txtL.contains("<html") || txtL.contains("<!doctype")) {
-                                                esHtmlNoAsic = true
                                             }
                                         }
                                     } catch (_: Exception) {
                                     } finally {
                                         try { cProbe?.disconnect() } catch (_: Exception) {}
                                     }
-                                    if (!esAsic && !esHtmlNoAsic) {
+                                    if (!esAsic) {
                                         val epsExtra = if (codeP == 401) {
-                                            listOf("get_system_info.cgi", "stats.cgi", "summary.cgi", "api/v1/info")
+                                            listOf("get_system_info.cgi", "stats.cgi", "summary.cgi", "api/v1/info", "api/v1/summary")
                                         } else {
-                                            listOf("get_system_info.cgi", "summary.cgi", "api/v1/info")
+                                            listOf("get_system_info.cgi", "summary.cgi", "api/v1/info", "api/v1/summary")
                                         }
                                         for (epW in epsExtra) {
-                                            val cgi = peticionHttp(ip, epW, timeoutMs = 1800)
+                                            val cgi = peticionHttp(ip, epW, timeoutMs = 1500)
                                             if (!cgi.isNullOrEmpty()) {
                                                 val cl = cgi.lowercase()
-                                                if (listOf("stats", "summary", "minertype", "miner_count", "antminer", "cgminer", "bmminer", "whatsminer", "btminer", "hr_realtime", "hashrate").any { cl.contains(it) }) {
+                                                if (teleKw.any { cl.contains(it) } || marcasKw.any { cl.contains(it) }) {
                                                     esAsic = true
+                                                    asicsConAuthPendiente.remove(ip)
                                                     break
                                                 }
                                             }
@@ -2147,13 +2265,18 @@ class AgentService : Service() {
                                         if (!esAsic && codeP == 401) {
                                             var cSys: HttpURLConnection? = null
                                             try {
-                                                cSys = (URL("http://$ip/cgi-bin/get_system_info.cgi").openConnection() as HttpURLConnection).apply {
+                                                cSys = NetworkHelper.abrirConexionHttpLan(lanUse, URL("http://$ip/cgi-bin/get_system_info.cgi")).apply {
                                                     requestMethod = "GET"
-                                                    connectTimeout = 900
-                                                    readTimeout = 1200
+                                                    connectTimeout = 800
+                                                    readTimeout = 1100
                                                     setRequestProperty("User-Agent", "Mozilla/5.0")
                                                 }
-                                                if (cSys.responseCode == 401) esAsic = true
+                                                val codeSys = cSys.responseCode
+                                                val wwwSys = (cSys.getHeaderField("WWW-Authenticate") ?: "").lowercase()
+                                                if (codeSys == 401 || marcasKw.any { wwwSys.contains(it) }) {
+                                                    esAsic = true
+                                                    asicsConAuthPendiente[ip] = adivinarMarcaDesdeTexto("$wwwL $wwwSys").let { if (it == "ASIC") "Antminer" else it }
+                                                }
                                             } catch (_: Exception) {
                                             } finally {
                                                 try { cSys?.disconnect() } catch (_: Exception) {}
@@ -2163,14 +2286,21 @@ class AgentService : Service() {
                                     if (!esAsic) {
                                         cacheNoAsic[ip] = System.currentTimeMillis()
                                     }
-                                } else if (!esAsic && puertoTcpAbierto(ip, 443, 650)) {
-                                    // Algunos firmwares (Vnish/Braiins/custom) responden por HTTPS 443 aunque 4028/80 estén cerrados
+                                } else if (!esAsic && (ip in arpActivas || forzarTodos) && puertoTcpAbierto(ip, 443, 450, lanUse)) {
+                                    // Algunos firmwares (WhatsMiner M50/M60, Vnish, Braiins) exponen HTTPS 443 si 4028/80 están cerrados
                                     if (ip in arpActivas) {
                                         cacheNoAsic[ip] = System.currentTimeMillis() - (cacheTtlMs / 2)
                                     }
                                 }
 
-                                if (probadasCount.incrementAndGet() % 48 == 0) {
+                                if (esAsic && !p4028Ok && p80Ok && !asicsConAuthPendiente.containsKey(ip)) {
+                                    // Registrar respaldo mínimo en caso de 401 si luego falla autenticación en extraerTodo
+                                    asicsConAuthPendiente.putIfAbsent(ip, "Antminer")
+                                } else if (!esAsic) {
+                                    asicsConAuthPendiente.remove(ip)
+                                }
+
+                                if (probadasCount.incrementAndGet() % 64 == 0) {
                                     AgentKeepAlive.registrarLatido(this@AgentService)
                                 }
                                 if (esAsic) ip else null
@@ -2180,7 +2310,7 @@ class AgentService : Service() {
                 }.awaitAll().filterNotNull()
             }
             encontradas.addAll(probadas)
-            delay(25L)
+            delay(15L)
         }
         AgentKeepAlive.registrarLatido(this@AgentService)
 
@@ -2220,19 +2350,20 @@ class AgentService : Service() {
                 }
                 accion == "scan" || accion == "scan_now" -> {
                     val lanScan = NetworkHelper.obtenerInfoLan(this@AgentService)
-                    val enc = escanearRed(lanScan.subred24 ?: subnet, lanScan.subredesEscaneo, forzarTodos = true)
+                    currentLanNetwork = lanScan.lanNetwork
+                    val subScan = lanScan.subred24 ?: subnet
+                    val p = getSharedPreferences("emg_prefs", Context.MODE_PRIVATE)
+                    if (lanScan.subred24 != null) {
+                        p.edit().putString("subnet", lanScan.subred24).apply()
+                    }
+                    val enc = escanearRed(subScan, lanScan.subredesEscaneo, forzarTodos = true, lanNet = lanScan.lanNetwork)
                     for (ip in enc) {
                         asicsConfirmados.add(ip)
                         if (!ipsConocidas.contains(ip)) ipsConocidas.add(ip)
                     }
-                    scope.launch(Dispatchers.IO) {
-                        try {
-                            val p = getSharedPreferences("emg_prefs", Context.MODE_PRIVATE)
-                            val agId = obtenerOCrearAgentId(p)
-                            val fHora = SimpleDateFormat("HH:mm:ss", Locale.getDefault())
-                            recolectarYEnviar(apiKey, agId, subnet, ipsBase, p, fHora, ejecutarOrdenes = false)
-                        } catch (_: Exception) {}
-                    }
+                    val agId = obtenerOCrearAgentId(p)
+                    val fHora = SimpleDateFormat("HH:mm:ss", Locale.getDefault())
+                    recolectarYEnviar(apiKey, agId, subScan, ipsBase, p, fHora, ejecutarOrdenes = false)
                 }
                 accion == "restart" -> {
                     if (esWm) {

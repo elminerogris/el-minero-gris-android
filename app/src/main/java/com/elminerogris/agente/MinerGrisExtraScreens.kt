@@ -1,6 +1,8 @@
 package com.elminerogris.agente
 
+import android.content.Intent
 import android.graphics.BitmapFactory
+import android.os.Build
 import android.util.Base64
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -29,6 +31,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalClipboardManager
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.TextStyle
@@ -517,6 +520,7 @@ fun SmartScannerModal(
     val ledBlinkSet = remember { mutableStateMapOf<String, Boolean>() }
     val expandedCredsSet = remember { mutableStateMapOf<String, Boolean>() }
     val collapsedGroups = remember { mutableStateMapOf<String, Boolean>() }
+    val ctx = LocalContext.current
     val scope = rememberCoroutineScope()
 
     fun itemKey(m: ScannerMinerItem): String = "${m.agentId.ifEmpty { "default" }}|${m.farmId}|${m.ip}"
@@ -787,8 +791,18 @@ fun SmartScannerModal(
                                 if (scanning) return@Button
                                 scope.launch {
                                     scanning = true
-                                    scanProgress = 0.15f
+                                    scanProgress = 0.12f
                                     scanStatusTxt = mTr("Enviando señal radar al agente LAN...")
+                                    try {
+                                        val scanIntent = Intent(ctx, AgentService::class.java).apply {
+                                            action = AgentService.ACTION_FORCE_SCAN
+                                        }
+                                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                                            ctx.startForegroundService(scanIntent)
+                                        } else {
+                                            ctx.startService(scanIntent)
+                                        }
+                                    } catch (_: Exception) {}
                                     val res = AppApiClient.startLanScan(apiKey, selectedFarmId)
                                     if (!res.ok) {
                                         scanning = false
@@ -797,9 +811,9 @@ fun SmartScannerModal(
                                         return@launch
                                     }
                                     onShowToast(res.data ?: mTr("Escaneo iniciado"))
-                                    for (step in 1..4) {
+                                    for (step in 1..12) {
                                         delay(2200L)
-                                        scanProgress = 0.25f + (step * 0.18f)
+                                        scanProgress = (0.15f + (step * 0.068f)).coerceAtMost(0.97f)
                                         scanStatusTxt = mTrf("Analizando IPs, CGMiner/BMMiner y HTTP... (%1\$d%%)", (scanProgress * 100).toInt())
                                         refreshResults(silent = true)
                                     }

@@ -237,7 +237,7 @@ class TunnelManager(
             maxRequestsPerHost = 12
         }
 
-        return OkHttpClient.Builder()
+        val builder = OkHttpClient.Builder()
             .dispatcher(proxyDispatcher)
             .connectionPool(ConnectionPool(8, 30, TimeUnit.SECONDS))
             .connectionSpecs(listOf(ConnectionSpec.MODERN_TLS, ConnectionSpec.COMPATIBLE_TLS, ConnectionSpec.CLEARTEXT))
@@ -248,7 +248,10 @@ class TunnelManager(
             .connectTimeout(3500, TimeUnit.MILLISECONDS)
             .readTimeout(10, TimeUnit.SECONDS)
             .writeTimeout(10, TimeUnit.SECONDS)
-            .build()
+        if (logContext != null) {
+            builder.socketFactory(NetworkHelper.LanSocketFactory(logContext))
+        }
+        return builder.build()
     }
 
     private fun manejarPeticionProxy(ws: WebSocket, reqJson: JSONObject) {
@@ -423,9 +426,10 @@ class TunnelManager(
             return
         }
 
+        val lanNet = logContext?.let { NetworkHelper.obtenerInfoLan(it).lanNetwork }
         var ocupada = false
         try {
-            Socket().use { s ->
+            NetworkHelper.crearSocketLan(lanNet).use { s ->
                 s.connect(InetSocketAddress(ip, 4028), 700)
                 ocupada = true
             }
@@ -434,7 +438,7 @@ class TunnelManager(
         if (!ocupada) {
             var conn: HttpURLConnection? = null
             try {
-                conn = (URL("http://$ip/cgi-bin/stats.cgi").openConnection() as HttpURLConnection).apply {
+                conn = NetworkHelper.abrirConexionHttpLan(lanNet, URL("http://$ip/cgi-bin/stats.cgi")).apply {
                     requestMethod = "GET"
                     connectTimeout = 1400
                     readTimeout = 1400
