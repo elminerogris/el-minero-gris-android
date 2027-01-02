@@ -31,22 +31,47 @@ class TunnelManager(
     private val getGatewayIp: (() -> String)? = null,
     private val logContext: Context? = null
 ) {
-    private val client = OkHttpClient.Builder()
-        .pingInterval(20, TimeUnit.SECONDS)
-        .connectTimeout(15, TimeUnit.SECONDS)
-        .readTimeout(0, TimeUnit.MILLISECONDS)
-        .build()
+    private val client: OkHttpClient by lazy {
+        val ipv4First = object : Dns {
+            override fun lookup(hostname: String) =
+                Dns.SYSTEM.lookup(hostname).sortedBy { if (it is java.net.Inet4Address) 0 else 1 }
+        }
+        OkHttpClient.Builder()
+            .dns(ipv4First)
+            .pingInterval(20, TimeUnit.SECONDS)
+            .connectTimeout(15, TimeUnit.SECONDS)
+            .readTimeout(0, TimeUnit.MILLISECONDS)
+            .build()
+    }
 
     private val proxyClient: OkHttpClient by lazy { crearProxyClient() }
-    private val proxySemaphore = Semaphore(12)
+    private val proxySemaphore by lazy {
+        val antiguo = logContext?.let { NetworkHelper.esHardwareAntiguo(it) } == true
+        Semaphore(if (antiguo) 4 else 10)
+    }
 
+    private val credencialesPorIp = java.util.concurrent.ConcurrentHashMap<String, Pair<String, String>>()
     private val credencialesDigest = CopyOnWriteArrayList(
         listOf(
             "root" to "root",
             "admin" to "admin",
-            "root" to "admin"
+            "root" to "admin",
+            "admin" to "12345678"
         )
     )
+
+    fun actualizarCredencialesPorIp(ip: String, usr: String, pwd: String) {
+        val ipC = ip.trim()
+        val u = usr.trim().ifEmpty { "root" }
+        val p = pwd.trim()
+        if (ipC.isNotEmpty() && p.isNotEmpty()) {
+            credencialesPorIp[ipC] = u to p
+        }
+    }
+
+    fun limpiarCacheConexiones() {
+        try { proxyClient.connectionPool.evictAll() } catch (_: Exception) {}
+    }
 
     fun actualizarCredenciales(usr: String, pwd: String) {
         val u = usr.trim()
@@ -69,18 +94,19 @@ class TunnelManager(
         "referer"
     )
 
-    private var webSocket: WebSocket? = null
-    private var activo = false
-    private var conectadoWs = false
-    private var reconectarJob: Job? = null
-    private var heartbeatJob: Job? = null
+    @Volatile private var webSocket: WebSocket? = null
+    @Volatile private var activo = false
+    @Volatile private var conectadoWs = false
+    @Volatile private var reconectarJob: Job? = null
+    @Volatile private var heartbeatJob: Job? = null
     private var ultimaApiKey = ""
     private var ultimoAgentId = ""
 
     private val reconnectMinMs = 3_000L
     private val reconnectMaxMs = 60_000L
-    private var delayActualMs = reconnectMinMs
-    private var conectadoDesdeMs = 0L
+    @Volatile private var delayActualMs = reconnectMinMs
+    @Volatile private var conectadoDesdeMs = 0L
+    @Volatile private var forzadoEnCursoMs = 0L
 
     fun estaConectado(): Boolean = conectadoWs
 
@@ -103,6 +129,8 @@ class TunnelManager(
 
     fun forzarReconexion() {
         if (!activo || ultimaApiKey.isEmpty()) return
+        forzadoEnCursoMs = System.currentTimeMillis()
+        limpiarCacheConexiones()
         heartbeatJob?.cancel()
         reconectarJob?.cancel()
         try { webSocket?.cancel() } catch (_: Exception) {}
@@ -154,6 +182,10 @@ class TunnelManager(
         val request = Request.Builder().url(urlWs).build()
         webSocket = client.newWebSocket(request, object : WebSocketListener() {
             override fun onOpen(ws: WebSocket, response: Response) {
+                if (webSocket !== ws) {
+                    try { ws.close(1000, "Superseded") } catch (_: Exception) {}
+                    return
+                }
                 conectadoDesdeMs = System.currentTimeMillis()
                 actualizarEstado(true)
                 AgentLog.log(logContext, "WS", "Túnel conectado ($agentId)")
@@ -162,7 +194,7 @@ class TunnelManager(
             }
 
             override fun onMessage(ws: WebSocket, text: String) {
-                if (text.isBlank()) return
+                if (webSocket !== ws || text.isBlank()) return
                 scope.launch {
                     try {
                         val msg = JSONObject(text)
@@ -191,17 +223,27 @@ class TunnelManager(
             }
 
             override fun onFailure(ws: WebSocket, t: Throwable, response: Response?) {
-                if (webSocket === ws) heartbeatJob?.cancel()
-                actualizarEstado(false)
+                if (webSocket !== ws && (System.currentTimeMillis() - forzadoEnCursoMs) < 3_000L) return
+                if (webSocket === ws) {
+                    heartbeatJob?.cancel()
+                    actualizarEstado(false)
+                }
                 AgentLog.log(logContext, "WS", "Fallo túnel: ${t.javaClass.simpleName}: ${t.message ?: "sin detalle"}")
-                programarReconexion(apiKey, agentId)
+                if (webSocket === ws || (System.currentTimeMillis() - forzadoEnCursoMs) >= 3_000L) {
+                    programarReconexion(apiKey, agentId)
+                }
             }
 
             override fun onClosed(ws: WebSocket, code: Int, reason: String) {
-                if (webSocket === ws) heartbeatJob?.cancel()
-                actualizarEstado(false)
+                if (webSocket !== ws && (System.currentTimeMillis() - forzadoEnCursoMs) < 3_000L) return
+                if (webSocket === ws) {
+                    heartbeatJob?.cancel()
+                    actualizarEstado(false)
+                }
                 AgentLog.log(logContext, "WS", "Túnel cerrado ($code ${reason.take(40)})")
-                programarReconexion(apiKey, agentId)
+                if (webSocket === ws || (System.currentTimeMillis() - forzadoEnCursoMs) >= 3_000L) {
+                    programarReconexion(apiKey, agentId)
+                }
             }
         })
     }
@@ -322,11 +364,22 @@ class TunnelManager(
 
             if (response.code == 401 && !hasAuth && !esRouter) {
                 val wwwAuth = response.header("WWW-Authenticate") ?: ""
+                val credsLista = buildList {
+                    credencialesPorIp[ip]?.let { add(it) }
+                    credencialesDigest.forEach { if (it !in this) add(it) }
+                }
                 if (wwwAuth.startsWith("Digest", ignoreCase = true)) {
-                    for ((usr, pwd) in credencialesDigest) {
+                    for ((usr, pwd) in credsLista) {
                         val digestHeader = construirDigestHeader(wwwAuth, method, path, usr, pwd) ?: break
                         response.close()
                         response = proxyClient.newCall(construirRequest(digestHeader)).execute()
+                        if (response.code != 401) break
+                    }
+                } else if (wwwAuth.startsWith("Basic", ignoreCase = true) || wwwAuth.isBlank()) {
+                    for ((usr, pwd) in credsLista) {
+                        val basicHeader = "Basic " + Base64.encodeToString("$usr:$pwd".toByteArray(Charsets.UTF_8), Base64.NO_WRAP)
+                        response.close()
+                        response = proxyClient.newCall(construirRequest(basicHeader)).execute()
                         if (response.code != 401) break
                     }
                 }

@@ -50,6 +50,9 @@ object NetworkHelper {
 
                 for (net in ordenadas) {
                     val caps = cm.getNetworkCapabilities(net) ?: continue
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P &&
+                        !caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_NOT_VPN)
+                    ) continue
                     val esLan = caps.hasTransport(NetworkCapabilities.TRANSPORT_ETHERNET) ||
                         caps.hasTransport(NetworkCapabilities.TRANSPORT_WIFI)
                     if (!esLan) continue
@@ -154,7 +157,7 @@ object NetworkHelper {
         val partes = ipLocal.split(".").mapNotNull { it.toIntOrNull() }
         if (partes.size != 4) return emptyList()
         val propia = "${partes[0]}.${partes[1]}.${partes[2]}"
-        if (prefixLen >= 24 || prefixLen < 21) return listOf(propia)
+        if (prefixLen >= 24 || prefixLen < 20) return listOf(propia)
         val ipInt = (partes[0] shl 24) or (partes[1] shl 16) or (partes[2] shl 8) or partes[3]
         val mask = (-1) shl (32 - prefixLen)
         val netBase = ipInt and mask

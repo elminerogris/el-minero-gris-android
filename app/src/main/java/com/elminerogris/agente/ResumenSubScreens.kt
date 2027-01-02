@@ -1007,14 +1007,14 @@ fun RedLanFullScreen(
     var showConfirmBulk by remember { mutableStateOf(false) }
     var checkingBulkIps by remember { mutableStateOf(false) }
 
-    val rowChecked = remember(farmMiners) {
+    val rowChecked = remember(selectedFarmId) {
         mutableStateMapOf<String, Boolean>().apply {
             farmMiners.forEach { put(minerKey(it), it.online) }
         }
     }
-    val rowTargetIps = remember(farmMiners) { mutableStateMapOf<String, String>() }
-    val rowTargetHosts = remember(farmMiners) { mutableStateMapOf<String, String>() }
-    val rowIpStatus = remember(farmMiners) { mutableStateMapOf<String, Pair<Boolean?, String>>() }
+    val rowTargetIps = remember(selectedFarmId) { mutableStateMapOf<String, String>() }
+    val rowTargetHosts = remember(selectedFarmId) { mutableStateMapOf<String, String>() }
+    val rowIpStatus = remember(selectedFarmId) { mutableStateMapOf<String, Pair<Boolean?, String>>() }
     val offlineFarmCount = remember(farmMiners) { farmMiners.count { !it.online } }
 
     fun applySequentialIpsAndHosts(startIpStr: String, hostPref: String) {
@@ -1034,13 +1034,28 @@ fun RedLanFullScreen(
     }
 
     LaunchedEffect(farmMiners, selectedFarmId) {
-        if (autoSeqIp) {
-            applySequentialIpsAndHosts(baseStartIp, baseHostPrefix)
-        } else {
-            farmMiners.forEachIndexed { idx, m ->
-                val mk = minerKey(m)
-                rowTargetIps[mk] = m.ip
-                rowTargetHosts[mk] = m.hostname.takeIf { it.isNotBlank() && it != "-" } ?: "Antminer-${(idx + 1).toString().padStart(3, '0')}"
+        val parts = baseStartIp.trim().split('.')
+        val prefix3 = if (parts.size == 4) "${parts[0]}.${parts[1]}.${parts[2]}" else defaultSubnetPrefix
+        var hostOct = (parts.getOrNull(3)?.toIntOrNull() ?: 10).coerceIn(2, 254)
+        val gwOct = baseGateway.trim().substringAfterLast('.').toIntOrNull()
+        val cleanPref = baseHostPrefix.trim().ifEmpty { "ASIC-" }
+        farmMiners.forEachIndexed { idx, m ->
+            val mk = minerKey(m)
+            while (hostOct == gwOct && hostOct < 254) hostOct++
+            val seqIp = "$prefix3.${hostOct.coerceIn(2, 254)}"
+            if (hostOct < 254) hostOct++
+            if (!rowChecked.containsKey(mk)) {
+                rowChecked[mk] = m.online
+            }
+            if (!rowTargetIps.containsKey(mk)) {
+                rowTargetIps[mk] = if (autoSeqIp) seqIp else m.ip
+            }
+            if (!rowTargetHosts.containsKey(mk)) {
+                rowTargetHosts[mk] = if (autoSeqIp) {
+                    "$cleanPref${(idx + 1).toString().padStart(3, '0')}"
+                } else {
+                    m.hostname.takeIf { it.isNotBlank() && it != "-" } ?: "Antminer-${(idx + 1).toString().padStart(3, '0')}"
+                }
             }
         }
     }

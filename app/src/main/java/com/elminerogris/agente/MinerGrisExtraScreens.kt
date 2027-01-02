@@ -127,12 +127,25 @@ fun AlertasWatchdogNativeScreen(
             return
         }
         if (saving || !alertasDirty) return
+        val tempParsed = tempLimTxt.trim().toIntOrNull()
+        val cfgToSave = if (tempParsed != null) {
+            val clamped = tempParsed.coerceIn(60, 105)
+            tempLimTxt = clamped.toString()
+            config.copy(protTempVal = clamped).also { config = it }
+        } else {
+            tempLimTxt = config.protTempVal.toString()
+            config
+        }
         scope.launch {
             saving = true
-            val res = AppApiClient.saveAlertasConfig(apiKey, config)
+            val res = AppApiClient.saveAlertasConfig(apiKey, cfgToSave)
             saving = false
+            if (res.unauthorized) {
+                onUnauthorized()
+                return@launch
+            }
             if (res.ok) {
-                initConfig = config
+                initConfig = cfgToSave
                 initTempLimTxt = tempLimTxt
             }
             onShowToast(if (res.ok) (res.data ?: mTr("Guardado")) else (res.errorMsg ?: mTr("Error")))
@@ -1561,25 +1574,52 @@ fun FarmPoolsEditorScreen(
     val onlineMiners = remember(sortedMiners) { sortedMiners.filter { it.online } }
     val offlineCount = (sortedMiners.size - onlineMiners.size).coerceAtLeast(0)
 
-    val initWorkersMap = remember(sortedMiners, selectedFarmId) {
+    val initWorkersMap = remember(selectedFarmId) {
         sortedMiners.mapIndexed { idx, m ->
             val curW = m.worker1.takeIf { it.isNotEmpty() && it != "-" } ?: calcularWorkerFila(baseWorker, idx, m.ip)
             minerKey(m) to curW
         }.toMap()
     }
-    var baselineWorkers by remember(selectedFarmId, initWorkersMap) { mutableStateOf(initWorkersMap) }
-    var baselinePasses by remember(selectedFarmId, sortedMiners, baselinePassDefault) {
+    var baselineWorkers by remember(selectedFarmId) { mutableStateOf(initWorkersMap) }
+    var baselinePasses by remember(selectedFarmId) {
         mutableStateOf(sortedMiners.associate { minerKey(it) to baselinePassDefault })
     }
 
-    val rowWorkers = remember(sortedMiners, selectedFarmId) {
+    val rowWorkers = remember(selectedFarmId) {
         mutableStateMapOf<String, String>().apply {
             initWorkersMap.forEach { (k, v) -> put(k, v) }
         }
     }
-    val rowPasses = remember(sortedMiners, selectedFarmId, baselinePassDefault) {
+    val rowPasses = remember(selectedFarmId) {
         mutableStateMapOf<String, String>().apply {
             sortedMiners.forEach { m -> put(minerKey(m), baselinePassDefault) }
+        }
+    }
+    LaunchedEffect(sortedMiners, selectedFarmId) {
+        val updatedBaseW = baselineWorkers.toMutableMap()
+        val updatedBaseP = baselinePasses.toMutableMap()
+        var baseChanged = false
+        sortedMiners.forEachIndexed { idx, m ->
+            val mk = minerKey(m)
+            val defW = m.worker1.takeIf { it.isNotEmpty() && it != "-" } ?: calcularWorkerFila(baseWorker, idx, m.ip)
+            if (!rowWorkers.containsKey(mk)) {
+                rowWorkers[mk] = defW
+            }
+            if (!updatedBaseW.containsKey(mk)) {
+                updatedBaseW[mk] = defW
+                baseChanged = true
+            }
+            if (!rowPasses.containsKey(mk)) {
+                rowPasses[mk] = basePass.ifEmpty { baselinePassDefault }
+            }
+            if (!updatedBaseP.containsKey(mk)) {
+                updatedBaseP[mk] = baselinePassDefault
+                baseChanged = true
+            }
+        }
+        if (baseChanged) {
+            baselineWorkers = updatedBaseW
+            baselinePasses = updatedBaseP
         }
     }
 

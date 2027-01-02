@@ -81,10 +81,11 @@ object AppApiClient {
             }
             client.newCall(builder.build()).execute().use { resp ->
                 val body = resp.body?.string().orEmpty()
-                if (resp.code == 401 && !apiKey.isNullOrEmpty()) {
+                val obj = try { JSONObject(body) } catch (_: Exception) { null }
+                val isAsicAuthErr = obj?.optBoolean("auth_error", false) == true || obj?.optBoolean("auth_required", false) == true
+                if (resp.code == 401 && !apiKey.isNullOrEmpty() && !isAsicAuthErr) {
                     return@withContext ApiResult(ok = false, unauthorized = true, errorMsg = mTr("Sesión expirada"))
                 }
-                val obj = try { JSONObject(body) } catch (_: Exception) { null }
                 val need2fa = obj?.optBoolean("requires_2fa", false) == true
                 val needPro = obj?.optBoolean("requiere_pro", false) == true
                 if (resp.isSuccessful && obj != null && obj.optBoolean("ok", false)) {
@@ -116,10 +117,11 @@ object AppApiClient {
                 .build()
             client.newCall(req).execute().use { resp ->
                 val body = resp.body?.string().orEmpty()
-                if (resp.code == 401) {
+                val obj = try { JSONObject(body) } catch (_: Exception) { null }
+                val isAsicAuthErr = obj?.optBoolean("auth_error", false) == true || obj?.optBoolean("auth_required", false) == true
+                if (resp.code == 401 && !isAsicAuthErr) {
                     return@withContext ApiResult(ok = false, unauthorized = true, errorMsg = mTr("Sesión expirada"))
                 }
-                val obj = try { JSONObject(body) } catch (_: Exception) { null }
                 if (resp.isSuccessful && obj != null && obj.optBoolean("ok", false)) {
                     ApiResult(ok = true, data = obj, rawJson = body)
                 } else {
@@ -353,8 +355,12 @@ object AppApiClient {
         return ApiResult(ok = true, data = occ to msg)
     }
 
-    suspend fun fetchMinerLog(apiKey: String, ip: String): ApiResult<Pair<String, String>> {
-        val res = getJson("/api/app/minero/$ip/log", apiKey)
+    suspend fun fetchMinerLog(apiKey: String, ip: String, agentId: String = "", farmId: String = ""): ApiResult<Pair<String, String>> {
+        val qs = buildList {
+            if (agentId.isNotEmpty()) add("agent=${URLEncoder.encode(agentId, "UTF-8")}")
+            if (farmId.isNotEmpty()) add("farm=${URLEncoder.encode(farmId, "UTF-8")}")
+        }.joinToString("&").let { if (it.isNotEmpty()) "?$it" else "" }
+        val res = getJson("/api/app/minero/$ip/log$qs", apiKey)
         if (!res.ok || res.data == null) {
             return ApiResult(ok = false, unauthorized = res.unauthorized, errorMsg = res.errorMsg)
         }
@@ -712,17 +718,33 @@ object AppApiClient {
         version: String
     ): ApiResult<JSONObject> = withContext(Dispatchers.IO) {
         try {
-            val bytes = resolver.openInputStream(fileUri)?.use { it.readBytes() }
-                ?: return@withContext ApiResult(ok = false, errorMsg = "No se pudo leer el archivo seleccionado")
+            val mimeType = "application/octet-stream".toMediaType()
+            val fileLen = try {
+                resolver.openAssetFileDescriptor(fileUri, "r")?.use { it.length } ?: -1L
+            } catch (_: Exception) {
+                -1L
+            }
+            val streamBody = object : okhttp3.RequestBody() {
+                override fun contentType() = mimeType
+                override fun contentLength(): Long = fileLen
+                override fun writeTo(sink: okio.BufferedSink) {
+                    val inp = resolver.openInputStream(fileUri)
+                        ?: throw java.io.IOException("No se pudo abrir archivo")
+                    inp.use { stream ->
+                        val buf = ByteArray(16 * 1024)
+                        while (true) {
+                            val r = stream.read(buf)
+                            if (r <= 0) break
+                            sink.write(buf, 0, r)
+                        }
+                    }
+                }
+            }
             val bodyBuilder = MultipartBody.Builder().setType(MultipartBody.FORM)
                 .addFormDataPart("nombre", nombre.ifBlank { fileName })
                 .addFormDataPart("modelo_compatible", modelo)
                 .addFormDataPart("version", version)
-                .addFormDataPart(
-                    "archivo",
-                    fileName,
-                    bytes.toRequestBody("application/octet-stream".toMediaType())
-                )
+                .addFormDataPart("archivo", fileName, streamBody)
             val req = Request.Builder()
                 .url("$BASE_URL/api/app/firmware/subir")
                 .addHeader("X-API-KEY", apiKey)

@@ -294,6 +294,7 @@ fun CuentaModuleHostDialog(
     palette: MgPalette,
     apiKey: String,
     usuario: UsuarioInfo,
+    dashMiners: List<MineroItem> = emptyList(),
     onDismiss: () -> Unit,
     onDashboardRefresh: () -> Unit,
     onCredentialsRotated: (newUsername: String?, newApiKey: String?) -> Unit,
@@ -321,14 +322,14 @@ fun CuentaModuleHostDialog(
                 CuentaModuleType.HOSTING -> HostingLinksModuleScreen(
                     palette = palette,
                     apiKey = apiKey,
-                    dashMiners = emptyList(),
+                    dashMiners = dashMiners,
                     onBack = onDismiss,
                     onShowToast = onShowToast
                 )
                 CuentaModuleType.RACKS -> RacksModuleScreen(
                     palette = palette,
                     apiKey = apiKey,
-                    dashMiners = emptyList(),
+                    dashMiners = dashMiners,
                     onBack = onDismiss,
                     onOpenMinerByIp = { ip ->
                         onDismiss()

@@ -142,6 +142,8 @@ fun MinerGrisAppRoot(
     agentSnapshot: AgentLocalSnapshot,
     selectedTab: AppTab,
     selectedMiner: MineroItem?,
+    webOverlayActive: Boolean = false,
+    openAgenteTick: Int = 0,
     onSelectTab: (AppTab) -> Unit,
     onSelectMiner: (MineroItem?) -> Unit,
     onToggleTheme: () -> Unit,
@@ -249,14 +251,23 @@ fun MinerGrisAppRoot(
             }
         }
     }
+    LaunchedEffect(openAgenteTick) {
+        if (openAgenteTick > 0) {
+            onSelectMiner(null)
+            onSelectTab(AppTab.RESUMEN)
+            activeResumenSub = ResumenSubRoute.AGENTE
+        }
+    }
     LaunchedEffect(activeResumenSub) {
         if (activeResumenSub != null) lastResumenSub = activeResumenSub
     }
-    BackHandler(enabled = activeResumenSub != null || showConfiguracion) {
-        if (activeResumenSub != null) {
-            activeResumenSub = null
-        } else {
+    BackHandler(enabled = !webOverlayActive && (chartSubMiner != null || showConfiguracion || activeResumenSub != null)) {
+        if (chartSubMiner != null) {
+            chartSubMiner = null
+        } else if (showConfiguracion) {
             showConfiguracion = false
+        } else if (activeResumenSub != null) {
+            activeResumenSub = null
         }
     }
     val infoAnchorState = remember { InfoAnchorState() }
@@ -444,6 +455,7 @@ fun MinerGrisAppRoot(
                     supportTarget,
                     alertasProtectedState
                 ) {
+                    if (!backdropController.supportsRealtimeBlur) return@LaunchedEffect
                     repeat(24) {
                         withFrameNanos { backdropController.bump() }
                     }
@@ -458,6 +470,7 @@ fun MinerGrisAppRoot(
                             }
                             .nestedScroll(backdropController.nestedScrollConnection)
                             .pointerInput(backdropController) {
+                                if (!backdropController.supportsRealtimeBlur) return@pointerInput
                                 awaitPointerEventScope {
                                     while (true) {
                                         val ev = awaitPointerEvent(PointerEventPass.Final)
@@ -1234,7 +1247,7 @@ private class FrostedBackdropController {
             available: Offset,
             source: NestedScrollSource
         ): Offset {
-            if (consumed.x != 0f || consumed.y != 0f) {
+            if (supportsRealtimeBlur && (consumed.x != 0f || consumed.y != 0f)) {
                 bump()
             }
             return Offset.Zero
@@ -4971,6 +4984,7 @@ private fun CuentaTabScreen(
             palette = palette,
             apiKey = apiKey,
             usuario = usuario,
+            dashMiners = minerosList,
             onDismiss = { activeModule = null },
             onDashboardRefresh = onSaved,
             onCredentialsRotated = onCredentialsUpdated,

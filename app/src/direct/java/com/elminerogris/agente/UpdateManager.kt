@@ -36,37 +36,52 @@ object UpdateManager {
     private var apkUpdateUrl: String = ""
 
     @Volatile
-    private var ultimoCheckUpdate: Long = 0L
+    private var checkingUi: Boolean = false
 
     fun etiquetaBotonInicial(): String = mTr("Buscar actualizaciones de la app")
 
-    fun verificarDesdeCompose(activity: Activity, scope: CoroutineScope, onResultado: (String) -> Unit) {
-        onResultado(mTr("Verificando actualizaciones..."))
-        scope.launch {
-            val info = withContext(Dispatchers.IO) { obtenerVersionNube() }
-            if (info == null) {
-                onResultado(mTr("Sin conexión para verificar actualización"))
-                return@launch
-            }
-            val nubeCode = info.optInt("version_code", 1)
-            val nubeName = info.optString("version_name", "1.0")
-            val apkUrl = info.optString("apk_url", "").ifEmpty { FALLBACK_APK_URL }
-
-            val pInfo = activity.packageManager.getPackageInfo(activity.packageName, 0)
-            val localCode = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+    private fun readLocalVersion(context: Context): Pair<Int, String> {
+        return try {
+            val pInfo = context.packageManager.getPackageInfo(context.packageName, 0)
+            val code = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
                 pInfo.longVersionCode.toInt()
             } else {
                 @Suppress("DEPRECATION")
                 pInfo.versionCode
             }
-            val localName = pInfo.versionName ?: "1.0"
+            val name = pInfo.versionName ?: "1.0"
+            code to name
+        } catch (_: Exception) {
+            1 to "1.0"
+        }
+    }
 
-            if (nubeCode > localCode) {
-                apkUpdateUrl = apkUrl
-                onResultado(mTrf("Nueva versión v%1\$s disponible — abriendo descarga", nubeName))
-                abrirEnlaceDescarga(activity)
-            } else {
-                onResultado(mTrf("Ya tienes la última versión (v%1\$s)", localName))
+    fun verificarDesdeCompose(activity: Activity, scope: CoroutineScope, onResultado: (String) -> Unit) {
+        if (checkingUi) return
+        checkingUi = true
+        onResultado(mTr("Verificando actualizaciones..."))
+        scope.launch {
+            try {
+                val info = withContext(Dispatchers.IO) { obtenerVersionNube() }
+                if (info == null) {
+                    onResultado(mTr("Sin conexión para verificar actualización"))
+                    return@launch
+                }
+                val nubeCode = info.optInt("version_code", 1)
+                val nubeName = info.optString("version_name", "1.0")
+                val apkUrl = info.optString("apk_url", "").ifEmpty { FALLBACK_APK_URL }
+
+                val (localCode, localName) = readLocalVersion(activity)
+
+                if (nubeCode > localCode) {
+                    apkUpdateUrl = apkUrl
+                    onResultado(mTrf("Nueva versión v%1\$s disponible — abriendo descarga", nubeName))
+                    abrirEnlaceDescarga(activity)
+                } else {
+                    onResultado(mTrf("Ya tienes la última versión (v%1\$s)", localName))
+                }
+            } finally {
+                checkingUi = false
             }
         }
     }
@@ -127,25 +142,20 @@ object UpdateManager {
     }
 
     fun verificarEnSegundoPlano(context: Context, forzar: Boolean = false) {
+        val prefs = context.getSharedPreferences("emg_prefs", Context.MODE_PRIVATE)
         val ahora = System.currentTimeMillis() / 1000L
-        if (!forzar && (ahora - ultimoCheckUpdate) < 21600L) return
-        ultimoCheckUpdate = ahora
+        val prevCheck = prefs.getLong("last_update_check_s", 0L)
+        if (!forzar && (ahora - prevCheck) < 21600L) return
+        prefs.edit().putLong("last_update_check_s", ahora).apply()
 
         var dlConn: HttpURLConnection? = null
         try {
             val info = obtenerVersionNube() ?: return
             val nubeCode = info.optInt("version_code", 1)
             val nubeName = info.optString("version_name", "1.0")
-            val apkUrl = info.optString("apk_url", "")
-            if (apkUrl.isEmpty()) return
+            val apkUrl = info.optString("apk_url", "").ifEmpty { FALLBACK_APK_URL }
 
-            val pInfo = context.packageManager.getPackageInfo(context.packageName, 0)
-            val localCode = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
-                pInfo.longVersionCode.toInt()
-            } else {
-                @Suppress("DEPRECATION")
-                pInfo.versionCode
-            }
+            val (localCode, _) = readLocalVersion(context)
             if (nubeCode <= localCode) return
 
             dlConn = (URL(apkUrl).openConnection() as HttpURLConnection).apply {
@@ -196,6 +206,7 @@ object UpdateManager {
                 }
                 mejor = obj
             }
+            if (code > 0 && u == URL_VERSION) break
         }
         return mejor
     }

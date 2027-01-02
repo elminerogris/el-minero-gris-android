@@ -27,7 +27,7 @@ object AgentKeepAlive {
     private const val REQ_CODE_PERIODIC_ALARM = 4101
     private const val REQ_CODE_IMMEDIATE_ALARM = 4102
     private const val PERIODIC_ALARM_INTERVAL_MS = 180_000L // 3 min
-    private const val HEARTBEAT_STALE_MS = 95_000L
+    private const val HEARTBEAT_STALE_MS = 180_000L
 
     fun marcarUsuarioQuiereActivo(context: Context, activo: Boolean) {
         val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)

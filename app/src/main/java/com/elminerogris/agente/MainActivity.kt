@@ -105,6 +105,8 @@ class MainActivity : AppCompatActivity() {
     private val nativeAgentSnapshotState = mutableStateOf(AgentLocalSnapshot())
     private val nativeTabState = mutableStateOf(AppTab.RESUMEN)
     private val nativeSelectedMinerState = mutableStateOf<MineroItem?>(null)
+    private val nativeWebOverlayState = mutableStateOf(false)
+    private val nativeOpenAgenteTickState = mutableStateOf(0)
 
     // Contenedores temáticos
     private lateinit var mainLayout: FrameLayout
@@ -1108,13 +1110,15 @@ class MainActivity : AppCompatActivity() {
                         agentSnapshot = nativeAgentSnapshotState.value,
                         selectedTab = nativeTabState.value,
                         selectedMiner = nativeSelectedMinerState.value,
+                        webOverlayActive = nativeWebOverlayState.value,
+                        openAgenteTick = nativeOpenAgenteTickState.value,
                         onSelectTab = { nativeTabState.value = it },
                         onSelectMiner = { nativeSelectedMinerState.value = it },
                         onToggleTheme = { alternarTemaDesdeNativo() },
                         onSetThemeMode = { modo -> setTemaDesdeNativo(modo) },
                         onSetLangMode = { langCode -> setIdiomaDesdeNativo(langCode) },
                         onLoginSuccess = { resObj -> manejarLoginNativoExitoso(resObj) },
-                        onOpenAgenteLocal = { nativeTabState.value = AppTab.CUENTA },
+                        onOpenAgenteLocal = { nativeOpenAgenteTickState.value++ },
                         onToggleAgenteService = { activar -> alternarServicioAgenteNativo(activar) },
                         onToggleGps = { activar -> alternarGpsDesdeNativo(activar) },
                         onRequestBatteryShield = { pedirIgnorarBateria() },
@@ -1128,7 +1132,11 @@ class MainActivity : AppCompatActivity() {
                         },
                         onRunDiagnostics = { ejecutarDiagnosticoRapido() },
                         onOpenAgentLog = { mostrarHistorialLogDialog() },
-                        onOpenWifiSettings = { startActivity(Intent(Settings.ACTION_WIFI_SETTINGS)) },
+                        onOpenWifiSettings = {
+                            try {
+                                startActivity(Intent(Settings.ACTION_WIFI_SETTINGS))
+                            } catch (_: Exception) {}
+                        },
                         onOpenWebPage = { ruta -> abrirWebOverlay(ruta) },
                         onCredentialsUpdated = { newU, newKey ->
                             val prefs = getSharedPreferences("emg_prefs", Context.MODE_PRIVATE)
@@ -1410,7 +1418,9 @@ class MainActivity : AppCompatActivity() {
         }
 
         boxSubredCard.setOnClickListener {
-            startActivity(Intent(Settings.ACTION_WIFI_SETTINGS))
+            try {
+                startActivity(Intent(Settings.ACTION_WIFI_SETTINGS))
+            } catch (_: Exception) {}
         }
 
         btnDiagnostico.setOnClickListener {
@@ -2104,6 +2114,7 @@ class MainActivity : AppCompatActivity() {
         ocultarSplashInicial()
         mostrandoAgente = false
         mostrandoWebOverlay = true
+        nativeWebOverlayState.value = true
         scrollAgente.visibility = View.GONE
         composeView.visibility = View.GONE
         panelLayout.visibility = View.VISIBLE
@@ -2159,6 +2170,7 @@ class MainActivity : AppCompatActivity() {
 
     private fun cerrarWebOverlay() {
         mostrandoWebOverlay = false
+        nativeWebOverlayState.value = false
         panelLayout.visibility = View.GONE
         if (!mostrandoAgente) {
             composeView.visibility = View.VISIBLE
@@ -2195,7 +2207,7 @@ class MainActivity : AppCompatActivity() {
         fun abrirAgente() {
             runOnUiThread {
                 sincronizarSesionDesdeWeb()
-                nativeTabState.value = AppTab.CUENTA
+                nativeOpenAgenteTickState.value++
                 cerrarWebOverlay()
             }
         }
@@ -2282,9 +2294,16 @@ class MainActivity : AppCompatActivity() {
         nativeSelectedMinerState.value = null
         nativeTabState.value = AppTab.RESUMEN
         AppCacheStore.clearAll(this)
+        try {
+            val cm = CookieManager.getInstance()
+            cm.removeAllCookies(null)
+            cm.flush()
+        } catch (_: Exception) {}
         actualizarTodoUI()
         refrescarEstadoCompose()
-        webView.evaluateJavascript("window.actualizarEstadoAgenteAndroid && window.actualizarEstadoAgenteAndroid();", null)
+        if (::webView.isInitialized) {
+            webView.evaluateJavascript("window.actualizarEstadoAgenteAndroid && window.actualizarEstadoAgenteAndroid();", null)
+        }
     }
 
     private fun sincronizarSesionDesdeWeb(forzarCreds: Boolean = false) {
@@ -2550,7 +2569,11 @@ class MainActivity : AppCompatActivity() {
                 doOutput = true
                 setRequestProperty("Content-Type", "application/json")
             }
-            val body = JSONObject().put("username", u).put("password", p).toString()
+            val body = JSONObject()
+                .put("username", u)
+                .put("password", p)
+                .put("support_2fa", true)
+                .toString()
             OutputStreamWriter(conn.outputStream).use { it.write(body) }
             val stream = if (conn.responseCode in 200..299) conn.inputStream else conn.errorStream
             JSONObject(stream.bufferedReader().readText())
@@ -2564,6 +2587,12 @@ class MainActivity : AppCompatActivity() {
     override fun onDestroy() {
         liveRefreshJob?.cancel()
         scope.cancel()
+        try {
+            if (::webView.isInitialized) {
+                webView.stopLoading()
+                webView.destroy()
+            }
+        } catch (_: Exception) {}
         super.onDestroy()
     }
 }

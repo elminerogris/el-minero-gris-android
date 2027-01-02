@@ -467,9 +467,10 @@ fun MinerDetailNativeScreen(
         logContent = mTrf("Solicitando %1\$s al agente...", tabCmd)
         scope.launch {
             val agId = detail?.agentId?.ifEmpty { initialMiner.agentId } ?: initialMiner.agentId
+            val fmId = detail?.farmId?.ifEmpty { initialMiner.farmId } ?: initialMiner.farmId
             AppApiClient.sendMinerCommand(apiKey, initialMiner.ip, tabCmd, agId)
             delay(2200L)
-            val res = AppApiClient.fetchMinerLog(apiKey, initialMiner.ip)
+            val res = AppApiClient.fetchMinerLog(apiKey, initialMiner.ip, agId, fmId)
             loadingLog = false
             if (res.unauthorized) {
                 onUnauthorized()
